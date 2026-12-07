@@ -3,7 +3,7 @@ import {
   ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Compass,
   Download, Heart, Map, MapPin, Menu, Minus, Mountain, Package, Plus, Search,
   ShieldCheck, ShoppingBag, SlidersHorizontal, Trash2, Users, Wifi, WifiOff,
-  X, Tent, Route, ChartNoAxesCombined
+  X, Tent, Route, Upload, ChartNoAxesCombined
 } from "lucide-react";
 import { destinations, products, toman } from "./data";
 
@@ -183,6 +183,56 @@ export default function App() {
     setProvinceFilter("همه استان‌ها"); setTagFilter("همه موضوع‌ها"); setRegionFilter(""); setQuery("");
   };
 
+  const exportPersonalBackup = () => {
+    const payload = { format: "kojachee-personal-backup", version: 1, exportedAt: new Date().toISOString(), trips, savedDestinationIds: saved };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "kojachee-backup-" + localDate() + ".json";
+    document.body.appendChild(anchor); anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setToast("نسخه پشتیبان اطلاعات سفر آماده شد.");
+  };
+  const importPersonalBackup = () => {
+    const input = document.createElement("input"); input.type = "file"; input.accept = "application/json,.json";
+    input.onchange = async () => {
+      const file = input.files?.[0]; if (!file) return;
+      if (file.size > 2 * 1024 * 1024) { setToast("حجم فایل پشتیبان بیش از حد مجاز است."); return; }
+      try {
+        const payload = JSON.parse(await file.text()) as { format?: string; version?: number; trips?: unknown; savedDestinationIds?: unknown };
+        if (payload.format !== "kojachee-personal-backup" || payload.version !== 1 || !Array.isArray(payload.trips) || !Array.isArray(payload.savedDestinationIds)) throw new Error("Invalid backup schema");
+        const allowedDestinations = new Set(destinations.map(destination => destination.id));
+        const importedTrips: TripPlan[] = payload.trips.slice(0, 1000).flatMap((raw): TripPlan[] => {
+          if (!raw || typeof raw !== "object") return [];
+          const item = raw as Record<string, unknown>;
+          if (typeof item.title !== "string" || !item.title.trim() || item.title.length > 80) return [];
+          const destinationId = typeof item.destinationId === "number" && allowedDestinations.has(item.destinationId) ? item.destinationId : null;
+          return [{
+            id: typeof item.id === "string" && item.id ? item.id.slice(0, 100) : "import-" + Math.random().toString(36).slice(2),
+            title: item.title.trim(), destinationId,
+            startDate: typeof item.startDate === "string" ? item.startDate.slice(0, 10) : "",
+            endDate: typeof item.endDate === "string" ? item.endDate.slice(0, 10) : "",
+            notes: typeof item.notes === "string" ? item.notes.slice(0, 600) : "",
+            status: item.status === "completed" ? "completed" : "planning",
+            createdAt: typeof item.createdAt === "string" ? item.createdAt : new Date().toISOString()
+          }];
+        });
+        const importedSaved = payload.savedDestinationIds.filter((id): id is number => typeof id === "number" && allowedDestinations.has(id));
+        const existingIds = new Set(trips.map(trip => trip.id));
+        const uniqueTrips = importedTrips.filter(trip => {
+          if (existingIds.has(trip.id)) return false;
+          existingIds.add(trip.id);
+          return true;
+        });
+        const nextSaved = Array.from(new Set([...saved, ...importedSaved]));
+        setTrips(current => [...uniqueTrips.filter(trip => !current.some(existing => existing.id === trip.id)), ...current]);
+        setSaved(current => Array.from(new Set([...current, ...importedSaved])));
+        setToast("بازیابی انجام شد؛ " + uniqueTrips.length + " سفر و " + (nextSaved.length - saved.length) + " مقصد جدید اضافه شد. اطلاعات فعلی حفظ شدند.");
+      } catch { setToast("فایل پشتیبان قابل خواندن نیست یا ساختار معتبری ندارد."); }
+    };
+    input.click();
+  };
+
   return <div className="app">
     <header className="top">
       <button className="iconbtn" onClick={() => setMenu(!menu)} aria-label="باز کردن منو" aria-expanded={menu}><Menu /></button>
@@ -243,6 +293,13 @@ export default function App() {
 
       {tab === "trips" && <>
         <PageTitle eyebrow="برنامه‌ریز شخصی" title="سفرهای من" desc="ایده‌های سفرت را ثبت کن، مقصد انتخاب کن و تاریخ و یادداشت‌ها را کنار هم نگه دار."/>
+        <section className="backup-tools" aria-label="پشتیبان اطلاعات سفر">
+          <div><b>پشتیبان اطلاعات شخصی</b><small>سفرها و مقصدهای ذخیره‌شده را برای انتقال به دستگاه دیگر نگه دار.</small></div>
+          <div className="backup-actions">
+            <button type="button" className="secondary-action" onClick={exportPersonalBackup}><Download size={16}/>دانلود پشتیبان</button>
+            <button type="button" className="secondary-action" onClick={importPersonalBackup}><Upload size={16}/>بازیابی پشتیبان</button>
+          </div>
+        </section>
         <form className="tripform tripform-advanced" onSubmit={createTrip}>
           <div className="tripform-heading"><Route/><div><b>ساخت برنامه سفر</b><small>برنامه‌ها فقط روی همین دستگاه ذخیره می‌شوند.</small></div></div>
           <label className="field-wide"><span>عنوان سفر *</span><input required maxLength={80} value={tripTitle} onChange={event => setTripTitle(event.target.value)} placeholder="مثلاً سفر سه‌روزه به جنگل‌های شمال"/></label>

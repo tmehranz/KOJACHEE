@@ -24,6 +24,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Validate catalog data
+        run: npm run validate:catalog
       - name: Type check and build
         run: npm run build
       - name: Upload Pages artifact
