@@ -7,3 +7,8 @@
 .modalcontent{padding:24px}.modalcontent h2{color:var(--green);font-size:27px;margin:8px 0}.modalcontent p{line-height:2;color:#59695e}.modalcontent small{display:block;line-height:2;color:#8a7660;background:#f1eee5;padding:12px;border-radius:12px}
 .modalclose{position:absolute;top:12px;left:12px;width:38px;height:38px;border-radius:50%;background:#fff;color:#294936;font-size:26px;z-index:1;box-shadow:0 2px 10px #0002}
 @media(max-width:640px){.destinationmodal>img{height:190px}.modalcontent{padding:18px}}
+
+
+/* Store catalog search and category filters */
+.storetools{margin:18px 0 22px}.storesearch{margin:0 0 12px}.storesearch .clearsearch{background:transparent;color:#7a877d;padding:6px 8px;font-size:12px}.categorychips{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 8px;scrollbar-width:thin}.categorychips button{white-space:nowrap;background:#e9ede4;color:#526b59;border:1px solid #dfe6dc;border-radius:999px;padding:8px 14px;font-size:12px}.categorychips button.selected{background:var(--green);border-color:var(--green);color:white}.storeempty{margin:18px 0;padding:35px 20px}
+@media(max-width:640px){.storetools{margin:12px 0 18px}.categorychips button{padding:8px 12px}.storesearch{margin-bottom:10px}}
