@@ -1,1 +1,20 @@
-{"name":"کجاچی | KOJACHEE","short_name":"کجاچی","lang":"fa","dir":"rtl","start_url":"/","display":"standalone","background_color":"#f7f5ec","theme_color":"#214b3a","description":"کشف ایران و برنامه‌ریزی سفر"}
+{
+  "name": "کجاچی | KOJACHEE",
+  "short_name": "کجاچی",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f5ec",
+  "theme_color": "#214b3a",
+  "description": "کشف ایران و برنامه‌ریزی سفر",
+  "icons": [
+    {
+      "src": "./kojachee.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
