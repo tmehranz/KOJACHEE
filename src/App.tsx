@@ -12,6 +12,7 @@ type TripPlan = {
   id: string; title: string; destinationId: number | null; startDate: string;
   endDate: string; notes: string; status: "planning" | "completed"; createdAt: string;
 };
+type PackingItem = { id: string; title: string; category: string; checked: boolean };
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
@@ -35,6 +36,21 @@ function loadTrips(): TripPlan[] {
 function persist(key: string, value: unknown) {
   try { localStorage.setItem("kojachee:" + key, JSON.stringify(value)); } catch { /* Storage may be unavailable or full. */ }
 }
+const packingCategories = ["ضروری", "پوشاک و بهداشت", "کمپ و خواب", "آشپزی", "ایمنی"];
+const defaultPackingItems: PackingItem[] = [
+  { id: "pack-water", title: "آب آشامیدنی و بطری", category: "ضروری", checked: false },
+  { id: "pack-documents", title: "مدارک شناسایی و مدارک خودرو", category: "ضروری", checked: false },
+  { id: "pack-phone", title: "گوشی، شارژر و پاوربانک", category: "ضروری", checked: false },
+  { id: "pack-clothes", title: "لباس متناسب با آب‌وهوا", category: "پوشاک و بهداشت", checked: false },
+  { id: "pack-hygiene", title: "وسایل بهداشت شخصی", category: "پوشاک و بهداشت", checked: false },
+  { id: "pack-sleep", title: "کیسه‌خواب و زیرانداز (در صورت نیاز)", category: "کمپ و خواب", checked: false },
+  { id: "pack-light", title: "چراغ‌قوه یا هدلامپ", category: "کمپ و خواب", checked: false },
+  { id: "pack-cook", title: "ظرف و لوازم آشپزی سفر", category: "آشپزی", checked: false },
+  { id: "pack-firstaid", title: "جعبه کمک‌های اولیه و داروهای شخصی", category: "ایمنی", checked: false },
+  { id: "pack-weather", title: "بررسی پیش‌بینی هوا و شرایط مسیر", category: "ایمنی", checked: false },
+  { id: "pack-waste", title: "کیسه جمع‌آوری زباله و حفظ طبیعت", category: "ایمنی", checked: false }
+];
+
 const nav: { id: Tab; label: string; icon: typeof Mountain }[] = [
   { id: "home", label: "خانه", icon: Mountain },
   { id: "tourism", label: "گردشگری", icon: Compass },
@@ -67,6 +83,9 @@ export default function App() {
   const [cart, setCart] = useState<Record<number, number>>(() => readStore("cart", {}));
   const [saved, setSaved] = useState<number[]>(() => readStore("saved", []));
   const [trips, setTrips] = useState<TripPlan[]>(loadTrips);
+  const [packingItems, setPackingItems] = useState<PackingItem[]>(() => readStore("packingItems", defaultPackingItems));
+  const [packingTitle, setPackingTitle] = useState("");
+  const [packingCategory, setPackingCategory] = useState("ضروری");
   const [tripTitle, setTripTitle] = useState("");
   const [tripDestination, setTripDestination] = useState("");
   const [tripStart, setTripStart] = useState("");
@@ -89,6 +108,7 @@ export default function App() {
   useEffect(() => { persist("cart", cart); }, [cart]);
   useEffect(() => { persist("saved", saved); }, [saved]);
   useEffect(() => { persist("tripPlans", trips); }, [trips]);
+  useEffect(() => { persist("packingItems", packingItems); }, [packingItems]);
   useEffect(() => {
     const onOnline = () => setOnline(true);
     const onOffline = () => setOnline(false);
@@ -182,9 +202,24 @@ export default function App() {
   const clearDestinationFilters = () => {
     setProvinceFilter("همه استان‌ها"); setTagFilter("همه موضوع‌ها"); setRegionFilter(""); setQuery("");
   };
+  const addPackingItem = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const title = packingTitle.trim();
+    if (!title) return;
+    if (packingItems.some(item => item.title.toLocaleLowerCase("fa") === title.toLocaleLowerCase("fa"))) {
+      setToast("این مورد در چک‌لیست وجود دارد.");
+      return;
+    }
+    setPackingItems(current => [{ id: "custom-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6), title, category: packingCategory, checked: false }, ...current]);
+    setPackingTitle("");
+    setToast("مورد جدید به چک‌لیست اضافه شد.");
+  };
+  const togglePackingItem = (id: string) => setPackingItems(current => current.map(item => item.id === id ? { ...item, checked: !item.checked } : item));
+  const deletePackingItem = (id: string) => setPackingItems(current => current.filter(item => item.id !== id));
+  const resetPackingChecks = () => { setPackingItems(current => current.map(item => ({ ...item, checked: false }))); setToast("علامت‌های چک‌لیست پاک شدند."); };
 
   const exportPersonalBackup = () => {
-    const payload = { format: "kojachee-personal-backup", version: 1, exportedAt: new Date().toISOString(), trips, savedDestinationIds: saved };
+    const payload = { format: "kojachee-personal-backup", version: 1, exportedAt: new Date().toISOString(), trips, savedDestinationIds: saved, packingItems };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -199,7 +234,7 @@ export default function App() {
       const file = input.files?.[0]; if (!file) return;
       if (file.size > 2 * 1024 * 1024) { setToast("حجم فایل پشتیبان بیش از حد مجاز است."); return; }
       try {
-        const payload = JSON.parse(await file.text()) as { format?: string; version?: number; trips?: unknown; savedDestinationIds?: unknown };
+        const payload = JSON.parse(await file.text()) as { format?: string; version?: number; trips?: unknown; savedDestinationIds?: unknown; packingItems?: unknown };
         if (payload.format !== "kojachee-personal-backup" || payload.version !== 1 || !Array.isArray(payload.trips) || !Array.isArray(payload.savedDestinationIds)) throw new Error("Invalid backup schema");
         const allowedDestinations = new Set(destinations.map(destination => destination.id));
         const importedTrips: TripPlan[] = payload.trips.slice(0, 1000).flatMap((raw): TripPlan[] => {
@@ -218,6 +253,18 @@ export default function App() {
           }];
         });
         const importedSaved = payload.savedDestinationIds.filter((id): id is number => typeof id === "number" && allowedDestinations.has(id));
+        const importedPacking: PackingItem[] = Array.isArray(payload.packingItems)
+          ? payload.packingItems.slice(0, 500).flatMap((raw): PackingItem[] => {
+              if (!raw || typeof raw !== "object") return [];
+              const item = raw as Record<string, unknown>;
+              if (typeof item.title !== "string" || !item.title.trim() || item.title.length > 80) return [];
+              const category = typeof item.category === "string" && packingCategories.includes(item.category) ? item.category : "ضروری";
+              return [{
+                id: typeof item.id === "string" && item.id ? item.id.slice(0, 100) : "pack-import-" + Math.random().toString(36).slice(2),
+                title: item.title.trim(), category, checked: item.checked === true
+              }];
+            })
+          : [];
         const existingIds = new Set(trips.map(trip => trip.id));
         const uniqueTrips = importedTrips.filter(trip => {
           if (existingIds.has(trip.id)) return false;
@@ -225,9 +272,16 @@ export default function App() {
           return true;
         });
         const nextSaved = Array.from(new Set([...saved, ...importedSaved]));
+        const existingPackingIds = new Set(packingItems.map(item => item.id));
+        const uniquePacking = importedPacking.filter(item => {
+          if (existingPackingIds.has(item.id)) return false;
+          existingPackingIds.add(item.id);
+          return true;
+        });
         setTrips(current => [...uniqueTrips.filter(trip => !current.some(existing => existing.id === trip.id)), ...current]);
         setSaved(current => Array.from(new Set([...current, ...importedSaved])));
-        setToast("بازیابی انجام شد؛ " + uniqueTrips.length + " سفر و " + (nextSaved.length - saved.length) + " مقصد جدید اضافه شد. اطلاعات فعلی حفظ شدند.");
+        setPackingItems(current => [...uniquePacking.filter(item => !current.some(existing => existing.id === item.id)), ...current]);
+        setToast("بازیابی انجام شد؛ " + uniqueTrips.length + " سفر، " + (nextSaved.length - saved.length) + " مقصد و " + uniquePacking.length + " مورد چک‌لیست اضافه شد.");
       } catch { setToast("فایل پشتیبان قابل خواندن نیست یا ساختار معتبری ندارد."); }
     };
     input.click();
@@ -300,6 +354,33 @@ export default function App() {
             <button type="button" className="secondary-action" onClick={importPersonalBackup}><Upload size={16}/>بازیابی پشتیبان</button>
           </div>
         </section>
+        <section className="packing-panel" aria-label="چک‌لیست آماده سفر">
+          <div className="packing-header">
+            <div><span className="eyebrow">قبل از حرکت</span><h2>چک‌لیست سفر</h2><p>وسایل و کارهای مهم را علامت بزن و موردهای مخصوص سفر خودت را اضافه کن.</p></div>
+            <div className="packing-progress"><b>{packingItems.filter(item => item.checked).length} / {packingItems.length}</b><small>مورد آماده</small><div className="progress-track"><span style={{ width: (packingItems.length ? Math.round(packingItems.filter(item => item.checked).length / packingItems.length * 100) : 0) + "%" }}/></div></div>
+          </div>
+          <form className="packing-add" onSubmit={addPackingItem}>
+            <input aria-label="مورد جدید چک‌لیست" value={packingTitle} onChange={event => setPackingTitle(event.target.value)} maxLength={80} placeholder="یک وسیله یا کار جدید بنویس..." required/>
+            <select aria-label="دسته‌بندی چک‌لیست" value={packingCategory} onChange={event => setPackingCategory(event.target.value)}>{packingCategories.map(category => <option key={category}>{category}</option>)}</select>
+            <button type="submit" className="primary"><Plus size={16}/>افزودن</button>
+          </form>
+          <div className="packing-groups">
+            {packingCategories.map(category => {
+              const items = packingItems.filter(item => item.category === category);
+              if (!items.length) return null;
+              return <section className="packing-group" key={category}>
+                <h3>{category}<span>{items.filter(item => item.checked).length}/{items.length}</span></h3>
+                <div>{items.map(item => <div className={"packing-item " + (item.checked ? "packing-checked" : "")} key={item.id}>
+                  <label><input type="checkbox" checked={item.checked} onChange={() => togglePackingItem(item.id)}/><span>{item.title}</span></label>
+                  <button type="button" aria-label={"حذف " + item.title} onClick={() => deletePackingItem(item.id)}><X size={15}/></button>
+                </div>)}</div>
+              </section>;
+            })}
+            {packingItems.length === 0 && <div className="packing-empty">چک‌لیست خالی است؛ اولین مورد را اضافه کن.</div>}
+          </div>
+          <div className="packing-footer"><small>این فهرست در همین مرورگر ذخیره می‌شود و در فایل پشتیبان سفر هم قرار می‌گیرد.</small><button type="button" onClick={resetPackingChecks}>پاک‌کردن همه تیک‌ها</button></div>
+        </section>
+
         <form className="tripform tripform-advanced" onSubmit={createTrip}>
           <div className="tripform-heading"><Route/><div><b>ساخت برنامه سفر</b><small>برنامه‌ها فقط روی همین دستگاه ذخیره می‌شوند.</small></div></div>
           <label className="field-wide"><span>عنوان سفر *</span><input required maxLength={80} value={tripTitle} onChange={event => setTripTitle(event.target.value)} placeholder="مثلاً سفر سه‌روزه به جنگل‌های شمال"/></label>
