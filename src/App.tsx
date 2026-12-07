@@ -331,12 +331,13 @@ export default function App() {
       </>}
 
       {tab === "store" && <>
-        <PageTitle eyebrow="تجهیزات راه و طبیعت" title="فروشگاه کجاچی" desc="تجهیزات کاربردی برای سفر، کمپینگ و ماجراجویی؛ کاتالوگ فعلی نمونه اولیه است."/>
+        <PageTitle eyebrow="تجهیزات راه و طبیعت" title="فروشگاه کجاچی" desc="تجهیزات کاربردی برای سفر، کمپینگ و ماجراجویی؛ این فهرست نمونه اولیه است و قیمت‌ها واقعی یا قابل سفارش نیستند."/>
         <section className="storetools"><div className="searchbox storesearch"><Search/><input aria-label="جست‌وجوی محصولات" placeholder="نام محصول یا دسته‌بندی..." value={productQuery} onChange={event => setProductQuery(event.target.value)}/>{productQuery && <button className="clearsearch" onClick={() => setProductQuery("")}>پاک‌کردن</button>}</div>
           <div className="store-filter-row"><div className="categorychips" aria-label="فیلتر دسته‌بندی محصولات">{productCategories.map(category => <button key={category} className={productCategory === category ? "selected" : ""} onClick={() => setProductCategory(category)}>{category}</button>)}</div>
             <label className="sort-select"><span>مرتب‌سازی</span><select value={sortProducts} onChange={event => setSortProducts(event.target.value)}><option value="recommended">پیشنهادی</option><option value="price-low">ارزان‌تر</option><option value="price-high">گران‌تر</option></select></label>
           </div>
         </section>
+        <p className="result-count">{filteredProducts.length} محصول در 24 نمونه فهرست · قیمت‌ها نمایشی</p>
         <div className="productgrid">{filteredProducts.map(product => <article className="product" key={product.id}><div className="productvisual"><ShoppingBag size={35}/><span>{product.tag}</span></div>
           <div className="productbody"><small>{product.category}</small><h3>{product.name}</h3><b>{toman(product.price)}</b><div className="qty">{(cart[product.id] || 0) > 0 ? <><button aria-label={"کاهش " + product.name} onClick={() => setCart(current => ({ ...current, [product.id]: Math.max(0, (current[product.id] || 0) - 1) }))}><Minus/></button><strong>{cart[product.id]}</strong><button aria-label={"افزایش " + product.name} onClick={() => setCart(current => ({ ...current, [product.id]: (current[product.id] || 0) + 1 }))}><Plus/></button></> : <button className="addbtn" onClick={() => { setCart(current => ({ ...current, [product.id]: 1 })); setToast("به سبد خرید آزمایشی اضافه شد."); }}>افزودن به سبد</button>}</div></div>
         </article>)}</div>
