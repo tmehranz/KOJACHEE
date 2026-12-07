@@ -13,6 +13,8 @@ npm install
 npm run dev
 ```
 
+نسخه‌های مستقیم ابزارهای build و runtime در package.json دقیق pin شده‌اند. Dependabot هر هفته نسخه‌های امن و جدیدتر را برای بازبینی پیشنهاد می‌کند.  
+
 ساخت نسخه تولیدی: `npm run build`  
 اعتبارسنجی کاتالوگ: `npm run validate:catalog`
 
