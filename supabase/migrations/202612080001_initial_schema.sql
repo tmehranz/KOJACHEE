@@ -284,20 +284,20 @@ end $$;
 -- Security hardening: users cannot self-assign staff roles.
 create or replace function public.is_admin()
 returns boolean language sql stable security definer
-set search_path = public, pg_temp as $
+set search_path = public, pg_temp as $$
   select exists(select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin');
-$;
+$$;
 
 create or replace function public.guard_profile_role_change()
 returns trigger language plpgsql security definer
-set search_path = public, pg_temp as $
+set search_path = public, pg_temp as $$
 begin
   if new.role is distinct from old.role and not public.is_admin() then
     raise exception 'Only an administrator may change account roles';
   end if;
   return new;
 end;
-$;
+$$;
 drop trigger if exists guard_profile_role_change on public.profiles;
 create trigger guard_profile_role_change before update on public.profiles
 for each row execute function public.guard_profile_role_change();
