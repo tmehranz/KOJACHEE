@@ -1,23 +1,327 @@
-import {useEffect,useMemo,useState} from "react"; import {Compass,Map,ShoppingBag,Backpack,Search,Menu,MapPin,ArrowLeft,Heart,Plus,Minus,Mountain,ShieldCheck,Users,Package,ChartNoAxesCombined} from "lucide-react"; import {destinations,products,toman} from "./data";
-type Tab="home"|"tourism"|"map"|"store"|"trips"|"management";
-function readStore<T>(key:string,fallback:T):T{try{const raw=localStorage.getItem("kojachee:"+key);return raw?JSON.parse(raw) as T:fallback}catch{return fallback}}
-export default function App(){const [tab,setTab]=useState<Tab>("home");const [query,setQuery]=useState("");const [cart,setCart]=useState<Record<number,number>>(()=>readStore("cart",{}));const [saved,setSaved]=useState<number[]>(()=>readStore("saved",[]));const [trip,setTrip]=useState("");const [trips,setTrips]=useState<string[]>(()=>readStore("trips",[]));const [menu,setMenu]=useState(false);const [selectedDestination,setSelectedDestination]=useState<number|null>(null);const [productQuery,setProductQuery]=useState("");const [productCategory,setProductCategory]=useState("همه");const [cartOpen,setCartOpen]=useState(false);
-useEffect(()=>{localStorage.setItem("kojachee:cart",JSON.stringify(cart))},[cart]);useEffect(()=>{localStorage.setItem("kojachee:saved",JSON.stringify(saved))},[saved]);useEffect(()=>{localStorage.setItem("kojachee:trips",JSON.stringify(trips))},[trips]);
-const normalizedQuery=query.trim().toLocaleLowerCase("fa");const filtered=useMemo(()=>destinations.filter(d=>(d.name+" "+d.province+" "+d.tag+" "+d.description).toLocaleLowerCase("fa").includes(normalizedQuery)),[normalizedQuery]);const count=Object.values(cart).reduce((a,b)=>a+b,0);const total=products.reduce((a,p)=>a+p.price*(cart[p.id]||0),0);const productCategories=["همه",...Array.from(new Set(products.map(p=>p.category)))];const filteredProducts=products.filter(p=>(productCategory==="همه"||p.category===productCategory)&&(p.name+" "+p.category+" "+p.tag).toLocaleLowerCase("fa").includes(productQuery.trim().toLocaleLowerCase("fa")));
-const nav:[Tab,string,any][]=[["home","خانه",Mountain],["tourism","گردشگری",Compass],["map","نقشه ایران",Map],["store","فروشگاه",ShoppingBag],["trips","سفر من",Backpack]];
-const go=(t:Tab)=>{setTab(t);setMenu(false);window.scrollTo(0,0)};
-return <div className="app"><header className="top"><button className="iconbtn" onClick={()=>setMenu(!menu)}><Menu/></button><button className="brand" onClick={()=>go("home")}><span className="brandmark">ک</span><span><b>کجاچی</b><small>سفر از اینجا شروع می‌شود</small></span></button><button className="stafflink" onClick={()=>go("management")}>مدیریت کسب‌وکار</button><button className="cartbtn" onClick={()=>go("store")}><ShoppingBag size={19}/>{count>0&&<i>{count}</i>}</button></header>
-{menu&&<div className="menupanel">{nav.map(([t,l,I])=><button onClick={()=>go(t)}><I size={18}/>{l}</button>)}<button onClick={()=>go("management")}>پنل مدیریت</button></div>}
-<main>{tab==="home"&&<><section className="hero"><div className="hero-copy"><span className="eyebrow">ایران، هزاران راه برای کشف</span><h1>راهی شو؛<br/>ایران منتظر توست.</h1><p>مقصد بعدی‌ات را پیدا کن، سفرت را بچین و با خیال راحت راه بیفت.</p><button className="primary" onClick={()=>go("tourism")}>کشف مقصدها <ArrowLeft size={18}/></button></div><div className="hero-image"/></section><section className="searchbox"><Search/><input placeholder="دنبال کجا می‌گردی؟ نام مقصد یا استان..." value={query} onChange={e=>{setQuery(e.target.value);setTab("tourism")}}/><button onClick={()=>go("tourism")}>جست‌وجو</button></section><div className="sectionhead"><div><span className="eyebrow">پیشنهاد کجاچی</span><h2>مقصدهایی برای عاشق سفرها</h2></div><button className="textbtn" onClick={()=>go("tourism")}>همه مقصدها <ArrowLeft size={16}/></button></div><DestinationGrid items={destinations.slice(0,3)} saved={saved} toggle={id=>setSaved(s=>s.includes(id)?s.filter(x=>x!==id):[...s,id])} open={setSelectedDestination}/><section className="feature-strip"><div><Mountain/><b>الهام برای سفر</b><small>مقصدهای خاص ایران</small></div><div><Map/><b>کشف روی نقشه</b><small>استان به استان بگرد</small></div><div><Backpack/><b>آماده سفر شو</b><small>تجهیزات و لوازم کمپ</small></div></section></>}
-{tab==="tourism"&&<><PageTitle eyebrow="ایران را دوباره کشف کن" title="مقصدهای گردشگری" desc="از روستاهای آرام تا طبیعت بکر؛ مقصد بعدی‌ات را پیدا کن."/><section className="searchbox"><Search/><input placeholder="نام مقصد، استان یا ویژگی..." value={query} onChange={e=>setQuery(e.target.value)}/></section><DestinationGrid items={filtered} saved={saved} toggle={id=>setSaved(s=>s.includes(id)?s.filter(x=>x!==id):[...s,id])} open={setSelectedDestination}/></>}
-{tab==="map"&&<><PageTitle eyebrow="از شمال تا جنوب" title="نقشه کشف ایران" desc="فعلاً استان‌ها و مقصدهای منتخب را مرور کن؛ نقشه تعاملی زنده در مرحله اتصال سرویس نقشه قرار دارد."/><div className="regiongrid">{["شمال","غرب","مرکز","جنوب","شرق","شمال‌شرق"].map((r,i)=><button onClick={()=>{setQuery(["گیلان","لرستان","مرکزی","هرمزگان","اصفهان",""][i]);go("tourism")}}><MapPin/><b>{r} ایران</b><small>مشاهده مقصدها</small></button>)}</div><DestinationGrid items={destinations} saved={saved} toggle={id=>setSaved(s=>s.includes(id)?s.filter(x=>x!==id):[...s,id])} open={setSelectedDestination}/></>}
-{tab==="store"&&<><PageTitle eyebrow="تجهیزات راه و طبیعت" title="فروشگاه کجاچی" desc="لوازم کاربردی برای سفر، کمپینگ و ماجراجویی."/><section className="storetools"><div className="searchbox storesearch"><Search/><input aria-label="جست‌وجوی محصولات" placeholder="نام محصول یا دسته‌بندی..." value={productQuery} onChange={e=>setProductQuery(e.target.value)}/>{productQuery&&<button className="clearsearch" onClick={()=>setProductQuery("")}>پاک‌کردن</button>}</div><div className="categorychips" aria-label="فیلتر دسته‌بندی محصولات">{productCategories.map(category=><button key={category} className={productCategory===category?"selected":""} onClick={()=>setProductCategory(category)}>{category}</button>)}</div></section><div className="productgrid">{filteredProducts.map(p=><article className="product" key={p.id}><div className="productvisual"><ShoppingBag size={35}/><span>{p.tag}</span></div><div className="productbody"><small>{p.category}</small><h3>{p.name}</h3><b>{toman(p.price)}</b><div className="qty">{(cart[p.id]||0)>0?<><button onClick={()=>setCart(c=>({...c,[p.id]:Math.max(0,(c[p.id]||0)-1)}))}><Minus/></button><strong>{cart[p.id]}</strong><button onClick={()=>setCart(c=>({...c,[p.id]:(c[p.id]||0)+1}))}><Plus/></button></>:<button className="addbtn" onClick={()=>setCart(c=>({...c,[p.id]:1}))}>افزودن به سبد</button>}</div></div></article>)}</div>{filteredProducts.length===0&&<div className="empty storeempty">محصولی با این مشخصات پیدا نشد. عبارت جست‌وجو یا دسته‌بندی را تغییر بده.</div>}{count>0&&<aside className="checkout"><div><b>سبد خرید آزمایشی</b><small>{count} کالا · {toman(total)}</small></div><button className="primary" onClick={()=>setCartOpen(true)}>مشاهده سبد خرید</button></aside>}<p className="notice">اطلاعات و قیمت‌ها در این نسخه نمونه هستند؛ پرداخت و موجودی زنده هنوز متصل نشده‌اند.</p></>}
-{tab==="trips"&&<><PageTitle eyebrow="برنامه‌ریز سفر" title="سفرهای من" desc="ایده‌های سفرت را ثبت کن و مقصدهای محبوبت را نگه دار."/><div className="tripform"><input value={trip} onChange={e=>setTrip(e.target.value)} placeholder="مثلاً سفر آخر هفته به وفس"/><button className="primary" onClick={()=>{if(trip.trim()){setTrips(t=>[...t,trip.trim()]);setTrip("")}}}>ساخت سفر</button></div><h3 className="subheading">برنامه‌های سفر</h3>{trips.length?trips.map(t=><div className="triprow"><Backpack/><b>{t}</b><span>پیش‌نویس</span></div>):<div className="empty">هنوز سفری نساخته‌ای. اولین برنامه را همین‌جا شروع کن.</div>}<h3 className="subheading">مقصدهای ذخیره‌شده</h3><DestinationGrid items={destinations.filter(d=>saved.includes(d.id))} saved={saved} toggle={id=>setSaved(s=>s.filter(x=>x!==id))} open={setSelectedDestination}/></>}
-{tab==="management"&&<><PageTitle eyebrow="فضای کارکنان" title="مدیریت کجاچی" desc="پیش‌نمایش داشبورد عملیاتی؛ اتصال به پایگاه داده و احراز هویت سازمانی در مرحله بعد انجام می‌شود."/><div className="statgrid"><Stat icon={Package} label="محصولات نمونه" value="۴"/><Stat icon={Users} label="مشتریان" value="—"/><Stat icon={ChartNoAxesCombined} label="فروش ثبت‌شده" value="—"/><Stat icon={ShieldCheck} label="وضعیت اتصال" value="دمو"/></div><div className="adminmodules">{["مدیریت محصولات و دسته‌ها","سفارش‌ها و وضعیت پرداخت","انبار و گردش کالا","مشتریان و ارتباطات","تأمین‌کنندگان و خرید","خزانه و دفتر مالی","مدیریت مقصدها","گزارش‌های کسب‌وکار"].map((x,i)=><button><span>{["🛍️","🧾","📦","👥","🚚","💳","🏞️","📊"][i]}</span><b>{x}</b><ArrowLeft/></button>)}</div><p className="notice">این داشبورد فعلاً رابط نمایشی است؛ هیچ داده عملیاتی یا تراکنش مالی در سرور ثبت نمی‌شود.</p></>}
-</main><footer><div className="footbrand">کجاچی <small>برای راه‌هایی که هنوز نرفته‌ای.</small></div><p>کشف ایران · برنامه‌ریزی سفر · تجهیزات طبیعت‌گردی</p><small>نسخه اولیه در حال توسعه · KOJACHEE</small></footer>{selectedDestination!==null&&<DestinationModal destination={destinations.find(d=>d.id===selectedDestination)!} close={()=>setSelectedDestination(null)}/>}{cartOpen&&<CartModal items={products.filter(p=>(cart[p.id]||0)>0)} cart={cart} change={(id,delta)=>setCart(c=>({...c,[id]:Math.max(0,(c[id]||0)+delta)}))} total={total} close={()=>setCartOpen(false)}/>}<nav className="bottomnav">{nav.map(([t,l,I])=><button className={tab===t?"active":""} onClick={()=>go(t)}><I size={20}/><span>{l}</span></button>)}</nav></div>}
-function PageTitle({eyebrow,title,desc}:{eyebrow:string,title:string,desc:string}){return <div className="pagetitle"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{desc}</p></div>}
-function DestinationGrid({items,saved,toggle,open}:{items:typeof destinations;saved:number[];toggle:(id:number)=>void;open:(id:number)=>void}){return <div className="destgrid">{items.map(d=><article className="destination"><div className="destphoto" style={{backgroundImage:"url("+d.image+")"}}><button className={"heart "+(saved.includes(d.id)?"chosen":"")} onClick={()=>toggle(d.id)}><Heart size={18} fill={saved.includes(d.id)?"currentColor":"none"}/></button><span>{d.tag}</span></div><div className="destbody"><small><MapPin size={13}/>{d.province}</small><h3>{d.name}</h3><p>{d.description}</p><button className="textbtn" onClick={()=>open(d.id)}>جزئیات مقصد <ArrowLeft size={15}/></button></div></article>)}</div>}
-function DestinationModal({destination:d,close}:{destination:typeof destinations[number];close:()=>void}){return <div className="modalback" role="presentation" onClick={close}><section className="destinationmodal" role="dialog" aria-modal="true" aria-label={"جزئیات "+d.name} onClick={e=>e.stopPropagation()}><button className="modalclose" onClick={close} aria-label="بستن">×</button><img src={d.image} alt={d.name}/><div className="modalcontent"><span className="eyebrow">{d.tag} · {d.province}</span><h2>{d.name}</h2><p>{d.description}</p><small>اطلاعات این مقصد در نسخه اولیه کجاچی به‌صورت نمونه نمایش داده می‌شود. راهنمای دسترسی، بهترین فصل سفر و امکانات رفاهی پس از تکمیل بانک اطلاعات مقصدها اضافه خواهد شد.</small></div></section></div>}
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Compass,
+  Download, Heart, Map, MapPin, Menu, Minus, Mountain, Package, Plus, Search,
+  ShieldCheck, ShoppingBag, SlidersHorizontal, Trash2, Users, Wifi, WifiOff,
+  X, Tent, Route, ChartNoAxesCombined
+} from "lucide-react";
+import { destinations, products, toman } from "./data";
 
-function CartModal({items,cart,change,total,close}:{items:typeof products;cart:Record<number,number>;change:(id:number,delta:number)=>void;total:number;close:()=>void}){return <div className="modalback" role="presentation" onClick={close}><section className="cartmodal" role="dialog" aria-modal="true" aria-label="سبد خرید" onClick={e=>e.stopPropagation()}><div className="cartmodalhead"><div><span className="eyebrow">مرور سفارش</span><h2>سبد خرید شما</h2></div><button className="modalclose" onClick={close} aria-label="بستن">×</button></div>{items.length? <>{items.map(p=><article className="cartline" key={p.id}><div className="cartlineinfo"><b>{p.name}</b><small>{toman(p.price)} برای هر عدد</small></div><div className="qty"><button aria-label={"کاهش "+p.name} onClick={()=>change(p.id,-1)}><Minus/></button><strong>{cart[p.id]||0}</strong><button aria-label={"افزایش "+p.name} onClick={()=>change(p.id,1)}><Plus/></button></div><b className="cartlinetotal">{toman(p.price*(cart[p.id]||0))}</b></article>)}<div className="cartmodalfoot"><div><small>جمع کالاها · بدون هزینه ارسال</small><strong>{toman(total)}</strong></div><button className="primary" onClick={()=>alert("این نسخه نمایشی است؛ ثبت سفارش و پرداخت آنلاین هنوز فعال نشده‌اند.")}>ادامه سفارش آزمایشی</button></div></>:<div className="empty">سبد خرید خالی است.</div>}<p className="notice">قیمت‌ها نمونه هستند و سفارش در سرور ثبت نمی‌شود.</p></section></div>}
-function Stat({icon:Icon,label,value}:any){return <div className="stat"><Icon/><small>{label}</small><b>{value}</b></div>}
+type Tab = "home" | "tourism" | "map" | "store" | "trips" | "management";
+type TripPlan = {
+  id: string; title: string; destinationId: number | null; startDate: string;
+  endDate: string; notes: string; status: "planning" | "completed"; createdAt: string;
+};
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+};
+function readStore<T>(key: string, fallback: T): T {
+  try { const raw = localStorage.getItem("kojachee:" + key); return raw ? JSON.parse(raw) as T : fallback; }
+  catch { return fallback; }
+}
+function localDate(): string {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function loadTrips(): TripPlan[] {
+  const modern = readStore<TripPlan[] | null>("tripPlans", null);
+  if (modern) return Array.isArray(modern) ? modern : [];
+  return readStore<string[]>("trips", []).map((title, index) => ({
+    id: "legacy-" + index + "-" + Date.now(), title, destinationId: null,
+    startDate: "", endDate: "", notes: "", status: "planning", createdAt: new Date().toISOString()
+  }));
+}
+function persist(key: string, value: unknown) {
+  try { localStorage.setItem("kojachee:" + key, JSON.stringify(value)); } catch { /* Storage may be unavailable or full. */ }
+}
+const nav: { id: Tab; label: string; icon: typeof Mountain }[] = [
+  { id: "home", label: "خانه", icon: Mountain },
+  { id: "tourism", label: "گردشگری", icon: Compass },
+  { id: "map", label: "نقشه ایران", icon: Map },
+  { id: "store", label: "فروشگاه", icon: ShoppingBag },
+  { id: "trips", label: "سفر من", icon: Backpack }
+];
+const regions = [
+  { name: "شمال", provinces: "گیلان، مازندران، گلستان", image: "https://images.unsplash.com/photo-1448375240586-882707db888b?w=900" },
+  { name: "غرب", provinces: "کردستان، کرمانشاه، لرستان", image: "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=900" },
+  { name: "مرکز", provinces: "اصفهان، مرکزی، یزد", image: "https://images.unsplash.com/photo-1518005020951-eccb494ad742?w=900" },
+  { name: "جنوب", provinces: "هرمزگان، بوشهر، سیستان‌وبلوچستان", image: "https://images.unsplash.com/photo-1500375592092-40eb2168fd21?w=900" },
+  { name: "شرق", provinces: "کرمان، خراسان جنوبی، خراسان رضوی", image: "https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=900" },
+  { name: "شمال‌غرب", provinces: "آذربایجان شرقی، آذربایجان غربی، اردبیل", image: "https://images.unsplash.com/photo-1472396961693-142e6e269027?w=900" }
+];
+const adminModules = [
+  { name: "کاتالوگ محصولات", text: "مدیریت مشخصات، دسته‌بندی، تصاویر و وضعیت انتشار کالاها.", status: "پیش‌نمایش" },
+  { name: "سفارش‌ها", text: "مرور سفارش‌ها و وضعیت آماده‌سازی؛ ثبت سفارش سروری هنوز فعال نیست.", status: "در صف اتصال" },
+  { name: "انبار و موجودی", text: "گردش ورود و خروج کالا، نقطه سفارش و کنترل مغایرت موجودی.", status: "در صف اتصال" },
+  { name: "مشتریان و CRM", text: "پروفایل مشتری، سوابق ارتباط و بخش‌بندی مخاطبان.", status: "در صف اتصال" },
+  { name: "تأمین‌کنندگان", text: "بانک تأمین‌کنندگان، اعتبارسنجی اطلاعات و ارتباط کالا با فروشنده.", status: "در صف اتصال" },
+  { name: "محتوای گردشگری", text: "مدیریت مقصدها، رسانه‌ها، راهنمای سفر و وضعیت تأیید تحریریه.", status: "پیش‌نمایش" },
+  { name: "گزارش‌های کسب‌وکار", text: "شاخص‌های فروش، کالا، سفر و عملکرد عملیاتی پس از اتصال داده‌ها.", status: "در صف اتصال" },
+  { name: "کاربران و دسترسی‌ها", text: "نقش‌ها و سطح دسترسی کارکنان؛ فعال‌سازی فقط پس از راه‌اندازی احراز هویت امن.", status: "نیازمند امنیت" }
+];
+
+export default function App() {
+  const [tab, setTab] = useState<Tab>("home");
+  const [query, setQuery] = useState("");
+  const [cart, setCart] = useState<Record<number, number>>(() => readStore("cart", {}));
+  const [saved, setSaved] = useState<number[]>(() => readStore("saved", []));
+  const [trips, setTrips] = useState<TripPlan[]>(loadTrips);
+  const [tripTitle, setTripTitle] = useState("");
+  const [tripDestination, setTripDestination] = useState("");
+  const [tripStart, setTripStart] = useState("");
+  const [tripEnd, setTripEnd] = useState("");
+  const [tripNotes, setTripNotes] = useState("");
+  const [menu, setMenu] = useState(false);
+  const [selectedDestination, setSelectedDestination] = useState<number | null>(null);
+  const [productQuery, setProductQuery] = useState("");
+  const [productCategory, setProductCategory] = useState("همه");
+  const [cartOpen, setCartOpen] = useState(false);
+  const [provinceFilter, setProvinceFilter] = useState("همه استان‌ها");
+  const [tagFilter, setTagFilter] = useState("همه موضوع‌ها");
+  const [regionFilter, setRegionFilter] = useState("");
+  const [sortProducts, setSortProducts] = useState("recommended");
+  const [toast, setToast] = useState("");
+  const [online, setOnline] = useState(navigator.onLine);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [selectedModule, setSelectedModule] = useState<string | null>(null);
+
+  useEffect(() => { persist("cart", cart); }, [cart]);
+  useEffect(() => { persist("saved", saved); }, [saved]);
+  useEffect(() => { persist("tripPlans", trips); }, [trips]);
+  useEffect(() => {
+    const onOnline = () => setOnline(true);
+    const onOffline = () => setOnline(false);
+    const onBeforeInstall = (event: Event) => {
+      const installEvent = event as BeforeInstallPromptEvent;
+      installEvent.preventDefault();
+      setInstallPrompt(installEvent);
+    };
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+    };
+  }, []);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(""), 3000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+  useEffect(() => {
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSelectedDestination(null); setCartOpen(false); setSelectedModule(null); setMenu(false);
+      }
+    };
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, []);
+
+  const normalizedQuery = query.trim().toLocaleLowerCase("fa");
+  const provinceOptions = ["همه استان‌ها", ...Array.from(new Set(destinations.map(d => d.province))).sort((a, b) => a.localeCompare(b, "fa"))];
+  const tagOptions = ["همه موضوع‌ها", ...Array.from(new Set(destinations.map(d => d.tag))).sort((a, b) => a.localeCompare(b, "fa"))];
+  const filteredDestinations = useMemo(() => destinations.filter(d => {
+    const text = (d.name + " " + d.province + " " + d.tag + " " + d.description).toLocaleLowerCase("fa");
+    return (!normalizedQuery || text.includes(normalizedQuery)) &&
+      (provinceFilter === "همه استان‌ها" || d.province === provinceFilter) &&
+      (tagFilter === "همه موضوع‌ها" || d.tag === tagFilter) &&
+      (!regionFilter || d.region === regionFilter);
+  }), [normalizedQuery, provinceFilter, tagFilter, regionFilter]);
+  const count = Object.values(cart).reduce((sum, quantity) => sum + quantity, 0);
+  const total = products.reduce((sum, product) => sum + product.price * (cart[product.id] || 0), 0);
+  const productCategories = ["همه", ...Array.from(new Set(products.map(product => product.category)))];
+  const filteredProducts = useMemo(() => {
+    const result = products.filter(product =>
+      (productCategory === "همه" || product.category === productCategory) &&
+      (product.name + " " + product.category + " " + product.tag).toLocaleLowerCase("fa").includes(productQuery.trim().toLocaleLowerCase("fa"))
+    );
+    if (sortProducts === "price-low") return [...result].sort((a, b) => a.price - b.price);
+    if (sortProducts === "price-high") return [...result].sort((a, b) => b.price - a.price);
+    return result;
+  }, [productCategory, productQuery, sortProducts]);
+
+  const go = (next: Tab) => { setTab(next); setMenu(false); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const toggleSaved = (id: number) => setSaved(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
+  const addTrip = (destinationId?: number) => {
+    if (destinationId) {
+      const destination = destinations.find(item => item.id === destinationId);
+      setTripDestination(String(destinationId));
+      setTripTitle("سفر به " + (destination?.name || "مقصد منتخب"));
+    }
+    setSelectedDestination(null); go("trips"); setToast("مقصد برای برنامه‌ریزی سفر انتخاب شد.");
+  };
+  const createTrip = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!tripTitle.trim()) { setToast("برای سفر یک عنوان بنویس."); return; }
+    if (tripStart && tripEnd && tripEnd < tripStart) { setToast("تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد."); return; }
+    const plan: TripPlan = {
+      id: String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8),
+      title: tripTitle.trim(), destinationId: tripDestination ? Number(tripDestination) : null,
+      startDate: tripStart, endDate: tripEnd, notes: tripNotes.trim(), status: "planning",
+      createdAt: new Date().toISOString()
+    };
+    setTrips(current => [plan, ...current]); setTripTitle(""); setTripDestination("");
+    setTripStart(""); setTripEnd(""); setTripNotes(""); setToast("برنامه سفر در همین دستگاه ذخیره شد.");
+  };
+  const changeTripStatus = (id: string) => setTrips(current => current.map(trip => trip.id === id ? { ...trip, status: trip.status === "completed" ? "planning" : "completed" } : trip));
+  const deleteTrip = (id: string) => { setTrips(current => current.filter(trip => trip.id !== id)); setToast("برنامه سفر حذف شد."); };
+  const installApp = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    if (choice.outcome === "accepted") setToast("درخواست نصب کجاچی پذیرفته شد.");
+    setInstallPrompt(null);
+  };
+  const openRegion = (region: string) => {
+    setRegionFilter(region); setProvinceFilter("همه استان‌ها"); setTagFilter("همه موضوع‌ها"); setQuery(""); go("tourism");
+  };
+  const clearDestinationFilters = () => {
+    setProvinceFilter("همه استان‌ها"); setTagFilter("همه موضوع‌ها"); setRegionFilter(""); setQuery("");
+  };
+
+  return <div className="app">
+    <header className="top">
+      <button className="iconbtn" onClick={() => setMenu(!menu)} aria-label="باز کردن منو" aria-expanded={menu}><Menu /></button>
+      <button className="brand" onClick={() => go("home")} aria-label="صفحه اصلی کجاچی"><span className="brandmark">ک</span><span><b>کجاچی</b><small>سفر از اینجا شروع می‌شود</small></span></button>
+      <div className={"connection-state " + (online ? "is-online" : "is-offline")} title={online ? "اتصال اینترنت برقرار است" : "اتصال اینترنت قطع است"}>{online ? <Wifi size={15}/> : <WifiOff size={15}/>}<span>{online ? "آنلاین" : "آفلاین"}</span></div>
+      {installPrompt && <button className="installbtn" onClick={installApp}><Download size={16}/> نصب اپ</button>}
+      <button className="stafflink" onClick={() => go("management")}>مدیریت کسب‌وکار</button>
+      <button className="cartbtn" onClick={() => { go("store"); setCartOpen(true); }} aria-label={"سبد خرید، " + count + " کالا"}><ShoppingBag size={19}/>{count > 0 && <i>{count}</i>}</button>
+    </header>
+    {menu && <div className="menupanel" role="menu">{nav.map(item => <button key={item.id} role="menuitem" onClick={() => go(item.id)}><item.icon size={18}/>{item.label}</button>)}<button role="menuitem" onClick={() => go("management")}><ShieldCheck size={18}/>پنل مدیریت</button></div>}
+
+    <main>
+      {tab === "home" && <>
+        <section className="hero"><div className="hero-copy"><span className="eyebrow">ایران، هزاران راه برای کشف</span><h1>راهی شو؛<br/>ایران منتظر توست.</h1><p>مقصد بعدی‌ات را پیدا کن، سفرت را برنامه‌ریزی کن و برای ماجراجویی آماده شو.</p><button className="primary" onClick={() => go("tourism")}>کشف مقصدها <ArrowLeft size={18}/></button></div><div className="hero-image" role="img" aria-label="چشم‌انداز طبیعت ایران"/></section>
+        <section className="searchbox home-search"><Search/><input aria-label="جست‌وجوی مقصد" placeholder="دنبال کجا می‌گردی؟ نام مقصد یا استان..." value={query} onChange={event => { setQuery(event.target.value); setRegionFilter(""); setTab("tourism"); }}/><button onClick={() => go("tourism")}>جست‌وجو</button></section>
+        <div className="sectionhead"><div><span className="eyebrow">پیشنهاد کجاچی</span><h2>مقصدهایی برای عاشق سفرها</h2></div><button className="textbtn" onClick={() => go("tourism")}>همه مقصدها <ArrowLeft size={16}/></button></div>
+        <DestinationGrid items={destinations.filter(item => item.featured).slice(0, 3)} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
+        <section className="feature-strip"><div><Mountain/><b>الهام برای سفر</b><small>مقصدهای خاص ایران</small></div><div><Map/><b>کشف منطقه‌ای</b><small>استان به استان بگرد</small></div><div><Tent/><b>آماده سفر شو</b><small>تجهیزات و لوازم کمپ</small></div></section>
+        <section className="home-planner"><div><span className="eyebrow">از ایده تا حرکت</span><h2>سفر بعدی‌ات را همین‌جا بچین.</h2><p>مقصدها را ذخیره کن، برنامه سفر بساز و یادداشت‌هایت را یک‌جا نگه دار.</p></div><button className="primary" onClick={() => go("trips")}>برنامه‌ریزی سفر <ArrowLeft size={17}/></button></section>
+      </>}
+
+      {tab === "tourism" && <>
+        <PageTitle eyebrow="ایران را دوباره کشف کن" title="مقصدهای گردشگری" desc="از روستاهای آرام تا طبیعت بکر؛ مقصد بعدی‌ات را با جست‌وجو و فیلترهای کجاچی پیدا کن."/>
+        <section className="searchbox destination-search"><Search/><input aria-label="جست‌وجوی مقصد" placeholder="نام مقصد، استان یا ویژگی..." value={query} onChange={event => setQuery(event.target.value)}/>{query && <button className="clearsearch" onClick={() => setQuery("")}>پاک‌کردن</button>}</section>
+        <div className="destination-filters"><div className="filter-label"><SlidersHorizontal size={17}/> فیلتر مقصدها</div>
+          <label><span>استان</span><select value={provinceFilter} onChange={event => { setProvinceFilter(event.target.value); setRegionFilter(""); }} aria-label="فیلتر استان">{provinceOptions.map(item => <option key={item}>{item}</option>)}</select></label>
+          <label><span>نوع جاذبه</span><select value={tagFilter} onChange={event => setTagFilter(event.target.value)} aria-label="فیلتر نوع جاذبه">{tagOptions.map(item => <option key={item}>{item}</option>)}</select></label>
+          {(regionFilter || provinceFilter !== "همه استان‌ها" || tagFilter !== "همه موضوع‌ها" || query) && <button className="resetfilters" onClick={clearDestinationFilters}>حذف فیلترها <X size={14}/></button>}
+        </div>
+        {regionFilter && <div className="active-filter">منطقه انتخاب‌شده: {regionFilter} <button onClick={() => setRegionFilter("")}>×</button></div>}
+        <p className="result-count">{filteredDestinations.length} مقصد در فهرست فعلی</p>
+        <DestinationGrid items={filteredDestinations} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
+        {filteredDestinations.length === 0 && <div className="empty"><Search/><b>مقصدی پیدا نشد</b><span>فیلترها را تغییر بده یا عبارت دیگری جست‌وجو کن.</span><button className="textbtn" onClick={clearDestinationFilters}>نمایش همه مقصدها</button></div>}
+        <p className="notice">بانک مقصدها در حال توسعه است؛ اطلاعات، تصاویر و راهنمای سفر باید پیش از انتشار عمومی توسط تحریریه راستی‌آزمایی و تکمیل شوند.</p>
+      </>}
+
+      {tab === "map" && <>
+        <PageTitle eyebrow="از شمال تا جنوب" title="ایران را منطقه‌به‌منطقه کشف کن" desc="برای شروع جست‌وجو یک منطقه را انتخاب کن. این بخش فعلاً فهرست منطقه‌ای است و نقشه جغرافیایی زنده هنوز متصل نشده است."/>
+        <div className="regiongrid">{regions.map(region => <button key={region.name} className="region-card" onClick={() => openRegion(region.name)} style={{ backgroundImage: "linear-gradient(0deg, #183d2ce8, #183d2c20), url(" + region.image + ")" }}><MapPin/><b>{region.name} ایران</b><small>{region.provinces}</small><span>مشاهده مقصدها <ArrowLeft size={14}/></span></button>)}</div>
+        <div className="sectionhead"><div><span className="eyebrow">منتخب کجاچی</span><h2>مقصدهای پیشنهادی</h2></div><button className="textbtn" onClick={() => go("tourism")}>همه مقصدها <ArrowLeft size={16}/></button></div>
+        <DestinationGrid items={destinations.slice(0, 3)} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
+      </>}
+
+      {tab === "store" && <>
+        <PageTitle eyebrow="تجهیزات راه و طبیعت" title="فروشگاه کجاچی" desc="تجهیزات کاربردی برای سفر، کمپینگ و ماجراجویی؛ کاتالوگ فعلی نمونه اولیه است."/>
+        <section className="storetools"><div className="searchbox storesearch"><Search/><input aria-label="جست‌وجوی محصولات" placeholder="نام محصول یا دسته‌بندی..." value={productQuery} onChange={event => setProductQuery(event.target.value)}/>{productQuery && <button className="clearsearch" onClick={() => setProductQuery("")}>پاک‌کردن</button>}</div>
+          <div className="store-filter-row"><div className="categorychips" aria-label="فیلتر دسته‌بندی محصولات">{productCategories.map(category => <button key={category} className={productCategory === category ? "selected" : ""} onClick={() => setProductCategory(category)}>{category}</button>)}</div>
+            <label className="sort-select"><span>مرتب‌سازی</span><select value={sortProducts} onChange={event => setSortProducts(event.target.value)}><option value="recommended">پیشنهادی</option><option value="price-low">ارزان‌تر</option><option value="price-high">گران‌تر</option></select></label>
+          </div>
+        </section>
+        <div className="productgrid">{filteredProducts.map(product => <article className="product" key={product.id}><div className="productvisual"><ShoppingBag size={35}/><span>{product.tag}</span></div>
+          <div className="productbody"><small>{product.category}</small><h3>{product.name}</h3><b>{toman(product.price)}</b><div className="qty">{(cart[product.id] || 0) > 0 ? <><button aria-label={"کاهش " + product.name} onClick={() => setCart(current => ({ ...current, [product.id]: Math.max(0, (current[product.id] || 0) - 1) }))}><Minus/></button><strong>{cart[product.id]}</strong><button aria-label={"افزایش " + product.name} onClick={() => setCart(current => ({ ...current, [product.id]: (current[product.id] || 0) + 1 }))}><Plus/></button></> : <button className="addbtn" onClick={() => { setCart(current => ({ ...current, [product.id]: 1 })); setToast("به سبد خرید آزمایشی اضافه شد."); }}>افزودن به سبد</button>}</div></div>
+        </article>)}</div>
+        {filteredProducts.length === 0 && <div className="empty storeempty">محصولی با این مشخصات پیدا نشد. عبارت جست‌وجو یا دسته‌بندی را تغییر بده.</div>}
+        {count > 0 && <aside className="checkout"><div><b>سبد خرید آزمایشی</b><small>{count} کالا · {toman(total)}</small></div><button className="primary" onClick={() => setCartOpen(true)}>مرور سبد خرید</button></aside>}
+        <p className="notice">محصولات و قیمت‌ها نمونه‌اند. موجودی، ثبت سفارش و پرداخت در این نسخه فعال نیستند؛ توسعه پرداخت عمداً در اولویت فعلی قرار ندارد.</p>
+      </>}
+
+      {tab === "trips" && <>
+        <PageTitle eyebrow="برنامه‌ریز شخصی" title="سفرهای من" desc="ایده‌های سفرت را ثبت کن، مقصد انتخاب کن و تاریخ و یادداشت‌ها را کنار هم نگه دار."/>
+        <form className="tripform tripform-advanced" onSubmit={createTrip}>
+          <div className="tripform-heading"><Route/><div><b>ساخت برنامه سفر</b><small>برنامه‌ها فقط روی همین دستگاه ذخیره می‌شوند.</small></div></div>
+          <label className="field-wide"><span>عنوان سفر *</span><input required maxLength={80} value={tripTitle} onChange={event => setTripTitle(event.target.value)} placeholder="مثلاً سفر سه‌روزه به جنگل‌های شمال"/></label>
+          <label><span>مقصد (اختیاری)</span><select value={tripDestination} onChange={event => setTripDestination(event.target.value)}><option value="">هنوز انتخاب نکرده‌ام</option>{destinations.map(destination => <option key={destination.id} value={destination.id}>{destination.name} · {destination.province}</option>)}</select></label>
+          <label><span>تاریخ شروع</span><input type="date" min={localDate()} value={tripStart} onChange={event => setTripStart(event.target.value)}/></label>
+          <label><span>تاریخ پایان</span><input type="date" min={tripStart || localDate()} value={tripEnd} onChange={event => setTripEnd(event.target.value)}/></label>
+          <label className="field-wide"><span>یادداشت‌ها و کارهای لازم</span><textarea rows={3} maxLength={600} value={tripNotes} onChange={event => setTripNotes(event.target.value)} placeholder="وسایل موردنیاز، هم‌سفرها، مسیر یا نکته‌های مهم..."/></label>
+          <div className="tripform-actions"><small>اطلاعات در حافظه مرورگر ذخیره می‌شود.</small><button className="primary" type="submit">ذخیره برنامه سفر <Plus size={17}/></button></div>
+        </form>
+        <div className="sectionhead trips-head"><div><span className="eyebrow">برنامه‌های شخصی</span><h2>فهرست سفرها <span className="count-pill">{trips.length}</span></h2></div></div>
+        {trips.length > 0 ? <div className="triplist">{trips.map(trip => {
+          const destination = destinations.find(item => item.id === trip.destinationId);
+          return <article className={"trip-card " + (trip.status === "completed" ? "trip-completed" : "")} key={trip.id}>
+            <div className="trip-card-icon"><Backpack/></div><div className="trip-card-main">
+              <div className="trip-card-title"><h3>{trip.title}</h3><span className={trip.status === "completed" ? "status-done" : "status-planning"}>{trip.status === "completed" ? "انجام‌شده" : "در برنامه"}</span></div>
+              {destination && <small className="trip-destination"><MapPin size={14}/>{destination.name} · {destination.province}</small>}
+              {(trip.startDate || trip.endDate) && <small className="trip-dates"><CalendarDays size={14}/>{trip.startDate || "تاریخ شروع تعیین نشده"}{trip.endDate ? " تا " + trip.endDate : ""}</small>}
+              {trip.notes && <p>{trip.notes}</p>}
+              <div className="trip-card-actions"><button onClick={() => changeTripStatus(trip.id)}><CheckCircle2 size={15}/>{trip.status === "completed" ? "بازگرداندن به برنامه" : "علامت‌گذاری انجام‌شده"}</button><button className="delete-trip" onClick={() => deleteTrip(trip.id)}><Trash2 size={15}/>حذف</button></div>
+            </div>
+          </article>;
+        })}</div> : <div className="empty"><Backpack/><b>هنوز برنامه سفری نداری</b><span>اولین سفر را با فرم بالا بساز یا از صفحه مقصدها یک مکان را انتخاب کن.</span></div>}
+        <div className="sectionhead saved-head"><div><span className="eyebrow">برای بعداً نگه داشته‌ای</span><h2>مقصدهای ذخیره‌شده <span className="count-pill">{saved.length}</span></h2></div><button className="textbtn" onClick={() => go("tourism")}>کشف مقصدها <ArrowLeft size={16}/></button></div>
+        {saved.length > 0 ? <DestinationGrid items={destinations.filter(destination => saved.includes(destination.id))} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/> : <div className="saved-empty"><BookmarkCheck/><span>هنوز مقصدی ذخیره نکرده‌ای.</span><button className="textbtn" onClick={() => go("tourism")}>دیدن مقصدها</button></div>}
+      </>}
+
+      {tab === "management" && <>
+        <PageTitle eyebrow="فضای کارکنان" title="مرکز مدیریت کجاچی" desc="نقشه راه ابزارهای عملیاتی کجاچی؛ این صفحه فعلاً پیش‌نمایش است و به حساب کاربری یا پایگاه داده عملیاتی متصل نیست."/>
+        <div className="management-banner"><ShieldCheck/><div><b>محیط پیش‌نمایش و توسعه</b><p>برای جلوگیری از نمایش یا تغییر اطلاعات بدون مجوز، امکانات عملیاتی تا راه‌اندازی احراز هویت و پایگاه داده امن غیرفعال‌اند.</p></div><span>DEMO</span></div>
+        <div className="statgrid"><Stat icon={Package} label="محصولات نمونه" value={String(products.length)}/><Stat icon={Users} label="مشتریان واقعی" value="متصل نیست"/><Stat icon={ChartNoAxesCombined} label="گزارش فروش" value="متصل نیست"/><Stat icon={ShieldCheck} label="امنیت مدیریتی" value="در حال توسعه"/></div>
+        <div className="sectionhead"><div><span className="eyebrow">نقشه راه عملیات</span><h2>ماژول‌های مدیریت</h2></div></div>
+        <div className="adminmodules">{adminModules.map((module, index) => <button key={module.name} onClick={() => setSelectedModule(module.name)}><span className="module-icon">{[<Package/>,<ShoppingBag/>,<Tent/>,<Users/>,<Route/>,<Mountain/>,<ChartNoAxesCombined/>,<ShieldCheck/>][index]}</span><span className="module-copy"><b>{module.name}</b><small>{module.status}</small></span><ArrowLeft size={17}/></button>)}</div>
+        <p className="notice">هیچ داده مشتری، سفارش، موجودی یا تراکنش واقعی در این داشبورد ثبت نمی‌شود. فعال‌سازی مدیریت منوط به احراز هویت، کنترل نقش سمت سرور و تست دسترسی‌هاست.</p>
+      </>}
+    </main>
+
+    <footer><div className="footbrand">کجاچی <small>برای راه‌هایی که هنوز نرفته‌ای.</small></div><p>کشف ایران · برنامه‌ریزی سفر · تجهیزات طبیعت‌گردی</p><small>نسخه در حال توسعه · KOJACHEE</small></footer>
+    {selectedDestination !== null && <DestinationModal destination={destinations.find(d => d.id === selectedDestination)!} close={() => setSelectedDestination(null)} save={() => toggleSaved(selectedDestination)} saved={saved.includes(selectedDestination)} plan={() => addTrip(selectedDestination)}/>}
+    {cartOpen && <CartModal items={products.filter(product => (cart[product.id] || 0) > 0)} cart={cart} change={(id, delta) => setCart(current => ({ ...current, [id]: Math.max(0, (current[id] || 0) + delta) }))} total={total} close={() => setCartOpen(false)} clear={() => { setCart({}); setCartOpen(false); setToast("سبد خرید پاک شد."); }}/>}
+    {selectedModule && <ModuleModal module={adminModules.find(item => item.name === selectedModule)!} close={() => setSelectedModule(null)}/>}
+    {toast && <div className="toast" role="status">{toast}</div>}
+    <nav className="bottomnav" aria-label="ناوبری اصلی">{nav.map(item => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => go(item.id)} aria-current={tab === item.id ? "page" : undefined}><item.icon size={20}/><span>{item.label}</span></button>)}</nav>
+  </div>;
+}
+
+function PageTitle({ eyebrow, title, desc }: { eyebrow: string; title: string; desc: string }) {
+  return <div className="pagetitle"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{desc}</p></div>;
+}
+function DestinationGrid({ items, saved, toggle, open }: { items: typeof destinations; saved: number[]; toggle: (id: number) => void; open: (id: number) => void }) {
+  return <div className="destgrid">{items.map(destination => <article className="destination" key={destination.id}>
+    <div className="destphoto" style={{ backgroundImage: "url(" + destination.image + ")" }}>
+      <button className={"heart " + (saved.includes(destination.id) ? "chosen" : "")} onClick={() => toggle(destination.id)} aria-label={saved.includes(destination.id) ? "حذف از مقصدهای ذخیره‌شده" : "ذخیره مقصد"} aria-pressed={saved.includes(destination.id)}><Heart size={18} fill={saved.includes(destination.id) ? "currentColor" : "none"}/></button>
+      <span>{destination.tag}</span>
+    </div>
+    <div className="destbody"><small><MapPin size={13}/>{destination.province}</small><h3>{destination.name}</h3><p>{destination.description}</p><button className="textbtn" onClick={() => open(destination.id)}>جزئیات و برنامه سفر <ArrowLeft size={15}/></button></div>
+  </article>)}</div>;
+}
+function DestinationModal({ destination, close, save, saved, plan }: { destination: typeof destinations[number]; close: () => void; save: () => void; saved: boolean; plan: () => void }) {
+  return <div className="modalback" role="presentation" onClick={close}><section className="destinationmodal" role="dialog" aria-modal="true" aria-label={"جزئیات " + destination.name} onClick={event => event.stopPropagation()}>
+    <button className="modalclose" onClick={close} aria-label="بستن"><X/></button><img src={destination.image} alt={"چشم‌انداز نمونه برای " + destination.name}/>
+    <div className="modalcontent"><span className="eyebrow">{destination.tag} · {destination.province}</span><h2>{destination.name}</h2><p>{destination.description}</p>
+      <div className="destination-facts"><div><CalendarDays/><span><small>بهترین فصل پیشنهادی</small><b>{destination.bestSeason || "نیازمند بررسی"}</b></span></div><div><Route/><span><small>مدت بازدید پیشنهادی</small><b>{destination.duration || "وابسته به برنامه سفر"}</b></span></div><div><Mountain/><span><small>سطح فعالیت</small><b>{destination.difficulty || "نیازمند بررسی مسیر"}</b></span></div></div>
+      <div className="modal-actions"><button className="primary" onClick={plan}>افزودن به برنامه سفر <ArrowLeft size={16}/></button><button className="secondary-action" onClick={save}><Heart size={16} fill={saved ? "currentColor" : "none"}/>{saved ? "ذخیره شده" : "ذخیره مقصد"}</button></div>
+      <small className="notice">اطلاعات این کارت اولیه و نمونه است. پیش از سفر، وضعیت مسیر، دسترسی، شرایط جوی و محدودیت‌های محلی را از منابع معتبر بررسی کن.</small>
+    </div>
+  </section></div>;
+}
+function CartModal({ items, cart, change, total, close, clear }: { items: typeof products; cart: Record<number, number>; change: (id: number, delta: number) => void; total: number; close: () => void; clear: () => void }) {
+  return <div className="modalback" role="presentation" onClick={close}><section className="cartmodal" role="dialog" aria-modal="true" aria-label="سبد خرید" onClick={event => event.stopPropagation()}>
+    <div className="cartmodalhead"><div><span className="eyebrow">مرور انتخاب‌ها</span><h2>سبد خرید شما</h2></div><button className="modalclose" onClick={close} aria-label="بستن"><X/></button></div>
+    {items.length ? <>{items.map(product => <article className="cartline" key={product.id}><div className="cartlineinfo"><b>{product.name}</b><small>{toman(product.price)} برای هر عدد</small></div><div className="qty"><button aria-label={"کاهش " + product.name} onClick={() => change(product.id, -1)}><Minus/></button><strong>{cart[product.id] || 0}</strong><button aria-label={"افزایش " + product.name} onClick={() => change(product.id, 1)}><Plus/></button></div><b className="cartlinetotal">{toman(product.price * (cart[product.id] || 0))}</b></article>)}
+      <div className="cartmodalfoot"><div><small>جمع کالاها · بدون هزینه ارسال</small><strong>{toman(total)}</strong></div><button className="secondary-action" onClick={clear}><Trash2 size={16}/>پاک‌کردن سبد</button></div>
+    </> : <div className="empty">سبد خرید خالی است.</div>}
+    <p className="notice">این سبد فقط برای مرور انتخاب‌هاست؛ موجودی و ثبت سفارش سروری هنوز فعال نیستند.</p>
+  </section></div>;
+}
+function ModuleModal({ module, close }: { module: { name: string; text: string; status: string }; close: () => void }) {
+  return <div className="modalback" role="presentation" onClick={close}><section className="modulemodal" role="dialog" aria-modal="true" aria-label={module.name} onClick={event => event.stopPropagation()}><button className="modalclose" onClick={close} aria-label="بستن"><X/></button><span className="eyebrow">ماژول مدیریت · {module.status}</span><h2>{module.name}</h2><p>{module.text}</p><p className="notice">این ماژول هنوز به داده عملیاتی متصل نیست. ابتدا زیرساخت امن و پایگاه داده آن تکمیل می‌شود.</p><button className="primary" onClick={close}>متوجه شدم</button></section></div>;
+}
+function Stat({ icon: Icon, label, value }: { icon: typeof Package; label: string; value: string }) {
+  return <div className="stat"><Icon/><small>{label}</small><b>{value}</b></div>;
+}
