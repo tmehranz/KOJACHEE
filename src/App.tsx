@@ -9,6 +9,7 @@ import { destinations, products, toman } from "./data";
 import AdminAuthGate from "./components/AdminAuthGate";
 import AdminServerCatalog from "./components/AdminServerCatalog";
 import AdminOperations from "./components/AdminOperations";
+import { listPublishedProducts, listPublishedDestinations } from "./lib/adminData";
 
 type Tab = "home" | "tourism" | "map" | "store" | "trips" | "management";
 type TripPlan = {
@@ -30,6 +31,45 @@ const defaultSiteSettings: SiteSettings = {
   announcement: "", seoTitle: "کجاچی | کشف ایران و تجهیزات طبیعت‌گردی",
   seoDescription: "مقصدهای گردشگری ایران، برنامه‌ریزی سفر و فروشگاه تجهیزات کمپینگ و طبیعت‌گردی."
 };
+
+type PublishedProductRow = {
+  id: string; name: string; description: string | null; price_toman: number | string;
+  gallery_urls: string[] | null; categories?: { name?: string } | null;
+};
+type PublishedDestinationRow = {
+  id: string; name: string; province: string; region: string | null; summary: string | null;
+  description: string | null; best_seasons: string[] | null; cover_image_url: string | null;
+  difficulty: string | null; visit_duration_minutes: number | null; tags: string[] | null;
+};
+function stableCatalogId(uuid: string): number {
+  return Number.parseInt(uuid.replace(/-/g, "").slice(0, 12), 16);
+}
+function mapServerProduct(row: PublishedProductRow) {
+  return {
+    id: stableCatalogId(row.id), name: row.name,
+    category: row.categories?.name || "تجهیزات سفر",
+    price: Math.max(0, Number(row.price_toman) || 0),
+    tag: "محصول کجاچی", image: row.gallery_urls?.[0] || ""
+  };
+}
+function mapServerDestination(row: PublishedDestinationRow) {
+  const difficultyLabels: Record<string, string> = {
+    easy: "آسان", moderate: "متوسط", hard: "سخت", technical: "فنی"
+  };
+  const minutes = Number(row.visit_duration_minutes);
+  return {
+    id: stableCatalogId(row.id), name: row.name, province: row.province,
+    region: row.region || "مرکز", tag: row.tags?.[0] || "جاذبه گردشگری",
+    description: row.description || row.summary || "",
+    image: row.cover_image_url || "",
+    bestSeason: row.best_seasons?.join("، ") || "نیازمند بررسی",
+    duration: Number.isFinite(minutes) && minutes > 0
+      ? (minutes >= 60 ? "حدود " + Math.round(minutes / 60) + " ساعت" : "حدود " + minutes + " دقیقه")
+      : "وابسته به برنامه سفر",
+    difficulty: row.difficulty ? (difficultyLabels[row.difficulty] || row.difficulty) : "نیازمند بررسی مسیر",
+    featured: false
+  };
+}
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -126,7 +166,41 @@ export default function App() {
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(() => ({ ...defaultSiteSettings, ...readStore<Partial<SiteSettings>>("siteSettings", {}) }));
   const [catalogProducts, setCatalogProducts] = useState<typeof products>(() => readStore("adminProducts", products));
   const [catalogDestinations, setCatalogDestinations] = useState<typeof destinations>(() => readStore("adminDestinations", destinations));
+  const [publicProducts, setPublicProducts] = useState<typeof products>(products);
+  const [publicDestinations, setPublicDestinations] = useState<typeof destinations>(destinations);
+  const [publicProductsLive, setPublicProductsLive] = useState(false);
+  const [publicDestinationsLive, setPublicDestinationsLive] = useState(false);
+  const [publicCatalogLoading, setPublicCatalogLoading] = useState(true);
   useEffect(() => { persist("adminProducts", catalogProducts); }, [catalogProducts]);
+
+  useEffect(() => {
+    let active = true;
+    const loadPublicCatalog = async () => {
+      try {
+        const [productRows, destinationRows] = await Promise.all([
+          listPublishedProducts(), listPublishedDestinations()
+        ]);
+        if (!active) return;
+        const liveProducts = (productRows as unknown as PublishedProductRow[]).map(mapServerProduct);
+        const liveDestinations = (destinationRows as unknown as PublishedDestinationRow[]).map(mapServerDestination);
+        setPublicProducts(liveProducts.length ? liveProducts : products);
+        setPublicDestinations(liveDestinations.length ? liveDestinations : destinations);
+        setPublicProductsLive(liveProducts.length > 0);
+        setPublicDestinationsLive(liveDestinations.length > 0);
+      } catch {
+        if (!active) return;
+        setPublicProducts(products);
+        setPublicDestinations(destinations);
+        setPublicProductsLive(false);
+        setPublicDestinationsLive(false);
+      } finally {
+        if (active) setPublicCatalogLoading(false);
+      }
+    };
+    void loadPublicCatalog();
+    return () => { active = false; };
+  }, []);
+
   useEffect(() => { persist("adminDestinations", catalogDestinations); }, [catalogDestinations]);
   useEffect(() => { persist("siteSettings", siteSettings); document.documentElement.style.setProperty("--green", siteSettings.primaryColor); document.documentElement.style.setProperty("--gold", siteSettings.accentColor); document.documentElement.style.setProperty("--cream", siteSettings.pageBackground); document.body.style.backgroundColor = siteSettings.pageBackground; document.title = siteSettings.seoTitle || defaultSiteSettings.seoTitle; const descriptionMeta = document.querySelector<HTMLMetaElement>('meta[name="description"]') ?? document.createElement("meta"); if (!descriptionMeta.isConnected) { descriptionMeta.name = "description"; document.head.appendChild(descriptionMeta); } descriptionMeta.content = siteSettings.seoDescription || defaultSiteSettings.seoDescription; }, [siteSettings]);
 
@@ -167,9 +241,9 @@ export default function App() {
   }, []);
 
   const normalizedQuery = query.trim().toLocaleLowerCase("fa");
-  const provinceOptions = ["همه استان‌ها", ...Array.from(new Set(catalogDestinations.map(d => d.province))).sort((a, b) => a.localeCompare(b, "fa"))];
-  const tagOptions = ["همه موضوع‌ها", ...Array.from(new Set(catalogDestinations.map(d => d.tag))).sort((a, b) => a.localeCompare(b, "fa"))];
-  const filteredDestinations = useMemo(() => catalogDestinations.filter(d => {
+  const provinceOptions = ["همه استان‌ها", ...Array.from(new Set(publicDestinations.map(d => d.province))).sort((a, b) => a.localeCompare(b, "fa"))];
+  const tagOptions = ["همه موضوع‌ها", ...Array.from(new Set(publicDestinations.map(d => d.tag))).sort((a, b) => a.localeCompare(b, "fa"))];
+  const filteredDestinations = useMemo(() => publicDestinations.filter(d => {
     const text = (d.name + " " + d.province + " " + d.tag + " " + d.description).toLocaleLowerCase("fa");
     return (!normalizedQuery || text.includes(normalizedQuery)) &&
       (provinceFilter === "همه استان‌ها" || d.province === provinceFilter) &&
@@ -177,10 +251,10 @@ export default function App() {
       (!regionFilter || d.region === regionFilter);
   }), [normalizedQuery, provinceFilter, tagFilter, regionFilter]);
   const count = Object.values(cart).reduce((sum, quantity) => sum + quantity, 0);
-  const total = catalogProducts.reduce((sum, product) => sum + product.price * (cart[product.id] || 0), 0);
-  const productCategories = ["همه", ...Array.from(new Set(catalogProducts.map(product => product.category)))];
+  const total = publicProducts.reduce((sum, product) => sum + product.price * (cart[product.id] || 0), 0);
+  const productCategories = ["همه", ...Array.from(new Set(publicProducts.map(product => product.category)))];
   const filteredProducts = useMemo(() => {
-    const result = catalogProducts.filter(product =>
+    const result = publicProducts.filter(product =>
       (productCategory === "همه" || product.category === productCategory) &&
       (product.name + " " + product.category + " " + product.tag).toLocaleLowerCase("fa").includes(productQuery.trim().toLocaleLowerCase("fa"))
     );
@@ -193,7 +267,7 @@ export default function App() {
   const toggleSaved = (id: number) => setSaved(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
   const addTrip = (destinationId?: number) => {
     if (destinationId) {
-      const destination = catalogDestinations.find(item => item.id === destinationId);
+      const destination = publicDestinations.find(item => item.id === destinationId);
       setTripDestination(String(destinationId));
       setTripTitle("سفر به " + (destination?.name || "مقصد منتخب"));
     }
@@ -328,7 +402,7 @@ export default function App() {
         <section className="hero">{siteSettings.announcement && <div className="site-announcement">{siteSettings.announcement}</div>}<div className="hero-copy"><span className="eyebrow">{siteSettings.heroEyebrow}</span><h1>{siteSettings.heroTitle.split("\n").map((line, index) => <span key={index}>{index > 0 && <br/>}{line}</span>)}</h1><p>{siteSettings.heroDescription}</p><button className="primary" onClick={() => go("tourism")}>{siteSettings.heroButton} <ArrowLeft size={18}/></button></div><div className="hero-image" role="img" aria-label="چشم‌انداز طبیعت ایران"/></section>
         <section className="searchbox home-search"><Search/><input aria-label="جست‌وجوی مقصد" placeholder="دنبال کجا می‌گردی؟ نام مقصد یا استان..." value={query} onChange={event => { setQuery(event.target.value); setRegionFilter(""); setTab("tourism"); }}/><button onClick={() => go("tourism")}>جست‌وجو</button></section>
         <div className="sectionhead"><div><span className="eyebrow">پیشنهاد کجاچی</span><h2>مقصدهایی برای عاشق سفرها</h2></div><button className="textbtn" onClick={() => go("tourism")}>همه مقصدها <ArrowLeft size={16}/></button></div>
-        <DestinationGrid items={catalogDestinations.filter(item => item.featured).slice(0, 3)} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
+        <DestinationGrid items={(publicDestinations.some(item => item.featured) ? publicDestinations.filter(item => item.featured) : publicDestinations).slice(0, 3)} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
         <section className="feature-strip"><div><Mountain/><b>الهام برای سفر</b><small>مقصدهای خاص ایران</small></div><div><Map/><b>کشف منطقه‌ای</b><small>استان به استان بگرد</small></div><div><Tent/><b>آماده سفر شو</b><small>تجهیزات و لوازم کمپ</small></div></section>
         <section className="home-shop-banner"><div className="home-shop-photo" role="img" aria-label="تجهیزات کمپینگ در طبیعت"/><div className="home-shop-content"><span className="eyebrow">همراه هر ماجراجویی</span><h2>برای هر مسیر، آماده‌تر حرکت کن.</h2><p>از کمپ آخر هفته تا سفر جاده‌ای؛ تجهیزات کاربردی طبیعت‌گردی را یک‌جا ببین.</p><button className="secondary-action" onClick={() => go("store")}>دیدن تجهیزات سفر <ArrowLeft size={16}/></button></div></section>
         <section className="home-planner"><div><span className="eyebrow">از ایده تا حرکت</span><h2>سفر بعدی‌ات را همین‌جا بچین.</h2><p>مقصدها را ذخیره کن، برنامه سفر بساز و یادداشت‌هایت را یک‌جا نگه دار.</p></div><button className="primary" onClick={() => go("trips")}>برنامه‌ریزی سفر <ArrowLeft size={17}/></button></section>
@@ -346,27 +420,27 @@ export default function App() {
         <p className="result-count">{filteredDestinations.length} مقصد در فهرست فعلی</p>
         <DestinationGrid items={filteredDestinations} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
         {filteredDestinations.length === 0 && <div className="empty"><Search/><b>مقصدی پیدا نشد</b><span>فیلترها را تغییر بده یا عبارت دیگری جست‌وجو کن.</span><button className="textbtn" onClick={clearDestinationFilters}>نمایش همه مقصدها</button></div>}
-        <p className="notice">بانک مقصدها در حال توسعه است؛ اطلاعات، تصاویر و راهنمای سفر باید پیش از انتشار عمومی توسط تحریریه راستی‌آزمایی و تکمیل شوند.</p>
+        <p className="notice">{publicCatalogLoading ? "در حال دریافت مقصدهای منتشرشده از پایگاه داده…" : publicDestinationsLive ? "این فهرست از مقصدهای منتشرشده در پایگاه داده کجاچی دریافت شده است. اطلاعات هر مقصد باید پیش از انتشار توسط تحریریه بررسی شود." : "در حال نمایش مقصدهای نمونه اولیه؛ با انتشار مقصد از پنل مدیریت، فهرست عمومی به‌صورت خودکار از پایگاه داده به‌روزرسانی می‌شود."}</p>
       </>}
 
       {tab === "map" && <>
         <PageTitle eyebrow="از شمال تا جنوب" title="ایران را منطقه‌به‌منطقه کشف کن" desc="برای شروع جست‌وجو یک منطقه را انتخاب کن. این بخش فعلاً فهرست منطقه‌ای است و نقشه جغرافیایی زنده هنوز متصل نشده است."/>
         <div className="regiongrid">{regions.map(region => <button key={region.name} className="region-card" onClick={() => openRegion(region.name)} style={{ backgroundImage: "linear-gradient(0deg, #183d2ce8, #183d2c20), url(" + region.image + ")" }}><MapPin/><b>{region.name} ایران</b><small>{region.provinces}</small><span>مشاهده مقصدها <ArrowLeft size={14}/></span></button>)}</div>
         <div className="sectionhead"><div><span className="eyebrow">منتخب کجاچی</span><h2>مقصدهای پیشنهادی</h2></div><button className="textbtn" onClick={() => go("tourism")}>همه مقصدها <ArrowLeft size={16}/></button></div>
-        <DestinationGrid items={catalogDestinations.slice(0, 3)} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
+        <DestinationGrid items={publicDestinations.slice(0, 3)} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
       </>}
 
       {tab === "store" && <>
-        <PageTitle eyebrow="تجهیزات راه و طبیعت" title="فروشگاه کجاچی" desc="تجهیزات کاربردی برای سفر، کمپینگ و ماجراجویی؛ این فهرست نمونه اولیه است و قیمت‌ها واقعی یا قابل سفارش نیستند."/>
+        <PageTitle eyebrow="تجهیزات راه و طبیعت" title="فروشگاه کجاچی" desc={publicProductsLive ? "محصولات منتشرشده کجاچی؛ ثبت سفارش آنلاین هنوز فعال نشده است." : "در حال نمایش فهرست نمونه اولیه؛ قیمت‌ها و تصاویر نمایشی‌اند و قابل سفارش نیستند."}/>
         <section className="storetools"><div className="searchbox storesearch"><Search/><input aria-label="جست‌وجوی محصولات" placeholder="نام محصول یا دسته‌بندی..." value={productQuery} onChange={event => setProductQuery(event.target.value)}/>{productQuery && <button className="clearsearch" onClick={() => setProductQuery("")}>پاک‌کردن</button>}</div>
           <div className="store-filter-row"><div className="categorychips" aria-label="فیلتر دسته‌بندی محصولات">{productCategories.map(category => <button key={category} className={productCategory === category ? "selected" : ""} onClick={() => setProductCategory(category)}>{category}</button>)}</div>
             <label className="sort-select"><span>مرتب‌سازی</span><select value={sortProducts} onChange={event => setSortProducts(event.target.value)}><option value="recommended">پیشنهادی</option><option value="price-low">ارزان‌تر</option><option value="price-high">گران‌تر</option></select></label>
           </div>
         </section>
-        <p className="result-count">{filteredProducts.length} محصول در 24 نمونه فهرست · قیمت‌ها نمایشی</p>
+        <p className="result-count">{filteredProducts.length} محصول در فهرست {publicProductsLive ? "منتشرشده کجاچی" : "نمونه اولیه"}{publicCatalogLoading ? " · در حال همگام‌سازی…" : ""}</p>
         <div className="productgrid">{filteredProducts.map(product => <article className="product" key={product.id}>
           <button type="button" className="productvisual" style={{ backgroundImage: "url(" + product.image + ")" }} onClick={() => setSelectedProduct(product.id)} aria-label={"مشاهده " + product.name}>
-            <span className="product-badge">{product.tag}</span><small className="sample-badge">تصویر نمونه مشابه</small><span className="product-open">مشاهده محصول <ArrowLeft size={15}/></span>
+            <span className="product-badge">{product.tag}</span>{!publicProductsLive && <small className="sample-badge">تصویر نمونه مشابه</small>}<span className="product-open">مشاهده محصول <ArrowLeft size={15}/></span>
           </button>
           <div className="productbody"><small>{product.category}</small><h3><button type="button" className="product-title" onClick={() => setSelectedProduct(product.id)}>{product.name}</button></h3><b>{toman(product.price)}</b>
             <button type="button" className="product-detail-btn" onClick={() => setSelectedProduct(product.id)}>جزئیات محصول <ArrowLeft size={14}/></button>
@@ -437,7 +511,7 @@ export default function App() {
           </article>;
         })}</div> : <div className="empty"><Backpack/><b>هنوز برنامه سفری نداری</b><span>اولین سفر را با فرم بالا بساز یا از صفحه مقصدها یک مکان را انتخاب کن.</span></div>}
         <div className="sectionhead saved-head"><div><span className="eyebrow">برای بعداً نگه داشته‌ای</span><h2>مقصدهای ذخیره‌شده <span className="count-pill">{saved.length}</span></h2></div><button className="textbtn" onClick={() => go("tourism")}>کشف مقصدها <ArrowLeft size={16}/></button></div>
-        {saved.length > 0 ? <DestinationGrid items={catalogDestinations.filter(destination => saved.includes(destination.id))} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/> : <div className="saved-empty"><BookmarkCheck/><span>هنوز مقصدی ذخیره نکرده‌ای.</span><button className="textbtn" onClick={() => go("tourism")}>دیدن مقصدها</button></div>}
+        {saved.length > 0 ? <DestinationGrid items={publicDestinations.filter(destination => saved.includes(destination.id))} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/> : <div className="saved-empty"><BookmarkCheck/><span>هنوز مقصدی ذخیره نکرده‌ای.</span><button className="textbtn" onClick={() => go("tourism")}>دیدن مقصدها</button></div>}
       </>}
 
       {tab === "management" && <>
@@ -447,9 +521,9 @@ export default function App() {
     </main>
 
     <footer><div className="footbrand">{siteSettings.brandName} <small>{siteSettings.tagline}</small></div><p>{siteSettings.footerText}</p><small>نسخه در حال توسعه · KOJACHEE</small></footer>
-    {selectedDestination !== null && <DestinationModal destination={catalogDestinations.find(d => d.id === selectedDestination)!} close={() => setSelectedDestination(null)} save={() => toggleSaved(selectedDestination)} saved={saved.includes(selectedDestination)} plan={() => addTrip(selectedDestination)}/>}
-    {selectedProduct !== null && <ProductModal product={catalogProducts.find(product => product.id === selectedProduct)!} close={() => setSelectedProduct(null)} add={() => { setCart(current => ({ ...current, [selectedProduct]: (current[selectedProduct] || 0) + 1 })); setSelectedProduct(null); setToast("محصول به سبد خرید آزمایشی اضافه شد."); }}/>}
-    {cartOpen && <CartModal items={catalogProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} change={(id, delta) => setCart(current => ({ ...current, [id]: Math.max(0, (current[id] || 0) + delta) }))} total={total} close={() => setCartOpen(false)} clear={() => { setCart({}); setCartOpen(false); setToast("سبد خرید پاک شد."); }}/>}
+    {selectedDestination !== null && <DestinationModal destination={publicDestinations.find(d => d.id === selectedDestination)!} close={() => setSelectedDestination(null)} save={() => toggleSaved(selectedDestination)} saved={saved.includes(selectedDestination)} plan={() => addTrip(selectedDestination)}/>}
+    {selectedProduct !== null && <ProductModal product={publicProducts.find(product => product.id === selectedProduct)!} close={() => setSelectedProduct(null)} add={() => { setCart(current => ({ ...current, [selectedProduct]: (current[selectedProduct] || 0) + 1 })); setSelectedProduct(null); setToast("محصول به سبد خرید آزمایشی اضافه شد."); }}/>}
+    {cartOpen && <CartModal items={publicProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} change={(id, delta) => setCart(current => ({ ...current, [id]: Math.max(0, (current[id] || 0) + delta) }))} total={total} close={() => setCartOpen(false)} clear={() => { setCart({}); setCartOpen(false); setToast("سبد خرید پاک شد."); }}/>}
     {selectedModule && <ModuleModal module={adminModules.find(item => item.name === selectedModule)!} close={() => setSelectedModule(null)}/>}
     {toast && <div className="toast" role="status">{toast}</div>}
     <nav className="bottomnav" aria-label="ناوبری اصلی">{nav.map(item => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => go(item.id)} aria-current={tab === item.id ? "page" : undefined}><item.icon size={20}/><span>{item.label}</span></button>)}</nav>
@@ -483,7 +557,7 @@ function ProductModal({ product, close, add }: { product: typeof products[number
   return <div className="modalback" role="presentation" onClick={close}><section className="productmodal" role="dialog" aria-modal="true" aria-label={"جزئیات " + product.name} onClick={event => event.stopPropagation()}>
     <button className="modalclose" onClick={close} aria-label="بستن"><X/></button>
     <div className="productmodal-visual" style={{ backgroundImage: "url(" + product.image + ")" }}/>
-    <div className="productmodal-content"><span className="eyebrow">{product.category} · تصویر نمونه مشابه</span><h2>{product.name}</h2><p>این عنوان بخشی از کاتالوگ نمایشی کجاچی است. مدل دقیق، برند، مشخصات فنی، ضمانت و موجودی باید پیش از عرضه واقعی توسط تیم فروش تکمیل و تأیید شوند.</p><strong className="product-price">{toman(product.price)}</strong><button className="primary" onClick={add}>افزودن به سبد آزمایشی <ShoppingBag size={16}/></button><small className="notice">قیمت و تصویر این محصول نمونه‌اند و به معنی موجودی یا امکان ثبت سفارش واقعی نیستند.</small></div>
+    <div className="productmodal-content"><span className="eyebrow">{product.category} · تصویر نمونه مشابه</span><h2>{product.name}</h2><p>اطلاعات این کالا از فهرست {product.tag === "محصول کجاچی" ? "منتشرشده" : "نمونه اولیه"} کجاچی دریافت شده است. مشخصات فنی، ضمانت و موجودی باید پیش از عرضه واقعی توسط تیم فروش تکمیل و تأیید شوند.</p><strong className="product-price">{toman(product.price)}</strong><button className="primary" onClick={add}>افزودن به سبد آزمایشی <ShoppingBag size={16}/></button><small className="notice">{publicProductsLive ? "این محصول از کاتالوگ منتشرشده دریافت شده است؛ ثبت سفارش و پرداخت آنلاین هنوز فعال نیست." : "قیمت و تصویر این محصول نمونه‌اند و به معنی موجودی یا امکان ثبت سفارش واقعی نیستند."}</small></div>
   </section></div>;
 }
 
