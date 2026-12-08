@@ -114,7 +114,7 @@ test("map places are protected by row-level security and content-editor policies
 
 
 test("map supports switchable basemaps, multi-leg routes and truck restrictions", () => {
-  assert.match(mapExplorer, /tiles\.openfreemap\.org\/styles\/\+baseStyle/);
+  assert.match(mapExplorer, /tiles\.openfreemap\.org\/styles\/"\+baseStyle/);
   assert.match(mapExplorer, /routeStops/);
   assert.match(mapExplorer, /flatMap\(\(leg:any,index:number\)/);
   assert.match(mapExplorer, /costing:"truck"/);
