@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 
 const migration = await readFile(new URL("../supabase/migrations/202612080002_phase_1_5_hardening.sql", import.meta.url), "utf8");
 const initial = await readFile(new URL("../supabase/migrations/202612080001_initial_schema.sql", import.meta.url), "utf8");
+const phase2 = await readFile(new URL("../supabase/migrations/202612080003_storage_and_checkout.sql", import.meta.url), "utf8");
 const required = [
   "create table if not exists public.content_pages",
   "create table if not exists public.media_assets",
@@ -46,4 +47,11 @@ if (missing.length || failed.length || failedSchema.length) {
   for (const [label] of [...failed, ...failedSchema]) console.error("Failed:", label);
   process.exit(1);
 }
-console.log("Supabase migration structure validated (" + (required.length + checks.length + schemaChecks.length) + " checks).");
+const phase2DollarTags = [...phase2.matchAll(/\$[a-zA-Z_]*\$/g)].map((match) => match[0]);
+const phase2TagCounts = new Map();
+for (const tag of phase2DollarTags) phase2TagCounts.set(tag, (phase2TagCounts.get(tag) ?? 0) + 1);
+if (phase2.includes("\\n") || ![...phase2TagCounts.values()].every((count) => count % 2 === 0)) {
+  console.error("Phase 2 migration contains malformed newline escapes or unpaired dollar-quoted blocks.");
+  process.exit(1);
+}
+console.log("Supabase migration structure validated (" + (required.length + checks.length + schemaChecks.length + 2) + " checks).");
