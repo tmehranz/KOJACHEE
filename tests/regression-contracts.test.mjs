@@ -3,14 +3,16 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
-const [app, catalog, operations, adminData, anonGrants, productGrants, demoReadPolicy] = await Promise.all([
+const [app, catalog, operations, adminData, anonGrants, productGrants, demoReadPolicy, mapExplorer, mapMigration] = await Promise.all([
   read("../src/App.tsx"),
   read("../src/components/AdminServerCatalog.tsx"),
   read("../src/components/AdminOperations.tsx"),
   read("../src/lib/adminData.ts"),
   read("../supabase/migrations/20261208150100_restrict_anonymous_table_mutations.sql"),
   read("../supabase/migrations/20261208150200_restore_product_catalog_grants_and_finish_fk_indexes.sql"),
-  read("../supabase/migrations/20261208160000_exclude_demo_catalog_from_public_reads.sql")
+  read("../supabase/migrations/20261208160000_exclude_demo_catalog_from_public_reads.sql"),
+  read("../src/components/MapExplorer.tsx"),
+  read("../supabase/migrations/20261208165336_create_kojachee_map_places.sql")
 ]);
 
 test("checkout calculates shipping from each product and extra quantities", () => {
@@ -73,11 +75,11 @@ test("database calculates shipping from locked server-side product rates and sna
   assert.doesNotMatch(migration, /shippingFeeToman.*site_settings/);
 });
 
-test("admin can override shipping on an order only before shipment", () => {
+test("admin can override shipping on an order only before shipment", async () => {
   assert.match(adminData, /export async function updateOrderShipping/);
   assert.match(adminData, /rpc\("set_order_shipping"/);
   assert.match(adminData, /p_shipping_toman: shippingToman/);
-  const migration = await read("../supabase/migrations/20261208164000_atomic_order_shipping_update.sql");
+  const migration = await read("../supabase/migrations/20261208164152_atomic_order_shipping_update.sql");
   assert.match(migration, /private\.can_manage_orders\(\)/);
   assert.match(migration, /for update/i);
   assert.match(migration, /v_status not in \(\x27pending\x27, \x27confirmed\x27, \x27processing\x27\)/);
@@ -85,3 +87,27 @@ test("admin can override shipping on an order only before shipment", () => {
   assert.match(operations, /ذخیره هزینه این سفارش/);
 });
 
+
+
+test("travel map provides Iran/world tabs, geolocation, route modes and map editing", () => {
+  assert.match(app, /<MapExplorer\/>/);
+  assert.match(app, /<MapExplorer adminMode\/>/);
+  assert.match(app, /\["map", "نقشه و مکان‌ها"\]/);
+  assert.match(mapExplorer, /نقشه ایران/);
+  assert.match(mapExplorer, /نقشه جهان/);
+  assert.match(mapExplorer, /navigator\.geolocation\.getCurrentPosition/);
+  assert.match(mapExplorer, /costing:mode\?\.costing/);
+  assert.match(mapExplorer, /truck/);
+  assert.match(mapExplorer, /pedestrian/);
+  assert.match(mapExplorer, /routeMode==="marine"/);
+  assert.match(mapExplorer, /map_places/);
+  assert.match(mapExplorer, /private|status/);
+});
+
+test("map places are protected by row-level security and content-editor policies", () => {
+  assert.match(mapMigration, /create table if not exists public\.map_places/);
+  assert.match(mapMigration, /enable row level security/i);
+  assert.match(mapMigration, /private\.can_edit_content\(\)/);
+  assert.match(mapMigration, /status='published' and is_demo=false/);
+  assert.match(mapMigration, /grant select on public\.map_places to anon,authenticated/);
+});
