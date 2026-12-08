@@ -11,11 +11,12 @@
 ## اجرای محلی
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
 ساخت نسخه تولیدی: `npm run build`  
+نصب وابستگی‌ها با نسخه‌های قفل‌شده: `npm ci`  
 اعتبارسنجی کاتالوگ: `npm run validate:catalog`  
 اعتبارسنجی ساختار migrationها: `npm run validate:supabase`
 
