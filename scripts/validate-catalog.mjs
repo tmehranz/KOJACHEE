@@ -16,8 +16,9 @@ assert.ok(destinations.filter(item => item.featured).length >= 3, "At least thre
 assert.equal(new Set(productIds).size, productIds.length, "Product IDs must be unique.");
 assert.ok(products.length >= 24, "The sample store should contain at least 24 products.");
 assert.ok(products.every(item => item.name.trim() && item.category.trim() && item.tag.trim() && Number.isSafeInteger(item.price) && item.price > 0), "Products must have a name, category, tag, and positive integer price.");
+assert.ok(products.every(item => /^https:\/\//.test(item.image)), "Every sample product needs an HTTPS illustrative image URL.");
 assert.ok(new Set(products.map(item => item.category)).size >= 9, "The store should expose a broad set of product categories.");
 
 console.log("KOJACHEE catalog validation passed:");
 console.log("- " + destinations.length + " destinations, unique IDs/names, valid regions and HTTPS images");
-console.log("- " + products.length + " products across " + new Set(products.map(item => item.category)).size + " categories, unique IDs and valid positive integer prices");
+console.log("- " + products.length + " products across " + new Set(products.map(item => item.category)).size + " categories, unique IDs, illustrative images and valid positive integer prices");
