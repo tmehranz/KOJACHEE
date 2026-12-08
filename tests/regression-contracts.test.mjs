@@ -349,3 +349,15 @@ test("Neshan isochrone API renders a real GeoJSON reachability area on the map",
   assert.match(mapExplorer, /محدوده دسترسی روی نقشه/);
   assert.match(mapExplorer, /setIsochroneData\(geojson\)/);
 });
+
+test("Neshan proxy supports live, no-traffic, typical and pedestrian directions", async () => {
+  const edge = await read("../supabase/functions/kojachee-neshan-services/index.ts");
+  for (const action of ["direction_no_traffic","direction_typical","pedestrian_directions"]) assert.ok(edge.includes('action === "'+action+'"'));
+  assert.ok(edge.includes("https://api.neshan.org/v4/direction/no-traffic"));
+  assert.ok(edge.includes("https://api.neshan.org/v1/direction/typical"));
+  assert.ok(edge.includes("https://api.neshan.org/v1/direction"));
+  assert.match(mapExplorer, /routeTrafficStrategy/);
+  assert.match(mapExplorer, /pedestrian_directions/);
+  assert.match(mapExplorer, /ترافیک زنده نشان/);
+  assert.match(mapExplorer, /الگوی معمول ترافیک/);
+});
