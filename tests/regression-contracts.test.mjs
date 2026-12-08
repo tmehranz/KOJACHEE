@@ -311,3 +311,11 @@ test("KOJACHEE route planner can optimize multi-stop order with Neshan TSP", () 
   assert.match(mapExplorer, /بهینه‌سازی ترتیب با نشان/);
   assert.match(mapExplorer, /ترتیب توقفگاه‌ها با الگوریتم بهینه‌سازی نشان مرتب شد/);
 });
+
+test("map admin can safely diagnose Neshan service-key configuration without exposing credentials", () => {
+  assert.match(mapExplorer, /testNeshanServiceConnection/);
+  assert.match(mapExplorer, /action:"reverse"/);
+  assert.match(mapExplorer, /NESHAN_SERVICE_KEY/);
+  assert.match(mapExplorer, /کلید Service خصوصی را اینجا وارد نکن/);
+  assert.match(mapExplorer, /آزمایش اتصال سرویس‌های نشان/);
+});
