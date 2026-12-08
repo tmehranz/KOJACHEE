@@ -532,3 +532,19 @@ footer p{margin:0}
 .admin-save-note{margin-top:20px;padding-top:14px;border-top:1px solid var(--line);color:#718a72;font-size:11px}
 @media(max-width:760px){.admin-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-form-grid{grid-template-columns:1fr}.admin-console-head{flex-direction:column}.admin-demo-badge{align-self:flex-start}.admin-overview .admin-action{width:100%}.site-announcement{top:9px;font-size:10px}}
 @media(max-width:420px){.admin-console{padding:15px}.admin-overview-card{padding:12px}.admin-overview-card>strong{font-size:14px}.admin-tabs button{padding:10px 13px}}
+
+
+.admin-catalog{padding-top:22px}
+.admin-catalog-head{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:18px}
+.admin-catalog-head h3{margin:0 0 5px;color:var(--green);font-size:18px}
+.admin-catalog-head p{margin:0;color:var(--muted);font-size:11px;line-height:1.9}
+.admin-product-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;padding:17px;border:1px solid var(--line);border-radius:16px;background:#fafbf7}
+.admin-product-image-field{grid-column:1/-1}
+.admin-product-form-actions{display:flex;align-items:end;gap:8px}
+.admin-product-list{display:flex;flex-direction:column;gap:9px;margin-top:18px}
+.admin-product-row{display:flex;align-items:center;gap:12px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:13px;background:#fff}
+.admin-product-row>img{width:54px;height:54px;flex-shrink:0;object-fit:cover;border-radius:9px;background:#f1f1eb}
+.admin-product-row>div{display:flex;flex:1;flex-direction:column;gap:5px;min-width:0}
+.admin-product-row b{color:#405746;font-size:12px;overflow-wrap:anywhere}
+.admin-product-row small{color:#909b91;font-size:10px;line-height:1.7}
+@media(max-width:600px){.admin-catalog-head{align-items:flex-start;flex-direction:column}.admin-product-form{grid-template-columns:1fr}.admin-product-image-field{grid-column:auto}.admin-product-row{flex-wrap:wrap}.admin-product-row>div{min-width:calc(100% - 75px)}.admin-product-row>button{flex:1}}
