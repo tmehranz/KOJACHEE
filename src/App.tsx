@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import {
@@ -8,9 +8,9 @@ import {
   X, Tent, Route, Upload, ChartNoAxesCombined
 } from "lucide-react";
 import { destinations, products, toman } from "./data";
-import AdminAuthGate from "./components/AdminAuthGate";
-import AdminServerCatalog from "./components/AdminServerCatalog";
-import AdminOperations from "./components/AdminOperations";
+const AdminAuthGate = lazy(() => import("./components/AdminAuthGate"));
+const AdminServerCatalog = lazy(() => import("./components/AdminServerCatalog"));
+const AdminOperations = lazy(() => import("./components/AdminOperations"));
 import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, listPublishedContentPages, getPublishedContentPage, getMyOrders, cancelPendingOrder, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
 
 type Tab = "home" | "tourism" | "map" | "store" | "trips" | "content" | "management";
@@ -645,7 +645,7 @@ export default function App() {
 
       {tab === "management" && <>
         <PageTitle eyebrow="فضای مدیر سایت" title="مرکز مدیریت کجاچی" desc="مدیریت تنظیمات مرکزی، داده‌های سرور و عملیات روزانه اپلیکیشن از یک پنل واحد."/>
-        <AdminAuthGate><AdminConsole settings={siteSettings} onChange={setSiteSettings} products={catalogProducts} onProductsChange={setCatalogProducts} destinations={catalogDestinations} onDestinationsChange={setCatalogDestinations}/></AdminAuthGate>
+        <Suspense fallback={<section className="auth-gate"><p>در حال بارگذاری پنل مدیریت…</p></section>}><AdminAuthGate><AdminConsole settings={siteSettings} onChange={setSiteSettings} products={catalogProducts} onProductsChange={setCatalogProducts} destinations={catalogDestinations} onDestinationsChange={setCatalogDestinations}/></AdminAuthGate></Suspense>
       </>}
       </>}
     </main>
@@ -930,8 +930,8 @@ function AdminConsole({ settings, onChange, products: catalog, onProductsChange,
       <div className="admin-product-list">{catalog.map(p => <article className="admin-product-row" key={p.id}>{p.image && <img src={p.image} alt=""/>}<div><b>{p.name}</b><small>{p.category} · {new Intl.NumberFormat("fa-IR").format(p.price)} تومان · {p.tag}</small></div><button className="admin-secondary" onClick={() => { setEditingProductId(p.id); setDraftProduct({ name:p.name, category:p.category, price:String(p.price), tag:p.tag, image:p.image }); }}>ویرایش</button><button className="admin-secondary danger" onClick={() => { if (window.confirm("این محصول از کاتالوگ محلی حذف شود؟")) onProductsChange(catalog.filter(x => x.id !== p.id)); }}>حذف</button></article>)}</div>
       <p className="admin-save-note">توجه: تغییرات کاتالوگ فعلاً فقط در حافظه محلی همین مرورگر ذخیره می‌شود؛ قیمت‌ها و تصاویر باید پیش از فروش واقعی تأیید شوند.</p>
     </div>}
-    {section === "server" && <AdminServerCatalog/>}
-    {section === "operations" && <AdminOperations settings={settings} onSettingsChange={onChange}/ >}
+    {section === "server" && <Suspense fallback={<p className="admin-save-note">در حال بارگذاری مدیریت کاتالوگ…</p>}><AdminServerCatalog/></Suspense>}
+    {section === "operations" && <Suspense fallback={<p className="admin-save-note">در حال بارگذاری عملیات و محتوا…</p>}><AdminOperations settings={settings} onSettingsChange={onChange}/></Suspense>}
     {section === "brand" && <div className="admin-form-grid">{field("نام برند", "brandName")}{field("شعار کوتاه زیر نام", "tagline")}{field("آدرس لوگو (URL)", "logoUrl", false, "می‌توانی لینک مستقیم تصویر را وارد کنی یا فایل لوگو را بارگذاری کنی.")}<div className="admin-field"><span>بارگذاری فایل لوگو</span><button className="admin-secondary" onClick={uploadLogo}>انتخاب تصویر لوگو</button><small>PNG، JPG، WebP یا SVG؛ حداکثر ۹۰۰ کیلوبایت. فایل در مرورگر ذخیره می‌شود.</small></div>{settings.logoUrl && <div className="admin-logo-preview"><img src={settings.logoUrl} alt="پیش‌نمایش لوگو"/><button className="admin-secondary" onClick={() => update("logoUrl", "")}>حذف لوگو و بازگشت به نشان متنی</button></div>}</div>}
     {section === "appearance" && <div className="admin-form-grid">{(["primaryColor","accentColor","pageBackground"] as const).map((key) => <label className="admin-field color-field" key={key}><span>{key === "primaryColor" ? "رنگ اصلی برند" : key === "accentColor" ? "رنگ تأکیدی" : "رنگ پس‌زمینه صفحه"}</span><div><input type="color" value={settings[key]} onChange={e => update(key, e.target.value)}/><input value={settings[key]} onChange={e => update(key, e.target.value)} aria-label="کد رنگ HEX"/></div></label>)}<div className="admin-color-preview" style={{ background: settings.pageBackground, borderColor: settings.primaryColor }}><b style={{ color: settings.primaryColor }}>پیش‌نمایش رنگ‌های انتخابی</b><button style={{ background: settings.primaryColor }}>دکمه اصلی</button><span style={{ color: settings.accentColor }}>رنگ تأکیدی</span></div></div>}
     {section === "destinations" && <div className="admin-catalog">
