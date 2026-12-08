@@ -1,0 +1,180 @@
+const allowedOrigins = new Set([
+  "https://tmehranz.github.io",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+]);
+
+function corsHeaders(origin: string | null): Record<string, string> {
+  const allowed = origin && allowedOrigins.has(origin) ? origin : "https://tmehranz.github.io";
+  return {
+    "Access-Control-Allow-Origin": allowed,
+    "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin",
+  };
+}
+
+function json(data: unknown, status: number, origin: string | null): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      ...corsHeaders(origin),
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
+function coordinate(value: unknown): { lat: number; lon: number } | null {
+  if (!value || typeof value !== "object") return null;
+  const item = value as Record<string, unknown>;
+  const lat = Number(item.lat);
+  const lon = Number(item.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
+  return { lat, lon };
+}
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("origin");
+  if (req.method === "OPTIONS") {
+    if (origin && !allowedOrigins.has(origin)) return json({ error: "Origin is not allowed." }, 403, origin);
+    return new Response("ok", { headers: corsHeaders(origin) });
+  }
+  if (origin && !allowedOrigins.has(origin)) return json({ error: "Origin is not allowed." }, 403, origin);
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
+
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const neshanKey = Deno.env.get("NESHAN_SERVICE_KEY");
+    const authorization = req.headers.get("authorization");
+
+    if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+      return json({ error: "Supabase server configuration is incomplete.", code: "SUPABASE_CONFIG_MISSING" }, 503, origin);
+    }
+    if (!authorization?.startsWith("Bearer ")) {
+      return json({ error: "Sign in to use Neshan map services.", code: "AUTH_REQUIRED" }, 401, origin);
+    }
+
+    // Validate the caller's actual Supabase user. The public anon JWT alone is not sufficient.
+    const userResponse = await fetch(supabaseUrl + "/auth/v1/user", {
+      headers: { apikey: anonKey, Authorization: authorization },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!userResponse.ok) return json({ error: "A valid signed-in session is required.", code: "AUTH_REQUIRED" }, 401, origin);
+    const user = await userResponse.json();
+    if (!user?.id || user?.is_anonymous === true) {
+      return json({ error: "Sign in with a registered account to use Neshan services.", code: "AUTH_REQUIRED" }, 401, origin);
+    }
+
+    if (!neshanKey) {
+      return json({
+        error: "Neshan service key has not been configured on the server.",
+        code: "NESHAN_SERVICE_KEY_MISSING",
+        setup: "Add NESHAN_SERVICE_KEY under Supabase Edge Functions > Secrets.",
+      }, 503, origin);
+    }
+
+    const requestBody = await req.json();
+    const action = String(requestBody?.action || "");
+    let neshanUrl: URL;
+
+    if (action === "directions") {
+      const start = coordinate(requestBody.origin);
+      const end = coordinate(requestBody.destination);
+      const mode = requestBody.travelMode === "motorcycle" ? "motorcycle" : requestBody.travelMode === "car" ? "car" : "";
+      if (!start || !end || !mode) return json({ error: "Invalid direction coordinates or travel mode." }, 400, origin);
+      const url = new URL("https://api.neshan.org/v4/direction");
+      url.searchParams.set("type", mode);
+      url.searchParams.set("origin", start.lat + "," + start.lon);
+      url.searchParams.set("destination", end.lat + "," + end.lon);
+      const waypoints = Array.isArray(requestBody.waypoints) ? requestBody.waypoints.slice(0, 4).map(coordinate) : [];
+      if (waypoints.some(point => !point)) return json({ error: "One or more waypoints are invalid." }, 400, origin);
+      if (waypoints.length) url.searchParams.set("waypoints", waypoints.map(point => point!.lat + "," + point!.lon).join("|"));
+      url.searchParams.set("alternative", requestBody.alternatives === false || waypoints.length > 0 ? "false" : "true");
+      url.searchParams.set("avoidTrafficZone", requestBody.avoidTrafficZone === true ? "true" : "false");
+      url.searchParams.set("avoidOddEvenZone", requestBody.avoidOddEvenZone === true ? "true" : "false");
+      neshanUrl = url;
+    } else if (action === "search") {
+      const term = String(requestBody?.term || "").trim();
+      const center = coordinate(requestBody?.center);
+      if (!term || term.length > 120 || !center) return json({ error: "Search term or center coordinates are invalid." }, 400, origin);
+      const q = { term, center: { latitude: center.lat, longitude: center.lon } };
+      neshanUrl = new URL("https://api.neshan.org/v3/search");
+      neshanUrl.searchParams.set("q", JSON.stringify(q));
+    } else if (action === "reverse") {
+      const point = coordinate(requestBody.point);
+      if (!point) return json({ error: "Reverse-geocoding coordinates are invalid." }, 400, origin);
+      neshanUrl = new URL("https://api.neshan.org/v5/reverse");
+      neshanUrl.searchParams.set("lat", String(point.lat));
+      neshanUrl.searchParams.set("lng", String(point.lon));
+    } else if (action === "nearby") {
+      const point = coordinate(requestBody.point);
+      const layer = String(requestBody.layer || "");
+      const allowedLayers = new Set([
+        "airport", "bank", "cafe", "cafe_restaurant", "campground", "clinic", "entertainment",
+        "garden", "health_complex", "helal_ahmar", "historical", "hospital", "hotel",
+        "interests", "lodging", "lodging_tourist", "natural_feature", "park", "parking",
+        "bus_station", "metro_entrance", "post_office", "restaurant", "traffic_police",
+        "train_station", "transit_station", "shopping_mall", "temporary_accommodation",
+        "water_park",
+      ]);
+      const radius = Math.max(100, Math.min(10000, Math.round(Number(requestBody.searchRadius) || 2500)));
+      if (!point || !allowedLayers.has(layer)) return json({ error: "Invalid nearby-search location or layer." }, 400, origin);
+      neshanUrl = new URL("https://api.neshan.org/v1/nearby");
+      neshanUrl.searchParams.set("location", point.lat + "," + point.lon);
+      neshanUrl.searchParams.set("layer", layer);
+      neshanUrl.searchParams.set("searchRadius", String(radius));
+    } else if (action === "geocode") {
+      const address = String(requestBody?.address || "").trim();
+      if (!address || address.length > 240) return json({ error: "Address is invalid." }, 400, origin);
+      const query: Record<string, unknown> = { address };
+      if (typeof requestBody.province === "string" && requestBody.province.trim()) query.province = requestBody.province.trim().slice(0, 80);
+      if (typeof requestBody.city === "string" && requestBody.city.trim()) query.city = requestBody.city.trim().slice(0, 80);
+      const center = coordinate(requestBody.center);
+      if (center) query.location = { latitude: center.lat, longitude: center.lon };
+      neshanUrl = new URL("https://api.neshan.org/geocoding/v1");
+      neshanUrl.searchParams.set("json", JSON.stringify(query));
+    } else {
+      return json({ error: "Unsupported Neshan action.", code: "ACTION_NOT_SUPPORTED" }, 400, origin);
+    }
+
+    // Atomic per-user rate limit: 50 requests per minute.
+    const quotaResponse = await fetch(supabaseUrl + "/rest/v1/rpc/consume_map_neshan_quota", {
+      method: "POST",
+      headers: {
+        apikey: serviceRoleKey,
+        Authorization: "Bearer " + serviceRoleKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ p_user_id: user.id, p_limit: 50 }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!quotaResponse.ok) {
+      return json({ error: "Neshan request quota could not be checked.", code: "QUOTA_SERVICE_ERROR" }, 503, origin);
+    }
+    const allowed = await quotaResponse.json();
+    if (allowed !== true) return json({ error: "Too many map requests. Please retry in the next minute.", code: "RATE_LIMITED" }, 429, origin);
+
+    const upstream = await fetch(neshanUrl, {
+      method: "GET",
+      headers: { "Api-Key": neshanKey, Accept: "application/json" },
+      signal: AbortSignal.timeout(18000),
+    });
+    const text = await upstream.text();
+    let data: unknown;
+    try { data = JSON.parse(text); } catch { data = { message: text.slice(0, 500) }; }
+    return json({
+      ok: upstream.ok,
+      status: upstream.status,
+      action,
+      data,
+    }, upstream.ok ? 200 : (upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502), origin);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unexpected Neshan proxy error.";
+    const status = message.includes("timed out") || message.includes("Timeout") ? 504 : 500;
+    return json({ error: "Neshan map service request failed.", detail: message.slice(0, 180) }, status, req.headers.get("origin"));
+  }
+});
