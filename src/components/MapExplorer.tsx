@@ -348,7 +348,8 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
     setMapReady(false);setMapError("");
     const init=async()=>{
       try{
-        const lib=useNeshanMap?await loadNeshanMapSdk():await import(/* @vite-ignore */ "https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.mjs");
+        const mapLibreModuleUrl="https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.mjs";
+        const lib=useNeshanMap?await loadNeshanMapSdk():await import(/* @vite-ignore */ mapLibreModuleUrl);
         if(cancelled||!mapElement.current)return;
         mapLibrary.current=lib;
         const map=new lib.Map({
