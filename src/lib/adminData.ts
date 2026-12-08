@@ -22,7 +22,7 @@ export type SiteSettings = {
   homeFeature1Title: string; homeFeature1Description: string; homeFeature2Title: string; homeFeature2Description: string; homeFeature3Title: string; homeFeature3Description: string;
   homeShopEyebrow: string; homeShopTitle: string; homeShopDescription: string; homeShopButton: string; homeShopButtonTarget: "tourism" | "map" | "store" | "trips";
   homePlannerEyebrow: string; homePlannerTitle: string; homePlannerDescription: string; homePlannerButton: string; homePlannerButtonTarget: "tourism" | "map" | "store" | "trips";
-  tourismIntro: string; mapIntro: string; storeIntro: string;
+  tourismIntro: string; mapIntro: string; storeIntro: string; heroImageUrl: string; homeShopImageUrl: string;
 };
 
 
