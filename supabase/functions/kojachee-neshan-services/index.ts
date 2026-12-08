@@ -139,6 +139,25 @@ Deno.serve(async (req: Request) => {
       if (center) query.location = { latitude: center.lat, longitude: center.lon };
       neshanUrl = new URL("https://api.neshan.org/geocoding/v1");
       neshanUrl.searchParams.set("json", JSON.stringify(query));
+    } else if (action === "direction_no_traffic" || action === "direction_typical" || action === "pedestrian_directions") {
+      const start = coordinate(requestBody.origin);
+      const end = coordinate(requestBody.destination);
+      const waypoints = Array.isArray(requestBody.waypoints) ? requestBody.waypoints.slice(0, 4).map(coordinate) : [];
+      if (!start || !end || waypoints.some(point => !point)) return json({ error: "Invalid direction coordinates or waypoints." }, 400, origin);
+      if (action === "pedestrian_directions") {
+        neshanUrl = new URL("https://api.neshan.org/v1/direction");
+        neshanUrl.searchParams.set("type", "pedestrian");
+      } else {
+        if (requestBody.travelMode === "motorcycle") return json({ error: "This Neshan route strategy currently supports cars only." }, 400, origin);
+        neshanUrl = new URL(action === "direction_no_traffic" ? "https://api.neshan.org/v4/direction/no-traffic" : "https://api.neshan.org/v1/direction/typical");
+        neshanUrl.searchParams.set("type", "car");
+      }
+      neshanUrl.searchParams.set("origin", start.lat + "," + start.lon);
+      neshanUrl.searchParams.set("destination", end.lat + "," + end.lon);
+      if (waypoints.length) neshanUrl.searchParams.set("waypoints", waypoints.map(point => point!.lat + "," + point!.lon).join("|"));
+      neshanUrl.searchParams.set("avoidTrafficZone", requestBody.avoidTrafficZone === true ? "true" : "false");
+      neshanUrl.searchParams.set("avoidOddEvenZone", requestBody.avoidOddEvenZone === true ? "true" : "false");
+      neshanUrl.searchParams.set("alternative", requestBody.alternatives === true ? "true" : "false");
     } else if (action === "direction_historical") {
       const start = coordinate(requestBody.origin);
       const end = coordinate(requestBody.destination);
