@@ -203,7 +203,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
     setSelected(null);
   },[world,mapReady]);
 
-  const visiblePlaces=useMemo(()=>[...places,...externalPlaces].filter(place=>(categoryFilter.length===0||categoryFilter.includes(place.category))),[places,externalPlaces,categoryFilter]);
+  const visiblePlaces=useMemo(()=>[...places,...externalPlaces].filter(place=>customCategories.some(category=>category.id===place.category)&&(categoryFilter.length===0||categoryFilter.includes(place.category))),[places,externalPlaces,categoryFilter,customCategories]);
 
   useEffect(()=>{
     const map=mapRef.current,lib=mapLibrary.current;if(!map||!mapReady||!lib)return;
