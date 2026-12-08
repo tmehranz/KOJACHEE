@@ -1,4 +1,18 @@
-const CACHE_NAME = "kojachee-shell-v2";
+const CACHE_NAME = "kojachee-shell-v3";
+const MAP_CACHE_NAME = "kojachee-map-runtime-v1";
+const MAP_CACHE_LIMIT = 650;
+
+function isMapRuntimeResource(url) {
+  return url.hostname === "tiles.openfreemap.org" ||
+    (url.hostname === "unpkg.com" && url.pathname.includes("/maplibre-gl@6.21.0/dist/"));
+}
+
+async function trimMapCache(cache) {
+  const keys = await cache.keys();
+  if (keys.length > MAP_CACHE_LIMIT) {
+    await Promise.all(keys.slice(0, keys.length - MAP_CACHE_LIMIT).map(key => cache.delete(key)));
+  }
+}
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
@@ -55,6 +69,30 @@ self.addEventListener("fetch", event => {
 
   const url = new URL(request.url);
   const scope = self.registration.scope;
+
+  // Cache only the map renderer and public base-map resources. Search, GPS,
+  // routing, reports and other live APIs remain network-only.
+  if (url.origin !== self.location.origin && isMapRuntimeResource(url)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(MAP_CACHE_NAME);
+      const cached = await cache.match(request);
+      const refresh = fetch(request).then(async response => {
+        if (response.ok) {
+          await cache.put(request, response.clone());
+          await trimMapCache(cache);
+        }
+        return response;
+      });
+      if (cached) {
+        event.waitUntil(refresh.then(() => undefined).catch(() => undefined));
+        return cached;
+      }
+      try { return await refresh; }
+      catch { return new Response("", { status: 504, statusText: "Map resource unavailable offline" }); }
+    })());
+    return;
+  }
+
   if (url.origin !== self.location.origin || !url.href.startsWith(scope)) return;
 
   if (request.mode === "navigate") {
