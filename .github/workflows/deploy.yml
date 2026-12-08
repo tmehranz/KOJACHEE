@@ -69,6 +69,8 @@ jobs:
         run: npm run validate:catalog
       - name: Validate Supabase migration structure
         run: npm run validate:supabase
+      - name: Run regression contract tests
+        run: npm test
       - name: Type check and build
         run: npm run build
       - name: Upload Pages artifact
