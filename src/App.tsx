@@ -604,7 +604,7 @@ export default function App() {
     <footer><div className="footbrand">{siteSettings.brandName} <small>{siteSettings.tagline}</small></div><p>{siteSettings.footerText}</p>
       <div className="footer-contact-links">
         {siteSettings.contactPhone && <a href={"tel:"+siteSettings.contactPhone}>تماس با ما</a>}
-        {siteSettings.whatsapp && <a href={"https://wa.me/"+siteSettings.whatsapp.replace(/\\D/g,"")} target="_blank" rel="noopener noreferrer">واتساپ</a>}
+        {siteSettings.whatsapp && <a href={"https://wa.me/"+siteSettings.whatsapp.replace(/\D/g,"")} target="_blank" rel="noopener noreferrer">واتساپ</a>}
         {siteSettings.supportEmail && <a href={"mailto:"+siteSettings.supportEmail}>ایمیل پشتیبانی</a>}
         {siteSettings.instagramUrl && <a href={siteSettings.instagramUrl} target="_blank" rel="noopener noreferrer">اینستاگرام</a>}
       </div>
