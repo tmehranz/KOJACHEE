@@ -431,6 +431,8 @@ test("Tehran public transit uses attributed ODbL bus and metro networks with off
   assert.match(attribution, /OpenStreetMap/);
   assert.match(transitSource, /transfer/);
   assert.match(mapExplorer, /planTehranTransitRoute/);
+  assert.match(mapExplorer, /kojachee-transit-stop-marker/);
+  assert.match(mapExplorer, /transit\.stops\.forEach/);
   assert.match(mapExplorer, /routeMode==="transit"/);
   assert.match(attribution, /ODbL 1\.0/);
   assert.match(license, /ODC Open Database License/);
