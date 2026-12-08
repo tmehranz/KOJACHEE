@@ -387,3 +387,12 @@ test("voice navigation announces only verified, unexpired nearby community safet
   assert.match(mapExplorer, /هشدار مسیر/);
   assert.match(mapExplorer, /speakPersian\(message\)/);
 });
+
+test("GPS track recording can be snapped to Neshan road geometry", () => {
+  assert.match(mapExplorer, /toggleTrackRecording/);
+  assert.match(mapExplorer, /recordedTrackPoints/);
+  assert.match(mapExplorer, /action:"map_matching"/);
+  assert.match(mapExplorer, /decodePolyline5\(geometry\)/);
+  assert.match(mapExplorer, /تطبیق با جاده‌های نشان/);
+  assert.match(mapExplorer, /previous\.slice\(-999\)/);
+});
