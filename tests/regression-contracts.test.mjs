@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
-const [app, catalog, operations, anonGrants, productGrants, demoReadPolicy] = await Promise.all([
+const [app, catalog, operations, adminData, anonGrants, productGrants, demoReadPolicy] = await Promise.all([
   read("../src/App.tsx"),
   read("../src/components/AdminServerCatalog.tsx"),
   read("../src/components/AdminOperations.tsx"),
+  read("../src/lib/adminData.ts"),
   read("../supabase/migrations/20261208150100_restrict_anonymous_table_mutations.sql"),
   read("../supabase/migrations/20261208150200_restore_product_catalog_grants_and_finish_fk_indexes.sql"),
   read("../supabase/migrations/20261208160000_exclude_demo_catalog_from_public_reads.sql")
@@ -70,5 +71,13 @@ test("database calculates shipping from locked server-side product rates and sna
   assert.match(migration, /shipping_toman\)/);
   assert.match(migration, /for update/i);
   assert.doesNotMatch(migration, /shippingFeeToman.*site_settings/);
+});
+
+test("admin can override shipping on an order only before shipment", () => {
+  assert.match(adminData, /export async function updateOrderShipping/);
+  assert.match(adminData, /shipping_toman: shippingToman/);
+  assert.match(adminData, /total_toman: Number\(current\.subtotal_toman\) \+ shippingToman/);
+  assert.match(adminData, /\.in\("status", \["pending","confirmed","processing"\]\)/);
+  assert.match(operations, /ذخیره هزینه این سفارش/);
 });
 
