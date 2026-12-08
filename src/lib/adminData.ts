@@ -1,0 +1,213 @@
+import { supabase } from "./supabase";
+
+function client() {
+  if (!supabase) throw new Error("اتصال Supabase پیکربندی نشده است.");
+  return supabase;
+}
+
+export type ContentPageInput = {
+  id?: string;
+  title: string;
+  slug: string;
+  summary?: string | null;
+  content: unknown;
+  seo_title?: string | null;
+  seo_description?: string | null;
+  status: "draft" | "published" | "archived";
+};
+
+export type SupplierInput = {
+  id?: string;
+  name: string;
+  phone?: string | null;
+  email?: string | null;
+  website?: string | null;
+  address?: string | null;
+  verification_status?: "unverified" | "contacted" | "verified" | "rejected";
+  notes?: string | null;
+};
+
+export type CodOrderInput = {
+  items: Array<{ product_id: string; quantity: number }>;
+  shippingAddress: { recipient_name: string; phone: string; address: string; [key: string]: unknown };
+  customerNote?: string;
+};
+
+export async function listPublishedProducts() {
+  const { data, error } = await client().from("products")
+    .select("id,category_id,sku,name,slug,description,price_toman,compare_at_price_toman,status,is_demo,brand,barcode,unit,gallery_urls,published_at")
+    .eq("status", "published").eq("is_demo", false).order("name");
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function listPublishedDestinations() {
+  const { data, error } = await client().from("destinations")
+    .select("id,name,slug,province,region,summary,description,latitude,longitude,best_seasons,cover_image_url,status,is_demo")
+    .eq("status", "published").eq("is_demo", false).order("name");
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function listContentPages() {
+  const { data, error } = await client().from("content_pages")
+    .select("*").order("updated_at", { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function saveContentPage(input: ContentPageInput) {
+  const db = client();
+  const payload = {
+    title: input.title.trim(),
+    slug: input.slug.trim().toLowerCase(),
+    summary: input.summary ?? null,
+    content: input.content,
+    seo_title: input.seo_title ?? null,
+    seo_description: input.seo_description ?? null,
+    status: input.status,
+    published_at: input.status === "published" ? new Date().toISOString() : null,
+    updated_by: (await db.auth.getUser()).data.user?.id ?? null
+  };
+  const query = input.id
+    ? db.from("content_pages").update(payload).eq("id", input.id)
+    : db.from("content_pages").insert({ ...payload, created_by: (await db.auth.getUser()).data.user?.id ?? null });
+  const { data, error } = await query.select("*").single();
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteContentPage(id: string) {
+  const { error } = await client().from("content_pages").delete().eq("id", id);
+  if (error) throw error;
+}
+
+export async function listMediaAssets() {
+  const { data, error } = await client().from("media_assets")
+    .select("*").order("created_at", { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function uploadMediaAsset(file: File, altText = "", caption = "") {
+  if (!file.type.startsWith("image/")) throw new Error("در حال حاضر فقط فایل تصویری پذیرفته می‌شود.");
+  if (file.size > 8 * 1024 * 1024) throw new Error("حداکثر حجم مجاز تصویر ۸ مگابایت است.");
+  const allowed = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/svg+xml"];
+  if (!allowed.includes(file.type)) throw new Error("فرمت تصویر پشتیبانی نمی‌شود.");
+  const db = client();
+  const user = (await db.auth.getUser()).data.user;
+  if (!user) throw new Error("برای بارگذاری تصویر باید وارد حساب شوید.");
+  const safeName = file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(-100) || "image";
+  const storagePath = user.id + "/" + crypto.randomUUID() + "-" + safeName;
+  const { error: uploadError } = await db.storage.from("kojachee-media").upload(storagePath, file, {
+    contentType: file.type, cacheControl: "3600", upsert: false
+  });
+  if (uploadError) throw uploadError;
+  const { data: publicData } = db.storage.from("kojachee-media").getPublicUrl(storagePath);
+  const { data, error } = await db.from("media_assets").insert({
+    storage_path: storagePath,
+    public_url: publicData.publicUrl,
+    media_type: "image",
+    file_name: file.name.slice(0, 255),
+    mime_type: file.type,
+    size_bytes: file.size,
+    alt_text: altText.slice(0, 300),
+    caption: caption.slice(0, 1000),
+    uploaded_by: user.id,
+    is_demo: false
+  }).select("*").single();
+  if (error) {
+    await db.storage.from("kojachee-media").remove([storagePath]);
+    throw error;
+  }
+  return data;
+}
+
+export async function listSuppliers() {
+  const { data, error } = await client().from("suppliers")
+    .select("*").order("name");
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function saveSupplier(input: SupplierInput) {
+  const db = client();
+  const payload = {
+    name: input.name.trim(),
+    phone: input.phone ?? null,
+    email: input.email ?? null,
+    website: input.website ?? null,
+    address: input.address ?? null,
+    verification_status: input.verification_status ?? "unverified",
+    notes: input.notes ?? null
+  };
+  const query = input.id
+    ? db.from("suppliers").update(payload).eq("id", input.id)
+    : db.from("suppliers").insert(payload);
+  const { data, error } = await query.select("*").single();
+  if (error) throw error;
+  return data;
+}
+
+export async function listOrders() {
+  const { data, error } = await client().from("orders")
+    .select("*,order_items(*)").order("created_at", { ascending: false }).limit(200);
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function updateOrderStatus(id: string, status: "confirmed" | "processing" | "shipped" | "delivered" | "cancelled") {
+  const { data, error } = await client().from("orders")
+    .update({ status, updated_at: new Date().toISOString() }).eq("id", id).select("*").single();
+  if (error) throw error;
+  return data;
+}
+
+export async function createCodOrder(input: CodOrderInput) {
+  const { data, error } = await client().rpc("create_cod_order", {
+    p_items: input.items,
+    p_shipping_address: input.shippingAddress,
+    p_customer_note: input.customerNote ?? null
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function cancelPendingOrder(orderId: string) {
+  const { data, error } = await client().rpc("cancel_pending_order", { p_order_id: orderId });
+  if (error) throw error;
+  return data;
+}
+
+export async function createInventoryMovement(input: {
+  product_id: string;
+  movement_type: "opening" | "purchase_receipt" | "sale" | "return" | "adjustment" | "damage";
+  quantity_delta: number;
+  reference_type?: string;
+  reference_id?: string;
+  note?: string;
+}) {
+  const { data, error } = await client().from("inventory_movements")
+    .insert({ ...input, note: input.note?.slice(0, 1000) ?? null })
+    .select("*").single();
+  if (error) throw error;
+  return data;
+}
+
+export async function getInventoryReorderReport() {
+  const { data, error } = await client().rpc("get_inventory_reorder_report");
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function getFinanceMonthlySummary() {
+  const { data, error } = await client().from("finance_monthly_summary").select("*");
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function getExpenseMonthlySummary() {
+  const { data, error } = await client().from("expense_monthly_summary").select("*");
+  if (error) throw error;
+  return data ?? [];
+}
