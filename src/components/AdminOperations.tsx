@@ -44,7 +44,7 @@ function moveOrderedItem<T extends string>(items:T[],item:T,direction:number):T[
 }
 const slug=(value:string)=>{const s=value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");return s||"fa-"+Array.from(value.trim()).map(c=>(c.codePointAt(0)||0).toString(16)).join("-").slice(0,160)};
 export default function AdminOperations({settings,onSettingsChange}:{settings:SiteSettings;onSettingsChange:(value:SiteSettings)=>void}){
- const [tab,setTab]=useState<"suppliers"|"customers"|"pages"|"media"|"orders"|"inventory"|"purchasing"|"finance"|"settings">("settings");
+ const [tab,setTab]=useState<"overview"|"suppliers"|"customers"|"pages"|"media"|"orders"|"inventory"|"purchasing"|"finance"|"reports"|"settings">("overview");
  const [settingsDraft,setSettingsDraft]=useState<SiteSettings>(settings);
  const [suppliers,setSuppliers]=useState<Supplier[]>([]);
  const [customers,setCustomers]=useState<Customer[]>([]);
@@ -117,6 +117,15 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  useEffect(()=>{void load();},[load]);
  useEffect(()=>{setSettingsDraft(settings);},[settings]);
  const updateSetting=<K extends keyof SiteSettings,>(key:K,value:SiteSettings[K])=>setSettingsDraft(current=>({...current,[key]:value}));
+ const activeOrders=orders.filter(order=>order.status!=="cancelled");
+ const orderValue=activeOrders.reduce((sum,order)=>sum+Number(order.total_toman||0),0);
+ const shippingValue=activeOrders.reduce((sum,order)=>sum+Number(order.shipping_toman||0),0);
+ const pendingCount=orders.filter(order=>["pending","confirmed","processing"].includes(order.status)).length;
+ const incomingTotal=financialTransactions.filter(item=>item.direction==="in").reduce((sum,item)=>sum+Number(item.amount_toman||0),0);
+ const outgoingTotal=financialTransactions.filter(item=>item.direction==="out").reduce((sum,item)=>sum+Number(item.amount_toman||0),0);
+ const expenseTotal=expenses.reduce((sum,item)=>sum+Number(item.amount_toman||0),0);
+ const money=(amount:number)=>Math.round(amount).toLocaleString("fa-IR")+" تومان";
+ const statusLabels:Record<string,string>={pending:"در انتظار",confirmed:"تأییدشده",processing:"در حال آماده‌سازی",shipped:"ارسال‌شده",delivered:"تحویل‌شده",cancelled:"لغوشده"};
  const saveSettings=async()=>{if(busy)return;setBusy(true);setNotice("");try{await savePublicSiteSettings(settingsDraft);onSettingsChange(settingsDraft);setNotice("تنظیمات اپ در پایگاه داده مرکزی ذخیره و برای همه کاربران قابل دریافت شد.");}catch(e){setNotice("ذخیره تنظیمات انجام نشد: "+errorText(e));}finally{setBusy(false);}};
  const saveOrderShipping=async(order:Order)=>{
   const shipping=Number(orderShippingDraft[order.id]??order.shipping_toman);
@@ -139,7 +148,33 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  const editPage=(item:Page)=>{const content=Array.isArray(item.content)?item.content as Array<{type?:string;text?:string;url?:string;alt?:string}>:[];const allowed:PageBlockType[]=["heading","paragraph","quote","image","button","list"];const blocks=content.map(x=>({type:allowed.includes(x.type as PageBlockType)?x.type as PageBlockType:"paragraph",text:x.text||"",url:x.url||"",alt:x.alt||""}));setPageId(item.id);setPage({title:item.title,slug:item.slug,summary:item.summary||"",seo_title:item.seo_title||"",seo_description:item.seo_description||"",status:item.status});setPageBlocks(blocks.length?blocks:[{...emptyPageBlock}]);setTab("pages");};
  return <section className="admin-catalog">
   <div className="admin-catalog-head"><div><h3>مدیریت عملیات و محتوا</h3><p>مشتریان، تأمین‌کنندگان، صفحه‌ساز، رسانه، سفارش‌ها، انبار، خرید و تأمین، مالی و تنظیمات مرکزی در یک پنل.</p></div><button className="admin-secondary" type="button" onClick={()=>void load()} disabled={loading||busy}>بازخوانی</button></div>
-  <div className="admin-tabs" role="tablist"><button type="button" className={tab==="suppliers"?"active":""} onClick={()=>setTab("suppliers")}>تأمین‌کنندگان ({suppliers.length})</button><button type="button" className={tab==="customers"?"active":""} onClick={()=>setTab("customers")}>مشتریان ({customers.length})</button><button type="button" className={tab==="pages"?"active":""} onClick={()=>setTab("pages")}>صفحات محتوا ({pages.length})</button><button type="button" className={tab==="media"?"active":""} onClick={()=>setTab("media")}>کتابخانه رسانه ({media.length})</button><button type="button" className={tab==="orders"?"active":""} onClick={()=>setTab("orders")}>سفارش‌ها ({orders.length})</button><button type="button" className={tab==="inventory"?"active":""} onClick={()=>setTab("inventory")}>انبار ({inventoryProducts.length})</button><button type="button" className={tab==="purchasing"?"active":""} onClick={()=>setTab("purchasing")}>خرید و تأمین ({purchaseOrders.length})</button><button type="button" className={tab==="finance"?"active":""} onClick={()=>setTab("finance")}>مالی ({financialTransactions.length})</button><button type="button" className={tab==="settings"?"active":""} onClick={()=>setTab("settings")}>تنظیمات اپ</button></div>
+  <div className="admin-tabs admin-operations-tabs" role="tablist"><button type="button" className={tab==="overview"?"active":""} onClick={()=>setTab("overview")}>نمای کلی</button><button type="button" className={tab==="reports"?"active":""} onClick={()=>setTab("reports")}>گزارش‌ها</button><button type="button" className={tab==="suppliers"?"active":""} onClick={()=>setTab("suppliers")}>تأمین‌کنندگان ({suppliers.length})</button><button type="button" className={tab==="customers"?"active":""} onClick={()=>setTab("customers")}>مشتریان ({customers.length})</button><button type="button" className={tab==="pages"?"active":""} onClick={()=>setTab("pages")}>صفحات محتوا ({pages.length})</button><button type="button" className={tab==="media"?"active":""} onClick={()=>setTab("media")}>کتابخانه رسانه ({media.length})</button><button type="button" className={tab==="orders"?"active":""} onClick={()=>setTab("orders")}>سفارش‌ها ({orders.length})</button><button type="button" className={tab==="inventory"?"active":""} onClick={()=>setTab("inventory")}>انبار ({inventoryProducts.length})</button><button type="button" className={tab==="purchasing"?"active":""} onClick={()=>setTab("purchasing")}>خرید و تأمین ({purchaseOrders.length})</button><button type="button" className={tab==="finance"?"active":""} onClick={()=>setTab("finance")}>مالی ({financialTransactions.length})</button><button type="button" className={tab==="settings"?"active":""} onClick={()=>setTab("settings")}>تنظیمات اپ</button></div>
+  {tab==="overview"&&<section className="admin-insights">
+   <div className="admin-insights-heading"><div><span className="eyebrow">مرکز فرمان کجاچی</span><h3>نمای کلی کسب‌وکار</h3><p>شاخص‌ها از اطلاعات موجود در پنل استخراج شده‌اند؛ با افزودن داده واقعی، این داشبورد به‌روز می‌شود.</p></div><button className="admin-secondary" type="button" onClick={()=>void load()} disabled={loading||busy}>به‌روزرسانی داده‌ها</button></div>
+   <div className="admin-metric-grid">
+    <article className="admin-metric-card"><span>ارزش سفارش‌های غیرلغوشده</span><b>{money(orderValue)}</b><small>{activeOrders.length.toLocaleString("fa-IR")} سفارش</small></article>
+    <article className="admin-metric-card"><span>سفارش‌های نیازمند اقدام</span><b>{pendingCount.toLocaleString("fa-IR")}</b><small>در انتظار، تأیید یا آماده‌سازی</small></article>
+    <article className="admin-metric-card"><span>هزینه ارسال سفارش‌ها</span><b>{money(shippingValue)}</b><small>مجموع سفارش‌های غیرلغوشده</small></article>
+    <article className="admin-metric-card"><span>هشدار موجودی</span><b>{reorderRows.length.toLocaleString("fa-IR")}</b><small>کالاهای رسیده به نقطه سفارش</small></article>
+   </div>
+   <div className="admin-insights-columns">
+    <div className="admin-insights-panel"><h4>نیازمند پیگیری</h4>{pendingCount===0&&reorderRows.length===0?<p className="admin-save-note">در داده‌های فعلی موردی برای پیگیری فوری ثبت نشده است.</p>:<div className="admin-alert-list">{orders.filter(order=>["pending","confirmed","processing"].includes(order.status)).slice(0,5).map(order=><div key={order.id}><b>سفارش #{order.order_number}</b><small>{statusLabels[order.status]||order.status} · {money(Number(order.total_toman))}</small><button type="button" className="admin-secondary" onClick={()=>setTab("orders")}>مشاهده</button></div>)}{reorderRows.slice(0,5).map(item=><div key={item.product_id}><b>{item.product_name}</b><small>موجودی: {item.stock_quantity.toLocaleString("fa-IR")} · پیشنهاد تأمین: {item.suggested_reorder_quantity.toLocaleString("fa-IR")}</small><button type="button" className="admin-secondary" onClick={()=>setTab("inventory")}>انبار</button></div>)}</div>}</div>
+    <div className="admin-insights-panel"><h4>دسترسی سریع</h4><div className="admin-quick-actions"><button type="button" onClick={()=>setTab("orders")}>مدیریت سفارش‌ها</button><button type="button" onClick={()=>setTab("inventory")}>کنترل انبار</button><button type="button" onClick={()=>setTab("purchasing")}>ثبت خرید از تأمین‌کننده</button><button type="button" onClick={()=>setTab("finance")}>دفتر مالی</button><button type="button" onClick={()=>setTab("customers")}>مدیریت مشتریان</button><button type="button" onClick={()=>setTab("settings")}>تنظیمات و ظاهر اپ</button></div></div>
+   </div>
+  </section>}
+  {tab==="reports"&&<section className="admin-insights">
+   <div className="admin-insights-heading"><div><span className="eyebrow">تحلیل عملکرد</span><h3>گزارش‌های مدیریتی</h3><p>گزارش‌ها بر اساس حداکثر ۲۰۰ سفارش، ۳۰۰ تراکنش و ۳۰۰ هزینه اخیرِ بارگذاری‌شده محاسبه می‌شوند؛ حسابداری رسمی یا گزارش مالیاتی نیستند.</p></div></div>
+   <div className="admin-metric-grid">
+    <article className="admin-metric-card"><span>میانگین ارزش هر سفارش فعال</span><b>{money(activeOrders.length?orderValue/activeOrders.length:0)}</b><small>بدون سفارش‌های لغوشده</small></article>
+    <article className="admin-metric-card"><span>دریافتی‌های ثبت‌شده</span><b>{money(incomingTotal)}</b><small>دفتر تراکنش‌های بارگذاری‌شده</small></article>
+    <article className="admin-metric-card"><span>پرداختی‌های ثبت‌شده</span><b>{money(outgoingTotal)}</b><small>دفتر تراکنش‌های بارگذاری‌شده</small></article>
+    <article className="admin-metric-card"><span>هزینه‌های ثبت‌شده</span><b>{money(expenseTotal)}</b><small>فهرست هزینه‌های بارگذاری‌شده</small></article>
+   </div>
+   <div className="admin-insights-columns">
+    <div className="admin-insights-panel"><h4>ترکیب وضعیت سفارش‌ها</h4><div className="admin-status-report">{Object.entries(statusLabels).map(([key,label])=>{const count=orders.filter(order=>order.status===key).length;const width=orders.length?Math.round(count/orders.length*100):0;return <div key={key}><span>{label}</span><div><i style={{width:width+"%"}}/></div><b>{count.toLocaleString("fa-IR")}</b></div>})}</div></div>
+    <div className="admin-insights-panel"><h4>خلاصه جریان نقدی ثبت‌شده</h4><div className="admin-cash-summary"><p><span>ورودی‌ها</span><b>{money(incomingTotal)}</b></p><p><span>خروجی‌ها</span><b>{money(outgoingTotal)}</b></p><p><span>خالص تراکنش‌های بارگذاری‌شده</span><b>{money(incomingTotal-outgoingTotal)}</b></p><small>این جمع‌ها مانده حساب بانکی نیستند و فقط تراکنش‌های دریافت‌شده از فهرست اخیر را نشان می‌دهند.</small></div></div>
+   </div>
+  </section>}
   {tab==="customers"&&<>
    <form className="admin-product-form" onSubmit={saveCustomerForm}>
     <label className="admin-field"><span>نام مشتری *</span><input value={customer.full_name} onChange={e=>setCustomer(v=>({...v,full_name:e.target.value}))} minLength={2} maxLength={120} required/></label>
