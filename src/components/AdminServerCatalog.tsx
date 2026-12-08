@@ -6,6 +6,7 @@ type ProductRow = {
   id: string; name: string; slug: string; description: string | null;
   price_toman: number; status: string; is_demo: boolean; gallery_urls: string[];
   category_id: string | null; updated_at: string;
+  categories?: { name?: string } | null;
 };
 type MediaAsset = {id:string;file_name:string;public_url:string;mime_type:string|null};
 type DestinationRow = {
@@ -39,7 +40,7 @@ export default function AdminServerCatalog() {
     if (!supabase) { setNotice("اتصال پایگاه داده در این نسخه تنظیم نشده است."); setLoading(false); return; }
     setLoading(true);
     const [p, d, media] = await Promise.all([
-      supabase.from("products").select("id,name,slug,description,price_toman,status,is_demo,gallery_urls,category_id,updated_at").order("updated_at", { ascending: false }),
+      supabase.from("products").select("id,name,slug,description,price_toman,status,is_demo,gallery_urls,category_id,updated_at,categories(name)").order("updated_at", { ascending: false }),
       supabase.from("destinations").select("id,name,slug,province,region,description,cover_image_url,status,is_demo,best_seasons,difficulty,updated_at").order("updated_at", { ascending: false }),
       listMediaAssets().catch(() => [])
     ]);
@@ -136,7 +137,7 @@ export default function AdminServerCatalog() {
         <label className="admin-field admin-product-image-field"><span>توضیحات</span><textarea rows={3} value={product.description} onChange={e => setProduct(v => ({...v,description:e.target.value}))}/></label>
         <div className="admin-product-form-actions"><button className="admin-action" type="submit" disabled={saving}>{saving ? "در حال ذخیره…" : productId ? "ذخیره ویرایش محصول" : "ثبت محصول در دیتابیس"}</button><button className="admin-secondary" type="button" onClick={() => {setProductId(null);setProduct({name:"",category:"تجهیزات سفر",price:"0",description:"",image:"",status:"draft"});}}>پاک‌کردن فرم</button></div>
       </form>
-      <div className="admin-product-list">{products.map(item => <article className="admin-product-row" key={item.id}>{item.gallery_urls?.[0] && <img src={item.gallery_urls[0]} alt=""/>}<div><b>{item.name}</b><small>{new Intl.NumberFormat("fa-IR").format(Number(item.price_toman))} تومان · {item.status} · {item.is_demo ? "نمونه" : "داده سرور"}</small></div><button className="admin-secondary" type="button" onClick={() => {setProductId(item.id);setProduct({name:item.name,category:"تجهیزات سفر",price:String(item.price_toman),description:item.description || "",image:item.gallery_urls?.[0] || "",status:item.status});}}>ویرایش</button><button className="admin-secondary danger" type="button" onClick={() => void archive("products",item.id)}>بایگانی</button></article>)}</div>
+      <div className="admin-product-list">{products.map(item => <article className="admin-product-row" key={item.id}>{item.gallery_urls?.[0] && <img src={item.gallery_urls[0]} alt=""/>}<div><b>{item.name}</b><small>{new Intl.NumberFormat("fa-IR").format(Number(item.price_toman))} تومان · {item.status} · {item.is_demo ? "نمونه" : "داده سرور"}</small></div><button className="admin-secondary" type="button" onClick={() => {setProductId(item.id);setProduct({name:item.name,category:item.categories?.name || "تجهیزات سفر",price:String(item.price_toman),description:item.description || "",image:item.gallery_urls?.[0] || "",status:item.status});}}>ویرایش</button><button className="admin-secondary danger" type="button" onClick={() => void archive("products",item.id)}>بایگانی</button></article>)}</div>
     </>}
     {section === "destinations" && <>
       <form className="admin-product-form" onSubmit={saveDestination}>
