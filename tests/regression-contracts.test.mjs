@@ -377,3 +377,13 @@ test("Neshan distance matrix ranks nearby map places by traffic-aware travel tim
   assert.match(mapExplorer, /مقایسه زمان دسترسی به مکان‌های اطراف/);
   assert.match(mapExplorer, /بر اساس مسیر جاده‌ای و ترافیک نشان/);
 });
+
+test("voice navigation announces only verified, unexpired nearby community safety reports", () => {
+  assert.match(mapExplorer, /mapReportsRef\.current/);
+  assert.match(mapExplorer, /report\.status==="verified"/);
+  assert.match(mapExplorer, /speed_camera/);
+  assert.match(mapExplorer, /speed_bump/);
+  assert.match(mapExplorer, /alertedMapReportIdsRef/);
+  assert.match(mapExplorer, /هشدار مسیر/);
+  assert.match(mapExplorer, /speakPersian\(message\)/);
+});
