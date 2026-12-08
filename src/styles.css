@@ -806,3 +806,49 @@ footer p{margin:0}
  .kojachee-map-category-editor{grid-template-columns:minmax(0,1fr) 52px auto}
  .kojachee-map-settings-panel{max-height:55vh;overflow:auto}
 }
+
+
+
+/* KOJACHEE proprietary cartography identity */
+.kojachee-map-workspace{--kojachee-map-forest:#214b3a;--kojachee-map-moss:#6f8e68;--kojachee-map-sand:#e8dfc9;--kojachee-map-cream:#f8f6ed}
+.kojachee-map-brand-mark{display:inline-flex;align-items:center;gap:7px;margin-bottom:8px;padding:6px 10px;border:1px solid #dce7d8;border-radius:999px;background:linear-gradient(120deg,#edf4e9,#f7f3e7);color:#315a40;font-size:10px;font-weight:900;letter-spacing:1.2px}
+.kojachee-map-brand-mark svg{color:#8b9d65}
+.kojachee-map-heading h2{color:#214b3a;letter-spacing:-.3px}
+.kojachee-map-world-tabs{border:1px solid #dce7d8;background:#f4f6ed;border-radius:13px;padding:4px}
+.kojachee-map-world-tabs button.active{background:#214b3a;color:#fff;box-shadow:0 4px 12px #214b3a25}
+.kojachee-map-toolbar{padding:10px;border:1px solid #e0e8da;border-radius:15px;background:linear-gradient(110deg,#fffefa,#f3f6ed);box-shadow:0 5px 18px #1f41220a}
+.kojachee-map-tool{border-color:#dfe8dc;background:#f7f8f1;color:#3c5d45}
+.kojachee-map-tool:hover,.kojachee-map-tool.active{border-color:#9bb39a;background:#e8f0e5;color:#214b3a}
+.kojachee-map-freshness{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 12px;padding:7px 11px;border:1px solid #e4eadf;border-radius:10px;background:#fbfcf8;color:#55715a;font-size:10px}
+.kojachee-map-freshness>span{display:flex;align-items:center;gap:7px}
+.kojachee-map-freshness i{width:7px;height:7px;border-radius:50%;background:#76a56c;box-shadow:0 0 0 4px #76a56c20}
+.kojachee-map-freshness small{color:#8a968b;font-size:9px}
+.kojachee-map-main{grid-template-areas:"side map";align-items:start}
+.kojachee-map-canvas-wrap{border:1px solid #cfdccf;border-radius:17px;background:#f3f1e7;box-shadow:0 12px 30px #25463218}
+.kojachee-map-canvas .maplibregl-ctrl-group{overflow:hidden;border:1px solid #d7e2d4;border-radius:11px;box-shadow:0 3px 12px #193b2b20}
+.kojachee-map-canvas .maplibregl-ctrl-group button{background:#fffdf6}
+.kojachee-map-canvas .maplibregl-ctrl-attrib{border-radius:8px;background:#fffdf6dd;color:#58705d;font-size:9px}
+.kojachee-map-side{border-color:#dce6d9;background:#fffef9;box-shadow:0 8px 24px #214b3a0c}
+.kojachee-map-side-head{background:#f8f8f0;color:#214b3a}
+.kojachee-map-route-panel h3{color:#214b3a}
+.kojachee-map-route-button{background:linear-gradient(120deg,#214b3a,#426c4d);box-shadow:0 5px 12px #214b3a22}
+.kojachee-map-marker{border:2px solid #fffdf6;box-shadow:0 4px 12px #1a3b2b55}
+.kojachee-report-marker{display:grid;place-items:center;width:34px;height:34px;border:2px solid #fff;border-radius:50%;background:#b75b35;box-shadow:0 3px 12px #5b2b1d55;color:#fff;font-size:17px;cursor:pointer}
+.kojachee-map-settings-panel{border-color:#e4eadf;background:#f8f9f2}
+.kojachee-map-settings-toggle{border-color:#d5e2d2;background:#eaf1e6;color:#315a40}
+.kojachee-map-report-form{display:grid;gap:12px;width:min(560px,100%);max-height:90vh;overflow:auto;padding:20px;border:1px solid #dce6d9;border-radius:18px;background:#fffef9;box-shadow:0 24px 80px #10271e35}
+.kojachee-map-report-form>p{margin:0;color:#778477;font-size:11px;line-height:1.9}
+.kojachee-map-report-form>label{display:grid;gap:6px;color:#607563;font-size:11px;font-weight:700}
+.kojachee-map-report-form select,.kojachee-map-report-form textarea{width:100%;padding:11px;border:1px solid #e1e8dc;border-radius:10px;background:#fbfcf8;color:#405b47;font:inherit;font-size:11px}
+.kojachee-map-report-point{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;border:1px dashed #cbd9c8;border-radius:10px;background:#f7f9f2;color:#647767;font-size:10px}
+.kojachee-map-report-point button{padding:7px 9px;border:0;border-radius:8px;background:#e3eddf;color:#315a40;font:inherit;font-size:10px;font-weight:800}
+.kojachee-map-report-queue{display:grid;gap:10px;padding:12px;border-bottom:1px solid #edf0e9;background:#fbfcf8;color:#47634d;font-size:11px}
+.kojachee-map-report-queue article{display:grid;gap:6px;padding:10px;border:1px solid #e4eadf;border-radius:10px;background:#fff}
+.kojachee-map-report-queue article>small{color:#8a968b;font-size:9px}
+.kojachee-map-report-queue article>p{margin:0;color:#66786a;font-size:10px}
+.kojachee-map-report-queue article>div{display:flex;gap:6px;flex-wrap:wrap}
+.kojachee-map-report-queue article button{padding:6px 9px;border:1px solid #dfe8dc;border-radius:8px;background:#f5f8f1;color:#3c5d45;font:inherit;font-size:10px}
+.kojachee-map-report-queue article button:nth-child(2){background:#e8f1e5;color:#2f7042}
+.kojachee-map-report-queue article button:nth-child(3){background:#fbefeb;color:#9a4935}
+@media(max-width:900px){.kojachee-map-freshness{align-items:flex-start;flex-direction:column;gap:3px}.kojachee-map-main{grid-template-areas:"side" "map"}}
+@media(max-width:600px){.kojachee-map-toolbar{padding:8px}.kojachee-map-report-point{align-items:stretch;flex-direction:column}.kojachee-map-report-point button{width:100%}.kojachee-map-brand-mark{margin-bottom:5px}}
