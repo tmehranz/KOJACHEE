@@ -211,3 +211,12 @@ export async function getExpenseMonthlySummary() {
   if (error) throw error;
   return data ?? [];
 }
+
+
+export async function listInventoryProducts() {
+  const { data, error } = await client().from("products")
+    .select("id,sku,name,stock_quantity,low_stock_threshold,status")
+    .eq("is_demo", false).neq("status", "archived").order("name");
+  if (error) throw error;
+  return data ?? [];
+}
