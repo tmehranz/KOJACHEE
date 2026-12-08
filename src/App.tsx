@@ -13,6 +13,21 @@ type TripPlan = {
   endDate: string; notes: string; status: "planning" | "completed"; createdAt: string;
 };
 type PackingItem = { id: string; title: string; category: string; checked: boolean };
+type SiteSettings = {
+  brandName: string; tagline: string; logoUrl: string; primaryColor: string; accentColor: string; pageBackground: string;
+  heroEyebrow: string; heroTitle: string; heroDescription: string; heroButton: string; footerText: string; announcement: string;
+  seoTitle: string; seoDescription: string;
+};
+const defaultSiteSettings: SiteSettings = {
+  brandName: "کجاچی", tagline: "سفر از اینجا شروع می‌شود", logoUrl: "",
+  primaryColor: "#214b3a", accentColor: "#c7a86c", pageBackground: "#f6f5ef",
+  heroEyebrow: "ایران، هزاران راه برای کشف", heroTitle: "راهی شو؛\nایران منتظر توست.",
+  heroDescription: "مقصد بعدی‌ات را پیدا کن، سفرت را برنامه‌ریزی کن و برای ماجراجویی آماده شو.",
+  heroButton: "کشف مقصدها", footerText: "کشف ایران · برنامه‌ریزی سفر · تجهیزات طبیعت‌گردی",
+  announcement: "", seoTitle: "کجاچی | کشف ایران و تجهیزات طبیعت‌گردی",
+  seoDescription: "مقصدهای گردشگری ایران، برنامه‌ریزی سفر و فروشگاه تجهیزات کمپینگ و طبیعت‌گردی."
+};
+
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
@@ -104,7 +119,7 @@ export default function App() {
   const [toast, setToast] = useState("");
   const [online, setOnline] = useState(navigator.onLine);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [selectedModule, setSelectedModule] = useState<string | null>(null);
+  const [selectedModule, setSelectedModule] = useState<string | null>(null);\n  const [siteSettings, setSiteSettings] = useState<SiteSettings>(() => ({ ...defaultSiteSettings, ...readStore<Partial<SiteSettings>>("siteSettings", {}) }));\n  useEffect(() => { persist("siteSettings", siteSettings); document.documentElement.style.setProperty("--green", siteSettings.primaryColor); document.documentElement.style.setProperty("--gold", siteSettings.accentColor); document.documentElement.style.setProperty("--cream", siteSettings.pageBackground); document.body.style.backgroundColor = siteSettings.pageBackground; document.title = siteSettings.seoTitle || defaultSiteSettings.seoTitle; }, [siteSettings]);
 
   useEffect(() => { persist("cart", cart); }, [cart]);
   useEffect(() => { persist("saved", saved); }, [saved]);
@@ -291,7 +306,7 @@ export default function App() {
   return <div className="app">
     <header className="top">
       <button className="iconbtn" onClick={() => setMenu(!menu)} aria-label="باز کردن منو" aria-expanded={menu}><Menu /></button>
-      <button className="brand" onClick={() => go("home")} aria-label="صفحه اصلی کجاچی"><span className="brandmark">ک</span><span><b>کجاچی</b><small>سفر از اینجا شروع می‌شود</small></span></button>
+      <button className="brand" onClick={() => go("home")} aria-label="صفحه اصلی کجاچی">{siteSettings.logoUrl ? <img className="brand-logo-image" src={siteSettings.logoUrl} alt={siteSettings.brandName}/> : <span className="brandmark">ک</span>}<span><b>{siteSettings.brandName}</b><small>{siteSettings.tagline}</small></span></button>
       <div className={"connection-state " + (online ? "is-online" : "is-offline")} title={online ? "اتصال اینترنت برقرار است" : "اتصال اینترنت قطع است"}>{online ? <Wifi size={15}/> : <WifiOff size={15}/>}<span>{online ? "آنلاین" : "آفلاین"}</span></div>
       {installPrompt && <button className="installbtn" onClick={installApp}><Download size={16}/> نصب اپ</button>}
       <button className="stafflink" onClick={() => go("management")}>مدیریت کسب‌وکار</button>
@@ -301,7 +316,7 @@ export default function App() {
 
     <main>
       {tab === "home" && <>
-        <section className="hero"><div className="hero-copy"><span className="eyebrow">ایران، هزاران راه برای کشف</span><h1>راهی شو؛<br/>ایران منتظر توست.</h1><p>مقصد بعدی‌ات را پیدا کن، سفرت را برنامه‌ریزی کن و برای ماجراجویی آماده شو.</p><button className="primary" onClick={() => go("tourism")}>کشف مقصدها <ArrowLeft size={18}/></button></div><div className="hero-image" role="img" aria-label="چشم‌انداز طبیعت ایران"/></section>
+        <section className="hero">{siteSettings.announcement && <div className="site-announcement">{siteSettings.announcement}</div>}<div className="hero-copy"><span className="eyebrow">{siteSettings.heroEyebrow}</span><h1>{siteSettings.heroTitle.split("\\n").map((line, index) => <span key={index}>{index > 0 && <br/>}{line}</span>)}</h1><p>{siteSettings.heroDescription}</p><button className="primary" onClick={() => go("tourism")}>{siteSettings.heroButton} <ArrowLeft size={18}/></button></div><div className="hero-image" role="img" aria-label="چشم‌انداز طبیعت ایران"/></section>
         <section className="searchbox home-search"><Search/><input aria-label="جست‌وجوی مقصد" placeholder="دنبال کجا می‌گردی؟ نام مقصد یا استان..." value={query} onChange={event => { setQuery(event.target.value); setRegionFilter(""); setTab("tourism"); }}/><button onClick={() => go("tourism")}>جست‌وجو</button></section>
         <div className="sectionhead"><div><span className="eyebrow">پیشنهاد کجاچی</span><h2>مقصدهایی برای عاشق سفرها</h2></div><button className="textbtn" onClick={() => go("tourism")}>همه مقصدها <ArrowLeft size={16}/></button></div>
         <DestinationGrid items={destinations.filter(item => item.featured).slice(0, 3)} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
@@ -417,16 +432,12 @@ export default function App() {
       </>}
 
       {tab === "management" && <>
-        <PageTitle eyebrow="فضای کارکنان" title="مرکز مدیریت کجاچی" desc="نقشه راه ابزارهای عملیاتی کجاچی؛ این صفحه فعلاً پیش‌نمایش است و به حساب کاربری یا پایگاه داده عملیاتی متصل نیست."/>
-        <div className="management-banner"><ShieldCheck/><div><b>محیط پیش‌نمایش و توسعه</b><p>برای جلوگیری از نمایش یا تغییر اطلاعات بدون مجوز، امکانات عملیاتی تا راه‌اندازی احراز هویت و پایگاه داده امن غیرفعال‌اند.</p></div><span>DEMO</span></div>
-        <div className="statgrid"><Stat icon={Package} label="محصولات نمونه" value={String(products.length)}/><Stat icon={Users} label="مشتریان واقعی" value="متصل نیست"/><Stat icon={ChartNoAxesCombined} label="گزارش فروش" value="متصل نیست"/><Stat icon={ShieldCheck} label="امنیت مدیریتی" value="در حال توسعه"/></div>
-        <div className="sectionhead"><div><span className="eyebrow">نقشه راه عملیات</span><h2>ماژول‌های مدیریت</h2></div></div>
-        <div className="adminmodules">{adminModules.map((module, index) => <button key={module.name} onClick={() => setSelectedModule(module.name)}><span className="module-icon">{[<Package/>,<ShoppingBag/>,<Tent/>,<Users/>,<Route/>,<Mountain/>,<ChartNoAxesCombined/>,<ShieldCheck/>][index]}</span><span className="module-copy"><b>{module.name}</b><small>{module.status}</small></span><ArrowLeft size={17}/></button>)}</div>
-        <p className="notice">هیچ داده مشتری، سفارش، موجودی یا تراکنش واقعی در این داشبورد ثبت نمی‌شود. فعال‌سازی مدیریت منوط به احراز هویت، کنترل نقش سمت سرور و تست دسترسی‌هاست.</p>
+        <PageTitle eyebrow="فضای مدیر سایت" title="مرکز مدیریت کجاچی" desc="مدیریت ظاهر، هویت برند و محتوای نمایشی سایت از طریق فرم‌های ساده و تب‌بندی‌شده."/>
+        <AdminConsole settings={siteSettings} onChange={setSiteSettings}/>
       </>}
     </main>
 
-    <footer><div className="footbrand">کجاچی <small>برای راه‌هایی که هنوز نرفته‌ای.</small></div><p>کشف ایران · برنامه‌ریزی سفر · تجهیزات طبیعت‌گردی</p><small>نسخه در حال توسعه · KOJACHEE</small></footer>
+    <footer><div className="footbrand">{siteSettings.brandName} <small>{siteSettings.tagline}</small></div><p>{siteSettings.footerText}</p><small>نسخه در حال توسعه · KOJACHEE</small></footer>
     {selectedDestination !== null && <DestinationModal destination={destinations.find(d => d.id === selectedDestination)!} close={() => setSelectedDestination(null)} save={() => toggleSaved(selectedDestination)} saved={saved.includes(selectedDestination)} plan={() => addTrip(selectedDestination)}/>}
     {selectedProduct !== null && <ProductModal product={products.find(product => product.id === selectedProduct)!} close={() => setSelectedProduct(null)} add={() => { setCart(current => ({ ...current, [selectedProduct]: (current[selectedProduct] || 0) + 1 })); setSelectedProduct(null); setToast("محصول به سبد خرید آزمایشی اضافه شد."); }}/>}
     {cartOpen && <CartModal items={products.filter(product => (cart[product.id] || 0) > 0)} cart={cart} change={(id, delta) => setCart(current => ({ ...current, [id]: Math.max(0, (current[id] || 0) + delta) }))} total={total} close={() => setCartOpen(false)} clear={() => { setCart({}); setCartOpen(false); setToast("سبد خرید پاک شد."); }}/>}
@@ -481,4 +492,46 @@ function ModuleModal({ module, close }: { module: { name: string; text: string; 
 }
 function Stat({ icon: Icon, label, value }: { icon: typeof Package; label: string; value: string }) {
   return <div className="stat"><Icon/><small>{label}</small><b>{value}</b></div>;
+}
+
+function AdminConsole({ settings, onChange }: { settings: SiteSettings; onChange: (value: SiteSettings) => void }) {
+  const [section, setSection] = useState("overview");
+  const [notice, setNotice] = useState("");
+  const update = (key: keyof SiteSettings, value: string) => onChange({ ...settings, [key]: value });
+  const tabs = [
+    ["overview", "نمای کلی"], ["brand", "هویت و لوگو"], ["appearance", "رنگ و ظاهر"],
+    ["home", "صفحه اصلی"], ["seo", "عنوان و سئو"], ["backup", "پشتیبان‌گیری"]
+  ];
+  const exportSettings = () => {
+    const blob = new Blob([JSON.stringify({ format: "kojachee-site-settings", version: 1, settings }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "kojachee-site-settings.json"; a.click(); URL.revokeObjectURL(url);
+    setNotice("فایل پشتیبان تنظیمات دانلود شد.");
+  };
+  const importSettings = () => {
+    const input = document.createElement("input"); input.type = "file"; input.accept = "application/json,.json";
+    input.onchange = async () => { const file = input.files?.[0]; if (!file) return; try {
+      const parsed = JSON.parse(await file.text()); if (parsed.format !== "kojachee-site-settings" || !parsed.settings || typeof parsed.settings !== "object") throw new Error();
+      onChange({ ...defaultSiteSettings, ...parsed.settings }); setNotice("تنظیمات بازیابی شد.");
+    } catch { setNotice("فایل انتخاب‌شده معتبر نیست."); } }; input.click();
+  };
+  const uploadLogo = () => {
+    const input = document.createElement("input"); input.type = "file"; input.accept = "image/png,image/jpeg,image/webp,image/svg+xml";
+    input.onchange = async () => { const file = input.files?.[0]; if (!file) return; if (file.size > 900000) { setNotice("حجم لوگو باید کمتر از ۹۰۰ کیلوبایت باشد."); return; }
+      const reader = new FileReader(); reader.onload = () => { if (typeof reader.result === "string") update("logoUrl", reader.result); setNotice("لوگو در همین مرورگر ذخیره شد."); }; reader.readAsDataURL(file);
+    }; input.click();
+  };
+  const field = (label: string, key: keyof SiteSettings, multiline = false, hint = "") => <label className="admin-field"><span>{label}</span>{multiline ? <textarea value={settings[key]} onChange={e => update(key, e.target.value)} rows={3}/> : <input value={settings[key]} onChange={e => update(key, e.target.value)}/ >}{hint && <small>{hint}</small>}</label>;
+  return <section className="admin-console">
+    <div className="admin-console-head"><div><span className="eyebrow">مدیریت قابل ویرایش</span><h2>تنظیمات و کنترل سایت</h2><p>تغییرات در این نسخه روی همین مرورگر ذخیره می‌شوند؛ برای انتشار عمومی و چندکاربره باید به پایگاه داده و احراز هویت امن متصل شویم.</p></div><span className="admin-demo-badge">LOCAL DEMO</span></div>
+    <div className="admin-warning"><ShieldCheck size={18}/><span><b>محدودیت امنیتی مهم:</b> این پنل هنوز ورود مدیر و ذخیره‌سازی سروری ندارد. اطلاعات محرمانه یا داده مشتریان را وارد نکن؛ تغییرات محلی این دستگاه‌اند و خودکار برای بازدیدکنندگان منتشر نمی‌شوند.</span></div>
+    <div className="admin-tabs" role="tablist">{tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={section === id} className={section === id ? "active" : ""} onClick={() => setSection(id)}>{label}</button>)}</div>
+    {section === "overview" && <div className="admin-overview"><div className="admin-overview-card"><b>هویت برند</b><strong>{settings.brandName}</strong><small>نام و لوگوی سربرگ</small></div><div className="admin-overview-card"><b>رنگ اصلی</b><strong className="color-preview"><i style={{ background: settings.primaryColor }}/>{settings.primaryColor}</strong><small>رنگ دکمه‌ها و اجزای اصلی</small></div><div className="admin-overview-card"><b>محتوای خانه</b><strong>{settings.heroButton}</strong><small>عنوان و پیام صفحه نخست</small></div><div className="admin-overview-card"><b>تنظیمات</b><strong>ذخیره خودکار</strong><small>روی این مرورگر</small></div><button className="admin-action" onClick={() => setSection("brand")}>ویرایش هویت برند</button><button className="admin-action" onClick={() => setSection("appearance")}>تغییر رنگ و ظاهر</button><button className="admin-action" onClick={() => setSection("home")}>ویرایش صفحه اصلی</button></div>}
+    {section === "brand" && <div className="admin-form-grid">{field("نام برند", "brandName")}{field("شعار کوتاه زیر نام", "tagline")}{field("آدرس لوگو (URL)", "logoUrl", false, "می‌توانی لینک مستقیم تصویر را وارد کنی یا فایل لوگو را بارگذاری کنی.")}<div className="admin-field"><span>بارگذاری فایل لوگو</span><button className="admin-secondary" onClick={uploadLogo}>انتخاب تصویر لوگو</button><small>PNG، JPG، WebP یا SVG؛ حداکثر ۹۰۰ کیلوبایت. فایل در مرورگر ذخیره می‌شود.</small></div>{settings.logoUrl && <div className="admin-logo-preview"><img src={settings.logoUrl} alt="پیش‌نمایش لوگو"/><button className="admin-secondary" onClick={() => update("logoUrl", "")}>حذف لوگو و بازگشت به نشان متنی</button></div>}</div>}
+    {section === "appearance" && <div className="admin-form-grid">{(["primaryColor","accentColor","pageBackground"] as const).map((key) => <label className="admin-field color-field" key={key}><span>{key === "primaryColor" ? "رنگ اصلی برند" : key === "accentColor" ? "رنگ تأکیدی" : "رنگ پس‌زمینه صفحه"}</span><div><input type="color" value={settings[key]} onChange={e => update(key, e.target.value)}/><input value={settings[key]} onChange={e => update(key, e.target.value)} aria-label="کد رنگ HEX"/></div></label>)}<div className="admin-color-preview" style={{ background: settings.pageBackground, borderColor: settings.primaryColor }}><b style={{ color: settings.primaryColor }}>پیش‌نمایش رنگ‌های انتخابی</b><button style={{ background: settings.primaryColor }}>دکمه اصلی</button><span style={{ color: settings.accentColor }}>رنگ تأکیدی</span></div></div>}
+    {section === "home" && <div className="admin-form-grid">{field("متن بالای عنوان", "heroEyebrow")}{field("عنوان اصلی صفحه نخست", "heroTitle", true, "برای رفتن به خط بعدی از Enter استفاده کن.")}{field("توضیح زیر عنوان", "heroDescription", true)}{field("متن دکمه اصلی", "heroButton")}{field("نوار اطلاع‌رسانی بالای صفحه نخست", "announcement", false, "خالی بگذاری نمایش داده نمی‌شود.")}{field("متن پایین سایت", "footerText", true)}</div>}
+    {section === "seo" && <div className="admin-form-grid">{field("عنوان صفحه و تب مرورگر", "seoTitle")}{field("توضیحات متا", "seoDescription", true, "این مقدار فعلاً عنوان مرورگر را به‌روزرسانی می‌کند؛ متای ایندکس‌شده باید در نسخه سروری/استاتیک هم تنظیم شود.")}</div>}
+    {section === "backup" && <div className="admin-backup"><h3>پشتیبان تنظیمات ظاهری و محتوایی</h3><p>از نام برند، رنگ‌ها، لوگو و متن‌های قابل ویرایش فایل JSON بساز یا آن را بازیابی کن.</p><div><button className="admin-action" onClick={exportSettings}>خروجی گرفتن از تنظیمات</button><button className="admin-secondary" onClick={importSettings}>بازیابی تنظیمات از فایل</button><button className="admin-secondary danger" onClick={() => { onChange(defaultSiteSettings); setNotice("تنظیمات به حالت اولیه برگشت."); }}>بازنشانی همه تنظیمات</button></div></div>}
+    {notice && <p className="admin-inline-notice" role="status">{notice}</p>}
+    <div className="admin-save-note">✓ ذخیره خودکار فعال است · این نسخه تنظیمات را فقط در حافظه محلی مرورگر نگه می‌دارد.</div>
+  </section>;
 }
