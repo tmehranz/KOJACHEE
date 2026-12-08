@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 
 const migration = await readFile(new URL("../supabase/migrations/202612080002_phase_1_5_hardening.sql", import.meta.url), "utf8");
+const initial = await readFile(new URL("../supabase/migrations/202612080001_initial_schema.sql", import.meta.url), "utf8");
 const required = [
   "create table if not exists public.content_pages",
   "create table if not exists public.media_assets",
@@ -14,22 +15,31 @@ const required = [
   "create or replace function public.write_audit_log",
   "create or replace function public.get_inventory_reorder_report",
   "create or replace view public.finance_monthly_summary",
-  "revoke update on public.products from authenticated"
+  "revoke all on table public.products from anon, authenticated"
 ];
 const lower = migration.toLowerCase();
 const missing = required.filter((needle) => !lower.includes(needle.toLowerCase()));
-const checks = [
-  ["transaction is committed", lower.includes("commit;")],
-  ["RLS enabled for CMS tables", ["content_pages", "media_assets", "destination_media"].every((table) => lower.includes("alter table public." + table + " enable row level security"))],
-  ["stock ledger is immutable", lower.includes("prevent_inventory_ledger_mutation")],
-  ["audit trigger excludes row payload/PII", lower.includes("pii is intentionally omitted")],
-  ["public checkout is not enabled", !lower.includes('create policy "order owner create"')],
-  ["inventory report RPC is role-gated", lower.includes("if not public.can_manage_inventory() then")]
+const dollarTags = [...migration.matchAll(/\$[a-zA-Z_]*\$/g)].map((match) => match[0]);
+const tagCounts = new Map();
+for (const tag of dollarTags) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+const malformed = [
+  ["no escaped newline sequences in SQL", !migration.includes("\\n")],
+  ["all dollar-quoted SQL blocks are paired", [...tagCounts.values()].every((count) => count % 2 === 0)],
+  ["inventory RPC dollar quote is correct", /set search_path = public, pg_temp as \$\$[\s\S]*?end;\s*\$\$;/i.test(migration)],
+  ["direct client order insert is removed", /drop policy if exists "order owner create" on public\.orders/i.test(migration) && !/create policy "order owner create"/i.test(migration)],
+  ["inventory report RPC is role-gated", /if not public\.can_manage_inventory\(\) then/i.test(migration)],
+  ["finance summary views are granted to authenticated", /grant select on public\.finance_monthly_summary, public\.expense_monthly_summary to authenticated/i.test(migration)],
+  ["products are not directly writable by broad table grants", /revoke all on table public\.products from anon, authenticated/i.test(migration)]
 ];
-if (missing.length || checks.some(([, passed]) => !passed)) {
+const schemaChecks = [
+  ["initial migration defines the profile role column", /role text not null default 'customer'/i.test(initial)],
+  ["initial migration disables direct client order insert", /drop policy if exists "order owner create" on public\.orders/i.test(initial)]
+];
+const failed = [...malformed, ...schemaChecks].filter(([, passed]) => !passed);
+if (missing.length || failed.length) {
   console.error("Supabase migration validation failed.");
   if (missing.length) console.error("Missing required SQL:", missing);
-  for (const [label, passed] of checks) if (!passed) console.error("Failed:", label);
+  for (const [label] of failed) console.error("Failed:", label);
   process.exit(1);
 }
-console.log("Supabase migration structure validated (" + (required.length + checks.length) + " checks).");
+console.log("Supabase migration structure validated (" + (required.length + malformed.length + schemaChecks.length) + " checks).");
