@@ -33,7 +33,11 @@ const categories = [
   ["airport","فرودگاه","✈️"],["railway","راه‌آهن","🚆"],["bus_stop","ایستگاه اتوبوس","🚏"],
   ["metro","ایستگاه مترو","🚇"],["taxi","تاکسی","🚕"],["post_office","اداره پست","📮"],
   ["car_wash","کارواش","🚿"],["car_rental","اجاره خودرو","🚙"],["picnic_site","محل پیک‌نیک","🧺"],
-  ["other","سایر مکان‌ها","📌"]
+  ["other","سایر مکان‌ها","📌"],["cafe","کافه","☕"],["historical","مکان تاریخی و موزه","🏛️"],
+  ["hotel","هتل","🏨"],["park","پارک و فضای سبز","🌳"],["entertainment","تفریح و سرگرمی","🎡"],
+  ["garden","باغ و باغ‌موزه","🌺"],["health_complex","مجتمع درمانی","⚕️"],["shopping_mall","مرکز خرید","🛍️"],
+  ["water_park","پارک آبی","💦"],["lodging","اقامتگاه و مهمانسرا","🛌"],["bus_station","پایانه اتوبوس","🚌"],
+  ["metro_entrance","ورودی مترو","🚇"],["train_station","ایستگاه راه‌آهن","🚉"],["helal_ahmar","هلال احمر","🆘"]
 ] as const;
 const modes = [
   { id:"auto", label:"رانندگی", costing:"auto", icon:"🚗" },
@@ -420,7 +424,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   const fetchMapReports=useCallback(async()=>{if(!supabase)return;let query=supabase.from("map_reports").select("*").order("created_at",{ascending:false}).limit(100);if(!adminMode)query=query.eq("status","verified").gt("expires_at",new Date().toISOString());const {data,error}=await query;if(!error)setMapReports(data||[]);},[adminMode]);
   useEffect(()=>{void fetchMapReports();const timer=window.setInterval(()=>{if(document.visibilityState==="visible"){void loadPlaces();void fetchMapReports();}},300000);return()=>window.clearInterval(timer);},[fetchMapReports,loadPlaces]);
 
-  useEffect(()=>{let alive=true;(async()=>{if(!supabase)return;const {data}=await supabase.from("map_settings").select("config").eq("id",1).maybeSingle();if(!alive||!data?.config)return;setMapSettings((current:any)=>({...current,...data.config,categories:data.config.categories?.length?data.config.categories:current.categories}));setAppliedNeshanWebKey(String(data.config.neshanWebKey||"").trim());if(data.config.defaultStyle)setBaseStyle(data.config.defaultStyle);})();return()=>{alive=false;};},[]);
+  useEffect(()=>{let alive=true;(async()=>{if(!supabase)return;const {data}=await supabase.from("map_settings").select("config").eq("id",1).maybeSingle();if(!alive||!data?.config)return;setMapSettings((current:any)=>({...current,...data.config,categories:categories.map(([id,label,icon])=>({...({id,label,icon,enabled:true}),...(data.config.categories||[]).find((item:any)=>item.id===id)}))}));setAppliedNeshanWebKey(String(data.config.neshanWebKey||"").trim());if(data.config.defaultStyle)setBaseStyle(data.config.defaultStyle);})();return()=>{alive=false;};},[]);
 
   const testNeshanServiceConnection=async()=>{
     if(!supabase){setNeshanServiceStatus("اتصال Supabase در دسترس نیست.");return;}
@@ -795,7 +799,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
       health:[["amenity","hospital"],["amenity","clinic"],["amenity","pharmacy"]],emergency:[["amenity","fire_station"],["emergency","yes"]],
       services:[["highway","services"],["highway","rest_area"]],viewpoint:[["tourism","viewpoint"]],
       water:[["natural","spring"],["amenity","drinking_water"]],transport:[["amenity","bus_station"],["public_transport","station"]],
-      ferry:[["amenity","ferry_terminal"]],atm:[["amenity","atm"]],bank:[["amenity","bank"]],toilet:[["amenity","toilets"]],ev_charging:[["amenity","charging_station"]],police:[["amenity","police"]],airport:[["aeroway","aerodrome"]],railway:[["railway","station"]],bus_stop:[["highway","bus_stop"],["public_transport","platform"]],metro:[["railway","subway_entrance"],["station","subway"]],taxi:[["amenity","taxi"]],post_office:[["amenity","post_office"]],car_wash:[["amenity","car_wash"]],car_rental:[["amenity","car_rental"]],picnic_site:[["tourism","picnic_site"],["leisure","picnic_table"]],other:[["tourism","information"]]
+      ferry:[["amenity","ferry_terminal"]],atm:[["amenity","atm"]],bank:[["amenity","bank"]],toilet:[["amenity","toilets"]],ev_charging:[["amenity","charging_station"]],police:[["amenity","police"]],airport:[["aeroway","aerodrome"]],railway:[["railway","station"]],bus_stop:[["highway","bus_stop"],["public_transport","platform"]],metro:[["railway","subway_entrance"],["station","subway"]],taxi:[["amenity","taxi"]],post_office:[["amenity","post_office"]],car_wash:[["amenity","car_wash"]],car_rental:[["amenity","car_rental"]],picnic_site:[["tourism","picnic_site"],["leisure","picnic_table"]],other:[["tourism","information"]],cafe:[["amenity","cafe"]],historical:[["tourism","museum"],["historic","monument"],["historic","archaeological_site"]],hotel:[["tourism","hotel"]],park:[["leisure","park"]],entertainment:[["amenity","cinema"],["leisure","amusement_arcade"]],garden:[["leisure","garden"]],health_complex:[["amenity","hospital"],["amenity","clinic"]],shopping_mall:[["shop","mall"]],water_park:[["leisure","water_park"]],lodging:[["tourism","guest_house"],["tourism","hostel"]],bus_station:[["amenity","bus_station"]],metro_entrance:[["railway","subway_entrance"]],train_station:[["railway","station"]],helal_ahmar:[["emergency","ambulance_station"]]
     };
     const filters=selectedCategories.flatMap(id=>filterMap[id]||[]);
     if(filters.length===0){setNotice("برای دسته‌های انتخاب‌شده داده جست‌وجوی عمومی تعریف نشده است.");return;}
@@ -808,7 +812,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
         restaurant:"restaurant",parking:"parking",health:"clinic",emergency:"helal_ahmar",police:"traffic_police",
         airport:"airport",railway:"train_station",bus_stop:"bus_station",metro:"metro_entrance",
         transport:"transit_station",market:"shopping_mall",shop:"shopping_mall",post_office:"post_office",
-        picnic_site:"park",viewpoint:"interests"
+        picnic_site:"park",viewpoint:"interests",cafe:"cafe",historical:"historical",hotel:"hotel",park:"park",entertainment:"entertainment",garden:"garden",health_complex:"health_complex",shopping_mall:"shopping_mall",water_park:"water_park",lodging:"lodging",bus_station:"bus_station",metro_entrance:"metro_entrance",train_station:"train_station",helal_ahmar:"helal_ahmar"
       };
       const found:MapPlace[]=[];
       const database=supabase;
