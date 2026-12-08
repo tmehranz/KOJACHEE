@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
-const [app, catalog, operations, anonGrants, productGrants] = await Promise.all([
+const [app, catalog, operations, anonGrants, productGrants, demoReadPolicy] = await Promise.all([
   read("../src/App.tsx"),
   read("../src/components/AdminServerCatalog.tsx"),
   read("../src/components/AdminOperations.tsx"),
   read("../supabase/migrations/20261208150100_restrict_anonymous_table_mutations.sql"),
-  read("../supabase/migrations/20261208150200_restore_product_catalog_grants_and_finish_fk_indexes.sql")
+  read("../supabase/migrations/20261208150200_restore_product_catalog_grants_and_finish_fk_indexes.sql"),
+  read("../supabase/migrations/20261208160000_exclude_demo_catalog_from_public_reads.sql")
 ]);
 
 test("checkout cannot proceed until shipping fee is configured", () => {
@@ -39,4 +40,10 @@ test("anonymous users cannot mutate public tables", () => {
 test("product catalog grants public reads and authenticated editor writes", () => {
   assert.match(productGrants, /GRANT SELECT ON TABLE public\.products TO anon, authenticated/);
   assert.match(productGrants, /GRANT INSERT, UPDATE, DELETE ON TABLE public\.products TO authenticated/);
+});
+
+test("published demo products and destinations remain private", () => {
+  assert.match(demoReadPolicy, /status = 'published' AND is_demo = false/);
+  assert.match(demoReadPolicy, /CREATE POLICY "destination media public read"/);
+  assert.match(demoReadPolicy, /CREATE POLICY "media public read"/);
 });
