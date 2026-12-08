@@ -75,9 +75,13 @@ test("database calculates shipping from locked server-side product rates and sna
 
 test("admin can override shipping on an order only before shipment", () => {
   assert.match(adminData, /export async function updateOrderShipping/);
-  assert.match(adminData, /shipping_toman: shippingToman/);
-  assert.match(adminData, /total_toman: Number\(current\.subtotal_toman\) \+ shippingToman/);
-  assert.match(adminData, /\.in\("status", \["pending","confirmed","processing"\]\)/);
+  assert.match(adminData, /rpc\("set_order_shipping"/);
+  assert.match(adminData, /p_shipping_toman: shippingToman/);
+  const migration = await read("../supabase/migrations/20261208164000_atomic_order_shipping_update.sql");
+  assert.match(migration, /private\.can_manage_orders\(\)/);
+  assert.match(migration, /for update/i);
+  assert.match(migration, /v_status not in \(\x27pending\x27, \x27confirmed\x27, \x27processing\x27\)/);
+  assert.match(migration, /revoke all on function private\.set_order_shipping/);
   assert.match(operations, /ذخیره هزینه این سفارش/);
 });
 
