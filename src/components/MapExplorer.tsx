@@ -72,6 +72,8 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   const [mapReady,setMapReady]=useState(false);
   const [mapError,setMapError]=useState("");
   const [world,setWorld]=useState(false);
+  const [baseStyle,setBaseStyle]=useState("liberty");
+  const lastAppliedStyle=useRef("liberty");
   const [places,setPlaces]=useState<MapPlace[]>([]);
   const [externalPlaces,setExternalPlaces]=useState<MapPlace[]>([]);
   const [loadingPlaces,setLoadingPlaces]=useState(true);
@@ -92,6 +94,13 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   const [routeEnd,setRouteEnd]=useState<Coordinate|null>(null);
   const [routePick,setRoutePick]=useState<"start"|"end"|"stop"|null>(null);
   const [routeStops,setRouteStops]=useState<Coordinate[]>([]);
+  const [routeCoordinates,setRouteCoordinates]=useState<[number,number][]>([]);
+  const [truckHeight,setTruckHeight]=useState("");
+  const [truckWidth,setTruckWidth]=useState("");
+  const [truckLength,setTruckLength]=useState("");
+  const [truckWeight,setTruckWeight]=useState("");
+  const [avoidTolls,setAvoidTolls]=useState(false);
+  const [avoidHighways,setAvoidHighways]=useState(false);
   const [routeLoading,setRouteLoading]=useState(false);
   const [routeInfo,setRouteInfo]=useState<{distance:number;time:number;steps:string[]}|null>(null);
   const [routeError,setRouteError]=useState("");
@@ -134,7 +143,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
         mapLibrary.current=lib;
         const map=new lib.Map({
           container:mapElement.current,
-          style:"https://tiles.openfreemap.org/styles/liberty",
+          style:"https://tiles.openfreemap.org/styles/"+baseStyle,
           center:iranCenter,zoom:4.4,minZoom:2,maxZoom:18,renderWorldCopies:false,
           attributionControl:{compact:true}
         });
@@ -145,6 +154,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
           if(cancelled)return;
           map.addSource("kojachee-route",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
           map.addLayer({id:"kojachee-route-line",type:"line",source:"kojachee-route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#d18b35","line-width":5,"line-opacity":0.92}});
+          lastAppliedStyle.current=baseStyle;
           setMapReady(true);
         });
         map.on("click",(event:any)=>{
@@ -163,6 +173,20 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
     void init();
     return()=>{cancelled=true;markers.current.forEach(marker=>marker.remove());markers.current=[];mapRef.current?.remove();mapRef.current=null;};
   },[adminMode]);
+
+  useEffect(()=>{
+    const map=mapRef.current;if(!map||!mapReady||lastAppliedStyle.current===baseStyle)return;
+    lastAppliedStyle.current=baseStyle;
+    map.setStyle("https://tiles.openfreemap.org/styles/"+baseStyle);
+    map.once("style.load",()=>{
+      if(!map.getSource("kojachee-route")){
+        map.addSource("kojachee-route",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+        map.addLayer({id:"kojachee-route-line",type:"line",source:"kojachee-route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#d18b35","line-width":5,"line-opacity":0.92}});
+      }
+      const source=map.getSource("kojachee-route");
+      if(source&&routeCoordinates.length>1)source.setData({type:"FeatureCollection",features:[{type:"Feature",properties:{},geometry:{type:"LineString",coordinates:routeCoordinates}}]});
+    });
+  },[baseStyle,mapReady,routeCoordinates]);
 
   useEffect(()=>{
     const map=mapRef.current;if(!map||!mapReady)return;
@@ -189,7 +213,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   useEffect(()=>{
     const map=mapRef.current;if(!map||!mapReady)return;
     const source=map.getSource("kojachee-route");
-    if(source&&routeInfo===null)source.setData({type:"FeatureCollection",features:[]});
+    if(source&&routeInfo===null){source.setData({type:"FeatureCollection",features:[]});setRouteCoordinates([]);}
   },[routeInfo,mapReady]);
 
   const locateMe=()=>{
@@ -234,14 +258,15 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
       const mode=modes.find(item=>item.id===routeMode);
       const response=await fetch("https://valhalla1.openstreetmap.de/route",{
         method:"POST",headers:{"Content-Type":"application/json","X-Client-Id":"kojachee.app"},
-        body:JSON.stringify({locations:[routeStart,...routeStops,routeEnd].map(point=>({lat:point.lat,lon:point.lon,type:"break"})),costing:mode?.costing||"auto",units:"kilometers",shape_format:"polyline6",directions_options:{units:"kilometers",language:"fa-IR"}})
+        body:JSON.stringify({locations:[routeStart,...routeStops,routeEnd].map(point=>({lat:point.lat,lon:point.lon,type:"break"})),costing:mode?.costing||"auto",costing_options:{[mode?.costing||"auto"]:{...(avoidTolls?{use_tolls:0}:{}),...(avoidHighways?{use_highways:0}:{}),...(routeMode==="truck"&&truckHeight.trim()?{height:Number(truckHeight)}:{}),...(routeMode==="truck"&&truckWidth.trim()?{width:Number(truckWidth)}:{}),...(routeMode==="truck"&&truckLength.trim()?{length:Number(truckLength)}:{}),...(routeMode==="truck"&&truckWeight.trim()?{weight:Number(truckWeight)}:{})}},units:"kilometers",shape_format:"polyline6",directions_options:{units:"kilometers",language:"fa-IR"}})
       });
       if(!response.ok)throw new Error(response.status===429?"سرویس مسیریابی موقتاً محدود شده؛ کمی بعد تلاش کن.":"سرویس مسیریابی پاسخ معتبر نداد.");
       const result=await response.json();
       const trip=result.trip;if(!trip?.legs?.length)throw new Error("برای این مبدأ و مقصد مسیر قابل محاسبه‌ای پیدا نشد.");
-      const coordinates=decodePolyline6(trip.legs[0].shape||"");
+      const coordinates=(trip.legs||[]).flatMap((leg:any,index:number)=>decodePolyline6(leg.shape||"").filter((point:[number,number],pointIndex:number)=>index===0||pointIndex>0));
       if(coordinates.length<2)throw new Error("هندسه مسیر از سرویس دریافت نشد.");
       const geojson={type:"FeatureCollection",features:[{type:"Feature",properties:{},geometry:{type:"LineString",coordinates}}]};
+      setRouteCoordinates(coordinates);
       const map=mapRef.current;const source=map?.getSource("kojachee-route");
       if(source)source.setData(geojson);
       const bounds=coordinates.reduce((bounds,point)=>bounds.extend(point),new (mapLibrary.current as any).LngLatBounds(coordinates[0],coordinates[0]));
@@ -339,7 +364,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
       <button type="button" className="kojachee-map-tool" onClick={()=>setShowLayers(value=>!value)}><Layers3 size={17}/> لایه‌ها</button>
     </div>
     {searchResults.length>0&&<div className="kojachee-map-search-results">{searchResults.map((result,index)=><article key={index}><span>{result.label}</span><button type="button" onClick={()=>{mapRef.current?.flyTo({center:[result.lon,result.lat],zoom:14,duration:600});setSearchResults([]);}}>نمایش</button><button type="button" onClick={()=>setRoutePoint("start",result)}>مبدأ</button><button type="button" onClick={()=>setRoutePoint("end",result)}>مقصد</button><button type="button" onClick={()=>{setRouteStops(current=>[...current,result]);setSearchResults([]);}}>توقف</button></article>)}</div>}
-    {showLayers&&<div className="kojachee-map-layers"><div><b>نمایش دسته‌های مکانی</b><button type="button" onClick={()=>setCategoryFilter([])}>پاک‌کردن فیلتر</button></div><div className="kojachee-map-layer-chips">{categories.map(([id,label,emoji])=><button type="button" key={id} className={categoryFilter.includes(id)?"selected":""} onClick={()=>toggleCategory(id)}>{emoji} {label} {categoryCount[id]?<small>{categoryCount[id]}</small>:null}</button>)}</div><button type="button" className="kojachee-map-discover" onClick={()=>void findNearbyOSM()} disabled={searching}>{searching?"در حال جست‌وجو…":"جست‌وجوی مکان‌های این دسته‌ها در محدوده نقشه"}</button></div>}
+    {showLayers&&<div className="kojachee-map-layers"><div><b>ظاهر نقشه و دسته‌های مکانی</b><button type="button" onClick={()=>setCategoryFilter([])}>پاک‌کردن فیلتر</button></div><label className="kojachee-map-style-select">پوسته نقشه<select value={baseStyle} onChange={event=>setBaseStyle(event.target.value)}><option value="liberty">نقشه استاندارد</option><option value="bright">روشن و رنگی</option><option value="positron">روشن و مینیمال</option><option value="dark">تیره</option><option value="fiord">طبیعت و زمین</option></select></label><div className="kojachee-map-layer-chips">{categories.map(([id,label,emoji])=><button type="button" key={id} className={categoryFilter.includes(id)?"selected":""} onClick={()=>toggleCategory(id)}>{emoji} {label} {categoryCount[id]?<small>{categoryCount[id]}</small>:null}</button>)}</div><button type="button" className="kojachee-map-discover" onClick={()=>void findNearbyOSM()} disabled={searching}>{searching?"در حال جست‌وجو…":"جست‌وجوی مکان‌های این دسته‌ها در محدوده نقشه"}</button></div>}
     {editMode&&adminMode&&<div className="kojachee-map-edit-hint"><Pencil size={16}/> روی نقطه دلخواه نقشه بزن تا مختصات همان مکان در فرم ثبت شود؛ سپس «افزودن مکان» را انتخاب کن.</div>}
     {world&&<div className="kojachee-map-world-note"><Globe2 size={18}/> نمای پایه جهان فعال است؛ بانک مکان‌ها، لایه‌های محلی و مسیرهای جهانی در فاز توسعه بعدی تکمیل می‌شوند.</div>}
     <div className="kojachee-map-main">
@@ -353,7 +378,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
       </div>
       <aside className="kojachee-map-side">
         <div className="kojachee-map-side-head"><div><b>{world?"نقشه جهان":"کشف ایران"}</b><small>{loadingPlaces?"در حال دریافت مکان‌ها…":visiblePlaces.length.toLocaleString("fa-IR")+" مکان و نقطه نقشه"}</small></div><Compass size={21}/></div>
-        {selected?<div className="kojachee-map-place-detail"><button className="kojachee-map-back" onClick={()=>setSelected(null)} type="button">بازگشت به فهرست</button><span className="kojachee-map-place-emoji">{categoryMeta(selected.category)[2]}</span><h3>{selected.name}</h3><span className="kojachee-map-category">{categoryMeta(selected.category)[1]}</span>{selected.province&&<p>{selected.city?selected.city+"، ":""}{selected.province}</p>}{selected.description&&<p>{selected.description}</p>}{selected.address&&<small>{selected.address}</small>}{selected.access_notes&&<p><b>دسترسی:</b> {selected.access_notes}</p>}{selected.safety_notes&&<p><b>نکات ایمنی:</b> {selected.safety_notes}</p>}{selected.phone&&<a href={"tel:"+selected.phone}>تماس</a>}<div className="kojachee-map-detail-actions"><button type="button" onClick={()=>{setRouteEnd({lat:Number(selected.latitude),lon:Number(selected.longitude),label:selected.name});setNotice("این مکان به‌عنوان مقصد مسیر انتخاب شد.");}}>انتخاب به‌عنوان مقصد</button>{adminMode&&selected.source_kind==="osm"&&<button type="button" onClick={()=>openEditPlace(selected)}><Plus size={14}/> ثبت در بانک کجاچی</button>}{adminMode&&selected.source_kind==="destination"&&<small>ویرایش اطلاعات کامل این مقصد از بخش «داده‌های سرور ← مقصدها» انجام می‌شود.</small>}{adminMode&&(!selected.source_kind||selected.source_kind==="saved")&&<><button type="button" onClick={()=>openEditPlace(selected)}><Pencil size={14}/> ویرایش</button><button type="button" onClick={()=>void deletePlace(selected)}><Trash2 size={14}/> حذف</button></>}</div></div>:<><div className="kojachee-map-route-panel"><h3><RouteIcon size={17}/> مسیریابی</h3><label>مبدأ<input readOnly value={routeStart?.label|| (routeStart?coordinateLabel(routeStart):"انتخاب موقعیت یا نقطه روی نقشه")} /></label><div className="kojachee-map-point-actions"><button type="button" onClick={()=>{setRoutePick("start");setNotice("برای تعیین مبدأ روی نقشه کلیک کن.");}}>انتخاب روی نقشه</button><button type="button" onClick={()=>gpsPoint?setRouteStart(gpsPoint):locateMe()}>موقعیت من</button></div><label>مقصد<input readOnly value={routeEnd?.label|| (routeEnd?coordinateLabel(routeEnd):"انتخاب مکان یا نقطه روی نقشه")} /></label><div className="kojachee-map-point-actions"><button type="button" onClick={()=>{setRoutePick("end");setNotice("برای تعیین مقصد روی نقشه کلیک کن.");}}>انتخاب روی نقشه</button><button type="button" onClick={()=>{setRouteEnd(null);setRouteError("");}}>پاک‌کردن مقصد</button></div><div className="kojachee-map-stops"><div><b>توقفگاه‌های بین مسیر</b><button type="button" onClick={()=>{setRoutePick("stop");setNotice("برای افزودن توقفگاه روی نقشه کلیک کن.");}}>+ افزودن از نقشه</button></div>{routeStops.map((stop,index)=><p key={index}><span>{index+1}. {stop.label||coordinateLabel(stop)}</span><button type="button" onClick={()=>setRouteStops(current=>current.filter((_,i)=>i!==index))}>حذف</button></p>)}</div><div className="kojachee-map-mode-grid">{modes.map(mode=><button type="button" key={mode.id} className={routeMode===mode.id?"active":""} onClick={()=>setRouteMode(mode.id)}><span>{mode.icon}</span>{mode.label}</button>)}</div><button className="kojachee-map-route-button" type="button" disabled={routeLoading} onClick={()=>void calculateRoute()}>{routeLoading?"در حال محاسبه مسیر…":"محاسبه مسیر"}</button>{routeError&&<p className="kojachee-map-error-text">{routeError}</p>}{routeInfo&&<div className="kojachee-map-route-result"><div><Ruler size={16}/><b>{formatDistance(routeInfo.distance)}</b><small>مسافت تقریبی</small></div><div><Clock3 size={16}/><b>{formatDuration(routeInfo.time)}</b><small>زمان تخمینی</small></div>{routeInfo.steps.length>0&&<details><summary>راهنمای مسیر ({routeInfo.steps.length} مرحله)</summary><ol>{routeInfo.steps.map((step,index)=><li key={index}>{step}</li>)}</ol></details>}</div>}</div><div className="kojachee-map-nearby"><b>دسته‌های محبوب سفر</b>{categories.slice(0,8).map(([id,label,emoji])=><button type="button" key={id} onClick={()=>{setCategoryFilter([id]);setShowLayers(true);}}><span>{emoji}</span>{label}<small>{categoryCount[id]||0}</small></button>)}</div></>}
+        {selected?<div className="kojachee-map-place-detail"><button className="kojachee-map-back" onClick={()=>setSelected(null)} type="button">بازگشت به فهرست</button><span className="kojachee-map-place-emoji">{categoryMeta(selected.category)[2]}</span><h3>{selected.name}</h3><span className="kojachee-map-category">{categoryMeta(selected.category)[1]}</span>{selected.province&&<p>{selected.city?selected.city+"، ":""}{selected.province}</p>}{selected.description&&<p>{selected.description}</p>}{selected.address&&<small>{selected.address}</small>}{selected.access_notes&&<p><b>دسترسی:</b> {selected.access_notes}</p>}{selected.safety_notes&&<p><b>نکات ایمنی:</b> {selected.safety_notes}</p>}{selected.phone&&<a href={"tel:"+selected.phone}>تماس</a>}<div className="kojachee-map-detail-actions"><button type="button" onClick={()=>{setRouteEnd({lat:Number(selected.latitude),lon:Number(selected.longitude),label:selected.name});setNotice("این مکان به‌عنوان مقصد مسیر انتخاب شد.");}}>انتخاب به‌عنوان مقصد</button>{adminMode&&selected.source_kind==="osm"&&<button type="button" onClick={()=>openEditPlace(selected)}><Plus size={14}/> ثبت در بانک کجاچی</button>}{adminMode&&selected.source_kind==="destination"&&<small>ویرایش اطلاعات کامل این مقصد از بخش «داده‌های سرور ← مقصدها» انجام می‌شود.</small>}{adminMode&&(!selected.source_kind||selected.source_kind==="saved")&&<><button type="button" onClick={()=>openEditPlace(selected)}><Pencil size={14}/> ویرایش</button><button type="button" onClick={()=>void deletePlace(selected)}><Trash2 size={14}/> حذف</button></>}</div></div>:<><div className="kojachee-map-route-panel"><h3><RouteIcon size={17}/> مسیریابی</h3><label>مبدأ<input readOnly value={routeStart?.label|| (routeStart?coordinateLabel(routeStart):"انتخاب موقعیت یا نقطه روی نقشه")} /></label><div className="kojachee-map-point-actions"><button type="button" onClick={()=>{setRoutePick("start");setNotice("برای تعیین مبدأ روی نقشه کلیک کن.");}}>انتخاب روی نقشه</button><button type="button" onClick={()=>gpsPoint?setRouteStart(gpsPoint):locateMe()}>موقعیت من</button></div><label>مقصد<input readOnly value={routeEnd?.label|| (routeEnd?coordinateLabel(routeEnd):"انتخاب مکان یا نقطه روی نقشه")} /></label><div className="kojachee-map-point-actions"><button type="button" onClick={()=>{setRoutePick("end");setNotice("برای تعیین مقصد روی نقشه کلیک کن.");}}>انتخاب روی نقشه</button><button type="button" onClick={()=>{setRouteEnd(null);setRouteError("");}}>پاک‌کردن مقصد</button></div><div className="kojachee-map-stops"><div><b>توقفگاه‌های بین مسیر</b><button type="button" onClick={()=>{setRoutePick("stop");setNotice("برای افزودن توقفگاه روی نقشه کلیک کن.");}}>+ افزودن از نقشه</button></div>{routeStops.map((stop,index)=><p key={index}><span>{index+1}. {stop.label||coordinateLabel(stop)}</span><button type="button" onClick={()=>setRouteStops(current=>current.filter((_,i)=>i!==index))}>حذف</button></p>)}</div><div className="kojachee-map-mode-grid">{modes.map(mode=><button type="button" key={mode.id} className={routeMode===mode.id?"active":""} onClick={()=>setRouteMode(mode.id)}><span>{mode.icon}</span>{mode.label}</button>)}</div>{(routeMode==="auto"||routeMode==="truck")&&<div className="kojachee-map-route-preferences"><b>ترجیحات مسیر</b><label><input type="checkbox" checked={avoidTolls} onChange={event=>setAvoidTolls(event.target.checked)}/> پرهیز از عوارضی</label><label><input type="checkbox" checked={avoidHighways} onChange={event=>setAvoidHighways(event.target.checked)}/> پرهیز از بزرگراه</label></div>}{routeMode==="truck"&&<div className="kojachee-map-truck-options"><b>ابعاد و وزن خودرو (اختیاری)</b><small>برای بررسی محدودیت ارتفاع، عرض، طول و وزن مجاز مسیر، مقادیر واقعی وسیله نقلیه را وارد کن.</small><label>ارتفاع (متر)<input type="number" min="0" step="0.1" value={truckHeight} onChange={event=>setTruckHeight(event.target.value)}/></label><label>عرض (متر)<input type="number" min="0" step="0.1" value={truckWidth} onChange={event=>setTruckWidth(event.target.value)}/></label><label>طول (متر)<input type="number" min="0" step="0.1" value={truckLength} onChange={event=>setTruckLength(event.target.value)}/></label><label>وزن کل (تن)<input type="number" min="0" step="0.1" value={truckWeight} onChange={event=>setTruckWeight(event.target.value)}/></label></div>}<button className="kojachee-map-route-button" type="button" disabled={routeLoading} onClick={()=>void calculateRoute()}>{routeLoading?"در حال محاسبه مسیر…":"محاسبه مسیر"}</button>{routeError&&<p className="kojachee-map-error-text">{routeError}</p>}{routeInfo&&<div className="kojachee-map-route-result"><div><Ruler size={16}/><b>{formatDistance(routeInfo.distance)}</b><small>مسافت تقریبی</small></div><div><Clock3 size={16}/><b>{formatDuration(routeInfo.time)}</b><small>زمان تخمینی</small></div>{routeInfo.steps.length>0&&<details><summary>راهنمای مسیر ({routeInfo.steps.length} مرحله)</summary><ol>{routeInfo.steps.map((step,index)=><li key={index}>{step}</li>)}</ol></details>}</div>}</div><div className="kojachee-map-nearby"><b>دسته‌های محبوب سفر</b>{categories.slice(0,8).map(([id,label,emoji])=><button type="button" key={id} onClick={()=>{setCategoryFilter([id]);setShowLayers(true);}}><span>{emoji}</span>{label}<small>{categoryCount[id]||0}</small></button>)}</div></>}
       </aside>
     </div>
     {notice&&<p className="kojachee-map-notice" role="status">{notice}</p>}
