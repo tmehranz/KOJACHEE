@@ -361,3 +361,10 @@ test("Neshan proxy supports live, no-traffic, typical and pedestrian directions"
   assert.match(mapExplorer, /ترافیک زنده نشان/);
   assert.match(mapExplorer, /الگوی معمول ترافیک/);
 });
+
+test("Neshan setup panel links to the official platform and private Supabase secret settings", () => {
+  assert.match(mapExplorer, /platform\.neshan\.org/);
+  assert.match(mapExplorer, /functions\/secrets/);
+  assert.match(mapExplorer, /NESHAN_SERVICE_KEY/);
+  assert.match(mapExplorer, /کلید Web برای نمایش نقشه/);
+});
