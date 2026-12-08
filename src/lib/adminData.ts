@@ -174,6 +174,24 @@ export async function uploadMediaAsset(file: File, altText = "", caption = "") {
   return data;
 }
 
+export async function listCustomers() {
+  const { data, error } = await client().from("customers")
+    .select("*").order("created_at", { ascending: false }).limit(500);
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function saveCustomer(input: {id?:string;full_name:string;phone?:string|null;email?:string|null;notes?:string|null}) {
+  const db=client();
+  const payload={full_name:input.full_name.trim(),phone:input.phone?.trim()||null,email:input.email?.trim()||null,notes:input.notes?.trim()||null,updated_at:new Date().toISOString()};
+  const query=input.id
+    ? db.from("customers").update(payload).eq("id",input.id)
+    : db.from("customers").insert(payload);
+  const {data,error}=await query.select("*").single();
+  if(error)throw error;
+  return data;
+}
+
 export async function listSuppliers() {
   const { data, error } = await client().from("suppliers")
     .select("*").order("name");

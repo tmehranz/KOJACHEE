@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { listSuppliers, saveSupplier, listContentPages, saveContentPage, listMediaAssets, uploadMediaAsset, listOrders, updateOrderStatus, cancelPendingOrder, listInventoryProducts, createInventoryMovement, getInventoryReorderReport, savePublicSiteSettings, type HomeSectionKey, type NavItemKey, type SiteSettings } from "../lib/adminData";
+import { listSuppliers, saveSupplier, listCustomers, saveCustomer, listContentPages, saveContentPage, listMediaAssets, uploadMediaAsset, listOrders, updateOrderStatus, cancelPendingOrder, listInventoryProducts, createInventoryMovement, getInventoryReorderReport, savePublicSiteSettings, type HomeSectionKey, type NavItemKey, type SiteSettings } from "../lib/adminData";
 
 type Supplier = { id:string; name:string; phone:string|null; email:string|null; website:string|null; address:string|null; verification_status:"unverified"|"contacted"|"verified"|"rejected"; notes:string|null };
+type Customer = {id:string;profile_id:string|null;full_name:string;phone:string|null;email:string|null;notes:string|null;created_at:string};
 type Page = { id:string; title:string; slug:string; summary:string|null; content:unknown; seo_title:string|null; seo_description:string|null; status:"draft"|"published"|"archived"; updated_at:string };
 type Media = { id:string; file_name:string; public_url:string|null; alt_text:string|null; caption:string|null; size_bytes:number|null; created_at:string };
 type Order = { id:string; order_number:number; status:string; payment_status:string; payment_method:string|null; subtotal_toman:number; shipping_toman:number; total_toman:number; shipping_address:Record<string,unknown>|null; customer_note:string|null; created_at:string; order_items:Array<{id:string;product_name_snapshot:string;quantity:number;unit_price_toman:number;line_total_toman:number}> };
@@ -10,6 +11,8 @@ type ReorderRow={product_id:string;sku:string|null;product_name:string;stock_qua
 const errorText=(error:unknown)=>error instanceof Error?error.message:"خطای نامشخص";
 const emptySupplier:SupplierDraft={name:"",phone:"",email:"",website:"",address:"",verification_status:"unverified",notes:""};
 type SupplierDraft={name:string;phone:string;email:string;website:string;address:string;verification_status:Supplier["verification_status"];notes:string};
+type CustomerDraft={full_name:string;phone:string;email:string;notes:string};
+const emptyCustomer:CustomerDraft={full_name:"",phone:"",email:"",notes:""};
 type PageDraft={title:string;slug:string;summary:string;body:string;seo_title:string;seo_description:string;status:Page["status"]};
 const emptyPage:PageDraft={title:"",slug:"",summary:"",body:"",seo_title:"",seo_description:"",status:"draft"};
 const homeSectionLabels:Record<HomeSectionKey,string>={hero:"بخش معرفی و تصویر اصلی",search:"جست‌وجوی مقصد",destinations:"مقصدهای منتخب",features:"نوار مزیت‌ها",store:"بنر فروشگاه",planner:"بنر برنامه‌ریزی سفر"};
@@ -21,9 +24,12 @@ function moveOrderedItem<T extends string>(items:T[],item:T,direction:number):T[
 }
 const slug=(value:string)=>{const s=value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");return s||"fa-"+Array.from(value.trim()).map(c=>(c.codePointAt(0)||0).toString(16)).join("-").slice(0,160)};
 export default function AdminOperations({settings,onSettingsChange}:{settings:SiteSettings;onSettingsChange:(value:SiteSettings)=>void}){
- const [tab,setTab]=useState<"suppliers"|"pages"|"media"|"orders"|"inventory"|"settings">("settings");
+ const [tab,setTab]=useState<"suppliers"|"customers"|"pages"|"media"|"orders"|"inventory"|"settings">("settings");
  const [settingsDraft,setSettingsDraft]=useState<SiteSettings>(settings);
  const [suppliers,setSuppliers]=useState<Supplier[]>([]);
+ const [customers,setCustomers]=useState<Customer[]>([]);
+ const [customer,setCustomer]=useState<CustomerDraft>(emptyCustomer);
+ const [customerId,setCustomerId]=useState<string|null>(null);
  const [pages,setPages]=useState<Page[]>([]);
  const [media,setMedia]=useState<Media[]>([]);
  const [orders,setOrders]=useState<Order[]>([]);
@@ -43,7 +49,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  const [notice,setNotice]=useState("");
  const load=useCallback(async()=>{
   setLoading(true);
-  try{const [s,p,m,o,ip,rr]=await Promise.all([listSuppliers(),listContentPages(),listMediaAssets(),listOrders(),listInventoryProducts(),getInventoryReorderReport()]);setSuppliers(s as Supplier[]);setPages(p as Page[]);setMedia(m as Media[]);setOrders(o as Order[]);setOrderStatus(Object.fromEntries((o as Order[]).map(order=>[order.id,order.status])));setInventoryProducts(ip as InventoryProduct[]);setReorderRows(rr as ReorderRow[]);setInventoryForm(v=>({...v,product_id:v.product_id||(ip[0]?.id??"")}));setNotice("");}
+  try{const [s,c,p,m,o,ip,rr]=await Promise.all([listSuppliers(),listCustomers(),listContentPages(),listMediaAssets(),listOrders(),listInventoryProducts(),getInventoryReorderReport()]);setSuppliers(s as Supplier[]);setCustomers(c as Customer[]);setPages(p as Page[]);setMedia(m as Media[]);setOrders(o as Order[]);setOrderStatus(Object.fromEntries((o as Order[]).map(order=>[order.id,order.status])));setInventoryProducts(ip as InventoryProduct[]);setReorderRows(rr as ReorderRow[]);setInventoryForm(v=>({...v,product_id:v.product_id||(ip[0]?.id??"")}));setNotice("");}
   catch(e){setNotice("دریافت اطلاعات ناموفق بود: "+errorText(e));}
   finally{setLoading(false);}
  },[]);
@@ -51,13 +57,25 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  useEffect(()=>{setSettingsDraft(settings);},[settings]);
  const updateSetting=<K extends keyof SiteSettings,>(key:K,value:SiteSettings[K])=>setSettingsDraft(current=>({...current,[key]:value}));
  const saveSettings=async()=>{if(busy)return;setBusy(true);setNotice("");try{await savePublicSiteSettings(settingsDraft);onSettingsChange(settingsDraft);setNotice("تنظیمات اپ در پایگاه داده مرکزی ذخیره و برای همه کاربران قابل دریافت شد.");}catch(e){setNotice("ذخیره تنظیمات انجام نشد: "+errorText(e));}finally{setBusy(false);}};
+ const saveCustomerForm=async(e:FormEvent)=>{e.preventDefault();if(busy)return;setBusy(true);setNotice("");try{await saveCustomer({...customer,id:customerId??undefined});setCustomer(emptyCustomer);setCustomerId(null);setNotice("اطلاعات مشتری در CRM ذخیره شد.");await load();}catch(e){setNotice("ذخیره مشتری ناموفق بود: "+errorText(e));}finally{setBusy(false);}};
+ const editCustomer=(item:Customer)=>{setCustomerId(item.id);setCustomer({full_name:item.full_name,phone:item.phone||"",email:item.email||"",notes:item.notes||""});setTab("customers");};
  const saveSupplierForm=async(e:FormEvent)=>{e.preventDefault();if(busy)return;setBusy(true);setNotice("");try{await saveSupplier({...supplier,id:supplierId??undefined});setSupplier(emptySupplier);setSupplierId(null);setNotice("اطلاعات تأمین‌کننده در دیتابیس ذخیره شد.");await load();}catch(e){setNotice("ذخیره تأمین‌کننده ناموفق بود: "+errorText(e));}finally{setBusy(false);}};
  const savePageForm=async(e:FormEvent)=>{e.preventDefault();if(busy)return;setBusy(true);setNotice("");try{const body=page.body.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map(text=>({type:"paragraph",text}));await saveContentPage({id:pageId??undefined,title:page.title,slug:page.slug.trim()||slug(page.title),summary:page.summary||null,content:body,seo_title:page.seo_title||null,seo_description:page.seo_description||null,status:page.status});setPage(emptyPage);setPageId(null);setNotice("صفحه محتوایی در دیتابیس ذخیره شد.");await load();}catch(e){setNotice("ذخیره صفحه ناموفق بود: "+errorText(e));}finally{setBusy(false);}};
  const upload=async(e:FormEvent)=>{e.preventDefault();if(!file||busy)return;setBusy(true);setNotice("");try{await uploadMediaAsset(file,alt,caption);setFile(null);setAlt("");setCaption("");const input=document.getElementById("kojachee-media-file") as HTMLInputElement|null;if(input)input.value="";setNotice("تصویر در فضای ذخیره‌سازی بارگذاری و در کتابخانه ثبت شد.");await load();}catch(e){setNotice("بارگذاری تصویر ناموفق بود: "+errorText(e));}finally{setBusy(false);}};
  const editPage=(item:Page)=>{const content=Array.isArray(item.content)?item.content as Array<{text?:string}>:[];setPageId(item.id);setPage({title:item.title,slug:item.slug,summary:item.summary||"",body:content.map(x=>x?.text||"").filter(Boolean).join("\n\n"),seo_title:item.seo_title||"",seo_description:item.seo_description||"",status:item.status});setTab("pages");};
  return <section className="admin-catalog">
   <div className="admin-catalog-head"><div><h3>مدیریت عملیات و محتوا</h3><p>تأمین‌کنندگان، صفحات محتوایی و کتابخانه رسانه به دیتابیس و فضای ذخیره‌سازی متصل‌اند.</p></div><button className="admin-secondary" type="button" onClick={()=>void load()} disabled={loading||busy}>بازخوانی</button></div>
-  <div className="admin-tabs" role="tablist"><button type="button" className={tab==="suppliers"?"active":""} onClick={()=>setTab("suppliers")}>تأمین‌کنندگان ({suppliers.length})</button><button type="button" className={tab==="pages"?"active":""} onClick={()=>setTab("pages")}>صفحات محتوا ({pages.length})</button><button type="button" className={tab==="media"?"active":""} onClick={()=>setTab("media")}>کتابخانه رسانه ({media.length})</button><button type="button" className={tab==="orders"?"active":""} onClick={()=>setTab("orders")}>سفارش‌ها ({orders.length})</button><button type="button" className={tab==="inventory"?"active":""} onClick={()=>setTab("inventory")}>انبار ({inventoryProducts.length})</button><button type="button" className={tab==="settings"?"active":""} onClick={()=>setTab("settings")}>تنظیمات اپ</button></div>
+  <div className="admin-tabs" role="tablist"><button type="button" className={tab==="suppliers"?"active":""} onClick={()=>setTab("suppliers")}>تأمین‌کنندگان ({suppliers.length})</button><button type="button" className={tab==="customers"?"active":""} onClick={()=>setTab("customers")}>مشتریان ({customers.length})</button><button type="button" className={tab==="pages"?"active":""} onClick={()=>setTab("pages")}>صفحات محتوا ({pages.length})</button><button type="button" className={tab==="media"?"active":""} onClick={()=>setTab("media")}>کتابخانه رسانه ({media.length})</button><button type="button" className={tab==="orders"?"active":""} onClick={()=>setTab("orders")}>سفارش‌ها ({orders.length})</button><button type="button" className={tab==="inventory"?"active":""} onClick={()=>setTab("inventory")}>انبار ({inventoryProducts.length})</button><button type="button" className={tab==="settings"?"active":""} onClick={()=>setTab("settings")}>تنظیمات اپ</button></div>
+  {tab==="customers"&&<>
+   <form className="admin-product-form" onSubmit={saveCustomerForm}>
+    <label className="admin-field"><span>نام مشتری *</span><input value={customer.full_name} onChange={e=>setCustomer(v=>({...v,full_name:e.target.value}))} minLength={2} maxLength={120} required/></label>
+    <label className="admin-field"><span>شماره تماس</span><input type="tel" value={customer.phone} onChange={e=>setCustomer(v=>({...v,phone:e.target.value}))} maxLength={30}/></label>
+    <label className="admin-field"><span>ایمیل</span><input type="email" value={customer.email} onChange={e=>setCustomer(v=>({...v,email:e.target.value}))} maxLength={254}/></label>
+    <label className="admin-field admin-product-image-field"><span>یادداشت مشتری</span><textarea rows={3} value={customer.notes} onChange={e=>setCustomer(v=>({...v,notes:e.target.value}))} maxLength={2000}/></label>
+    <div className="admin-product-form-actions"><button className="admin-action" type="submit" disabled={busy}>{busy?"در حال ذخیره…":customerId?"ذخیره ویرایش مشتری":"ثبت مشتری"}</button><button className="admin-secondary" type="button" onClick={()=>{setCustomer(emptyCustomer);setCustomerId(null);}}>پاک‌کردن فرم</button></div>
+   </form>
+   <div className="admin-product-list">{customers.length===0?<p className="admin-save-note">هنوز مشتری‌ای ثبت نشده است. با ثبت‌نام مشتری یا اولین سفارش، اطلاعات او به‌صورت خودکار وارد CRM می‌شود.</p>:customers.map(item=><article className="admin-product-row" key={item.id}><div><b>{item.full_name}</b><small>{item.phone||"بدون شماره"} · {item.email||"بدون ایمیل"} · {item.profile_id?"متصل به حساب کاربری":"ثبت دستی"}</small><small>{item.notes||"بدون یادداشت"} · {new Date(item.created_at).toLocaleDateString("fa-IR")}</small></div><button className="admin-secondary" type="button" onClick={()=>editCustomer(item)}>ویرایش</button></article>)}</div>
+  </>}
   {tab==="suppliers"&&<>
    <form className="admin-product-form" onSubmit={saveSupplierForm}>
     <label className="admin-field"><span>نام تأمین‌کننده *</span><input value={supplier.name} onChange={e=>setSupplier(v=>({...v,name:e.target.value}))} required/></label>
