@@ -548,3 +548,19 @@ footer p{margin:0}
 .admin-product-row b{color:#405746;font-size:12px;overflow-wrap:anywhere}
 .admin-product-row small{color:#909b91;font-size:10px;line-height:1.7}
 @media(max-width:600px){.admin-catalog-head{align-items:flex-start;flex-direction:column}.admin-product-form{grid-template-columns:1fr}.admin-product-image-field{grid-column:auto}.admin-product-row{flex-wrap:wrap}.admin-product-row>div{min-width:calc(100% - 75px)}.admin-product-row>button{flex:1}}
+
+
+/* Supabase-backed admin authentication */
+.auth-gate{max-width:680px;margin:28px auto;padding:clamp(22px,4vw,36px);background:#fff;border:1px solid #e6e5dc;border-radius:22px;box-shadow:0 12px 36px #193b2b0d}
+.auth-gate h2{margin:0 0 12px;color:var(--green);font-size:clamp(1.25rem,3vw,1.7rem)}
+.auth-gate p{line-height:1.9;color:#62675f}
+.auth-form{display:grid;gap:14px;margin:22px 0}
+.auth-form label{display:grid;gap:7px;color:#303c34;font-weight:650}
+.auth-form input{width:100%;min-height:48px;padding:12px 14px;border:1px solid #d9ddd5;border-radius:12px;background:#fbfcf9;color:#24382c;font:inherit;direction:ltr;text-align:left}
+.auth-form button{min-height:46px}
+.auth-form button:disabled,.auth-session-bar button:disabled{opacity:.55;cursor:not-allowed}
+.auth-message{padding:12px 14px;border-radius:12px;background:#fff2e8;color:#8b431e!important}
+.authenticated-admin{min-width:0}
+.auth-session-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 18px;padding:12px 16px;background:#eef3ec;border:1px solid #dce7d9;border-radius:14px;color:#294735}
+.auth-session-bar span{overflow-wrap:anywhere;font-size:.92rem}
+@media(max-width:600px){.auth-gate{margin:18px 0;padding:20px;border-radius:16px}.auth-session-bar{align-items:stretch}.auth-session-bar button{width:100%}}
