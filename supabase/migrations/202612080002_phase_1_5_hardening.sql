@@ -237,6 +237,9 @@ create policy "audit logs admin read" on public.audit_logs
   for select using (public.is_admin());
 
 -- Editors cannot directly overwrite stock; every quantity change must be a ledger movement.
+revoke select on public.products from anon, authenticated;
+grant select (id, category_id, sku, name, slug, description, price_toman, compare_at_price_toman, status, is_demo, created_at, updated_at, brand, barcode, unit, gallery_urls, published_at)
+  on public.products to anon, authenticated;
 revoke update on public.products from authenticated;\nrevoke insert on public.products from authenticated;\ngrant insert (category_id, sku, name, slug, description, price_toman, compare_at_price_toman, status, is_demo, brand, barcode, unit, low_stock_threshold, gallery_urls, published_at)\n  on public.products to authenticated;
 grant update (category_id, sku, name, slug, description, price_toman, compare_at_price_toman, status, is_demo, brand, barcode, unit, low_stock_threshold, gallery_urls, published_at)
   on public.products to authenticated;
@@ -302,12 +305,26 @@ begin
 end $$;
 
 -- 6) Read-only operational summaries. security_invoker keeps underlying RLS effective.
-create or replace view public.inventory_reorder_report
-with (security_invoker = true) as
-select p.id, p.sku, p.name, p.stock_quantity, p.low_stock_threshold,
-       greatest(p.low_stock_threshold - p.stock_quantity, 0) as suggested_reorder_quantity
-from public.products p
-where p.status <> 'archived' and p.stock_quantity <= p.low_stock_threshold;
+drop view if exists public.inventory_reorder_report;
+create or replace function public.get_inventory_reorder_report()
+returns table(product_id uuid, sku text, product_name text, stock_quantity integer,
+              reorder_threshold integer, suggested_reorder_quantity integer)
+language plpgsql stable security definer
+set search_path = public, pg_temp as $
+begin
+  if not public.can_manage_inventory() then
+    raise exception 'Not authorized to view inventory reports';
+  end if;
+  return query
+    select p.id, p.sku, p.name, p.stock_quantity, p.low_stock_threshold,
+           greatest(p.low_stock_threshold - p.stock_quantity, 0)
+    from public.products p
+    where p.status <> 'archived' and p.stock_quantity <= p.low_stock_threshold
+    order by p.stock_quantity asc, p.name asc;
+end;
+$;
+revoke all on function public.get_inventory_reorder_report() from public, anon;
+grant execute on function public.get_inventory_reorder_report() to authenticated;
 
 create or replace view public.finance_monthly_summary
 with (security_invoker = true) as
