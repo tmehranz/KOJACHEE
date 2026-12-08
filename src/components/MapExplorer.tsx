@@ -162,7 +162,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
         map.on("load",()=>{
           if(cancelled)return;
           map.addSource("kojachee-route",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
-          map.addLayer({id:"kojachee-route-line",type:"line",source:"kojachee-route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#d18b35","line-width":5,"line-opacity":0.92}});
+          map.addLayer({id:"kojachee-route-line",type:"line",source:"kojachee-route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":mapSettings.routeColor,"line-width":5,"line-opacity":0.92}});
           lastAppliedStyle.current=baseStyle;
           setMapReady(true);
         });
@@ -190,12 +190,12 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
     map.once("style.load",()=>{
       if(!map.getSource("kojachee-route")){
         map.addSource("kojachee-route",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
-        map.addLayer({id:"kojachee-route-line",type:"line",source:"kojachee-route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#d18b35","line-width":5,"line-opacity":0.92}});
+        map.addLayer({id:"kojachee-route-line",type:"line",source:"kojachee-route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":mapSettings.routeColor,"line-width":5,"line-opacity":0.92}});
       }
       const source=map.getSource("kojachee-route");
       if(source&&routeCoordinates.length>1)source.setData({type:"FeatureCollection",features:[{type:"Feature",properties:{},geometry:{type:"LineString",coordinates:routeCoordinates}}]});
     });
-  },[baseStyle,mapReady,routeCoordinates]);
+  },[baseStyle,mapReady,routeCoordinates,mapSettings.routeColor]);
 
   useEffect(()=>{
     const map=mapRef.current;if(!map||!mapReady)return;
