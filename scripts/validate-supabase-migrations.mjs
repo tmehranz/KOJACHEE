@@ -10,6 +10,7 @@ const checkoutShipping = await readFile(new URL("../supabase/migrations/20261208
 const customerSync = await readFile(new URL("../supabase/migrations/20261208143518_sync_customer_crm_with_auth_and_orders.sql", import.meta.url), "utf8");
 const financeExpense = await readFile(new URL("../supabase/migrations/20261208143803_add_atomic_expense_recording.sql", import.meta.url), "utf8");
 const orderPayment = await readFile(new URL("../supabase/migrations/20261208144010_record_cod_order_payment_to_finance_ledger.sql", import.meta.url), "utf8");
+const procurement = await readFile(new URL("../supabase/migrations/20261208144251_add_purchase_order_and_receiving_workflow.sql", import.meta.url), "utf8");
 const authRls = await readFile(new URL("../supabase/migrations/20261208140446_optimize_auth_rls_policy_evaluation.sql", import.meta.url), "utf8");
 const splitPolicies = await readFile(new URL("../supabase/migrations/20261208140530_split_rls_write_policies.sql", import.meta.url), "utf8");
 const profileUpdate = await readFile(new URL("../supabase/migrations/20261208140542_combine_profile_update_policy.sql", import.meta.url), "utf8");
@@ -72,7 +73,8 @@ const operationsChecks = [
   ["COD checkout requires configured shipping and includes it in total", checkoutShipping.includes("Shipping fee is not configured") && checkoutShipping.includes("v_total := v_subtotal + v_shipping") && checkoutShipping.includes("v_shipping,v_total")],
   ["auth signups and orders sync into customer CRM", customerSync.includes("customers_profile_id_uidx") && customerSync.includes("on conflict (profile_id)") && customerSync.includes("insert into public.orders(customer_id,user_id") ],
   ["expense recording atomically creates a finance outflow", financeExpense.includes("private.record_expense") && financeExpense.includes("insert into public.expenses") && financeExpense.includes("insert into public.financial_transactions") && financeExpense.includes("security invoker")],
-  ["delivered order payment is recorded atomically as finance income", orderPayment.includes("Only delivered orders can be marked as paid") && orderPayment.includes("insert into public.financial_transactions") && orderPayment.includes("payment_status='paid'")]
+  ["delivered order payment is recorded atomically as finance income", orderPayment.includes("Only delivered orders can be marked as paid") && orderPayment.includes("insert into public.financial_transactions") && orderPayment.includes("payment_status='paid'")],
+  ["purchase receipts update inventory through a guarded RPC", procurement.includes("private.create_purchase_order") && procurement.includes("private.receive_purchase_order") && procurement.includes("insert into public.inventory_movements") && procurement.includes("private.can_manage_inventory()")]
 ];
 const failed = checks.filter(([, passed]) => !passed);
 const failedPrivate = privateChecks.filter(([, passed]) => !passed);

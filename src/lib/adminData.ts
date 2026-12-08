@@ -192,6 +192,19 @@ export async function saveCustomer(input: {id?:string;full_name:string;phone?:st
   return data;
 }
 
+export async function listPurchaseOrders() {
+  const {data,error}=await client().from("purchase_orders").select("*,suppliers(name),purchase_order_items(*,products(name,sku))").order("created_at",{ascending:false}).limit(200);
+  if(error)throw error;return data??[];
+}
+export async function createPurchaseOrder(input:{supplier_id:string;expected_at:string|null;notes:string;items:Array<{product_id:string;quantity:number;unit_cost_toman:number}>}) {
+  const {data,error}=await client().rpc("create_purchase_order",{p_supplier_id:input.supplier_id,p_expected_at:input.expected_at,p_notes:input.notes||null,p_items:input.items});
+  if(error)throw error;return data;
+}
+export async function receivePurchaseOrder(orderId:string,items:Array<{purchase_order_item_id:string;quantity:number}>) {
+  const {data,error}=await client().rpc("receive_purchase_order",{p_purchase_order_id:orderId,p_items:items});
+  if(error)throw error;return data;
+}
+
 export async function listFinancialAccounts() {
   const {data,error}=await client().from("financial_accounts").select("*").order("created_at",{ascending:true});
   if(error)throw error;return data??[];
