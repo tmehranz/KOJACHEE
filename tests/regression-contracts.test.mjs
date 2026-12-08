@@ -428,7 +428,7 @@ test("Tehran public transit uses attributed ODbL bus and metro networks with off
   assert.ok(Object.keys(bus).length > 4500);
   assert.ok(Object.keys(metro).length > 100);
   assert.match(transitSource, /planTehranTransitRoute/);
-  assert.match(transitSource, /OpenStreetMap/);
+  assert.match(attribution, /OpenStreetMap/);
   assert.match(transitSource, /transfer/);
   assert.match(mapExplorer, /planTehranTransitRoute/);
   assert.match(mapExplorer, /routeMode==="transit"/);
