@@ -428,6 +428,16 @@ test("Tehran public transit uses attributed ODbL bus and metro networks with off
   const bus = JSON.parse(busText), metro = JSON.parse(metroText);
   assert.ok(Object.keys(bus).length > 4500);
   assert.ok(Object.keys(metro).length > 100);
+  const queue = [["Tajrish", ["Tajrish"]]], seen = new Set(["Tajrish"]);
+  let metroPath = null;
+  while (queue.length) {
+    const [station, path] = queue.shift();
+    if (station === "Meydan-e Azadi") { metroPath = path; break; }
+    for (const next of (metro[station]?.relations || [])) {
+      if (metro[next] && !seen.has(next)) { seen.add(next); queue.push([next, [...path, next]]); }
+    }
+  }
+  assert.ok(metroPath, "Tajrish to Azadi should be connected in the metro graph");
   assert.match(transitSource, /planTehranTransitRoute/);
   assert.match(attribution, /OpenStreetMap/);
   assert.match(transitSource, /transfer/);
