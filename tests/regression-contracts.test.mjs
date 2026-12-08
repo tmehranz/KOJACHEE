@@ -405,3 +405,11 @@ test("map place editor supports secure photo uploads and persisted image URLs", 
   assert.match(mapExplorer, /حداکثر ۵ مگابایت/);
   assert.match(mapExplorer, /kojachee-map-photo-preview/);
 });
+
+test("Neshan predictive route parser handles its distinct geometry and minute-based duration response", () => {
+  assert.match(mapExplorer, /parseNeshanHistoricalRoute/);
+  assert.match(mapExplorer, /decodePolyline5\(String\(route\?\.geometry/);
+  assert.match(mapExplorer, /durationMinutes\*60/);
+  assert.match(mapExplorer, /route\?\.distance\|\|0/);
+  assert.match(mapExplorer, /فعلاً تهران، مشهد و کرج/);
+});
