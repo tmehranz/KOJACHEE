@@ -264,7 +264,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
         address:null,description:item.description||item.summary,latitude:Number(item.latitude),longitude:Number(item.longitude),
         phone:null,website:null,opening_hours:null,travel_modes:["auto","pedestrian"],tags:item.tags||[],
         access_notes:item.access_notes,safety_notes:item.safety_notes,official_source_url:item.official_source_url,
-        verification_status:item.verification_status||"unverified",status:item.status,created_at:"",source_kind:"destination"
+        verification_status:item.verification_status||"unverified",status:item.status,created_at:"",image_url:item.cover_image_url,source_kind:"destination"
       })) as MapPlace[];
       setPlaces([...saved,...mapped]);setMapDataUpdatedAt(new Date().toISOString());setNotice(destinationError?"بخشی از اطلاعات مقصدهای گردشگری بارگذاری نشد: "+destinationError.message:"");
     }
@@ -346,7 +346,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
 
   useEffect(()=>{const map=mapRef.current;if(map&&mapReady)applyKojacheeCartography(map,mapPalette);},[mapReady,mapPalette]);
 
-  const visiblePlaces=useMemo(()=>[...places,...externalPlaces].filter(place=>customCategories.some(category=>category.id===place.category)&&(categoryFilter.length===0||categoryFilter.includes(place.category))),[places,externalPlaces,categoryFilter,customCategories]);
+  const visiblePlaces=useMemo(()=>[...places,...externalPlaces].filter(place=>customCategories.some(category=>category.id===place.category)&&(categoryFilter.length===0||categoryFilter.includes(place.category))&&(!favoritesOnly||favoriteIds.includes(place.id))),[places,externalPlaces,categoryFilter,customCategories,favoritesOnly,favoriteIds]);
 
   useEffect(()=>{
     const map=mapRef.current,lib=mapLibrary.current;if(!map||!mapReady||!lib)return;
@@ -356,7 +356,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
       const element=document.createElement("button");
       element.type="button";element.className="kojachee-map-marker";element.textContent=getCategoryMeta(place.category)[2];element.style.width=mapSettings.markerSize+"px";element.style.height=(mapSettings.markerSize+4)+"px";element.style.background=mapSettings.markerColor;
       element.setAttribute("aria-label",place.name);
-      element.addEventListener("click",event=>{event.stopPropagation();setSelected(place);map.flyTo({center:[Number(place.longitude),Number(place.latitude)],zoom:Math.max(map.getZoom(),13),duration:500});});
+      element.addEventListener("click",event=>{event.stopPropagation();setSelected(place);setMapPanelOpen(true);setMapSearchOpen(false);map.flyTo({center:[Number(place.longitude),Number(place.latitude)],zoom:Math.max(map.getZoom(),13),duration:500});});
       const marker=new lib.Marker({element,anchor:"bottom"}).setLngLat([Number(place.longitude),Number(place.latitude)]).addTo(map);
       markers.current.push(marker);
     });
@@ -400,6 +400,16 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
       gpsWatchId.current=navigator.geolocation.watchPosition(update=>{
         const livePoint={lat:update.coords.latitude,lon:update.coords.longitude,label:"موقعیت زنده من"};
         setGpsPoint(livePoint);setGpsAccuracy(update.coords.accuracy);setGpsStatus("located");setGpsLive(true);
+         if(followLocationRef.current)mapRef.current?.easeTo({center:[livePoint.lon,livePoint.lat],zoom:Math.max(mapRef.current.getZoom(),15),duration:450});
+         if(navigationActiveRef.current){
+           const destination=navigationDestinationRef.current;
+           if(destination&&distanceMeters(livePoint,destination)<35){navigationActiveRef.current=false;setNavigationActive(false);setNavigationCurrent("به مقصد رسیدی.");if("speechSynthesis" in window&&!navigationMutedRef.current){window.speechSynthesis.cancel();const done=new SpeechSynthesisUtterance("به مقصد رسیدید.");done.lang="fa-IR";window.speechSynthesis.speak(done);}return;}
+           const maneuvers=navigationManeuversRef.current;let index=navigationIndexRef.current;const next=maneuvers[index];
+           if(next){const distance=distanceMeters(livePoint,next);
+             if(distance<45&&index<maneuvers.length-1){index+=1;navigationIndexRef.current=index;const step=maneuvers[index];setNavigationCurrent(step.instruction);navigationAnnouncedRef.current=index;speakPersian(step.instruction);}
+             else if(distance<420&&navigationAnnouncedRef.current!==index){const step=maneuvers[index];const spoken="تا حدود "+Math.max(50,Math.round(distance/50)*50)+" متر دیگر، "+step.instruction;setNavigationCurrent(spoken);navigationAnnouncedRef.current=index;speakPersian(spoken);}
+           }
+         }
       },watchError=>{
         setGpsLive(false);setGpsStatus("error");
         setNotice(watchError.code===1?"دسترسی مکان‌یابی زنده لغو شد؛ برای نمایش دوباره موقعیت، مجوز Location را فعال کن.":"ارتباط زنده با GPS قطع شد؛ برای اتصال مجدد روی «موقعیت من» بزن.");
@@ -461,6 +471,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   const calculateRoute=async()=>{
     if(!routeStart||!routeEnd){setRouteError("ابتدا مبدأ و مقصد را با جست‌وجو، GPS یا انتخاب روی نقشه مشخص کن.");return;}
     if(routeMode==="marine"){setRouteError("مسیریابی دریایی هنوز فعال نیست؛ برای مسیر امن دریایی به شبکه مسیرهای کشتیرانی، محدودیت‌های بندری و داده‌های هیدروگرافی معتبر نیاز داریم. مسیر مستقیم ساختگی نمایش داده نمی‌شود.");return;}
+     if(routeMode==="transit"){setRouteError("مسیریابی واقعی اتوبوس و مترو به داده زمان‌بندی و مسیرهای GTFS شهرها نیاز دارد؛ این گزینه تا اتصال فید معتبر فعال نمی‌شود.");return;}
     setRouteLoading(true);setRouteError("");setRouteInfo(null);
     try{
       const mode=modes.find(item=>item.id===routeMode);
@@ -471,8 +482,21 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
       if(!response.ok)throw new Error(response.status===429?"سرویس مسیریابی موقتاً محدود شده؛ کمی بعد تلاش کن.":"سرویس مسیریابی پاسخ معتبر نداد.");
       const result=await response.json();
       const trip=result.trip;if(!trip?.legs?.length)throw new Error("برای این مبدأ و مقصد مسیر قابل محاسبه‌ای پیدا نشد.");
-      const coordinates=(trip.legs||[]).flatMap((leg:any,index:number)=>decodePolyline6(leg.shape||"").filter((point:[number,number],pointIndex:number)=>index===0||pointIndex>0));
-      if(coordinates.length<2)throw new Error("هندسه مسیر از سرویس دریافت نشد.");
+       const legs=trip.legs as any[];
+       const decodedLegs=legs.map((leg:any)=>decodePolyline6(leg.shape||""));
+       const coordinates=decodedLegs.flatMap((leg:[number,number][],index:number)=>leg.filter((point:[number,number],pointIndex:number)=>index===0||pointIndex>0));
+       if(coordinates.length<2)throw new Error("هندسه مسیر از سرویس دریافت نشد.");
+       const maneuvers:Array<{lat:number;lon:number;instruction:string}>=[];
+       let coordinateOffset=0;
+       decodedLegs.forEach((leg,index)=>{
+         const offset=index===0?0:Math.max(0,coordinateOffset-1);
+         (legs[index].maneuvers||[]).forEach((maneuver:any)=>{
+           const shapeIndex=Math.max(0,Math.min(leg.length-1,Number(maneuver.begin_shape_index)||0));
+           const point=coordinates[Math.min(coordinates.length-1,offset+shapeIndex)]||leg[shapeIndex];
+           if(point)maneuvers.push({lon:point[0],lat:point[1],instruction:String(maneuver.instruction||maneuver.verbal_pre_transition_instruction||"ادامه مسیر")});
+         });
+         coordinateOffset+=leg.length;
+       });
       const geojson={type:"FeatureCollection",features:[{type:"Feature",properties:{},geometry:{type:"LineString",coordinates}}]};
       setRouteCoordinates(coordinates);
       const map=mapRef.current;const source=map?.getSource("kojachee-route");
@@ -482,7 +506,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
       map?.fitBounds(bounds,{padding:70,duration:650});
       const summary=trip.summary||{};
       const steps=(trip.legs||[]).flatMap((leg:any)=>leg.maneuvers||[]).map((step:any)=>String(step.instruction||"ادامه مسیر")).slice(0,30);
-      setRouteInfo({distance:Number(summary.length||0),time:Number(summary.time||0),steps});
+      setRouteInfo({distance:Number(summary.length||0),time:Number(summary.time||0),steps,maneuvers});
     }catch(error){setRouteError(error instanceof Error?error.message:"محاسبه مسیر ناموفق بود.");}
     finally{setRouteLoading(false);}
   };
@@ -536,7 +560,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
       health:[["amenity","hospital"],["amenity","clinic"],["amenity","pharmacy"]],emergency:[["amenity","fire_station"],["emergency","yes"]],
       services:[["highway","services"],["highway","rest_area"]],viewpoint:[["tourism","viewpoint"]],
       water:[["natural","spring"],["amenity","drinking_water"]],transport:[["amenity","bus_station"],["public_transport","station"]],
-      ferry:[["amenity","ferry_terminal"]],other:[["tourism","information"]]
+      ferry:[["amenity","ferry_terminal"]],atm:[["amenity","atm"]],bank:[["amenity","bank"]],toilet:[["amenity","toilets"]],ev_charging:[["amenity","charging_station"]],police:[["amenity","police"]],airport:[["aeroway","aerodrome"]],railway:[["railway","station"]],taxi:[["amenity","taxi"]],other:[["tourism","information"]]
     };
     const filters=selectedCategories.flatMap(id=>filterMap[id]||[]);
     if(filters.length===0){setNotice("برای دسته‌های انتخاب‌شده داده جست‌وجوی عمومی تعریف نشده است.");return;}
