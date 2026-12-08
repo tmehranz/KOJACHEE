@@ -1,10 +1,14 @@
 import { supabase } from "./supabase";
 
+export type HomeSectionKey = "hero" | "search" | "destinations" | "features" | "store" | "planner";
+export type NavItemKey = "home" | "tourism" | "map" | "store" | "trips";
+
 export type SiteSettings = {
   brandName: string; tagline: string; logoUrl: string; primaryColor: string; accentColor: string; pageBackground: string;
   heroEyebrow: string; heroTitle: string; heroDescription: string; heroButton: string;
   heroButtonTarget: "tourism" | "map" | "store" | "trips";
   navHomeLabel: string; navTourismLabel: string; navMapLabel: string; navStoreLabel: string; navTripsLabel: string;
+  navOrder: NavItemKey[]; homeSectionOrder: HomeSectionKey[];
   footerText: string; announcement: string;
   seoTitle: string; seoDescription: string;
   enableTourism: boolean; enableMap: boolean; enableStore: boolean; enableTrips: boolean;

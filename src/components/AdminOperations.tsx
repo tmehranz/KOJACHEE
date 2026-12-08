@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { listSuppliers, saveSupplier, listContentPages, saveContentPage, listMediaAssets, uploadMediaAsset, listOrders, updateOrderStatus, listInventoryProducts, createInventoryMovement, getInventoryReorderReport, savePublicSiteSettings, type SiteSettings } from "../lib/adminData";
+import { listSuppliers, saveSupplier, listContentPages, saveContentPage, listMediaAssets, uploadMediaAsset, listOrders, updateOrderStatus, listInventoryProducts, createInventoryMovement, getInventoryReorderReport, savePublicSiteSettings, type HomeSectionKey, type NavItemKey, type SiteSettings } from "../lib/adminData";
 
 type Supplier = { id:string; name:string; phone:string|null; email:string|null; website:string|null; address:string|null; verification_status:"unverified"|"contacted"|"verified"|"rejected"; notes:string|null };
 type Page = { id:string; title:string; slug:string; summary:string|null; content:unknown; seo_title:string|null; seo_description:string|null; status:"draft"|"published"|"archived"; updated_at:string };
@@ -12,6 +12,13 @@ const emptySupplier:SupplierDraft={name:"",phone:"",email:"",website:"",address:
 type SupplierDraft={name:string;phone:string;email:string;website:string;address:string;verification_status:Supplier["verification_status"];notes:string};
 type PageDraft={title:string;slug:string;summary:string;body:string;seo_title:string;seo_description:string;status:Page["status"]};
 const emptyPage:PageDraft={title:"",slug:"",summary:"",body:"",seo_title:"",seo_description:"",status:"draft"};
+const homeSectionLabels:Record<HomeSectionKey,string>={hero:"بخش معرفی و تصویر اصلی",search:"جست‌وجوی مقصد",destinations:"مقصدهای منتخب",features:"نوار مزیت‌ها",store:"بنر فروشگاه",planner:"بنر برنامه‌ریزی سفر"};
+const navItemLabels:Record<NavItemKey,string>={home:"خانه",tourism:"گردشگری",map:"نقشه ایران",store:"فروشگاه",trips:"سفر من"};
+function moveOrderedItem<T extends string>(items:T[],item:T,direction:number):T[]{
+ const current=items.indexOf(item),target=current+direction;
+ if(current<0||target<0||target>=items.length)return items;
+ const next=[...items];[next[current],next[target]]=[next[target],next[current]];return next;
+}
 const slug=(value:string)=>{const s=value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");return s||"fa-"+Array.from(value.trim()).map(c=>(c.codePointAt(0)||0).toString(16)).join("-").slice(0,160)};
 export default function AdminOperations({settings,onSettingsChange}:{settings:SiteSettings;onSettingsChange:(value:SiteSettings)=>void}){
  const [tab,setTab]=useState<"suppliers"|"pages"|"media"|"orders"|"inventory"|"settings">("settings");
@@ -136,6 +143,10 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
    <div className="admin-form-grid">
     {([["enableTourism","نمایش بخش گردشگری"],["enableMap","نمایش نقشه ایران"],["enableStore","نمایش فروشگاه"],["enableTrips","نمایش بخش سفر من"],["showHomeHero","نمایش قهرمان صفحه اصلی"],["showHomeSearch","نمایش جست‌وجوی صفحه اصلی"],["showHomeDestinations","نمایش مقصدهای منتخب صفحه اصلی"],["showHomeFeatures","نمایش نوار مزیت‌ها"],["showHomeStore","نمایش بنر فروشگاه در صفحه اصلی"],["showHomePlanner","نمایش بنر برنامه‌ریزی سفر"],["maintenanceMode","فعال‌سازی پیام حالت نگهداری"]] as const).map(([key,label])=><label className="admin-field" key={key}><span>{label}</span><input type="checkbox" checked={settingsDraft[key]} onChange={e=>updateSetting(key,e.target.checked)}/></label>)}
    </div>
+   <h4>ترتیب نمایش بخش‌های صفحه اصلی</h4>
+   <div className="admin-product-list">{settingsDraft.homeSectionOrder.map((section,index)=><article className="admin-product-row" key={section}><div><b>{homeSectionLabels[section]}</b><small>جایگاه {index+1}</small></div><button className="admin-secondary" type="button" disabled={index===0} onClick={()=>updateSetting("homeSectionOrder",moveOrderedItem(settingsDraft.homeSectionOrder,section,-1))}>بالا ↑</button><button className="admin-secondary" type="button" disabled={index===settingsDraft.homeSectionOrder.length-1} onClick={()=>updateSetting("homeSectionOrder",moveOrderedItem(settingsDraft.homeSectionOrder,section,1))}>پایین ↓</button></article>)}</div>
+   <h4>ترتیب آیتم‌های منوی اصلی</h4>
+   <div className="admin-product-list">{settingsDraft.navOrder.map((item,index)=><article className="admin-product-row" key={item}><div><b>{navItemLabels[item]}</b><small>جایگاه {index+1}</small></div><button className="admin-secondary" type="button" disabled={index===0} onClick={()=>updateSetting("navOrder",moveOrderedItem(settingsDraft.navOrder,item,-1))}>بالا ↑</button><button className="admin-secondary" type="button" disabled={index===settingsDraft.navOrder.length-1} onClick={()=>updateSetting("navOrder",moveOrderedItem(settingsDraft.navOrder,item,1))}>پایین ↓</button></article>)}</div>
    <div className="admin-product-form-actions"><button className="admin-action" type="button" disabled={busy} onClick={()=>void saveSettings()}>{busy?"در حال ذخیره…":"ذخیره تنظیمات مرکزی اپ"}</button><button className="admin-secondary" type="button" disabled={busy} onClick={()=>setSettingsDraft(settings)}>بازگردانی تغییرات ذخیره‌نشده</button></div>
    <p className="admin-save-note">کنترل‌های صفحه اصلی اکنون مستقیماً بخش‌های خانه را نمایش یا پنهان می‌کنند. این بخش تنظیمات عمومی و غیرمحرمانه را ذخیره می‌کند. رمزها، کلیدهای API خصوصی، اطلاعات درگاه پرداخت و اسرار سرور نباید در این قسمت قرار بگیرند.</p>
   </>}
