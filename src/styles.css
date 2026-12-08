@@ -483,3 +483,5 @@ footer p{margin:0}
 .productmodal-content .notice{margin:22px 0 0}
 @media(max-width:800px){.home-shop-banner{grid-template-columns:1fr}.home-shop-photo{grid-row:1;min-height:220px}.home-shop-content{padding:25px 24px}.home-shop-content h2{font-size:21px}}
 @media(max-width:620px){.home-shop-banner{margin:25px 0 20px;border-radius:18px}.home-shop-photo{min-height:180px}.home-shop-content{padding:21px}.home-shop-content h2{font-size:19px}.home-shop-content p{font-size:11px}.productvisual .product-open{opacity:1;transform:none;font-size:9px}}
+
+.tripform{margin-top:22px}.trip-destination,.trip-dates{line-height:1.7}.storeempty{margin:18px 0}
