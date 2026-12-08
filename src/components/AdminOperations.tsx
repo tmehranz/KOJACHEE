@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { listSuppliers, saveSupplier, listContentPages, saveContentPage, listMediaAssets, uploadMediaAsset, listOrders, updateOrderStatus, listInventoryProducts, createInventoryMovement, getInventoryReorderReport } from "../lib/adminData";
+import { listSuppliers, saveSupplier, listContentPages, saveContentPage, listMediaAssets, uploadMediaAsset, listOrders, updateOrderStatus, listInventoryProducts, createInventoryMovement, getInventoryReorderReport, savePublicSiteSettings, type SiteSettings } from "../lib/adminData";
 
 type Supplier = { id:string; name:string; phone:string|null; email:string|null; website:string|null; address:string|null; verification_status:"unverified"|"contacted"|"verified"|"rejected"; notes:string|null };
 type Page = { id:string; title:string; slug:string; summary:string|null; content:unknown; seo_title:string|null; seo_description:string|null; status:"draft"|"published"|"archived"; updated_at:string };
@@ -13,8 +13,9 @@ type SupplierDraft={name:string;phone:string;email:string;website:string;address
 type PageDraft={title:string;slug:string;summary:string;body:string;seo_title:string;seo_description:string;status:Page["status"]};
 const emptyPage:PageDraft={title:"",slug:"",summary:"",body:"",seo_title:"",seo_description:"",status:"draft"};
 const slug=(value:string)=>{const s=value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");return s||"fa-"+Array.from(value.trim()).map(c=>(c.codePointAt(0)||0).toString(16)).join("-").slice(0,160)};
-export default function AdminOperations(){
- const [tab,setTab]=useState<"suppliers"|"pages"|"media"|"orders"|"inventory">("suppliers");
+export default function AdminOperations({settings,onSettingsChange}:{settings:SiteSettings;onSettingsChange:(value:SiteSettings)=>void}){
+ const [tab,setTab]=useState<"suppliers"|"pages"|"media"|"orders"|"inventory"|"settings">("settings");
+ const [settingsDraft,setSettingsDraft]=useState<SiteSettings>(settings);
  const [suppliers,setSuppliers]=useState<Supplier[]>([]);
  const [pages,setPages]=useState<Page[]>([]);
  const [media,setMedia]=useState<Media[]>([]);
@@ -40,13 +41,16 @@ export default function AdminOperations(){
   finally{setLoading(false);}
  },[]);
  useEffect(()=>{void load();},[load]);
+ useEffect(()=>{setSettingsDraft(settings);},[settings]);
+ const updateSetting=<K extends keyof SiteSettings,>(key:K,value:SiteSettings[K])=>setSettingsDraft(current=>({...current,[key]:value}));
+ const saveSettings=async()=>{if(busy)return;setBusy(true);setNotice("");try{await savePublicSiteSettings(settingsDraft);onSettingsChange(settingsDraft);setNotice("تنظیمات اپ در پایگاه داده مرکزی ذخیره و برای همه کاربران قابل دریافت شد.");}catch(e){setNotice("ذخیره تنظیمات انجام نشد: "+errorText(e));}finally{setBusy(false);}};
  const saveSupplierForm=async(e:FormEvent)=>{e.preventDefault();if(busy)return;setBusy(true);setNotice("");try{await saveSupplier({...supplier,id:supplierId??undefined});setSupplier(emptySupplier);setSupplierId(null);setNotice("اطلاعات تأمین‌کننده در دیتابیس ذخیره شد.");await load();}catch(e){setNotice("ذخیره تأمین‌کننده ناموفق بود: "+errorText(e));}finally{setBusy(false);}};
  const savePageForm=async(e:FormEvent)=>{e.preventDefault();if(busy)return;setBusy(true);setNotice("");try{const body=page.body.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map(text=>({type:"paragraph",text}));await saveContentPage({id:pageId??undefined,title:page.title,slug:page.slug.trim()||slug(page.title),summary:page.summary||null,content:body,seo_title:page.seo_title||null,seo_description:page.seo_description||null,status:page.status});setPage(emptyPage);setPageId(null);setNotice("صفحه محتوایی در دیتابیس ذخیره شد.");await load();}catch(e){setNotice("ذخیره صفحه ناموفق بود: "+errorText(e));}finally{setBusy(false);}};
  const upload=async(e:FormEvent)=>{e.preventDefault();if(!file||busy)return;setBusy(true);setNotice("");try{await uploadMediaAsset(file,alt,caption);setFile(null);setAlt("");setCaption("");const input=document.getElementById("kojachee-media-file") as HTMLInputElement|null;if(input)input.value="";setNotice("تصویر در فضای ذخیره‌سازی بارگذاری و در کتابخانه ثبت شد.");await load();}catch(e){setNotice("بارگذاری تصویر ناموفق بود: "+errorText(e));}finally{setBusy(false);}};
  const editPage=(item:Page)=>{const content=Array.isArray(item.content)?item.content as Array<{text?:string}>:[];setPageId(item.id);setPage({title:item.title,slug:item.slug,summary:item.summary||"",body:content.map(x=>x?.text||"").filter(Boolean).join("\n\n"),seo_title:item.seo_title||"",seo_description:item.seo_description||"",status:item.status});setTab("pages");};
  return <section className="admin-catalog">
   <div className="admin-catalog-head"><div><h3>مدیریت عملیات و محتوا</h3><p>تأمین‌کنندگان، صفحات محتوایی و کتابخانه رسانه به دیتابیس و فضای ذخیره‌سازی متصل‌اند.</p></div><button className="admin-secondary" type="button" onClick={()=>void load()} disabled={loading||busy}>بازخوانی</button></div>
-  <div className="admin-tabs" role="tablist"><button type="button" className={tab==="suppliers"?"active":""} onClick={()=>setTab("suppliers")}>تأمین‌کنندگان ({suppliers.length})</button><button type="button" className={tab==="pages"?"active":""} onClick={()=>setTab("pages")}>صفحات محتوا ({pages.length})</button><button type="button" className={tab==="media"?"active":""} onClick={()=>setTab("media")}>کتابخانه رسانه ({media.length})</button><button type="button" className={tab==="orders"?"active":""} onClick={()=>setTab("orders")}>سفارش‌ها ({orders.length})</button><button type="button" className={tab==="inventory"?"active":""} onClick={()=>setTab("inventory")}>انبار ({inventoryProducts.length})</button></div>
+  <div className="admin-tabs" role="tablist"><button type="button" className={tab==="suppliers"?"active":""} onClick={()=>setTab("suppliers")}>تأمین‌کنندگان ({suppliers.length})</button><button type="button" className={tab==="pages"?"active":""} onClick={()=>setTab("pages")}>صفحات محتوا ({pages.length})</button><button type="button" className={tab==="media"?"active":""} onClick={()=>setTab("media")}>کتابخانه رسانه ({media.length})</button><button type="button" className={tab==="orders"?"active":""} onClick={()=>setTab("orders")}>سفارش‌ها ({orders.length})</button><button type="button" className={tab==="inventory"?"active":""} onClick={()=>setTab("inventory")}>انبار ({inventoryProducts.length})</button><button type="button" className={tab==="settings"?"active":""} onClick={()=>setTab("settings")}>تنظیمات اپ</button></div>
   {tab==="suppliers"&&<>
    <form className="admin-product-form" onSubmit={saveSupplierForm}>
     <label className="admin-field"><span>نام تأمین‌کننده *</span><input value={supplier.name} onChange={e=>setSupplier(v=>({...v,name:e.target.value}))} required/></label>
@@ -96,6 +100,37 @@ export default function AdminOperations(){
    </form>
    <div className="admin-product-list">{media.map(m=><article className="admin-product-row" key={m.id}>{m.public_url&&<img src={m.public_url} alt={m.alt_text||""}/>}<div><b>{m.file_name}</b><small>{m.alt_text||"بدون متن جایگزین"} · {m.size_bytes?Math.round(m.size_bytes/1024)+" KB":"اندازه نامشخص"}</small></div>{m.public_url&&<button className="admin-secondary" type="button" onClick={()=>void navigator.clipboard.writeText(m.public_url!)}>کپی لینک</button>}</article>)}</div>
   </>}
+
+  {tab==="settings"&&<>
+   <div className="admin-overview"><div className="admin-overview-card"><b>ذخیره تنظیمات</b><strong>پایگاه داده مرکزی</strong><small>تغییرات پس از ذخیره برای همه بازدیدکنندگان اعمال می‌شود</small></div><div className="admin-overview-card"><b>حالت نگهداری</b><strong>{settingsDraft.maintenanceMode?"فعال":"غیرفعال"}</strong><small>نمایش پیام اطلاع‌رسانی در سایت</small></div></div>
+   <div className="admin-form-grid">
+    <label className="admin-field"><span>نام برند</span><input value={settingsDraft.brandName} onChange={e=>updateSetting("brandName",e.target.value)} maxLength={60}/></label>
+    <label className="admin-field"><span>شعار برند</span><input value={settingsDraft.tagline} onChange={e=>updateSetting("tagline",e.target.value)} maxLength={120}/></label>
+    <label className="admin-field admin-product-image-field"><span>نشانی لوگو (URL کتابخانه رسانه)</span><input type="url" value={settingsDraft.logoUrl} onChange={e=>updateSetting("logoUrl",e.target.value)} placeholder="https://..."/></label>
+    <label className="admin-field"><span>رنگ اصلی برند</span><input type="color" value={settingsDraft.primaryColor} onChange={e=>updateSetting("primaryColor",e.target.value)}/></label>
+    <label className="admin-field"><span>رنگ مکمل</span><input type="color" value={settingsDraft.accentColor} onChange={e=>updateSetting("accentColor",e.target.value)}/></label>
+    <label className="admin-field"><span>رنگ پس‌زمینه</span><input type="color" value={settingsDraft.pageBackground} onChange={e=>updateSetting("pageBackground",e.target.value)}/></label>
+    <label className="admin-field"><span>متن بالای صفحه اصلی</span><input value={settingsDraft.heroEyebrow} onChange={e=>updateSetting("heroEyebrow",e.target.value)}/></label>
+    <label className="admin-field"><span>متن دکمه صفحه اصلی</span><input value={settingsDraft.heroButton} onChange={e=>updateSetting("heroButton",e.target.value)}/></label>
+    <label className="admin-field admin-product-image-field"><span>عنوان اصلی صفحه نخست</span><textarea rows={2} value={settingsDraft.heroTitle} onChange={e=>updateSetting("heroTitle",e.target.value)}/><small>برای رفتن به خط بعد، Enter بزن.</small></label>
+    <label className="admin-field admin-product-image-field"><span>توضیحات صفحه نخست</span><textarea rows={3} value={settingsDraft.heroDescription} onChange={e=>updateSetting("heroDescription",e.target.value)}/></label>
+    <label className="admin-field admin-product-image-field"><span>متن اطلاعیه عمومی</span><textarea rows={2} value={settingsDraft.announcement} onChange={e=>updateSetting("announcement",e.target.value)}/></label>
+    <label className="admin-field"><span>متن پایین سایت</span><input value={settingsDraft.footerText} onChange={e=>updateSetting("footerText",e.target.value)}/></label>
+    <label className="admin-field"><span>شماره تماس</span><input value={settingsDraft.contactPhone} onChange={e=>updateSetting("contactPhone",e.target.value)} placeholder="+98..."/></label>
+    <label className="admin-field"><span>شماره واتساپ</span><input value={settingsDraft.whatsapp} onChange={e=>updateSetting("whatsapp",e.target.value)} placeholder="98912..."/></label>
+    <label className="admin-field"><span>ایمیل پشتیبانی</span><input type="email" value={settingsDraft.supportEmail} onChange={e=>updateSetting("supportEmail",e.target.value)}/></label>
+    <label className="admin-field admin-product-image-field"><span>لینک اینستاگرام</span><input type="url" value={settingsDraft.instagramUrl} onChange={e=>updateSetting("instagramUrl",e.target.value)} placeholder="https://instagram.com/..."/></label>
+    <label className="admin-field admin-product-image-field"><span>عنوان سئو</span><input value={settingsDraft.seoTitle} onChange={e=>updateSetting("seoTitle",e.target.value)}/></label>
+    <label className="admin-field admin-product-image-field"><span>توضیحات سئو</span><textarea rows={2} value={settingsDraft.seoDescription} onChange={e=>updateSetting("seoDescription",e.target.value)}/></label>
+    <label className="admin-field admin-product-image-field"><span>پیام حالت نگهداری</span><textarea rows={2} value={settingsDraft.maintenanceMessage} onChange={e=>updateSetting("maintenanceMessage",e.target.value)}/></label>
+   </div>
+   <div className="admin-form-grid">
+    {([["enableTourism","نمایش بخش گردشگری"],["enableMap","نمایش نقشه ایران"],["enableStore","نمایش فروشگاه"],["enableTrips","نمایش بخش سفر من"],["maintenanceMode","فعال‌سازی پیام حالت نگهداری"]] as const).map(([key,label])=><label className="admin-field" key={key}><span>{label}</span><input type="checkbox" checked={settingsDraft[key]} onChange={e=>updateSetting(key,e.target.checked)}/></label>)}
+   </div>
+   <div className="admin-product-form-actions"><button className="admin-action" type="button" disabled={busy} onClick={()=>void saveSettings()}>{busy?"در حال ذخیره…":"ذخیره تنظیمات مرکزی اپ"}</button><button className="admin-secondary" type="button" disabled={busy} onClick={()=>setSettingsDraft(settings)}>بازگردانی تغییرات ذخیره‌نشده</button></div>
+   <p className="admin-save-note">این بخش تنظیمات عمومی و غیرمحرمانه را ذخیره می‌کند. رمزها، کلیدهای API خصوصی، اطلاعات درگاه پرداخت و اسرار سرور نباید در این قسمت قرار بگیرند.</p>
+  </>}
+
   {loading&&<p className="admin-save-note">در حال دریافت اطلاعات…</p>}
   {notice&&<p className="admin-inline-notice" role="status">{notice}</p>}
   <p className="admin-save-note">اطلاعات تأمین‌کنندگان محرمانه و فقط برای نقش‌های مجاز است. برای تصاویر، فقط محتوایی را بارگذاری کن که حق استفاده از آن را داری. ایجاد صفحه منتشرشده، ذخیره در CMS است و تا اتصال صفحه‌ساز عمومی، لزوماً به‌صورت خودکار در منوی سایت ظاهر نمی‌شود.</p>

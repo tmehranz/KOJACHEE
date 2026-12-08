@@ -1,5 +1,29 @@
 import { supabase } from "./supabase";
 
+export type SiteSettings = {
+  brandName: string; tagline: string; logoUrl: string; primaryColor: string; accentColor: string; pageBackground: string;
+  heroEyebrow: string; heroTitle: string; heroDescription: string; heroButton: string; footerText: string; announcement: string;
+  seoTitle: string; seoDescription: string;
+  enableTourism: boolean; enableMap: boolean; enableStore: boolean; enableTrips: boolean;
+  maintenanceMode: boolean; maintenanceMessage: string;
+  contactPhone: string; whatsapp: string; instagramUrl: string; supportEmail: string;
+};
+
+
+export async function getPublicSiteSettings(): Promise<Partial<SiteSettings> | null> {
+  const { data, error } = await client().from("site_settings").select("settings").eq("id", "global").maybeSingle();
+  if (error) throw error;
+  return data?.settings ? data.settings as Partial<SiteSettings> : null;
+}
+
+export async function savePublicSiteSettings(settings: SiteSettings) {
+  const { data, error } = await client().from("site_settings")
+    .upsert({ id: "global", settings, updated_at: new Date().toISOString() }, { onConflict: "id" })
+    .select("settings").single();
+  if (error) throw error;
+  return data.settings as SiteSettings;
+}
+
 function client() {
   if (!supabase) throw new Error("اتصال Supabase پیکربندی نشده است.");
   return supabase;
