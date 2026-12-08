@@ -114,8 +114,11 @@ $$;
 
 -- Admin may manage profiles; customers may update their own non-role profile
 -- fields. Existing role-change trigger continues to block self-promotion.
+drop policy if exists "profile self or staff read" on public.profiles;
 drop policy if exists "profile self update" on public.profiles;
 drop policy if exists "profile admin manage" on public.profiles;
+create policy "profile self or admin read" on public.profiles
+  for select using (id = auth.uid() or public.is_admin());
 create policy "profile self update" on public.profiles
   for update using (id = auth.uid())
   with check (id = auth.uid());
@@ -124,6 +127,9 @@ create policy "profile admin manage" on public.profiles
   with check (public.is_admin());
 
 -- Remove the original broad staff grants before assigning module-specific access.
+drop policy if exists "trip owner or staff access" on public.trips;
+drop policy if exists "trip stop owner or staff access" on public.trip_stops;
+drop policy if exists "favorite owner or staff access" on public.favorites;
 drop policy if exists "customer staff manage" on public.customers;
 drop policy if exists "order staff update" on public.orders;
 drop policy if exists "order items staff manage" on public.order_items;
@@ -150,7 +156,7 @@ create policy "media public read" on public.media_assets
   for select using (public.can_edit_content() or exists (
     select 1 from public.destination_media dm
     join public.destinations d on d.id = dm.destination_id
-    where dm.media_id = id and d.status = 'published'
+    where dm.media_id = media_assets.id and d.status = 'published'
   ));
 create policy "media editor manage" on public.media_assets
   for all using (public.can_edit_content()) with check (public.can_edit_content());
@@ -176,6 +182,17 @@ create policy "destinations public published read" on public.destinations
   for select using (status = 'published' or public.can_edit_content());
 create policy "destinations editor manage" on public.destinations
   for all using (public.can_edit_content()) with check (public.can_edit_content());
+
+-- Personal trip plans and favorites are private to the owner and administrators.
+create policy "trip owner or admin access" on public.trips
+  for all using (user_id = auth.uid() or public.is_admin())
+  with check (user_id = auth.uid() or public.is_admin());
+create policy "trip stop owner or admin access" on public.trip_stops
+  for all using (exists(select 1 from public.trips t where t.id = trip_id and (t.user_id = auth.uid() or public.is_admin())))
+  with check (exists(select 1 from public.trips t where t.id = trip_id and (t.user_id = auth.uid() or public.is_admin())));
+create policy "favorite owner or admin access" on public.favorites
+  for all using (user_id = auth.uid() or public.is_admin())
+  with check (user_id = auth.uid() or public.is_admin());
 
 -- CRM is admin-only to avoid exposing customer contact details to every staff role.
 drop policy if exists "customer self or staff read" on public.customers;
@@ -218,6 +235,11 @@ create policy "expenses finance admin" on public.expenses
   for all using (public.can_manage_finance()) with check (public.can_manage_finance());
 create policy "audit logs admin read" on public.audit_logs
   for select using (public.is_admin());
+
+-- Editors cannot directly overwrite stock; every quantity change must be a ledger movement.
+revoke update on public.products from authenticated;
+grant update (category_id, sku, name, slug, description, price_toman, compare_at_price_toman, status, is_demo, brand, barcode, unit, low_stock_threshold, gallery_urls, published_at)
+  on public.products to authenticated;
 
 -- 4) Inventory ledger is the source of truth for stock changes.
 create or replace function public.apply_inventory_movement()
@@ -262,7 +284,10 @@ begin
   insert into public.audit_logs(actor_id,action,entity_type,entity_id,metadata)
   values(auth.uid(), lower(tg_op), tg_table_name, row_id,
     jsonb_build_object('source','database_trigger','table',tg_table_name));
-  return coalesce(new,old);
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
 end;
 $$;
 do $$
