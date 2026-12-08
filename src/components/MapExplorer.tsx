@@ -73,7 +73,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   const [mapError,setMapError]=useState("");
   const [world,setWorld]=useState(false);
   const [baseStyle,setBaseStyle]=useState("liberty");
-  const [mapSettings,setMapSettings]=useState<any>({defaultStyle:"liberty",mapHeight:460,panelWidth:340,markerSize:34,markerColor:"#214b3a",routeColor:"#d18b35",categories:categories.map(([id,label,icon])=>({id,label,icon,enabled:true}))});
+  const [mapSettings,setMapSettings]=useState<any>({defaultStyle:"liberty",mapHeight:420,panelWidth:340,markerSize:34,markerColor:"#214b3a",routeColor:"#d18b35",categories:categories.map(([id,label,icon])=>({id,label,icon,enabled:true}))});
   const [mapSettingsOpen,setMapSettingsOpen]=useState(false);
   const [mapSettingsSaving,setMapSettingsSaving]=useState(false);
   const customCategories=useMemo(()=>categories.map(([id,label,icon])=>{const saved=mapSettings.categories?.find((item:any)=>item.id===id);return {id,label:saved?.label||label,icon:saved?.icon||icon,enabled:saved?.enabled!==false};}).filter(item=>item.enabled),[mapSettings]);
