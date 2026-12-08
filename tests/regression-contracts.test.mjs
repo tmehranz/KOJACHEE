@@ -47,3 +47,8 @@ test("published demo products and destinations remain private", () => {
   assert.match(demoReadPolicy, /CREATE POLICY "destination media public read"/);
   assert.match(demoReadPolicy, /CREATE POLICY "media public read"/);
 });
+test("editing a product preserves its saved server category", () => {
+  assert.match(catalog, /categories\(name\)/);
+  assert.match(catalog, /category:item\.categories\?\.name\s*\|\|\s*"تجهیزات سفر"/);
+});
+
