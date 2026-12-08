@@ -414,3 +414,25 @@ test("Neshan predictive route parser handles its distinct geometry and minute-ba
   assert.match(mapExplorer, /route\?\.distance\|\|0/);
   assert.match(mapExplorer, /فعلاً تهران، مشهد و کرج/);
 });
+
+test("Tehran public transit uses attributed ODbL bus and metro networks with offline data caching", async () => {
+  const [transitSource,busText,metroText,attribution,license,serviceWorker] = await Promise.all([
+    read("../src/lib/tehran-transit.ts"),
+    read("../public/data/transit/tehran-bus-stations.json"),
+    read("../public/data/transit/tehran-metro-stations.json"),
+    read("../public/data/transit/README.md"),
+    read("../public/data/transit/ODbL-1.0.txt"),
+    read("../public/sw.js")
+  ]);
+  const bus = JSON.parse(busText), metro = JSON.parse(metroText);
+  assert.ok(Object.keys(bus).length > 4500);
+  assert.ok(Object.keys(metro).length > 100);
+  assert.match(transitSource, /planTehranTransitRoute/);
+  assert.match(transitSource, /OpenStreetMap/);
+  assert.match(transitSource, /transfer/);
+  assert.match(mapExplorer, /planTehranTransitRoute/);
+  assert.match(mapExplorer, /routeMode==="transit"/);
+  assert.match(attribution, /ODbL 1\.0/);
+  assert.match(license, /Open Data Commons Open Database License/);
+  assert.match(serviceWorker, /data\/transit/);
+});
