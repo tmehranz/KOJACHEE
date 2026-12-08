@@ -274,7 +274,7 @@ test("global map category selection automatically discovers nearby public places
 
 
 test("official Neshan MapLibre SDK can be enabled by an admin without exposing a service key", () => {
-  assert.match(mapExplorer, /static\.neshan\.org\/sdk\/maplibre\/5\.24\.3\/neshan-maplibre-sdk\.umd\.js/);
+  assert.ok(mapExplorer.includes("@neshan-maps-platform/maplibre-sdk@6.16.0/dist/neshan-maplibre-sdk.umd.js"));
   assert.match(mapExplorer, /neshan-maplibre-sdk\.css/);
   assert.match(mapExplorer, /apiKey:appliedNeshanWebKey/);
   assert.match(mapExplorer, /mapSettings\.mapProvider==="neshan"/);
