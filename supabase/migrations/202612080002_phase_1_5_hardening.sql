@@ -126,6 +126,21 @@ create policy "profile admin manage" on public.profiles
   for all using (public.is_admin())
   with check (public.is_admin());
 
+-- Permit trusted database administrators to bootstrap the first admin.
+-- API clients cannot change their own role: session_user is not a client-controlled JWT claim.
+create or replace function public.guard_profile_role_change()
+returns trigger language plpgsql security definer
+set search_path = public, pg_temp as $guard$
+begin
+  if new.role is distinct from old.role
+     and not public.is_admin()
+     and session_user not in ('postgres','supabase_admin') then
+    raise exception 'Only an administrator or trusted database operator may change account roles';
+  end if;
+  return new;
+end;
+$guard$;
+
 -- Remove the original broad staff grants before assigning module-specific access.
 drop policy if exists "trip owner or staff access" on public.trips;
 drop policy if exists "trip stop owner or staff access" on public.trip_stops;
