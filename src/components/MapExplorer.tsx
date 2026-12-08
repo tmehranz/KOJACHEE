@@ -134,7 +134,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
         mapLibrary.current=lib;
         const map=new lib.Map({
           container:mapElement.current,
-          style:{version:8,sources:{kojachee_osm:{type:"raster",tiles:["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],tileSize:256,attribution:"© OpenStreetMap contributors"}},layers:[{id:"kojachee_osm_layer",type:"raster",source:"kojachee_osm"}]},
+          style:"https://tiles.openfreemap.org/styles/liberty",
           center:iranCenter,zoom:4.4,minZoom:2,maxZoom:18,renderWorldCopies:false,
           attributionControl:{compact:true}
         });
@@ -378,6 +378,6 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
       <label>وضعیت بررسی منبع<select value={draft.verification_status} onChange={e=>setDraft(v=>({...v,verification_status:e.target.value}))}><option value="unverified">بررسی‌نشده</option><option value="submitted">در انتظار بررسی</option><option value="verified">تأییدشده</option><option value="rejected">ردشده</option></select></label>
       <label>وضعیت نمایش<select value={draft.status} onChange={e=>setDraft(v=>({...v,status:e.target.value}))}><option value="draft">پیش‌نویس</option><option value="published">انتشار عمومی</option><option value="archived">بایگانی</option></select></label>
     </div><div className="kojachee-map-form-actions"><button className="primary" type="submit" disabled={busy}><Save size={16}/>{busy?"در حال ذخیره…":"ذخیره مکان"}</button><button className="admin-secondary" type="button" onClick={()=>setFormOpen(false)}>انصراف</button></div></form></div>}
-    <div className="kojachee-map-footnote">نقشه و داده‌های مکانی © OpenStreetMap contributors · جست‌وجوی مکان از Nominatim و داده‌های نقاط از Overpass · مسیرهای جاده‌ای از Valhalla آزمایشی. سرویس‌های عمومی محدودیت استفاده و تضمین پایداری دارند؛ برای عرضه گسترده باید سرویس نقشه و مسیریابی پایدار و اختصاصی تهیه شود.</div>
+    <div className="kojachee-map-footnote">نقشه پایه OpenFreeMap بر داده‌های OpenStreetMap · جست‌وجوی نشانی از Nominatim و نقاط خدماتی از Overpass · مسیریابی جاده‌ای از Valhalla عمومی. انتساب منابع روی نقشه نمایش داده می‌شود؛ سرویس‌های عمومی SLA ندارند و برای مقیاس بسیار بالا باید زیرساخت اختصاصی تهیه شود.</div>
   </section>;
 }
