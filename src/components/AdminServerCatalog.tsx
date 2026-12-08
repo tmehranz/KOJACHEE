@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
+import { listMediaAssets } from "../lib/adminData";
 
 type ProductRow = {
   id: string; name: string; slug: string; description: string | null;
   price_toman: number; status: string; is_demo: boolean; gallery_urls: string[];
   category_id: string | null; updated_at: string;
 };
+type MediaAsset = {id:string;filename:string;public_url:string;mime_type:string|null};
 type DestinationRow = {
   id: string; name: string; slug: string; province: string; region: string | null;
   description: string | null; cover_image_url: string | null; status: string;
@@ -23,6 +25,7 @@ const errorText = (error: unknown) => error instanceof Error ? error.message : "
 export default function AdminServerCatalog() {
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [destinations, setDestinations] = useState<DestinationRow[]>([]);
+  const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>([]);
   const [section, setSection] = useState<"products" | "destinations">("products");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -35,10 +38,12 @@ export default function AdminServerCatalog() {
   const load = useCallback(async () => {
     if (!supabase) { setNotice("اتصال پایگاه داده در این نسخه تنظیم نشده است."); setLoading(false); return; }
     setLoading(true);
-    const [p, d] = await Promise.all([
+    const [p, d, media] = await Promise.all([
       supabase.from("products").select("id,name,slug,description,price_toman,status,is_demo,gallery_urls,category_id,updated_at").order("updated_at", { ascending: false }),
-      supabase.from("destinations").select("id,name,slug,province,region,description,cover_image_url,status,is_demo,best_seasons,difficulty,updated_at").order("updated_at", { ascending: false })
+      supabase.from("destinations").select("id,name,slug,province,region,description,cover_image_url,status,is_demo,best_seasons,difficulty,updated_at").order("updated_at", { ascending: false }),
+      listMediaAssets().catch(() => [])
     ]);
+    setMediaAssets(media as MediaAsset[]);
     if (p.error || d.error) setNotice("دریافت اطلاعات ناموفق بود: " + (p.error?.message || d.error?.message));
     else { setProducts((p.data ?? []) as ProductRow[]); setDestinations((d.data ?? []) as DestinationRow[]); setNotice(""); }
     setLoading(false);
@@ -125,7 +130,9 @@ export default function AdminServerCatalog() {
         <label className="admin-field"><span>دسته‌بندی</span><input value={product.category} onChange={e => setProduct(v => ({...v,category:e.target.value}))} required/></label>
         <label className="admin-field"><span>قیمت (تومان)</span><input type="number" min="0" step="1" value={product.price} onChange={e => setProduct(v => ({...v,price:e.target.value}))} required/></label>
         <label className="admin-field"><span>وضعیت انتشار</span><select value={product.status} onChange={e => setProduct(v => ({...v,status:e.target.value}))}><option value="draft">پیش‌نویس</option><option value="published">منتشرشده</option></select></label>
+        <label className="admin-field admin-product-image-field"><span>انتخاب تصویر از کتابخانه رسانه</span><select value={mediaAssets.some(asset=>asset.public_url===product.image)?product.image:""} onChange={e=>setProduct(v=>({...v,image:e.target.value}))}><option value="">انتخاب رسانه بارگذاری‌شده…</option>{mediaAssets.map(asset=><option key={asset.id} value={asset.public_url}>{asset.filename}</option>)}</select></label>
         <label className="admin-field admin-product-image-field"><span>نشانی تصویر (اختیاری)</span><input type="url" value={product.image} onChange={e => setProduct(v => ({...v,image:e.target.value}))} placeholder="https://..."/></label>
+        {product.image && <img className="admin-image-preview" src={product.image} alt="پیش‌نمایش تصویر محصول"/>}
         <label className="admin-field admin-product-image-field"><span>توضیحات</span><textarea rows={3} value={product.description} onChange={e => setProduct(v => ({...v,description:e.target.value}))}/></label>
         <div className="admin-product-form-actions"><button className="admin-action" type="submit" disabled={saving}>{saving ? "در حال ذخیره…" : productId ? "ذخیره ویرایش محصول" : "ثبت محصول در دیتابیس"}</button><button className="admin-secondary" type="button" onClick={() => {setProductId(null);setProduct({name:"",category:"تجهیزات سفر",price:"0",description:"",image:"",status:"draft"});}}>پاک‌کردن فرم</button></div>
       </form>
@@ -139,7 +146,9 @@ export default function AdminServerCatalog() {
         <label className="admin-field"><span>بهترین فصل‌ها</span><input value={destination.seasons} onChange={e => setDestination(v => ({...v,seasons:e.target.value}))}/></label>
         <label className="admin-field"><span>سطح دشواری</span><select value={destination.difficulty} onChange={e => setDestination(v => ({...v,difficulty:e.target.value}))}><option value="easy">آسان</option><option value="moderate">متوسط</option><option value="hard">سخت</option><option value="technical">فنی</option></select></label>
         <label className="admin-field"><span>وضعیت انتشار</span><select value={destination.status} onChange={e => setDestination(v => ({...v,status:e.target.value}))}><option value="draft">پیش‌نویس</option><option value="published">منتشرشده</option></select></label>
+        <label className="admin-field admin-product-image-field"><span>انتخاب تصویر از کتابخانه رسانه</span><select value={mediaAssets.some(asset=>asset.public_url===destination.image)?destination.image:""} onChange={e=>setDestination(v=>({...v,image:e.target.value}))}><option value="">انتخاب رسانه بارگذاری‌شده…</option>{mediaAssets.map(asset=><option key={asset.id} value={asset.public_url}>{asset.filename}</option>)}</select></label>
         <label className="admin-field admin-product-image-field"><span>نشانی تصویر (اختیاری)</span><input type="url" value={destination.image} onChange={e => setDestination(v => ({...v,image:e.target.value}))} placeholder="https://..."/></label>
+        {destination.image && <img className="admin-image-preview" src={destination.image} alt="پیش‌نمایش تصویر مقصد"/>}
         <label className="admin-field admin-product-image-field"><span>توضیحات</span><textarea rows={3} value={destination.description} onChange={e => setDestination(v => ({...v,description:e.target.value}))}/></label>
         <div className="admin-product-form-actions"><button className="admin-action" type="submit" disabled={saving}>{saving ? "در حال ذخیره…" : destinationId ? "ذخیره ویرایش مقصد" : "ثبت مقصد در دیتابیس"}</button><button className="admin-secondary" type="button" onClick={() => {setDestinationId(null);setDestination({name:"",province:"",region:"مرکز",description:"",image:"",seasons:"بهار، پاییز",difficulty:"سبک",status:"draft"});}}>پاک‌کردن فرم</button></div>
       </form>

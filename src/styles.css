@@ -603,3 +603,5 @@ footer p{margin:0}
 .purchase-line .admin-field{min-width:0}
 .purchase-order-row{align-items:center}
 @media(max-width:680px){.purchase-line{grid-template-columns:1fr 1fr}.purchase-line .admin-field:first-child{grid-column:1/-1}.purchase-line>button{grid-column:1/-1;justify-self:start}}
+
+.admin-image-preview{display:block;width:min(100%,360px);max-height:180px;object-fit:cover;border:1px solid #e3e8de;border-radius:12px;margin:6px 0 12px}
