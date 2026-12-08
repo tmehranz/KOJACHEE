@@ -977,3 +977,14 @@ footer p{margin:0}
  .kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-zoom{top:106px;left:8px}
  .kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-gps-chip{left:8px;bottom:106px}
 }
+
+
+/* KOJACHEE live position — emerald core, gold halo */
+.kojachee-live-location{position:relative;width:54px;height:54px;display:grid;place-items:center;pointer-events:none;filter:drop-shadow(0 3px 8px #173a2940)}
+.kojachee-live-location-ring{position:relative;z-index:2;width:25px;height:25px;border:4px solid #d5ad45;border-radius:50%;background:#fffdf0;display:grid;place-items:center;box-shadow:0 0 0 2px #fffdf0,0 0 0 5px #d5ad45a6}
+.kojachee-live-location-core{width:13px;height:13px;border-radius:50%;background:#187b49;border:2px solid #0c5933;box-shadow:inset 0 0 0 2px #48b77b}
+.kojachee-live-location-pulse{position:absolute;z-index:1;width:26px;height:26px;border:2px solid #d5ad45;border-radius:50%;background:#d5ad4530;animation:kojachee-live-pulse 2s ease-out infinite}
+@keyframes kojachee-live-pulse{0%{transform:scale(.8);opacity:.95}75%,100%{transform:scale(2.15);opacity:0}}
+.kojachee-map-gps-chip{display:flex;align-items:center;gap:7px}
+.kojachee-live-status-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#1b9b5b;box-shadow:0 0 0 3px #1b9b5b25,0 0 10px #1b9b5b88;animation:kojachee-status-blink 1.8s ease-in-out infinite}
+@keyframes kojachee-status-blink{50%{opacity:.45}}
