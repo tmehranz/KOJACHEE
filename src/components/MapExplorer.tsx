@@ -281,6 +281,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   const reportModeRef=useRef(false);
   reportModeRef.current=reportMode;
   const reportMarkers=useRef<MarkerApi[]>([]);
+  const transitStopMarkers=useRef<MarkerApi[]>([]);
   const [mapSettingsOpen,setMapSettingsOpen]=useState(false);
   const [mapPanelOpen,setMapPanelOpen]=useState(false);
   const [mapSearchOpen,setMapSearchOpen]=useState(false);
@@ -531,7 +532,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
       }catch(error){if(!cancelled)setMapError("بارگذاری موتور نقشه انجام نشد. اتصال اینترنت را بررسی و صفحه را دوباره باز کن.");}
     };
     void init();
-    return()=>{cancelled=true;if(gpsWatchId.current!==null){navigator.geolocation?.clearWatch(gpsWatchId.current);gpsWatchId.current=null;}liveGpsMarker.current?.remove();liveGpsMarker.current=null;markers.current.forEach(marker=>marker.remove());markers.current=[];mapRef.current?.remove();mapRef.current=null;};
+    return()=>{cancelled=true;if(gpsWatchId.current!==null){navigator.geolocation?.clearWatch(gpsWatchId.current);gpsWatchId.current=null;}liveGpsMarker.current?.remove();liveGpsMarker.current=null;markers.current.forEach(marker=>marker.remove());markers.current=[];transitStopMarkers.current.forEach(marker=>marker.remove());transitStopMarkers.current=[];mapRef.current?.remove();mapRef.current=null;};
   },[adminMode,useNeshanMap,appliedNeshanWebKey]);
 
   useEffect(()=>{
@@ -745,6 +746,18 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
        setRouteLoading(true);setRouteError("");setRouteInfo(null);setRouteAlternatives([]);
        try{
          const transit=await planTehranTransitRoute(routeStart,routeEnd);
+         transitStopMarkers.current.forEach(marker=>marker.remove());transitStopMarkers.current=[];
+         const transitMap=mapRef.current;const transitLib=mapLibrary.current;
+         if(transitMap&&transitLib){
+           transit.stops.forEach(stop=>{
+             const element=document.createElement("button");element.type="button";element.className="kojachee-transit-stop-marker "+stop.mode;
+             element.textContent=stop.mode==="metro"?"🚇":"🚌";
+             element.title=stop.name+" · "+(stop.mode==="metro"?"ایستگاه مترو":"ایستگاه اتوبوس")+(stop.line?" · خط "+stop.line:"");
+             element.setAttribute("aria-label",element.title);
+             const marker=new transitLib.Marker({element,anchor:"center"}).setLngLat([stop.lon,stop.lat]).addTo(transitMap);
+             transitStopMarkers.current.push(marker);
+           });
+         }
          setRouteCoordinates(transit.coordinates);
          const source=mapRef.current?.getSource("kojachee-route");
          source?.setData({type:"FeatureCollection",features:[{type:"Feature",properties:{transit:true},geometry:{type:"LineString",coordinates:transit.coordinates}}]});
