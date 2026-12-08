@@ -52,3 +52,10 @@ test("editing a product preserves its saved server category", () => {
   assert.match(catalog, /category:item\.categories\?\.name\s*\|\|\s*"تجهیزات سفر"/);
 });
 
+test("catalog loading and archiving recover from thrown network errors", () => {
+  assert.match(catalog, /catch \(error\) \{\s*setNotice\("دریافت اطلاعات ناموفق بود:/);
+  assert.match(catalog, /finally \{\s*setLoading\(false\);/);
+  assert.match(catalog, /بایگانی انجام نشد:/);
+  assert.match(catalog, /finally \{\s*setSaving\(false\);/);
+});
+
