@@ -235,13 +235,14 @@ test("map air quality panel uses live CAMS model output rather than invented sta
   assert.match(mapExplorer, /نه اندازه‌گیری مستقیم ایستگاه/);
 });
 
-test("map supports additional nearby amenities and motorcycle routing while guarding unsupported transit", () => {
+test("map supports additional nearby amenities, motorcycle routing and Tehran public transit", () => {
   assert.match(mapExplorer, /costing:"motorcycle"/);
   assert.match(mapExplorer, /\["atm","خودپرداز"/);
   assert.match(mapExplorer, /\["bank","بانک"/);
   assert.match(mapExplorer, /\["ev_charging","شارژ خودروی برقی"/);
-  assert.match(mapExplorer, /GTFS شهرها نیاز دارد/);
-  assert.match(mapExplorer, /mode.id==="transit"\|\|mode.id==="marine"/);
+  assert.match(mapExplorer, /planTehranTransitRoute/);
+  assert.match(mapExplorer, /routeMode==="transit"/);
+  assert.match(mapExplorer, /mode.id==="marine"/);
 });
 
 test("map tile cache is bounded and does not cache live traffic, search or routing APIs", async () => {
