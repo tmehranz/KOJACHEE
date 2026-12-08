@@ -17,6 +17,7 @@ type TransitRoute = {
   steps: string[];
   maneuvers: Array<{ lat: number; lon: number; instruction: string }>;
   transitSummary: string;
+  stops: Array<{ id: string; name: string; lat: number; lon: number; mode: "bus" | "metro"; line: string }>;
 };
 
 const TEHRAN_BOUNDS = { minLat: 35.15, maxLat: 36.12, minLon: 50.9, maxLon: 52.05 };
@@ -254,5 +255,6 @@ export async function planTehranTransitRoute(origin: TransitCoordinate, destinat
     steps,
     maneuvers,
     transitSummary: lineSummary.join(" ← ") || "پیاده‌روی",
+    stops: pathNodes.map((node,index)=>({id:node.id,name:node.name,lat:node.lat,lon:node.lon,mode:node.mode,line:pathEdges[Math.min(index,pathEdges.length-1)]?.line||node.lines[0]||""})),
   };
 }
