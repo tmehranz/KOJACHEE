@@ -7,7 +7,7 @@
 1. در Supabase یک پروژه staging بسازید؛ قبل از production، از دیتابیس نسخه پشتیبان بگیرید.
 2. از SQL Editor ابتدا فایل `supabase/migrations/202612080001_initial_schema.sql` و سپس `supabase/migrations/202612080002_phase_1_5_hardening.sql` را به‌ترتیب اجرا کنید.
 3. در Authentication، روش ورود موردنظر را فعال و URLهای سایت و redirect مجاز را تنظیم کنید.
-4. پس از ساخت حساب مدیر از مسیر امن Auth، شناسه UUID همان کاربر را در SQL زیر جایگزین کنید و فقط در SQL Editor اجرا کنید:
+4. پس از ساخت حساب مدیر از مسیر امن Auth، شناسه UUID همان کاربر را در SQL زیر جایگزین کنید و فقط در SQL Editor با دسترسی مورداعتماد دیتابیس (session_user برابر postgres یا supabase_admin) اجرا کنید. این استثنا برای bootstrap اولیه است؛ از API عمومی قابل استفاده نیست:
 
 ```sql
 update public.profiles
