@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
-const [app, catalog, operations, adminData, anonGrants, productGrants, demoReadPolicy, mapExplorer, mapMigration] = await Promise.all([
+const [app, catalog, operations, adminData, anonGrants, productGrants, demoReadPolicy, mapExplorer, mapMigration, mapPublicPolicy] = await Promise.all([
   read("../src/App.tsx"),
   read("../src/components/AdminServerCatalog.tsx"),
   read("../src/components/AdminOperations.tsx"),
@@ -12,7 +12,8 @@ const [app, catalog, operations, adminData, anonGrants, productGrants, demoReadP
   read("../supabase/migrations/20261208150200_restore_product_catalog_grants_and_finish_fk_indexes.sql"),
   read("../supabase/migrations/20261208160000_exclude_demo_catalog_from_public_reads.sql"),
   read("../src/components/MapExplorer.tsx"),
-  read("../supabase/migrations/20261208165336_create_kojachee_map_places.sql")
+  read("../supabase/migrations/20261208165336_create_kojachee_map_places.sql"),
+  read("../supabase/migrations/20261208170122_require_verified_map_places_for_public.sql")
 ]);
 
 test("checkout calculates shipping from each product and extra quantities", () => {
@@ -110,6 +111,7 @@ test("map places are protected by row-level security and content-editor policies
   assert.match(mapMigration, /private\.can_edit_content\(\)/);
   assert.match(mapMigration, /status='published' and is_demo=false/);
   assert.match(mapMigration, /grant select on public\.map_places to anon,authenticated/);
+  assert.match(mapPublicPolicy, /verification_status = 'verified'/);
 });
 
 
