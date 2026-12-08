@@ -14,7 +14,7 @@ type MapPlace = {
   phone: string | null; website: string | null; opening_hours: string | null;
   travel_modes: string[]; tags: string[]; access_notes: string | null; safety_notes: string | null;
   official_source_url: string | null; verification_status: string; status: string;
-  created_at: string; image_url?: string | null; source_kind?: "saved" | "destination" | "osm";
+  created_at: string; image_url?: string | null; source_kind?: "saved" | "destination" | "osm" | "neshan";
 };
 type Coordinate = { lat: number; lon: number; label: string };
 type SearchResult = Coordinate & { type?: string; address?: Record<string, string> };
@@ -54,6 +54,19 @@ const emptyDraft = {
   status:"draft", tags:"", travel_modes:["auto","pedestrian"] as string[]
 };
 
+function decodePolyline5(encoded:string): [number,number][] {
+  let index=0,lat=0,lon=0;const points:[number,number][]=[];
+  while(index<encoded.length){
+    let result=0,shift=0,byte:number;
+    do{byte=encoded.charCodeAt(index++)-63;result|=(byte&0x1f)<<shift;shift+=5;}while(byte>=0x20&&index<encoded.length);
+    lat+=(result&1)?~(result>>1):(result>>1);
+    result=0;shift=0;
+    do{byte=encoded.charCodeAt(index++)-63;result|=(byte&0x1f)<<shift;shift+=5;}while(byte>=0x20&&index<encoded.length);
+    lon+=(result&1)?~(result>>1):(result>>1);
+    points.push([lon/1e5,lat/1e5]);
+  }
+  return points;
+}
 function decodePolyline6(encoded:string): [number,number][] {
   let index=0, lat=0, lon=0; const points:[number,number][]=[];
   while(index<encoded.length){
@@ -77,6 +90,32 @@ function distanceMeters(a:{lat:number;lon:number},b:{lat:number;lon:number}){
   return 6371000*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
 }
 type RouteAlternative={distance:number;time:number;steps:string[];maneuvers:Array<{lat:number;lon:number;instruction:string}>;coordinates:[number,number][]};
+function parseNeshanRoute(route:any):RouteAlternative|null{
+  const coordinates=decodePolyline5(String(route?.overview_polyline?.points||""));
+  if(coordinates.length<2)return null;
+  const legs=Array.isArray(route.legs)?route.legs:[];
+  const maneuvers:Array<{lat:number;lon:number;instruction:string}>=[];
+  const steps:string[]=[];
+  for(const leg of legs){
+    for(const step of (Array.isArray(leg.steps)?leg.steps:[])){
+      const instruction=String(step.instruction||step.html_instructions||"ادامه مسیر").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
+      if(instruction)steps.push(instruction);
+      let point:[number,number]|null=null;
+      const start=step.start_location;
+      if(Array.isArray(start)&&start.length>=2)point=[Number(start[0]),Number(start[1])];
+      else if(start&&Number.isFinite(Number(start.x))&&Number.isFinite(Number(start.y)))point=[Number(start.x),Number(start.y)];
+      if(!point||!Number.isFinite(point[0])||!Number.isFinite(point[1]))point=decodePolyline5(String(step.polyline?.points||step.polyline||""))[0]||null;
+      if(point)maneuvers.push({lon:point[0],lat:point[1],instruction:instruction||"ادامه مسیر"});
+    }
+  }
+  const routeDistance=Number(route.distance?.value??route.distance??0);
+  const routeDuration=Number(route.duration?.value??route.duration??0);
+  const legDistance=legs.reduce((sum:any,leg:any)=>sum+Number(leg.distance?.value??leg.distance??0),0);
+  const legDuration=legs.reduce((sum:any,leg:any)=>sum+Number(leg.duration?.value??leg.duration??0),0);
+  const distanceMeters=routeDistance||legDistance;
+  const durationSeconds=routeDuration||legDuration;
+  return {distance:distanceMeters/1000,time:durationSeconds,steps:steps.slice(0,40),maneuvers,coordinates};
+}
 function parseValhallaTrip(trip:any):RouteAlternative|null{
   if(!trip?.legs?.length)return null;
   const legs=trip.legs as any[];
@@ -225,6 +264,8 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   const [truckWeight,setTruckWeight]=useState("");
   const [avoidTolls,setAvoidTolls]=useState(false);
   const [avoidHighways,setAvoidHighways]=useState(false);
+  const [avoidTrafficZone,setAvoidTrafficZone]=useState(false);
+  const [avoidOddEvenZone,setAvoidOddEvenZone]=useState(false);
   const [routeLoading,setRouteLoading]=useState(false);
   const [routeInfo,setRouteInfo]=useState<{distance:number;time:number;steps:string[];maneuvers:Array<{lat:number;lon:number;instruction:string}>}|null>(null);
   const [routeAlternatives,setRouteAlternatives]=useState<RouteAlternative[]>([]);
