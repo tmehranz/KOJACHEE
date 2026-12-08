@@ -125,7 +125,7 @@ export default function App() {
   const [catalogDestinations, setCatalogDestinations] = useState<typeof destinations>(() => readStore("adminDestinations", destinations));
   useEffect(() => { persist("adminProducts", catalogProducts); }, [catalogProducts]);
   useEffect(() => { persist("adminDestinations", catalogDestinations); }, [catalogDestinations]);
-  useEffect(() => { persist("siteSettings", siteSettings); document.documentElement.style.setProperty("--green", siteSettings.primaryColor); document.documentElement.style.setProperty("--gold", siteSettings.accentColor); document.documentElement.style.setProperty("--cream", siteSettings.pageBackground); document.body.style.backgroundColor = siteSettings.pageBackground; document.title = siteSettings.seoTitle || defaultSiteSettings.seoTitle; }, [siteSettings]);
+  useEffect(() => { persist("siteSettings", siteSettings); document.documentElement.style.setProperty("--green", siteSettings.primaryColor); document.documentElement.style.setProperty("--gold", siteSettings.accentColor); document.documentElement.style.setProperty("--cream", siteSettings.pageBackground); document.body.style.backgroundColor = siteSettings.pageBackground; document.title = siteSettings.seoTitle || defaultSiteSettings.seoTitle; const descriptionMeta = document.querySelector<HTMLMetaElement>('meta[name="description"]') ?? document.createElement("meta"); if (!descriptionMeta.isConnected) { descriptionMeta.name = "description"; document.head.appendChild(descriptionMeta); } descriptionMeta.content = siteSettings.seoDescription || defaultSiteSettings.seoDescription; }, [siteSettings]);
 
   useEffect(() => { persist("cart", cart); }, [cart]);
   useEffect(() => { persist("saved", saved); }, [saved]);
@@ -514,7 +514,7 @@ function AdminConsole({ settings, onChange, products: catalog, onProductsChange,
   ];
   const exportSettings = () => {
     const blob = new Blob([JSON.stringify({ format: "kojachee-admin-backup", version: 2, exportedAt: new Date().toISOString(), settings, products: catalog, destinations: destinationCatalog }, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "kojachee-site-settings.json"; a.click(); URL.revokeObjectURL(url);
+    const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "kojachee-admin-backup.json"; a.click(); URL.revokeObjectURL(url);
     setNotice("فایل پشتیبان تنظیمات دانلود شد.");
   };
   const importSettings = () => {
@@ -576,7 +576,7 @@ function AdminConsole({ settings, onChange, products: catalog, onProductsChange,
     </div>}
     {section === "home" && <div className="admin-form-grid">{field("متن بالای عنوان", "heroEyebrow")}{field("عنوان اصلی صفحه نخست", "heroTitle", true, "برای رفتن به خط بعدی از Enter استفاده کن.")}{field("توضیح زیر عنوان", "heroDescription", true)}{field("متن دکمه اصلی", "heroButton")}{field("نوار اطلاع‌رسانی بالای صفحه نخست", "announcement", false, "خالی بگذاری نمایش داده نمی‌شود.")}{field("متن پایین سایت", "footerText", true)}</div>}
     {section === "seo" && <div className="admin-form-grid">{field("عنوان صفحه و تب مرورگر", "seoTitle")}{field("توضیحات متا", "seoDescription", true, "این مقدار فعلاً عنوان مرورگر را به‌روزرسانی می‌کند؛ متای ایندکس‌شده باید در نسخه سروری/استاتیک هم تنظیم شود.")}</div>}
-    {section === "backup" && <div className="admin-backup"><h3>پشتیبان تنظیمات ظاهری و محتوایی</h3><p>از نام برند، رنگ‌ها، لوگو و متن‌های قابل ویرایش فایل JSON بساز یا آن را بازیابی کن.</p><div><button className="admin-action" onClick={exportSettings}>خروجی گرفتن از تنظیمات</button><button className="admin-secondary" onClick={importSettings}>بازیابی تنظیمات از فایل</button><button className="admin-secondary danger" onClick={() => { onChange(defaultSiteSettings); setNotice("تنظیمات به حالت اولیه برگشت."); }}>بازنشانی همه تنظیمات</button></div></div>}
+    {section === "backup" && <div className="admin-backup"><h3>پشتیبان تنظیمات ظاهری و محتوایی</h3><p>از هویت برند، رنگ‌ها، متن‌ها، کاتالوگ محصولات و مقصدهای گردشگری یک فایل پشتیبان کامل JSON بساز یا آن را بازیابی کن.</p><div><button className="admin-action" onClick={exportSettings}>خروجی گرفتن از تنظیمات</button><button className="admin-secondary" onClick={importSettings}>بازیابی تنظیمات از فایل</button><button className="admin-secondary danger" onClick={() => { onChange(defaultSiteSettings); setNotice("تنظیمات به حالت اولیه برگشت."); }}>بازنشانی همه تنظیمات</button></div></div>}
     {notice && <p className="admin-inline-notice" role="status">{notice}</p>}
     <div className="admin-save-note">✓ ذخیره خودکار فعال است · این نسخه تنظیمات را فقط در حافظه محلی مرورگر نگه می‌دارد.</div>
   </section>;
