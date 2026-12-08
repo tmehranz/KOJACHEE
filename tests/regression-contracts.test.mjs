@@ -177,3 +177,19 @@ test("public KOJACHEE map uses an immersive canvas with a bottom category dock",
   assert.match(styles, /kojachee-map-bottom-dock/);
   assert.match(styles, /position:absolute;inset:0;width:100%;height:100%/);
 });
+
+test("KOJACHEE map tracks live GPS and renders an emerald-gold presence marker", () => {
+  assert.match(mapExplorer, /navigator\.geolocation\.watchPosition/);
+  assert.match(mapExplorer, /navigator\.geolocation\.clearWatch/);
+  assert.match(mapExplorer, /kojachee-live-location-ring/);
+  assert.match(mapExplorer, /موقعیت زنده فعال/);
+  assert.match(mapExplorer, /setGpsPoint\(livePoint\)/);
+});
+
+test("KOJACHEE live location marker has a green center and animated gold pulse", async () => {
+  const styles = await read("../src/styles.css");
+  assert.match(styles, /kojachee-live-location-core/);
+  assert.match(styles, /background:#187b49/);
+  assert.match(styles, /border:4px solid #d5ad45/);
+  assert.match(styles, /kojachee-live-pulse/);
+});
