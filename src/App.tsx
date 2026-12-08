@@ -49,7 +49,7 @@ const defaultSiteSettings: SiteSettings = {
 
 type PublishedProductRow = {
   id: string; name: string; description: string | null; price_toman: number | string;
-  stock_quantity: number; gallery_urls: string[] | null; categories?: { name?: string } | null;
+  stock_quantity: number; gallery_urls: string[] | null; shipping_fee_toman: number | string; shipping_additional_unit_toman: number | string; categories?: { name?: string } | null;
 };
 type PublishedDestinationRow = {
   id: string; name: string; province: string; region: string | null; summary: string | null;
@@ -65,7 +65,9 @@ function mapServerProduct(row: PublishedProductRow) {
     category: row.categories?.name || "تجهیزات سفر",
     price: Math.max(0, Number(row.price_toman) || 0),
     tag: "محصول کجاچی", image: row.gallery_urls?.[0] || "",
-    dbId: row.id, stockQuantity: Math.max(0, Number(row.stock_quantity) || 0)
+    dbId: row.id, stockQuantity: Math.max(0, Number(row.stock_quantity) || 0),
+    shippingFeeToman: Math.max(0, Number(row.shipping_fee_toman) || 0),
+    shippingAdditionalUnitToman: Math.max(0, Number(row.shipping_additional_unit_toman) || 0)
   };
 }
 function safePageUrl(value?:string):string|null{if(!value)return null;try{const url=new URL(value,window.location.href);return url.protocol==="https:"||url.protocol==="http:"?url.href:null;}catch{return null;}}
@@ -321,6 +323,11 @@ export default function App() {
   }), [normalizedQuery, provinceFilter, tagFilter, regionFilter]);
   const count = Object.values(cart).reduce((sum, quantity) => sum + quantity, 0);
   const total = publicProducts.reduce((sum, product) => sum + product.price * (cart[product.id] || 0), 0);
+  const shippingTotal = publicProducts.reduce((sum, product) => {
+    const quantity = cart[product.id] || 0;
+    if (quantity <= 0) return sum;
+    return sum + (product.shippingFeeToman ?? 0) + Math.max(0, quantity - 1) * (product.shippingAdditionalUnitToman ?? 0);
+  }, 0);
   const productCategories = ["همه", ...Array.from(new Set(publicProducts.map(product => product.category)))];
   const filteredProducts = useMemo(() => {
     const result = publicProducts.filter(product =>
@@ -553,9 +560,7 @@ export default function App() {
         {!publicProductsLive
           ? <p className="notice">فهرست فعلی نمونه اولیه است؛ قیمت‌ها و تصاویر نمایشی‌اند و امکان ثبت سفارش ندارند. برای فعال‌سازی فروش، محصول واقعی را از «داده‌های سرور» منتشر و موجودی آن را در «انبار» ثبت کن.</p>
           : publicProducts.some(product => (product.stockQuantity ?? 0) > 0)
-            ? siteSettings.shippingFeeToman === null
-              ? <p className="notice">قیمت و موجودی محصولات منتشرشده از پایگاه داده خوانده می‌شود؛ اما مدیر هنوز هزینه ارسال را تعیین نکرده است. تا ثبت هزینه ارسال در «عملیات و محتوا ← تنظیمات اپ»، ثبت سفارش متوقف می‌ماند.</p>
-              : <p className="notice">قیمت و موجودی محصولات منتشرشده از پایگاه داده خوانده می‌شود. سفارش‌ها به‌صورت پرداخت در محل ثبت می‌شوند؛ درگاه پرداخت آنلاین هنوز متصل نیست.</p>
+            ? <p className="notice">قیمت، موجودی و تعرفه ارسال هر محصول از پایگاه داده خوانده می‌شود. هزینه ارسال هر سفارش با توجه به کالاها و تعدادشان محاسبه و در سرور کنترل می‌شود؛ درگاه پرداخت آنلاین هنوز متصل نیست.</p>
             : <p className="notice">محصولات منتشرشده فعلاً موجودی قابل سفارش ندارند. پس از ثبت موجودی واقعی در بخش «انبار»، امکان افزودن کالا به سبد فراهم می‌شود.</p>}
       </>}
 
@@ -661,7 +666,7 @@ export default function App() {
       <small>نسخه در حال توسعه · KOJACHEE</small></footer>
     {selectedDestination !== null && <DestinationModal destination={publicDestinations.find(d => d.id === selectedDestination)!} close={() => setSelectedDestination(null)} save={() => toggleSaved(selectedDestination)} saved={saved.includes(selectedDestination)} plan={() => addTrip(selectedDestination)}/>}
     {selectedProduct !== null && <ProductModal product={publicProducts.find(product => product.id === selectedProduct)!} live={publicProductsLive} available={(publicProducts.find(product => product.id === selectedProduct)?.stockQuantity ?? 0) > 0} close={() => setSelectedProduct(null)} add={() => { setCart(current => ({ ...current, [selectedProduct]: (current[selectedProduct] || 0) + 1 })); setSelectedProduct(null); setToast("محصول به سبد خرید اضافه شد."); }}/>}
-    {cartOpen && <CartModal items={publicProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} live={publicProductsLive} shippingFee={siteSettings.shippingFeeToman} change={(id, delta) => setCart(current => ({ ...current, [id]: Math.min(publicProducts.find(product => product.id === id)?.stockQuantity ?? 0, 20, Math.max(0, (current[id] || 0) + delta)) }))} total={total} checkout={() => { setCartOpen(false); setCheckoutOpen(true); }} close={() => setCartOpen(false)} clear={() => { setCart({}); setCartOpen(false); setToast("سبد خرید پاک شد."); }}/>}
+    {cartOpen && <CartModal items={publicProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} live={publicProductsLive} shippingFee={shippingTotal} change={(id, delta) => setCart(current => ({ ...current, [id]: Math.min(publicProducts.find(product => product.id === id)?.stockQuantity ?? 0, 20, Math.max(0, (current[id] || 0) + delta)) }))} total={total} checkout={() => { setCartOpen(false); setCheckoutOpen(true); }} close={() => setCartOpen(false)} clear={() => { setCart({}); setCartOpen(false); setToast("سبد خرید پاک شد."); }}/>}
     {checkoutOpen && <CheckoutModal items={publicProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} shippingFee={siteSettings.shippingFeeToman} close={() => setCheckoutOpen(false)} onSuccess={orderNumber => { setCheckoutOpen(false); setCart({}); setToast("سفارش شماره "+orderNumber+" با موفقیت ثبت شد."); }}/>}
     {accountOpen && <CustomerAccountModal close={() => setAccountOpen(false)}/>}
     {selectedModule && <ModuleModal module={adminModules.find(item => item.name === selectedModule)!} close={() => setSelectedModule(null)}/>}
@@ -701,17 +706,17 @@ function ProductModal({ product, live, available, close, add }: { product: typeo
   </section></div>;
 }
 
-function CartModal({ items, cart, live, shippingFee, change, total, checkout, close, clear }: { items: typeof products; cart: Record<number, number>; live: boolean; shippingFee: number | null; change: (id: number, delta: number) => void; total: number; checkout: () => void; close: () => void; clear: () => void }) {
+function CartModal({ items, cart, live, shippingFee, change, total, checkout, close, clear }: { items: typeof products; cart: Record<number, number>; live: boolean; shippingFee: number; change: (id: number, delta: number) => void; total: number; checkout: () => void; close: () => void; clear: () => void }) {
   return <div className="modalback" role="presentation" onClick={close}><section className="cartmodal" role="dialog" aria-modal="true" aria-label="سبد خرید" onClick={event => event.stopPropagation()}>
     <div className="cartmodalhead"><div><span className="eyebrow">مرور انتخاب‌ها</span><h2>سبد خرید شما</h2></div><button className="modalclose" onClick={close} aria-label="بستن"><X/></button></div>
     {items.length ? <>{items.map(product => <article className="cartline" key={product.id}><div className="cartlineinfo"><b>{product.name}</b><small>{toman(product.price)} برای هر عدد</small></div><div className="qty"><button aria-label={"کاهش " + product.name} onClick={() => change(product.id, -1)}><Minus/></button><strong>{cart[product.id] || 0}</strong><button aria-label={"افزایش " + product.name} disabled={(cart[product.id] || 0) >= Math.min(product.stockQuantity ?? 0, 20)} onClick={() => change(product.id, 1)}><Plus/></button></div><b className="cartlinetotal">{toman(product.price * (cart[product.id] || 0))}</b></article>)}
       <div className="cartmodalfoot"><div><small>جمع کالاها · بدون هزینه ارسال</small><strong>{toman(total)}</strong></div><button className="secondary-action" onClick={clear}><Trash2 size={16}/>پاک‌کردن سبد</button></div>
-      {live && items.length > 0 && <button className="primary checkout-start" type="button" onClick={checkout} disabled={shippingFee === null}>ادامه و ثبت سفارش پرداخت در محل <ArrowLeft size={16}/></button>}
+      {live && items.length > 0 && <button className="primary checkout-start" type="button" onClick={checkout} >ادامه و ثبت سفارش پرداخت در محل <ArrowLeft size={16}/></button>}
     </> : <div className="empty">سبد خرید خالی است.</div>}
-    <p className="notice">{!live ? "این سبد فقط برای مرور انتخاب‌هاست و امکان ثبت سفارش ندارد." : shippingFee === null ? "هزینه ارسال هنوز توسط مدیر تعیین نشده است؛ دکمه ادامه تا تنظیم آن غیرفعال می‌ماند." : "سفارش‌ها به‌صورت پرداخت در محل ثبت می‌شوند؛ درگاه پرداخت آنلاین هنوز فعال نیست."}</p>
+    <p className="notice">{!live ? "این سبد فقط برای مرور انتخاب‌هاست و امکان ثبت سفارش ندارد." : "هزینه ارسال بر اساس تعرفه هر محصول و تعداد آن محاسبه شده است. مبلغ نهایی در سرور دوباره بررسی می‌شود."}</p>
   </section></div>;
 }
-function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { items: typeof products; cart: Record<number, number>; shippingFee: number | null; close: () => void; onSuccess: (orderNumber: string) => void }) {
+function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { items: typeof products; cart: Record<number, number>; shippingFee: number; close: () => void; onSuccess: (orderNumber: string) => void }) {
   const [session, setSession] = useState<Session | null>(null);
   const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
@@ -752,7 +757,7 @@ function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { items: 
     event.preventDefault();
     if (!supabase || busy) return;
     if (!session?.user) { setMessage("ابتدا وارد حساب کاربری شو یا حساب جدید بساز."); return; }
-    if (shippingFee === null || !Number.isSafeInteger(shippingFee) || shippingFee < 0) { setMessage("هزینه ارسال هنوز توسط مدیر تعیین نشده است."); return; }
+    if (!Number.isSafeInteger(shippingFee) || shippingFee < 0) { setMessage("هزینه ارسال محاسبه‌شده معتبر نیست؛ سبد را تازه‌سازی کن."); return; }
     if (!recipientName.trim() || !phone.trim() || address.trim().length < 10) { setMessage("نام تحویل‌گیرنده، شماره تماس و نشانی کامل را وارد کن."); return; }
     const orderItems = items.map(product => ({product_id:product.dbId,quantity:cart[product.id] || 0}));
     if (orderItems.some(item => !item.product_id || item.quantity < 1)) { setMessage("اطلاعات یکی از کالاها برای ثبت سفارش کامل نیست؛ سبد را تازه‌سازی کن."); return; }
@@ -767,7 +772,7 @@ function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { items: 
     const first = Array.isArray(data) ? data[0] : data;
     onSuccess(String(first?.order_number ?? "ثبت‌شده"));
   };
-  const fee = shippingFee ?? 0;
+  const fee = shippingFee;
   const goodsTotal = items.reduce((sum,p)=>sum+p.price*(cart[p.id]||0),0);
   return <div className="modalback" role="presentation" onClick={close}>
     <section className="cartmodal checkoutmodal" role="dialog" aria-modal="true" aria-label="ثبت سفارش پرداخت در محل" onClick={event => event.stopPropagation()}>
@@ -784,10 +789,9 @@ function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { items: 
         <label>شماره تماس<input type="tel" inputMode="tel" value={phone} onChange={event=>setPhone(event.target.value)} minLength={8} maxLength={20} required/></label>
         <label>نشانی کامل<textarea value={address} onChange={event=>setAddress(event.target.value)} minLength={10} maxLength={1000} rows={3} required/></label>
         <label>توضیحات سفارش (اختیاری)<textarea value={note} onChange={event=>setNote(event.target.value)} maxLength={1000} rows={2}/></label>
-        <div className="checkout-summary"><div><span>جمع کالاها</span><b>{toman(goodsTotal)}</b></div><div><span>هزینه ارسال</span><b>{shippingFee===null?"تعیین نشده":toman(fee)}</b></div><div className="checkout-total"><span>مبلغ قابل پرداخت در محل</span><b>{shippingFee===null?"—":toman(goodsTotal+fee)}</b></div></div>
-        {shippingFee===null && <p className="notice" role="alert">ثبت سفارش تا تعیین هزینه ارسال توسط مدیر غیرفعال است. مدیر می‌تواند این مبلغ را در تنظیمات اپ مشخص کند.</p>}
+        <div className="checkout-summary"><div><span>جمع کالاها</span><b>{toman(goodsTotal)}</b></div><div><span>هزینه ارسال (محاسبه‌شده از تعرفه کالاها)</span><b>{toman(fee)}</b></div><div className="checkout-total"><span>مبلغ قابل پرداخت در محل</span><b>{toman(goodsTotal+fee)}</b></div></div>
         {message && <p className="auth-message" role="alert">{message}</p>}
-        <button className="primary" type="submit" disabled={busy || !session || shippingFee===null || !items.length}>{busy?"در حال ثبت سفارش…":"ثبت سفارش و پرداخت در محل"}</button>
+        <button className="primary" type="submit" disabled={busy || !session || !items.length}>{busy?"در حال ثبت سفارش…":"ثبت سفارش و پرداخت در محل"}</button>
         <small className="notice">درگاه پرداخت آنلاین هنوز متصل نیست. ثبت سفارش پس از بررسی موجودی سرور انجام می‌شود.</small>
       </form>
     </section>
