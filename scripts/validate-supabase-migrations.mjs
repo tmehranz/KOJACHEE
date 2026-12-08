@@ -37,7 +37,12 @@ const checks = [
 ];
 const schemaChecks = [
   ["initial migration defines the profile role column", /role text not null default 'customer'/i.test(initial)],
-  ["initial migration disables direct client order insert", /drop policy if exists "order owner create" on public\.orders/i.test(initial)]
+  ["initial migration disables direct client order insert", /drop policy if exists "order owner create" on public\.orders/i.test(initial)],
+  ["storage bucket read/write policies are scoped", phase2.toLowerCase().includes("insert into storage.buckets") && phase2.toLowerCase().includes("kojachee media public read") && phase2.toLowerCase().includes("public.can_edit_content()")],
+  ["checkout requires auth and rejects demo products", phase2.includes("auth.uid() is null") && phase2.includes("p.is_demo = false")],
+  ["checkout locks products and derives prices from database", phase2.toLowerCase().includes("for update") && phase2.includes("v_product.price_toman")],
+  ["checkout RPC is restricted to authenticated users", phase2.includes("revoke all on function public.create_cod_order(jsonb,jsonb,text) from public, anon") && phase2.includes("grant execute on function public.create_cod_order(jsonb,jsonb,text) to authenticated")],
+  ["order cancellation restores stock and status transitions are guarded", phase2.includes("'return',v_item.quantity") && phase2.includes("create or replace function public.guard_order_status_transition") && phase2.includes("current_setting('kojachee.cancel_rpc', true) = 'on'")
 ];
 const failed = checks.filter(([, passed]) => !passed);
 const failedSchema = schemaChecks.filter(([, passed]) => !passed);
