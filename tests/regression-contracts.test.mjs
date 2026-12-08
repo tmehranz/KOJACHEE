@@ -285,6 +285,7 @@ test("official Neshan MapLibre SDK can be enabled by an admin without exposing a
   assert.match(mapExplorer, /monochrome_light/);
   assert.match(mapExplorer, /activeMapStyle/);
   assert.match(mapExplorer, /applyNeshanLiveLayers/);
+  assert.match(mapExplorer, /traffic:true,poi:true/);
   assert.match(mapExplorer, /نمایش ترافیک زنده نشان/);
   assert.match(mapExplorer, /نمایش مکان‌ها و نقاط مهم نشان/);
 });
