@@ -156,7 +156,7 @@ export async function listOrders() {
   return data ?? [];
 }
 
-export async function updateOrderStatus(id: string, status: "confirmed" | "processing" | "shipped" | "delivered" | "cancelled") {
+export async function updateOrderStatus(id: string, status: "confirmed" | "processing" | "shipped" | "delivered") {
   const { data, error } = await client().from("orders")
     .update({ status, updated_at: new Date().toISOString() }).eq("id", id).select("*").single();
   if (error) throw error;
