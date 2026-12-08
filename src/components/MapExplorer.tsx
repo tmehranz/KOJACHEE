@@ -83,6 +83,10 @@ function decodePolyline6(encoded:string): [number,number][] {
 function formatDistance(km:number){return km<1?Math.round(km*1000).toLocaleString("fa-IR")+" متر":km.toLocaleString("fa-IR",{maximumFractionDigits:1})+" کیلومتر";}
 function formatDuration(seconds:number){const minutes=Math.max(1,Math.round(seconds/60));return minutes>=60?Math.floor(minutes/60).toLocaleString("fa-IR")+" ساعت و "+(minutes%60).toLocaleString("fa-IR")+" دقیقه":minutes.toLocaleString("fa-IR")+" دقیقه";}
 function coordinateLabel(point:Coordinate){return point.lat.toFixed(5)+", "+point.lon.toFixed(5);}
+function readPlaceMetric(tags:string[],prefix:string):number|null{
+  const value=tags.find(tag=>tag.startsWith(prefix+"="))?.slice(prefix.length+1);
+  if(value===undefined)return null;const number=Number(value);return Number.isFinite(number)?number:null;
+}
 function distanceMeters(a:{lat:number;lon:number},b:{lat:number;lon:number}){
   const rad=(value:number)=>value*Math.PI/180;
   const dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);
@@ -352,6 +356,24 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
     navigationManeuversRef.current=[];navigationDestinationRef.current=null;
     if("speechSynthesis" in window)window.speechSynthesis.cancel();setNotice("راهنمای مسیر متوقف شد.");
   };
+  const enrichMapPoint=async(point:Coordinate)=>{
+    if(!world&&supabase){
+      try{
+        const sessionResult=await supabase.auth.getSession();
+        if(sessionResult.data.session){
+          const reverse=await supabase.functions.invoke("kojachee-neshan-services",{body:{action:"reverse",point}});
+          const data=reverse.data?.ok?reverse.data?.data:null;
+          const address=String(data?.formatted_address||data?.route_name||data?.place||"").trim();
+          if(address)return {...point,label:address};
+        }
+      }catch{/* Open reverse geocoder fallback. */}
+    }
+    try{
+      const response=await fetch("https://photon.komoot.io/reverse?"+new URLSearchParams({lat:String(point.lat),lon:String(point.lon),lang:"fa"}).toString(),{headers:{Accept:"application/json"}});
+      if(response.ok){const item=(await response.json()).features?.[0];const p=item?.properties||{};const label=[p.name,p.street,p.city||p.locality,p.state].filter(Boolean).join("، ");if(label)return {...point,label};}
+    }catch{/* Keep the coordinate label. */}
+    return point;
+  };
 
   const loadPlaces=useCallback(async()=>{
     if(!supabase){setLoadingPlaces(false);setNotice("اتصال پایگاه داده نقشه پیکربندی نشده است.");return;}
@@ -418,9 +440,9 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
             setDraft(current=>({...current,latitude:point.lat.toFixed(6),longitude:point.lon.toFixed(6)}));
             setFormOpen(true);setSelected(null);return;
           }
-          if(routePickRef.current==="start"){setRouteStart(point);setRoutePick(null);}
-          else if(routePickRef.current==="end"){setRouteEnd(point);setRoutePick(null);}
-          else if(routePickRef.current==="stop"){setRouteStops(current=>[...current,point]);setRoutePick(null);} 
+          if(routePickRef.current==="start"){setRouteStart(point);setRoutePick(null);void enrichMapPoint(point).then(enriched=>setRouteStart(enriched));}
+          else if(routePickRef.current==="end"){setRouteEnd(point);setRoutePick(null);void enrichMapPoint(point).then(enriched=>setRouteEnd(enriched));}
+          else if(routePickRef.current==="stop"){setRouteStops(current=>[...current,point]);setRoutePick(null);void enrichMapPoint(point).then(enriched=>setRouteStops(current=>current.map(stop=>stop.lat===point.lat&&stop.lon===point.lon?enriched:stop)));} 
         });
         map.on("error",(event:any)=>{if(event?.error&&!map.isStyleLoaded())setMapError("بارگذاری نقشه پایه با مشکل روبه‌رو شد؛ اتصال اینترنت را بررسی کن.");});
       }catch(error){if(!cancelled)setMapError("بارگذاری موتور نقشه انجام نشد. اتصال اینترنت را بررسی و صفحه را دوباره باز کن.");}
@@ -776,6 +798,8 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   const reviewMapReport=async(report:any,status:"verified"|"rejected")=>{if(!supabase)return;const user=(await supabase.auth.getUser()).data.user;if(!user){setNotice("برای بررسی گزارش‌ها باید با حساب مدیر وارد شوی.");return;}const selectedType=mapReportTypes.find(item=>item.id===report.report_type)||mapReportTypes[0];const update:any={status,reviewed_by:user.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()};if(status==="verified"&&new Date(report.expires_at).getTime()<=Date.now())update.expires_at=new Date(Date.now()+selectedType.hours*3600000).toISOString();const {error}=await supabase.from("map_reports").update(update).eq("id",report.id);if(error){setNotice("به‌روزرسانی گزارش ناموفق بود: "+error.message);return;}setNotice(status==="verified"?"گزارش تأیید و برای کاربران نمایش داده شد.":"گزارش رد شد.");await fetchMapReports();};
   const categoryCount=[...places,...externalPlaces].reduce<Record<string,number>>((acc,place)=>{acc[place.category]=(acc[place.category]||0)+1;return acc;},{});
   const modeName=modes.find(item=>item.id===routeMode)?.label||"رانندگی";
+  const selectedNeshanDistance=selected?readPlaceMetric(selected.tags||[],"neshan_distance_m"):null;
+  const selectedNeshanDuration=selected?readPlaceMetric(selected.tags||[],"neshan_duration_s"):null;
   useEffect(()=>{const map=mapRef.current;if(map&&mapReady&&map.getLayer("kojachee-route-line"))map.setPaintProperty("kojachee-route-line","line-color",mapSettings.routeColor);},[mapSettings.routeColor,mapReady]);
   useEffect(()=>{const map=mapRef.current,lib=mapLibrary.current;if(!map||!mapReady||!lib)return;reportMarkers.current.forEach(marker=>marker.remove());reportMarkers.current=[];mapReports.filter(report=>report.status==="verified"&&new Date(report.expires_at).getTime()>Date.now()).forEach(report=>{const type=mapReportTypes.find(item=>item.id===report.report_type);const element=document.createElement("button");element.type="button";element.className="kojachee-report-marker";element.textContent=type?.icon||"⚑";element.setAttribute("aria-label",report.title);element.addEventListener("click",event=>{event.stopPropagation();setNotice((report.title||"گزارش مسیر")+(report.description?" — "+report.description:"")+" · گزارش تأییدشده کاربران");});const marker=new lib.Marker({element,anchor:"center"}).setLngLat([Number(report.longitude),Number(report.latitude)]).addTo(map);reportMarkers.current.push(marker);});return()=>{reportMarkers.current.forEach(marker=>marker.remove());reportMarkers.current=[];};},[mapReports,mapReady]);
 
@@ -841,7 +865,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
            {selected.image_url&&<img className="kojachee-map-place-cover" src={selected.image_url} alt={selected.name} loading="lazy"/>}
            <div className="kojachee-map-place-title-row"><span className="kojachee-map-place-emoji">{getCategoryMeta(selected.category)[2]}</span><div><h3>{selected.name}</h3><span className="kojachee-map-category">{getCategoryMeta(selected.category)[1]}</span></div></div>
            {selected.province&&<p>{selected.city?selected.city+"، ":""}{selected.province}</p>}
-           {gpsPoint&&<small className="kojachee-map-place-distance">فاصله از موقعیت شما: {formatDistance(distanceMeters(gpsPoint,{lat:Number(selected.latitude),lon:Number(selected.longitude)})/1000)}</small>}
+           {gpsPoint&&<small className="kojachee-map-place-distance">فاصله مستقیم از موقعیت شما: {formatDistance(distanceMeters(gpsPoint,{lat:Number(selected.latitude),lon:Number(selected.longitude)})/1000)}</small>}{selectedNeshanDistance!==null&&<small className="kojachee-map-place-distance">مسافت مسیر از مرکز نقشه (نشان): {formatDistance(selectedNeshanDistance/1000)}{selectedNeshanDuration!==null?" · زمان تقریبی "+formatDuration(selectedNeshanDuration):""}</small>}
            {selected.description&&<p>{selected.description}</p>}{selected.address&&<small>{selected.address}</small>}
            {selected.opening_hours&&<p><b>ساعت کاری:</b> {selected.opening_hours}</p>}
            {selected.access_notes&&<p><b>دسترسی:</b> {selected.access_notes}</p>}{selected.safety_notes&&<p><b>نکات ایمنی:</b> {selected.safety_notes}</p>}
