@@ -331,3 +331,12 @@ test("Neshan and OpenStreetMap nearby discovery covers expanded tourism, health 
   assert.match(mapExplorer, /categories:categories\.map/);
   assert.match(mapExplorer, /neshanLayerByCategory/);
 });
+
+test("Neshan predictive traffic routing supports scheduled departure and arrival times", () => {
+  assert.match(mapExplorer, /calculateScheduledRoute/);
+  assert.match(mapExplorer, /action:"direction_historical"/);
+  assert.match(mapExplorer, /routeScheduleType/);
+  assert.match(mapExplorer, /routeScheduleDateTime/);
+  assert.match(mapExplorer, /محاسبه با ترافیک پیش‌بینی‌شده/);
+  assert.match(mapExplorer, /routeScheduleType==="DepartAt"/);
+});
