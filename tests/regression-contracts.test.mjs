@@ -300,8 +300,8 @@ test("Neshan proxy exposes validated advanced routing and spatial APIs without l
   assert.match(edge, /upstreamMethod/);
   assert.match(edge, /NESHAN_SERVICE_KEY/);
   assert.match(edge, /consume_map_neshan_quota/);
-  assert.match(edge, /points\\.length > 1000/);
-  assert.match(edge, /points\\.length > 12/);
+  assert.ok(edge.includes("points.length > 1000"));
+  assert.ok(edge.includes("points.length > 12"));
 });
 
 test("KOJACHEE route planner can optimize multi-stop order with Neshan TSP", () => {
