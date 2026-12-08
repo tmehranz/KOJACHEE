@@ -368,3 +368,12 @@ test("Neshan setup panel links to the official platform and private Supabase sec
   assert.match(mapExplorer, /NESHAN_SERVICE_KEY/);
   assert.match(mapExplorer, /کلید Web برای نمایش نقشه/);
 });
+
+test("Neshan distance matrix ranks nearby map places by traffic-aware travel time", () => {
+  assert.match(mapExplorer, /compareNearbyTravelTimes/);
+  assert.match(mapExplorer, /action:"distance_matrix"/);
+  assert.match(mapExplorer, /travelMatrixResults/);
+  assert.match(mapExplorer, /rows\.sort/);
+  assert.match(mapExplorer, /مقایسه زمان دسترسی به مکان‌های اطراف/);
+  assert.match(mapExplorer, /بر اساس مسیر جاده‌ای و ترافیک نشان/);
+});
