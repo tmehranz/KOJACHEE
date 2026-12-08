@@ -30,7 +30,9 @@ const categories = [
   ["transport","پایانه و حمل‌ونقل","🚌"],["ferry","بندر و اسکله","⚓"],
   ["atm","خودپرداز","🏧"],["bank","بانک","🏦"],["toilet","سرویس بهداشتی","🚻"],
   ["ev_charging","شارژ خودروی برقی","🔌"],["police","پلیس و مراکز انتظامی","👮"],
-  ["airport","فرودگاه","✈️"],["railway","راه‌آهن","🚆"],["taxi","تاکسی","🚕"],
+  ["airport","فرودگاه","✈️"],["railway","راه‌آهن","🚆"],["bus_stop","ایستگاه اتوبوس","🚏"],
+  ["metro","ایستگاه مترو","🚇"],["taxi","تاکسی","🚕"],["post_office","اداره پست","📮"],
+  ["car_wash","کارواش","🚿"],["car_rental","اجاره خودرو","🚙"],["picnic_site","محل پیک‌نیک","🧺"],
   ["other","سایر مکان‌ها","📌"]
 ] as const;
 const modes = [
@@ -542,9 +544,8 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
     if(error)setNotice("حذف مکان ناموفق بود: "+error.message);else{setSelected(null);setNotice("مکان حذف شد.");await loadPlaces();}
   };
 
-  const findNearbyOSM=async()=>{
-    if(world){setNotice("جست‌وجوی نقاط این فاز برای ایران فعال است.");return;}
-    const selectedCategories=categoryFilter.length?categoryFilter:[];
+  const findNearbyOSM=async(selectedCategoriesOverride:string[]=categoryFilter)=>{
+    const selectedCategories=selectedCategoriesOverride;
     if(selectedCategories.length===0){setNotice("ابتدا یک تا چهار دسته از لایه‌ها را انتخاب کن.");setShowLayers(true);return;}
     if(selectedCategories.length>4){setNotice("برای رعایت محدودیت سرویس نقشه، هر بار حداکثر چهار دسته را جست‌وجو کن.");return;}
     const map=mapRef.current;if(!map){setNotice("نقشه هنوز آماده نیست.");return;}
@@ -560,7 +561,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
       health:[["amenity","hospital"],["amenity","clinic"],["amenity","pharmacy"]],emergency:[["amenity","fire_station"],["emergency","yes"]],
       services:[["highway","services"],["highway","rest_area"]],viewpoint:[["tourism","viewpoint"]],
       water:[["natural","spring"],["amenity","drinking_water"]],transport:[["amenity","bus_station"],["public_transport","station"]],
-      ferry:[["amenity","ferry_terminal"]],atm:[["amenity","atm"]],bank:[["amenity","bank"]],toilet:[["amenity","toilets"]],ev_charging:[["amenity","charging_station"]],police:[["amenity","police"]],airport:[["aeroway","aerodrome"]],railway:[["railway","station"]],taxi:[["amenity","taxi"]],other:[["tourism","information"]]
+      ferry:[["amenity","ferry_terminal"]],atm:[["amenity","atm"]],bank:[["amenity","bank"]],toilet:[["amenity","toilets"]],ev_charging:[["amenity","charging_station"]],police:[["amenity","police"]],airport:[["aeroway","aerodrome"]],railway:[["railway","station"]],bus_stop:[["highway","bus_stop"],["public_transport","platform"]],metro:[["railway","subway_entrance"],["station","subway"]],taxi:[["amenity","taxi"]],post_office:[["amenity","post_office"]],car_wash:[["amenity","car_wash"]],car_rental:[["amenity","car_rental"]],picnic_site:[["tourism","picnic_site"],["leisure","picnic_table"]],other:[["tourism","information"]]
     };
     const filters=selectedCategories.flatMap(id=>filterMap[id]||[]);
     if(filters.length===0){setNotice("برای دسته‌های انتخاب‌شده داده جست‌وجوی عمومی تعریف نشده است.");return;}
@@ -581,7 +582,12 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
     }catch(error){setNotice(error instanceof Error?error.message:"جست‌وجوی مکان‌های اطراف ناموفق بود.");}
     finally{setSearching(false);}
   };
-  const toggleCategory=(id:string)=>setCategoryFilter(current=>current.includes(id)?current.filter(value=>value!==id):[...current,id]);
+  const toggleCategory=(id:string)=>{
+    const next=categoryFilter.includes(id)?categoryFilter.filter(value=>value!==id):[...categoryFilter,id];
+    if(next.length>4){setNotice("برای حفظ سرعت و رعایت محدودیت سرویس نقشه، هر بار حداکثر چهار دسته را انتخاب کن.");return;}
+    setCategoryFilter(next);
+    if(next.length>0)void findNearbyOSM(next);else{setExternalPlaces([]);setNotice("فیلتر دسته‌بندی پاک شد.");}
+  };
   const refreshMapData=async()=>{await loadPlaces();await fetchMapReports();if(categoryFilter.length>0)await findNearbyOSM();else{setMapDataUpdatedAt(new Date().toISOString());setNotice("اطلاعات اختصاصی کجاچی تازه‌سازی شد. برای دریافت نقاط آزاد جدید، دسته‌های موردنظر را انتخاب و جست‌وجو کن.");}};
   const submitMapReport=async()=>{if(!supabase||!reportPoint||reportBusy)return;const selectedType=mapReportTypes.find(item=>item.id===reportType)||mapReportTypes[0];setReportBusy(true);const {error}=await supabase.from("map_reports").insert({report_type:selectedType.id,title:selectedType.label,description:reportDescription.trim()||null,latitude:reportPoint.lat,longitude:reportPoint.lon,place_name:reportPoint.label,status:"pending",source:"community",created_by:null,expires_at:new Date(Date.now()+selectedType.hours*3600000).toISOString()});setReportBusy(false);if(error){setNotice("ثبت گزارش ناموفق بود: "+error.message);return;}setReportOpen(false);setReportDescription("");setReportMode(false);setNotice("گزارش دریافت شد و پس از بررسی تیم کجاچی در نقشه نمایش داده می‌شود.");};
   const reviewMapReport=async(report:any,status:"verified"|"rejected")=>{if(!supabase)return;const user=(await supabase.auth.getUser()).data.user;if(!user){setNotice("برای بررسی گزارش‌ها باید با حساب مدیر وارد شوی.");return;}const selectedType=mapReportTypes.find(item=>item.id===report.report_type)||mapReportTypes[0];const update:any={status,reviewed_by:user.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()};if(status==="verified"&&new Date(report.expires_at).getTime()<=Date.now())update.expires_at=new Date(Date.now()+selectedType.hours*3600000).toISOString();const {error}=await supabase.from("map_reports").update(update).eq("id",report.id);if(error){setNotice("به‌روزرسانی گزارش ناموفق بود: "+error.message);return;}setNotice(status==="verified"?"گزارش تأیید و برای کاربران نمایش داده شد.":"گزارش رد شد.");await fetchMapReports();};
