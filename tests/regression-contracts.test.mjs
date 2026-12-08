@@ -68,7 +68,7 @@ test("database calculates shipping from locked server-side product rates and sna
   assert.match(migration, /shipping_additional_unit_toman bigint NOT NULL DEFAULT 0/);
   assert.match(migration, /v_shipping := v_shipping \+ v_line_shipping/);
   assert.match(migration, /shipping_toman\)/);
-  assert.match(migration, /FOR UPDATE/);
+  assert.match(migration, /for update/i);
   assert.doesNotMatch(migration, /shippingFeeToman.*site_settings/);
 });
 
