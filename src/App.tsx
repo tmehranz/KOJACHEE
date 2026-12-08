@@ -553,7 +553,9 @@ export default function App() {
         {!publicProductsLive
           ? <p className="notice">فهرست فعلی نمونه اولیه است؛ قیمت‌ها و تصاویر نمایشی‌اند و امکان ثبت سفارش ندارند. برای فعال‌سازی فروش، محصول واقعی را از «داده‌های سرور» منتشر و موجودی آن را در «انبار» ثبت کن.</p>
           : publicProducts.some(product => (product.stockQuantity ?? 0) > 0)
-            ? <p className="notice">قیمت و موجودی محصولات منتشرشده از پایگاه داده خوانده می‌شود. سفارش‌ها به‌صورت پرداخت در محل ثبت می‌شوند؛ درگاه پرداخت آنلاین هنوز متصل نیست.</p>
+            ? siteSettings.shippingFeeToman === null
+              ? <p className="notice">قیمت و موجودی محصولات منتشرشده از پایگاه داده خوانده می‌شود؛ اما مدیر هنوز هزینه ارسال را تعیین نکرده است. تا ثبت هزینه ارسال در «عملیات و محتوا ← تنظیمات اپ»، ثبت سفارش متوقف می‌ماند.</p>
+              : <p className="notice">قیمت و موجودی محصولات منتشرشده از پایگاه داده خوانده می‌شود. سفارش‌ها به‌صورت پرداخت در محل ثبت می‌شوند؛ درگاه پرداخت آنلاین هنوز متصل نیست.</p>
             : <p className="notice">محصولات منتشرشده فعلاً موجودی قابل سفارش ندارند. پس از ثبت موجودی واقعی در بخش «انبار»، امکان افزودن کالا به سبد فراهم می‌شود.</p>}
       </>}
 
@@ -659,7 +661,7 @@ export default function App() {
       <small>نسخه در حال توسعه · KOJACHEE</small></footer>
     {selectedDestination !== null && <DestinationModal destination={publicDestinations.find(d => d.id === selectedDestination)!} close={() => setSelectedDestination(null)} save={() => toggleSaved(selectedDestination)} saved={saved.includes(selectedDestination)} plan={() => addTrip(selectedDestination)}/>}
     {selectedProduct !== null && <ProductModal product={publicProducts.find(product => product.id === selectedProduct)!} live={publicProductsLive} available={(publicProducts.find(product => product.id === selectedProduct)?.stockQuantity ?? 0) > 0} close={() => setSelectedProduct(null)} add={() => { setCart(current => ({ ...current, [selectedProduct]: (current[selectedProduct] || 0) + 1 })); setSelectedProduct(null); setToast("محصول به سبد خرید اضافه شد."); }}/>}
-    {cartOpen && <CartModal items={publicProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} live={publicProductsLive} change={(id, delta) => setCart(current => ({ ...current, [id]: Math.min(publicProducts.find(product => product.id === id)?.stockQuantity ?? 0, 20, Math.max(0, (current[id] || 0) + delta)) }))} total={total} checkout={() => { setCartOpen(false); setCheckoutOpen(true); }} close={() => setCartOpen(false)} clear={() => { setCart({}); setCartOpen(false); setToast("سبد خرید پاک شد."); }}/>}
+    {cartOpen && <CartModal items={publicProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} live={publicProductsLive} shippingFee={siteSettings.shippingFeeToman} change={(id, delta) => setCart(current => ({ ...current, [id]: Math.min(publicProducts.find(product => product.id === id)?.stockQuantity ?? 0, 20, Math.max(0, (current[id] || 0) + delta)) }))} total={total} checkout={() => { setCartOpen(false); setCheckoutOpen(true); }} close={() => setCartOpen(false)} clear={() => { setCart({}); setCartOpen(false); setToast("سبد خرید پاک شد."); }}/>}
     {checkoutOpen && <CheckoutModal items={publicProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} shippingFee={siteSettings.shippingFeeToman} close={() => setCheckoutOpen(false)} onSuccess={orderNumber => { setCheckoutOpen(false); setCart({}); setToast("سفارش شماره "+orderNumber+" با موفقیت ثبت شد."); }}/>}
     {accountOpen && <CustomerAccountModal close={() => setAccountOpen(false)}/>}
     {selectedModule && <ModuleModal module={adminModules.find(item => item.name === selectedModule)!} close={() => setSelectedModule(null)}/>}
@@ -699,14 +701,14 @@ function ProductModal({ product, live, available, close, add }: { product: typeo
   </section></div>;
 }
 
-function CartModal({ items, cart, live, change, total, checkout, close, clear }: { items: typeof products; cart: Record<number, number>; live: boolean; change: (id: number, delta: number) => void; total: number; checkout: () => void; close: () => void; clear: () => void }) {
+function CartModal({ items, cart, live, shippingFee, change, total, checkout, close, clear }: { items: typeof products; cart: Record<number, number>; live: boolean; shippingFee: number | null; change: (id: number, delta: number) => void; total: number; checkout: () => void; close: () => void; clear: () => void }) {
   return <div className="modalback" role="presentation" onClick={close}><section className="cartmodal" role="dialog" aria-modal="true" aria-label="سبد خرید" onClick={event => event.stopPropagation()}>
     <div className="cartmodalhead"><div><span className="eyebrow">مرور انتخاب‌ها</span><h2>سبد خرید شما</h2></div><button className="modalclose" onClick={close} aria-label="بستن"><X/></button></div>
     {items.length ? <>{items.map(product => <article className="cartline" key={product.id}><div className="cartlineinfo"><b>{product.name}</b><small>{toman(product.price)} برای هر عدد</small></div><div className="qty"><button aria-label={"کاهش " + product.name} onClick={() => change(product.id, -1)}><Minus/></button><strong>{cart[product.id] || 0}</strong><button aria-label={"افزایش " + product.name} disabled={(cart[product.id] || 0) >= Math.min(product.stockQuantity ?? 0, 20)} onClick={() => change(product.id, 1)}><Plus/></button></div><b className="cartlinetotal">{toman(product.price * (cart[product.id] || 0))}</b></article>)}
       <div className="cartmodalfoot"><div><small>جمع کالاها · بدون هزینه ارسال</small><strong>{toman(total)}</strong></div><button className="secondary-action" onClick={clear}><Trash2 size={16}/>پاک‌کردن سبد</button></div>
-      {live && items.length > 0 && <button className="primary checkout-start" type="button" onClick={checkout}>ادامه و ثبت سفارش پرداخت در محل <ArrowLeft size={16}/></button>}
+      {live && items.length > 0 && <button className="primary checkout-start" type="button" onClick={checkout} disabled={shippingFee === null}>ادامه و ثبت سفارش پرداخت در محل <ArrowLeft size={16}/></button>}
     </> : <div className="empty">سبد خرید خالی است.</div>}
-    <p className="notice">{live ? "سفارش‌ها به‌صورت پرداخت در محل ثبت می‌شوند؛ درگاه پرداخت آنلاین هنوز فعال نیست." : "این سبد فقط برای مرور انتخاب‌هاست و امکان ثبت سفارش ندارد."}</p>
+    <p className="notice">{!live ? "این سبد فقط برای مرور انتخاب‌هاست و امکان ثبت سفارش ندارد." : shippingFee === null ? "هزینه ارسال هنوز توسط مدیر تعیین نشده است؛ دکمه ادامه تا تنظیم آن غیرفعال می‌ماند." : "سفارش‌ها به‌صورت پرداخت در محل ثبت می‌شوند؛ درگاه پرداخت آنلاین هنوز فعال نیست."}</p>
   </section></div>;
 }
 function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { items: typeof products; cart: Record<number, number>; shippingFee: number | null; close: () => void; onSuccess: (orderNumber: string) => void }) {
