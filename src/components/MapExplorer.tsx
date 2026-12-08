@@ -53,7 +53,7 @@ const iranCenter: [number,number] = [53.5,32.2];
 
 const emptyDraft = {
   id:"", name:"", category:"tourism", province:"", city:"", address:"", description:"",
-  latitude:"32.0", longitude:"53.0", phone:"", website:"", opening_hours:"",
+  latitude:"32.0", longitude:"53.0", phone:"", website:"", opening_hours:"", image_url:"",
   access_notes:"", safety_notes:"", official_source_url:"", verification_status:"unverified",
   status:"draft", tags:"", travel_modes:["auto","pedestrian"] as string[]
 };
@@ -926,8 +926,26 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   };
   const openEditPlace=(place:MapPlace)=>{
     const savedId=place.source_kind==="saved"?place.id:"";
-    setDraft({id:savedId,name:place.name,category:place.category,province:place.province||"",city:place.city||"",address:place.address||"",description:place.description||"",latitude:String(place.latitude),longitude:String(place.longitude),phone:place.phone||"",website:place.website||"",opening_hours:place.opening_hours||"",access_notes:place.access_notes||"",safety_notes:place.safety_notes||"",official_source_url:place.official_source_url||"",verification_status:place.source_kind==="osm"?"submitted":place.verification_status,status:"draft",tags:(place.tags||[]).join("، "),travel_modes:place.travel_modes||["auto","pedestrian"]});
+    setDraft({id:savedId,name:place.name,category:place.category,province:place.province||"",city:place.city||"",address:place.address||"",description:place.description||"",latitude:String(place.latitude),longitude:String(place.longitude),phone:place.phone||"",website:place.website||"",opening_hours:place.opening_hours||"",image_url:place.image_url||"",access_notes:place.access_notes||"",safety_notes:place.safety_notes||"",official_source_url:place.official_source_url||"",verification_status:place.source_kind==="osm"?"submitted":place.verification_status,status:"draft",tags:(place.tags||[]).join("، "),travel_modes:place.travel_modes||["auto","pedestrian"]});
     setFormOpen(true);setEditMode(true);
+  };
+  const uploadPlacePhoto=async(file:File|null)=>{
+    if(!file||!supabase)return;
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)){setNotice("فقط تصویر JPG، PNG یا WebP قابل بارگذاری است.");return;}
+    if(file.size>5*1024*1024){setNotice("حجم تصویر باید حداکثر ۵ مگابایت باشد.");return;}
+    setBusy(true);
+    try{
+      const user=(await supabase.auth.getUser()).data.user;
+      if(!user)throw new Error("برای بارگذاری تصویر باید با حساب مدیر وارد شوی.");
+      const extension=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
+      const objectPath=user.id+"/"+(crypto.randomUUID?.()||String(Date.now()))+"."+extension;
+      const uploaded=await supabase.storage.from("map-place-photos").upload(objectPath,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+      if(uploaded.error)throw uploaded.error;
+      const publicUrl=supabase.storage.from("map-place-photos").getPublicUrl(objectPath).data.publicUrl;
+      setDraft(previous=>({...previous,image_url:publicUrl}));
+      setNotice("تصویر مکان بارگذاری شد؛ با ذخیره فرم به کارت مکان اضافه می‌شود.");
+    }catch(error){setNotice(error instanceof Error?error.message:"بارگذاری تصویر ناموفق بود.");}
+    finally{setBusy(false);}
   };
   const savePlace=async(event:FormEvent)=>{
     event.preventDefault();if(!supabase||busy)return;
@@ -938,7 +956,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
     try{
       const user=(await supabase.auth.getUser()).data.user;
       if(!user)throw new Error("نشست مدیر معتبر نیست؛ دوباره وارد پنل شو.");
-      const payload={name:draft.name.trim(),category:draft.category,province:draft.province.trim()||null,city:draft.city.trim()||null,address:draft.address.trim()||null,description:draft.description.trim()||null,latitude,longitude,phone:draft.phone.trim()||null,website:draft.website.trim()||null,opening_hours:draft.opening_hours.trim()||null,access_notes:draft.access_notes.trim()||null,safety_notes:draft.safety_notes.trim()||null,official_source_url:draft.official_source_url.trim()||null,verification_status:draft.verification_status,status:draft.status,tags:draft.tags.split(/[،,]/).map(value=>value.trim()).filter(Boolean).slice(0,20),travel_modes:draft.travel_modes,updated_by:user.id,updated_at:new Date().toISOString()};
+      const payload={name:draft.name.trim(),category:draft.category,province:draft.province.trim()||null,city:draft.city.trim()||null,address:draft.address.trim()||null,description:draft.description.trim()||null,latitude,longitude,phone:draft.phone.trim()||null,website:draft.website.trim()||null,opening_hours:draft.opening_hours.trim()||null,image_url:draft.image_url.trim()||null,access_notes:draft.access_notes.trim()||null,safety_notes:draft.safety_notes.trim()||null,official_source_url:draft.official_source_url.trim()||null,verification_status:draft.verification_status,status:draft.status,tags:draft.tags.split(/[،,]/).map(value=>value.trim()).filter(Boolean).slice(0,20),travel_modes:draft.travel_modes,updated_by:user.id,updated_at:new Date().toISOString()};
       const query=draft.id?supabase.from("map_places").update(payload).eq("id",draft.id):supabase.from("map_places").insert({...payload,created_by:user.id});
       const {error}=await query;if(error)throw error;
       setFormOpen(false);setEditMode(false);setNotice("مکان با موفقیت ذخیره شد.");setExternalPlaces([]);await loadPlaces();
@@ -1137,7 +1155,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
       <label className="wide">توضیحات<textarea rows={3} value={draft.description} onChange={e=>setDraft(v=>({...v,description:e.target.value}))}/></label>
       <label>شماره تماس<input value={draft.phone} onChange={e=>setDraft(v=>({...v,phone:e.target.value}))}/></label>
       <label>وب‌سایت<input type="url" value={draft.website} onChange={e=>setDraft(v=>({...v,website:e.target.value}))}/></label>
-      <label>ساعت کاری<input value={draft.opening_hours} onChange={e=>setDraft(v=>({...v,opening_hours:e.target.value}))}/></label>
+      <label>ساعت کاری<input value={draft.opening_hours} onChange={e=>setDraft(v=>({...v,opening_hours:e.target.value}))}/></label><label className="wide">تصویر مکان<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>void uploadPlacePhoto(e.target.files?.[0]||null)}/><small>JPG، PNG یا WebP · حداکثر ۵ مگابایت</small></label><label className="wide">نشانی تصویر (اختیاری)<input type="url" value={draft.image_url} onChange={e=>setDraft(v=>({...v,image_url:e.target.value}))} placeholder="https://..."/></label>{draft.image_url&&<div className="wide kojachee-map-photo-preview"><img src={draft.image_url} alt="پیش‌نمایش تصویر مکان"/><button type="button" onClick={()=>setDraft(v=>({...v,image_url:""}))}>حذف تصویر</button></div>}
       <label>منبع رسمی / لینک بررسی<input type="url" value={draft.official_source_url} onChange={e=>setDraft(v=>({...v,official_source_url:e.target.value}))}/></label>
       <label className="wide">شرایط دسترسی<input value={draft.access_notes} onChange={e=>setDraft(v=>({...v,access_notes:e.target.value}))}/></label>
       <label className="wide">نکات ایمنی<input value={draft.safety_notes} onChange={e=>setDraft(v=>({...v,safety_notes:e.target.value}))}/></label>
