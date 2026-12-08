@@ -770,6 +770,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
        finally{setRouteLoading(false);}
        return;
      }
+    if(routeMode!=="transit"){transitStopMarkers.current.forEach(marker=>marker.remove());transitStopMarkers.current=[];}
     setRouteLoading(true);setRouteError("");setRouteInfo(null);setRouteAlternatives([]);setSelectedRouteAlternative(0);
     try{
       const mode=modes.find(item=>item.id===routeMode);
