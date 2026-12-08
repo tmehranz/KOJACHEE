@@ -468,6 +468,7 @@ export default function App() {
     hero: siteSettings.showHomeHero ? <section className="hero">{siteSettings.announcement && <div className="site-announcement">{siteSettings.announcement}</div>}<div className="hero-copy"><span className="eyebrow">{siteSettings.heroEyebrow}</span><h1>{siteSettings.heroTitle.split("\\n").map((line, index) => <span key={index}>{index > 0 && <br/>}{line}</span>)}</h1><p>{siteSettings.heroDescription}</p><button className="primary" onClick={() => go(siteSettings.heroButtonTarget)}>{siteSettings.heroButton} <ArrowLeft size={18}/></button></div><div className="hero-image" role="img" aria-label="چشم‌انداز طبیعت ایران"/></section> : null,
     search: siteSettings.showHomeSearch && siteSettings.enableTourism ? <section className="searchbox home-search"><Search/><input aria-label="جست‌وجوی مقصد" placeholder="دنبال کجا می‌گردی؟ نام مقصد یا استان..." value={query} onChange={event => { setQuery(event.target.value); setRegionFilter(""); go("tourism"); }}/><button onClick={() => go("tourism")}>جست‌وجو</button></section> : null,
     destinations: siteSettings.showHomeDestinations && siteSettings.enableTourism ? <>
+      {!publicDestinationsLive && <div className="demo-notice">مقصدهای این بخش نمونهٔ نمایشی هستند؛ پس از انتشار مقصدهای واقعی در پنل مدیریت، اطلاعات اصلی جایگزین می‌شوند.</div>}
       <div className="sectionhead"><div><span className="eyebrow">پیشنهاد کجاچی</span><h2>مقصدهایی برای عاشق سفرها</h2></div><button className="textbtn" onClick={() => go("tourism")}>همه مقصدها <ArrowLeft size={16}/></button></div>
       <DestinationGrid items={(publicDestinations.some(item => item.featured) ? publicDestinations.filter(item => item.featured) : publicDestinations).slice(0, 3)} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
     </> : null,
@@ -497,6 +498,7 @@ export default function App() {
 
       {tab === "tourism" && <>
         <PageTitle eyebrow="ایران را دوباره کشف کن" title="مقصدهای گردشگری" desc="از روستاهای آرام تا طبیعت بکر؛ مقصد بعدی‌ات را با جست‌وجو و فیلترهای کجاچی پیدا کن."/>
+        {!publicDestinationsLive && <div className="demo-notice">فهرست فعلی مقصدها نمونهٔ اولیه است و هنوز از کاتالوگ واقعی سرور منتشر نشده است.</div>}
         <section className="searchbox destination-search"><Search/><input aria-label="جست‌وجوی مقصد" placeholder="نام مقصد، استان یا ویژگی..." value={query} onChange={event => setQuery(event.target.value)}/>{query && <button className="clearsearch" onClick={() => setQuery("")}>پاک‌کردن</button>}</section>
         <div className="destination-filters"><div className="filter-label"><SlidersHorizontal size={17}/> فیلتر مقصدها</div>
           <label><span>استان</span><select value={provinceFilter} onChange={event => { setProvinceFilter(event.target.value); setRegionFilter(""); }} aria-label="فیلتر استان">{provinceOptions.map(item => <option key={item}>{item}</option>)}</select></label>
@@ -512,13 +514,16 @@ export default function App() {
 
       {tab === "map" && <>
         <PageTitle eyebrow="از شمال تا جنوب" title="ایران را منطقه‌به‌منطقه کشف کن" desc="برای شروع جست‌وجو یک منطقه را انتخاب کن. این بخش فعلاً فهرست منطقه‌ای است و نقشه جغرافیایی زنده هنوز متصل نشده است."/>
+        {!publicDestinationsLive && <div className="demo-notice">مقصدهای پیشنهادی فعلاً نمونهٔ نمایشی هستند. نقشهٔ زنده و دادهٔ واقعی مقصدها هنوز تکمیل نشده‌اند.</div>}
         <div className="regiongrid">{regions.map(region => <button key={region.name} className="region-card" onClick={() => openRegion(region.name)} style={{ backgroundImage: "linear-gradient(0deg, #183d2ce8, #183d2c20), url(" + region.image + ")" }}><MapPin/><b>{region.name} ایران</b><small>{region.provinces}</small><span>مشاهده مقصدها <ArrowLeft size={14}/></span></button>)}</div>
         <div className="sectionhead"><div><span className="eyebrow">منتخب کجاچی</span><h2>مقصدهای پیشنهادی</h2></div><button className="textbtn" onClick={() => go("tourism")}>همه مقصدها <ArrowLeft size={16}/></button></div>
         <DestinationGrid items={publicDestinations.slice(0, 3)} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
       </>}
 
       {tab === "store" && <>
-        <PageTitle eyebrow="تجهیزات راه و طبیعت" title="فروشگاه کجاچی" desc={publicProductsLive ? "محصولات منتشرشده کجاچی؛ ثبت سفارش آنلاین هنوز فعال نشده است." : "در حال نمایش فهرست نمونه اولیه؛ قیمت‌ها و تصاویر نمایشی‌اند و قابل سفارش نیستند."}/>
+        <PageTitle eyebrow="تجهیزات راه و طبیعت" title="فروشگاه کجاچی" desc={!publicProductsLive ? "در حال نمایش فهرست نمونه اولیه؛ قیمت‌ها و تصاویر نمایشی‌اند و قابل سفارش نیستند." : publicProducts.some(product => (product.stockQuantity ?? 0) > 0) ? "محصولات منتشرشده کجاچی؛ ثبت سفارش به‌صورت پرداخت در محل." : "محصولات منتشرشده فعلاً موجودی قابل سفارش ندارند."}/>
+        {!publicProductsLive && <div className="demo-notice">این فهرست فقط برای نمایش طراحی است؛ هیچ قیمت یا کالایی تا زمان انتشار از پنل مدیریت قابل سفارش نیست.</div>}
+        {publicProductsLive && !publicProducts.some(product => (product.stockQuantity ?? 0) > 0) && <div className="demo-notice">محصولات منتشرشده موجودی قابل سفارش ندارند. برای فعال‌کردن خرید، موجودی واقعی را از بخش «انبار» ثبت کن.</div>}
         <section className="storetools"><div className="searchbox storesearch"><Search/><input aria-label="جست‌وجوی محصولات" placeholder="نام محصول یا دسته‌بندی..." value={productQuery} onChange={event => setProductQuery(event.target.value)}/>{productQuery && <button className="clearsearch" onClick={() => setProductQuery("")}>پاک‌کردن</button>}</div>
           <div className="store-filter-row"><div className="categorychips" aria-label="فیلتر دسته‌بندی محصولات">{productCategories.map(category => <button key={category} className={productCategory === category ? "selected" : ""} onClick={() => setProductCategory(category)}>{category}</button>)}</div>
             <label className="sort-select"><span>مرتب‌سازی</span><select value={sortProducts} onChange={event => setSortProducts(event.target.value)}><option value="recommended">پیشنهادی</option><option value="price-low">ارزان‌تر</option><option value="price-high">گران‌تر</option></select></label>
