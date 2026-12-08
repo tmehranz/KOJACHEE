@@ -9,14 +9,15 @@ import { destinations, products, toman } from "./data";
 import AdminAuthGate from "./components/AdminAuthGate";
 import AdminServerCatalog from "./components/AdminServerCatalog";
 import AdminOperations from "./components/AdminOperations";
-import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, type SiteSettings } from "./lib/adminData";
+import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, getPublishedContentPage, type SiteSettings } from "./lib/adminData";
 
-type Tab = "home" | "tourism" | "map" | "store" | "trips" | "management";
+type Tab = "home" | "tourism" | "map" | "store" | "trips" | "content" | "management";
 type TripPlan = {
   id: string; title: string; destinationId: number | null; startDate: string;
   endDate: string; notes: string; status: "planning" | "completed"; createdAt: string;
 };
 type PackingItem = { id: string; title: string; category: string; checked: boolean };
+type PublicContentPage = { title: string; slug: string; summary: string | null; content: unknown; seo_title: string | null; seo_description: string | null };
 const defaultSiteSettings: SiteSettings = {
   brandName: "کجاچی", tagline: "سفر از اینجا شروع می‌شود", logoUrl: "",
   primaryColor: "#214b3a", accentColor: "#c7a86c", pageBackground: "#f6f5ef",
@@ -136,7 +137,7 @@ const adminModules = [
 ];
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>("home");
+  const [tab, setTab] = useState<Tab>(() => new URLSearchParams(window.location.search).get("page") ? "content" : "home");
   const [query, setQuery] = useState("");
   const [cart, setCart] = useState<Record<number, number>>(() => readStore("cart", {}));
   const [saved, setSaved] = useState<number[]>(() => readStore("saved", []));
@@ -171,6 +172,10 @@ export default function App() {
   const [publicProductsLive, setPublicProductsLive] = useState(false);
   const [publicDestinationsLive, setPublicDestinationsLive] = useState(false);
   const [publicCatalogLoading, setPublicCatalogLoading] = useState(true);
+  const [publicPageSlug, setPublicPageSlug] = useState(() => new URLSearchParams(window.location.search).get("page") || "");
+  const [publicPage, setPublicPage] = useState<PublicContentPage | null>(null);
+  const [publicPageLoading, setPublicPageLoading] = useState(false);
+  const [publicPageError, setPublicPageError] = useState("");
   useEffect(() => { persist("adminProducts", catalogProducts); }, [catalogProducts]);
 
   useEffect(() => {
@@ -183,6 +188,30 @@ export default function App() {
     return () => { active = false; };
   }, []);
 
+
+  useEffect(() => {
+    if (!publicPageSlug) { setPublicPage(null); setPublicPageLoading(false); return; }
+    let active = true;
+    setPublicPageLoading(true);
+    setPublicPageError("");
+    void getPublishedContentPage(publicPageSlug).then(row => {
+      if (active) setPublicPage(row as PublicContentPage | null);
+    }).catch(error => {
+      if (active) setPublicPageError(error instanceof Error ? error.message : "بارگذاری صفحه ناموفق بود.");
+    }).finally(() => {
+      if (active) setPublicPageLoading(false);
+    });
+    return () => { active = false; };
+  }, [publicPageSlug]);
+
+  useEffect(() => {
+    if (!publicPage) return;
+    document.title = publicPage.seo_title || (publicPage.title + " | " + siteSettings.brandName);
+    const description = publicPage.seo_description || publicPage.summary || "";
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (!meta) { meta = document.createElement("meta"); meta.name = "description"; document.head.appendChild(meta); }
+    meta.content = description;
+  }, [publicPage, siteSettings.brandName]);
 
   useEffect(() => {
     let active = true;
@@ -536,6 +565,25 @@ export default function App() {
         <div className="sectionhead saved-head"><div><span className="eyebrow">برای بعداً نگه داشته‌ای</span><h2>مقصدهای ذخیره‌شده <span className="count-pill">{saved.length}</span></h2></div><button className="textbtn" onClick={() => go("tourism")}>کشف مقصدها <ArrowLeft size={16}/></button></div>
         {saved.length > 0 ? <DestinationGrid items={publicDestinations.filter(destination => saved.includes(destination.id))} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/> : <div className="saved-empty"><BookmarkCheck/><span>هنوز مقصدی ذخیره نکرده‌ای.</span><button className="textbtn" onClick={() => go("tourism")}>دیدن مقصدها</button></div>}
       </>}
+
+      {tab === "content" && <section className="public-content-page">
+        {publicPageLoading && <div className="empty" role="status">در حال بارگذاری صفحه…</div>}
+        {!publicPageLoading && publicPageError && <div className="empty" role="alert">بارگذاری صفحه انجام نشد. {publicPageError}</div>}
+        {!publicPageLoading && !publicPageError && !publicPage && <div className="empty"><b>این صفحه پیدا نشد یا هنوز منتشر نشده است.</b><button className="textbtn" onClick={() => { window.history.replaceState({}, "", window.location.pathname); setPublicPageSlug(""); setTab("home"); }}>بازگشت به صفحه اصلی</button></div>}
+        {publicPage && <>
+          <button className="textbtn" onClick={() => { window.history.replaceState({}, "", window.location.pathname); setPublicPageSlug(""); setPublicPage(null); setTab("home"); }}>بازگشت به کجاچی <ArrowLeft size={16}/></button>
+          <PageTitle eyebrow="مطالب و راهنمای کجاچی" title={publicPage.title} desc={publicPage.summary || "مطالب گردشگری و راهنمای سفر کجاچی"}/>
+          <article className="public-content-body">
+            {(Array.isArray(publicPage.content) ? publicPage.content : []).map((raw, index) => {
+              const block = raw && typeof raw === "object" ? raw as {type?:string;text?:string} : {};
+              if (!block.text) return null;
+              return block.type === "heading"
+                ? <h2 key={index}>{block.text}</h2>
+                : <p key={index}>{block.text}</p>;
+            })}
+          </article>
+        </>}
+      </section>}
 
       {tab === "management" && <>
         <PageTitle eyebrow="فضای مدیر سایت" title="مرکز مدیریت کجاچی" desc="مدیریت تنظیمات مرکزی، داده‌های سرور و عملیات روزانه اپلیکیشن از یک پنل واحد."/>

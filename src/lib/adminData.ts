@@ -82,6 +82,16 @@ export async function listContentPages() {
   return data ?? [];
 }
 
+export async function getPublishedContentPage(slug: string) {
+  const normalized = slug.trim().toLowerCase();
+  if (!normalized || normalized.length > 180) return null;
+  const { data, error } = await client().from("content_pages")
+    .select("title,slug,summary,content,seo_title,seo_description")
+    .eq("slug", normalized).eq("status", "published").maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
 export async function saveContentPage(input: ContentPageInput) {
   const db = client();
   const payload = {
