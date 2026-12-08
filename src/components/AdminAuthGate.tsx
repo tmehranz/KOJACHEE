@@ -12,6 +12,8 @@ export default function AdminAuthGate({ children }: Props) {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [recovering, setRecovering] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
 
   useEffect(() => {
     if (!supabase) { setState("signed-out"); return; }
@@ -22,8 +24,9 @@ export default function AdminAuthGate({ children }: Props) {
       setSession(data.session);
       setState(data.session ? "checking-role" : "signed-out");
     });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!alive) return;
+      if (event === "PASSWORD_RECOVERY") setRecovering(true);
       setSession(nextSession);
       setState(nextSession ? "checking-role" : "signed-out");
       setMessage("");
@@ -85,6 +88,20 @@ export default function AdminAuthGate({ children }: Props) {
     if (error) setMessage("خروج ناموفق بود: " + error.message);
   };
 
+  const updatePassword = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!supabase || busy) return;
+    if (newPassword.length < 10) {
+      setMessage("رمز عبور جدید باید حداقل ۱۰ نویسه داشته باشد.");
+      return;
+    }
+    setBusy(true); setMessage("");
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    setBusy(false);
+    if (error) setMessage("تغییر رمز انجام نشد: " + error.message);
+    else { setRecovering(false); setNewPassword(""); setMessage("رمز عبور با موفقیت تغییر کرد."); }
+  };
+
   if (!isSupabaseConfigured || !supabase) return <section className="auth-gate">
     <h2>ورود امن مدیر</h2>
     <p>اتصال Supabase هنوز پیکربندی نشده است. برای فعال‌سازی، مقادیر عمومی پروژه را در GitHub Actions Variables با نام‌های <code>VITE_SUPABASE_URL</code> و <code>VITE_SUPABASE_ANON_KEY</code> ثبت کن و سپس migrationها را روی پروژه اجرا کن.</p>
@@ -103,6 +120,16 @@ export default function AdminAuthGate({ children }: Props) {
     </form>
     {message && <p className="auth-message" role="alert">{message}</p>}
     <p className="notice">حساب مدیر باید از قبل در Supabase Auth ساخته شده و نقش آن به‌صورت امن در جدول profiles برابر admin باشد. فرم ثبت‌نام عمومی مدیر وجود ندارد.</p>
+  </section>;
+
+  if (state === "allowed" && recovering) return <section className="auth-gate">
+    <h2>تعیین رمز عبور جدید</h2>
+    <p>برای تکمیل بازیابی، رمز عبور تازه‌ای انتخاب کن.</p>
+    <form className="auth-form" onSubmit={updatePassword}>
+      <label>رمز عبور جدید<input type="password" autoComplete="new-password" minLength={10} value={newPassword} onChange={event => setNewPassword(event.target.value)} required/></label>
+      <button className="primary" type="submit" disabled={busy}>{busy ? "در حال ذخیره…" : "ذخیره رمز جدید"}</button>
+    </form>
+    {message && <p className="auth-message" role="status">{message}</p>}
   </section>;
 
   if (state === "denied") return <section className="auth-gate">
