@@ -1,0 +1,79 @@
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { listSuppliers, saveSupplier, listContentPages, saveContentPage, listMediaAssets, uploadMediaAsset } from "../lib/adminData";
+
+type Supplier = { id:string; name:string; phone:string|null; email:string|null; website:string|null; address:string|null; verification_status:"unverified"|"contacted"|"verified"|"rejected"; notes:string|null };
+type Page = { id:string; title:string; slug:string; summary:string|null; content:unknown; seo_title:string|null; seo_description:string|null; status:"draft"|"published"|"archived"; updated_at:string };
+type Media = { id:string; file_name:string; public_url:string|null; alt_text:string|null; caption:string|null; size_bytes:number|null; created_at:string };
+const errorText=(error:unknown)=>error instanceof Error?error.message:"خطای نامشخص";
+const emptySupplier={name:"",phone:"",email:"",website:"",address:"",verification_status:"unverified" as const,notes:""};
+const emptyPage={title:"",slug:"",summary:"",body:"",seo_title:"",seo_description:"",status:"draft" as const};
+const slug=(value:string)=>{const s=value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");return s||"fa-"+Array.from(value.trim()).map(c=>(c.codePointAt(0)||0).toString(16)).join("-").slice(0,160)};
+export default function AdminOperations(){
+ const [tab,setTab]=useState<"suppliers"|"pages"|"media">("suppliers");
+ const [suppliers,setSuppliers]=useState<Supplier[]>([]);
+ const [pages,setPages]=useState<Page[]>([]);
+ const [media,setMedia]=useState<Media[]>([]);
+ const [supplier,setSupplier]=useState(emptySupplier);
+ const [page,setPage]=useState(emptyPage);
+ const [supplierId,setSupplierId]=useState<string|null>(null);
+ const [pageId,setPageId]=useState<string|null>(null);
+ const [file,setFile]=useState<File|null>(null);
+ const [alt,setAlt]=useState("");
+ const [caption,setCaption]=useState("");
+ const [busy,setBusy]=useState(false);
+ const [loading,setLoading]=useState(true);
+ const [notice,setNotice]=useState("");
+ const load=useCallback(async()=>{
+  setLoading(true);
+  try{const [s,p,m]=await Promise.all([listSuppliers(),listContentPages(),listMediaAssets()]);setSuppliers(s as Supplier[]);setPages(p as Page[]);setMedia(m as Media[]);setNotice("");}
+  catch(e){setNotice("دریافت اطلاعات ناموفق بود: "+errorText(e));}
+  finally{setLoading(false);}
+ },[]);
+ useEffect(()=>{void load();},[load]);
+ const saveSupplierForm=async(e:FormEvent)=>{e.preventDefault();if(busy)return;setBusy(true);setNotice("");try{await saveSupplier({...supplier,id:supplierId??undefined});setSupplier(emptySupplier);setSupplierId(null);setNotice("اطلاعات تأمین‌کننده در دیتابیس ذخیره شد.");await load();}catch(e){setNotice("ذخیره تأمین‌کننده ناموفق بود: "+errorText(e));}finally{setBusy(false);}};
+ const savePageForm=async(e:FormEvent)=>{e.preventDefault();if(busy)return;setBusy(true);setNotice("");try{const current=pageId?pages.find(x=>x.id===pageId):undefined;const body=page.body.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map(text=>({type:"paragraph",text}));await saveContentPage({id:pageId??undefined,title:page.title,slug:page.slug.trim()||slug(page.title),summary:page.summary||null,content:body,seo_title:page.seo_title||null,seo_description:page.seo_description||null,status:page.status});setPage(emptyPage);setPageId(null);setNotice("صفحه محتوایی در دیتابیس ذخیره شد.");await load();}catch(e){setNotice("ذخیره صفحه ناموفق بود: "+errorText(e));}finally{setBusy(false);}};
+ const upload=async(e:FormEvent)=>{e.preventDefault();if(!file||busy)return;setBusy(true);setNotice("");try{await uploadMediaAsset(file,alt,caption);setFile(null);setAlt("");setCaption("");const input=document.getElementById("kojachee-media-file") as HTMLInputElement|null;if(input)input.value="";setNotice("تصویر در فضای ذخیره‌سازی بارگذاری و در کتابخانه ثبت شد.");await load();}catch(e){setNotice("بارگذاری تصویر ناموفق بود: "+errorText(e));}finally{setBusy(false);}};
+ const editPage=(item:Page)=>{const content=Array.isArray(item.content)?item.content as Array<{text?:string}>:[];setPageId(item.id);setPage({title:item.title,slug:item.slug,summary:item.summary||"",body:content.map(x=>x?.text||"").filter(Boolean).join("\n\n"),seo_title:item.seo_title||"",seo_description:item.seo_description||"",status:item.status});setTab("pages");};
+ return <section className="admin-catalog">
+  <div className="admin-catalog-head"><div><h3>مدیریت عملیات و محتوا</h3><p>تأمین‌کنندگان، صفحات محتوایی و کتابخانه رسانه به دیتابیس و فضای ذخیره‌سازی متصل‌اند.</p></div><button className="admin-secondary" type="button" onClick={()=>void load()} disabled={loading||busy}>بازخوانی</button></div>
+  <div className="admin-tabs" role="tablist"><button type="button" className={tab==="suppliers"?"active":""} onClick={()=>setTab("suppliers")}>تأمین‌کنندگان ({suppliers.length})</button><button type="button" className={tab==="pages"?"active":""} onClick={()=>setTab("pages")}>صفحات محتوا ({pages.length})</button><button type="button" className={tab==="media"?"active":""} onClick={()=>setTab("media")}>کتابخانه رسانه ({media.length})</button></div>
+  {tab==="suppliers"&&<>
+   <form className="admin-product-form" onSubmit={saveSupplierForm}>
+    <label className="admin-field"><span>نام تأمین‌کننده *</span><input value={supplier.name} onChange={e=>setSupplier(v=>({...v,name:e.target.value}))} required/></label>
+    <label className="admin-field"><span>شماره تماس</span><input value={supplier.phone} onChange={e=>setSupplier(v=>({...v,phone:e.target.value}))}/></label>
+    <label className="admin-field"><span>ایمیل</span><input type="email" value={supplier.email} onChange={e=>setSupplier(v=>({...v,email:e.target.value}))}/></label>
+    <label className="admin-field"><span>وب‌سایت</span><input type="url" placeholder="https://" value={supplier.website} onChange={e=>setSupplier(v=>({...v,website:e.target.value}))}/></label>
+    <label className="admin-field admin-product-image-field"><span>نشانی</span><input value={supplier.address} onChange={e=>setSupplier(v=>({...v,address:e.target.value}))}/></label>
+    <label className="admin-field"><span>وضعیت اعتبارسنجی</span><select value={supplier.verification_status} onChange={e=>setSupplier(v=>({...v,verification_status:e.target.value as Supplier["verification_status"]}))}><option value="unverified">تأییدنشده</option><option value="contacted">تماس گرفته شده</option><option value="verified">تأییدشده</option><option value="rejected">ردشده</option></select></label>
+    <label className="admin-field admin-product-image-field"><span>یادداشت</span><textarea rows={2} value={supplier.notes} onChange={e=>setSupplier(v=>({...v,notes:e.target.value}))}/></label>
+    <div className="admin-product-form-actions"><button className="admin-action" disabled={busy} type="submit">{busy?"در حال ذخیره…":supplierId?"ذخیره ویرایش":"ثبت تأمین‌کننده"}</button><button className="admin-secondary" type="button" onClick={()=>{setSupplier(emptySupplier);setSupplierId(null);}}>پاک‌کردن فرم</button></div>
+   </form>
+   <div className="admin-product-list">{suppliers.map(s=><article className="admin-product-row" key={s.id}><div><b>{s.name}</b><small>{s.phone||"بدون تلفن"} · {s.verification_status==="verified"?"تأییدشده":s.verification_status==="contacted"?"تماس گرفته شده":s.verification_status==="rejected"?"ردشده":"تأییدنشده"}</small></div><button className="admin-secondary" type="button" onClick={()=>{setSupplierId(s.id);setSupplier({name:s.name,phone:s.phone||"",email:s.email||"",website:s.website||"",address:s.address||"",verification_status:s.verification_status,notes:s.notes||""});}}>ویرایش</button></article>)}</div>
+  </>}
+  {tab==="pages"&&<>
+   <form className="admin-product-form" onSubmit={savePageForm}>
+    <label className="admin-field"><span>عنوان صفحه *</span><input value={page.title} onChange={e=>setPage(v=>({...v,title:e.target.value,slug:pageId?v.slug:slug(e.target.value)}))} required/></label>
+    <label className="admin-field"><span>نشانی کوتاه (Slug)</span><input value={page.slug} onChange={e=>setPage(v=>({...v,slug:e.target.value}))} placeholder="about-ko jachee"/></label>
+    <label className="admin-field admin-product-image-field"><span>خلاصه</span><textarea rows={2} value={page.summary} onChange={e=>setPage(v=>({...v,summary:e.target.value}))}/></label>
+    <label className="admin-field admin-product-image-field"><span>متن صفحه</span><textarea rows={7} value={page.body} onChange={e=>setPage(v=>({...v,body:e.target.value}))} placeholder="هر پاراگراف را با یک خط خالی جدا کن…"/></label>
+    <label className="admin-field"><span>عنوان SEO</span><input value={page.seo_title} onChange={e=>setPage(v=>({...v,seo_title:e.target.value}))}/></label>
+    <label className="admin-field"><span>توضیحات SEO</span><textarea rows={2} value={page.seo_description} onChange={e=>setPage(v=>({...v,seo_description:e.target.value}))}/></label>
+    <label className="admin-field"><span>وضعیت</span><select value={page.status} onChange={e=>setPage(v=>({...v,status:e.target.value as Page["status"]}))}><option value="draft">پیش‌نویس</option><option value="published">منتشرشده</option><option value="archived">بایگانی</option></select></label>
+    <div className="admin-product-form-actions"><button className="admin-action" disabled={busy} type="submit">{busy?"در حال ذخیره…":pageId?"ذخیره ویرایش صفحه":"ایجاد صفحه"}</button><button className="admin-secondary" type="button" onClick={()=>{setPage(emptyPage);setPageId(null);}}>پاک‌کردن فرم</button></div>
+   </form>
+   <div className="admin-product-list">{pages.map(p=><article className="admin-product-row" key={p.id}><div><b>{p.title}</b><small>/{p.slug} · {p.status} · {new Date(p.updated_at).toLocaleDateString("fa-IR")}</small></div><button className="admin-secondary" type="button" onClick={()=>editPage(p)}>ویرایش</button><button className="admin-secondary" type="button" onClick={()=>{setPageId(p.id);setPage({title:p.title,slug:p.slug,summary:p.summary||"",body:(Array.isArray(p.content)?(p.content as Array<{text?:string}>).map(x=>x?.text||"").join("\n\n"):""),seo_title:p.seo_title||"",seo_description:p.seo_description||"",status:"archived"});}}>بایگانی</button></article>)}</div>
+  </>}
+  {tab==="media"&&<>
+   <form className="admin-product-form" onSubmit={upload}>
+    <label className="admin-field admin-product-image-field"><span>انتخاب تصویر (حداکثر ۸ مگابایت)</span><input id="kojachee-media-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/svg+xml" onChange={e=>setFile(e.target.files?.[0]||null)} required/></label>
+    <label className="admin-field"><span>متن جایگزین تصویر</span><input value={alt} onChange={e=>setAlt(e.target.value)} placeholder="توضیح کوتاه برای دسترس‌پذیری"/></label>
+    <label className="admin-field admin-product-image-field"><span>شرح تصویر</span><textarea rows={2} value={caption} onChange={e=>setCaption(e.target.value)}/></label>
+    <div className="admin-product-form-actions"><button className="admin-action" type="submit" disabled={!file||busy}>{busy?"در حال بارگذاری…":"بارگذاری در کتابخانه رسانه"}</button></div>
+   </form>
+   <div className="admin-product-list">{media.map(m=><article className="admin-product-row" key={m.id}>{m.public_url&&<img src={m.public_url} alt={m.alt_text||""}/>}<div><b>{m.file_name}</b><small>{m.alt_text||"بدون متن جایگزین"} · {m.size_bytes?Math.round(m.size_bytes/1024)+" KB":"اندازه نامشخص"}</small></div>{m.public_url&&<button className="admin-secondary" type="button" onClick={()=>void navigator.clipboard.writeText(m.public_url!)}>کپی لینک</button>}</article>)}</div>
+  </>}
+  {loading&&<p className="admin-save-note">در حال دریافت اطلاعات…</p>}
+  {notice&&<p className="admin-inline-notice" role="status">{notice}</p>}
+  <p className="admin-save-note">اطلاعات تأمین‌کنندگان محرمانه و فقط برای نقش‌های مجاز است. برای تصاویر، فقط محتوایی را بارگذاری کن که حق استفاده از آن را داری. ایجاد صفحه منتشرشده، ذخیره در CMS است و تا اتصال صفحه‌ساز عمومی، لزوماً به‌صورت خودکار در منوی سایت ظاهر نمی‌شود.</p>
+ </section>;
+}
