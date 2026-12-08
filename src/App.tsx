@@ -142,14 +142,14 @@ const regions = [
   { name: "شمال‌غرب", provinces: "آذربایجان شرقی، آذربایجان غربی، اردبیل", image: "https://images.unsplash.com/photo-1472396961693-142e6e269027?w=900" }
 ];
 const adminModules = [
-  { name: "کاتالوگ محصولات", text: "مدیریت مشخصات، دسته‌بندی، تصاویر و وضعیت انتشار کالاها.", status: "پیش‌نمایش" },
-  { name: "سفارش‌ها", text: "مرور سفارش‌ها و وضعیت آماده‌سازی؛ ثبت سفارش سروری هنوز فعال نیست.", status: "در صف اتصال" },
-  { name: "انبار و موجودی", text: "گردش ورود و خروج کالا، نقطه سفارش و کنترل مغایرت موجودی.", status: "در صف اتصال" },
-  { name: "مشتریان و CRM", text: "پروفایل مشتری، سوابق ارتباط و بخش‌بندی مخاطبان.", status: "در صف اتصال" },
-  { name: "تأمین‌کنندگان", text: "بانک تأمین‌کنندگان، اعتبارسنجی اطلاعات و ارتباط کالا با فروشنده.", status: "در صف اتصال" },
-  { name: "محتوای گردشگری", text: "مدیریت مقصدها، رسانه‌ها، راهنمای سفر و وضعیت تأیید تحریریه.", status: "پیش‌نمایش" },
-  { name: "گزارش‌های کسب‌وکار", text: "شاخص‌های فروش، کالا، سفر و عملکرد عملیاتی پس از اتصال داده‌ها.", status: "در صف اتصال" },
-  { name: "کاربران و دسترسی‌ها", text: "نقش‌ها و سطح دسترسی کارکنان؛ فعال‌سازی فقط پس از راه‌اندازی احراز هویت امن.", status: "نیازمند امنیت" }
+  { name: "کاتالوگ محصولات", text: "مدیریت سروری محصولات، دسته‌بندی، تصاویر، قیمت و وضعیت انتشار در Supabase. انتشار و موجودی واقعی باید پیش از فروش توسط مدیر تکمیل شود.", status: "مدیریت سروری فعال" },
+  { name: "سفارش‌ها", text: "ثبت سفارش پرداخت در محل، مشاهده سفارش‌های مشتریان، تغییر وضعیت مجاز و لغو سفارش در انتظار همراه با بازگشت موجودی. برای بهره‌برداری به محصول و هزینه ارسال واقعی نیاز دارد.", status: "زیرساخت COD فعال" },
+  { name: "انبار و موجودی", text: "ثبت گردش موجودی، رزرو فروش، بازگشت سفارش لغوشده و گزارش نقطه سفارش. گردش‌ها در پایگاه داده ثبت می‌شوند؛ هنوز داده عملیاتی واقعی وارد نشده است.", status: "زیرساخت انبار فعال" },
+  { name: "مشتریان و CRM", text: "ایجاد پرونده مشتری هنگام ثبت‌نام و همگام‌سازی سفارش‌ها با پروفایل مشتری؛ مدیریت اطلاعات مشتری در پنل مدیر.", status: "CRM پایه فعال" },
+  { name: "تأمین‌کنندگان", text: "ثبت و اعتبارسنجی تأمین‌کنندگان، ایجاد سفارش خرید و ثبت رسید کالا با گردش انبار.", status: "تأمین و خرید فعال" },
+  { name: "محتوای گردشگری", text: "مدیریت سروری مقصدها، صفحات CMS و کتابخانه رسانه. نقشه زنده، مسیر‌یابی و محتوای مقصدهای واقعی هنوز تکمیل نشده‌اند.", status: "CMS و کاتالوگ فعال" },
+  { name: "گزارش‌های کسب‌وکار", text: "دفتر مالی دریافت و پرداخت، ثبت هزینه و گزارش‌های ماهانه پایه در دیتابیس موجود است؛ داشبورد مدیریتی پیشرفته و حسابداری دوطرفه هنوز در صف توسعه است.", status: "گزارش مالی پایه فعال" },
+  { name: "کاربران و دسترسی‌ها", text: "ورود مدیر و کنترل نقش در سرور فعال است. مدیریت تیم، دعوت کارکنان و تخصیص نقش‌های چندگانه باید در مرحله بعد توسعه یابد.", status: "احراز هویت مدیر فعال" }
 ];
 
 export default function App() {
@@ -549,8 +549,12 @@ export default function App() {
           </div>
         </article>)}</div>
         {filteredProducts.length === 0 && <div className="empty storeempty">محصولی با این مشخصات پیدا نشد. عبارت جست‌وجو یا دسته‌بندی را تغییر بده.</div>}
-        {count > 0 && publicProductsLive && <aside className="checkout"><div><b>سبد خرید آزمایشی</b><small>{count} کالا · {toman(total)}</small></div><button className="primary" onClick={() => setCartOpen(true)}>مرور سبد خرید</button></aside>}
-        <p className="notice">محصولات و قیمت‌ها نمونه‌اند. موجودی، ثبت سفارش و پرداخت در این نسخه فعال نیستند؛ توسعه پرداخت عمداً در اولویت فعلی قرار ندارد.</p>
+        {count > 0 && publicProductsLive && <aside className="checkout"><div><b>سبد خرید</b><small>{count} کالا · {toman(total)}</small></div><button className="primary" onClick={() => setCartOpen(true)}>مرور سبد خرید</button></aside>}
+        {!publicProductsLive
+          ? <p className="notice">فهرست فعلی نمونه اولیه است؛ قیمت‌ها و تصاویر نمایشی‌اند و امکان ثبت سفارش ندارند. برای فعال‌سازی فروش، محصول واقعی را از «داده‌های سرور» منتشر و موجودی آن را در «انبار» ثبت کن.</p>
+          : publicProducts.some(product => (product.stockQuantity ?? 0) > 0)
+            ? <p className="notice">قیمت و موجودی محصولات منتشرشده از پایگاه داده خوانده می‌شود. سفارش‌ها به‌صورت پرداخت در محل ثبت می‌شوند؛ درگاه پرداخت آنلاین هنوز متصل نیست.</p>
+            : <p className="notice">محصولات منتشرشده فعلاً موجودی قابل سفارش ندارند. پس از ثبت موجودی واقعی در بخش «انبار»، امکان افزودن کالا به سبد فراهم می‌شود.</p>}
       </>}
 
       {tab === "trips" && <>
@@ -691,7 +695,7 @@ function ProductModal({ product, live, available, close, add }: { product: typeo
   return <div className="modalback" role="presentation" onClick={close}><section className="productmodal" role="dialog" aria-modal="true" aria-label={"جزئیات " + product.name} onClick={event => event.stopPropagation()}>
     <button className="modalclose" onClick={close} aria-label="بستن"><X/></button>
     <div className="productmodal-visual" style={{ backgroundImage: "url(" + product.image + ")" }}/>
-    <div className="productmodal-content"><span className="eyebrow">{product.category} · تصویر نمونه مشابه</span><h2>{product.name}</h2><p>اطلاعات این کالا از فهرست {live ? "منتشرشده" : "نمونه اولیه"} کجاچی دریافت شده است. مشخصات فنی، ضمانت و موجودی باید پیش از عرضه واقعی توسط تیم فروش تکمیل و تأیید شوند.</p><strong className="product-price">{toman(product.price)}</strong><button className="primary" onClick={add} disabled={!live || !available}>{!live ? "نمونه · غیرقابل سفارش" : available ? "افزودن به سبد" : "ناموجود"} <ShoppingBag size={16}/></button><small className="notice">{!live ? "قیمت و تصویر این محصول نمونه‌اند و به معنی موجودی یا امکان ثبت سفارش واقعی نیستند." : available ? "ثبت سفارش به‌صورت پرداخت در محل انجام می‌شود؛ پرداخت آنلاین هنوز متصل نیست." : "موجودی این محصول در حال حاضر صفر است."}</small></div>
+    <div className="productmodal-content"><span className="eyebrow">{product.category} · {live ? "تصویر ثبت‌شده محصول" : "تصویر نمونه مشابه"}</span><h2>{product.name}</h2><p>اطلاعات این کالا از فهرست {live ? "منتشرشده" : "نمونه اولیه"} کجاچی دریافت شده است. مشخصات فنی، ضمانت و موجودی باید پیش از عرضه واقعی توسط تیم فروش تکمیل و تأیید شوند.</p><strong className="product-price">{toman(product.price)}</strong><button className="primary" onClick={add} disabled={!live || !available}>{!live ? "نمونه · غیرقابل سفارش" : available ? "افزودن به سبد" : "ناموجود"} <ShoppingBag size={16}/></button><small className="notice">{!live ? "قیمت و تصویر این محصول نمونه‌اند و به معنی موجودی یا امکان ثبت سفارش واقعی نیستند." : available ? "ثبت سفارش به‌صورت پرداخت در محل انجام می‌شود؛ پرداخت آنلاین هنوز متصل نیست." : "موجودی این محصول در حال حاضر صفر است."}</small></div>
   </section></div>;
 }
 
@@ -864,7 +868,7 @@ function CustomerAccountModal({close}:{close:()=>void}) {
   </div>;
 }
 function ModuleModal({ module, close }: { module: { name: string; text: string; status: string }; close: () => void }) {
-  return <div className="modalback" role="presentation" onClick={close}><section className="modulemodal" role="dialog" aria-modal="true" aria-label={module.name} onClick={event => event.stopPropagation()}><button className="modalclose" onClick={close} aria-label="بستن"><X/></button><span className="eyebrow">ماژول مدیریت · {module.status}</span><h2>{module.name}</h2><p>{module.text}</p><p className="notice">این ماژول هنوز به داده عملیاتی متصل نیست. ابتدا زیرساخت امن و پایگاه داده آن تکمیل می‌شود.</p><button className="primary" onClick={close}>متوجه شدم</button></section></div>;
+  return <div className="modalback" role="presentation" onClick={close}><section className="modulemodal" role="dialog" aria-modal="true" aria-label={module.name} onClick={event => event.stopPropagation()}><button className="modalclose" onClick={close} aria-label="بستن"><X/></button><span className="eyebrow">ماژول مدیریت · {module.status}</span><h2>{module.name}</h2><p>{module.text}</p><p className="notice">وجود زیرساخت به معنی وجود داده عملیاتی واقعی نیست. برای عرضه عمومی، اطلاعات واقعی، مجوزها و سناریوهای کاری این بخش باید تکمیل و آزمایش شوند.</p><button className="primary" onClick={close}>متوجه شدم</button></section></div>;
 }
 function Stat({ icon: Icon, label, value }: { icon: typeof Package; label: string; value: string }) {
   return <div className="stat"><Icon/><small>{label}</small><b>{value}</b></div>;
