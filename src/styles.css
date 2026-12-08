@@ -1035,3 +1035,73 @@ footer p{margin:0}
  .kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-notice{left:8px!important;right:58px!important}
  .kojachee-map-app:not(.kojachee-map-admin) .maplibregl-ctrl-top-left{top:106px;left:8px}
 }
+
+/* Neshan-inspired navigation sheets and focused map overlays */
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-side{
+  top:auto!important;left:50%!important;right:auto!important;bottom:max(12px,env(safe-area-inset-bottom))!important;
+  width:min(620px,calc(100vw - 24px))!important;max-height:min(68dvh,720px)!important;
+  border:1px solid #dce7d9!important;border-radius:22px!important;
+  background:#fffef8f7!important;box-shadow:0 22px 65px #10281f42!important;
+  transform:translate(-50%,0);transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .22s ease!important;
+}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-side.is-closed{
+  display:block!important;opacity:0;pointer-events:none;transform:translate(-50%,calc(100% + 34px))!important
+}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-side.is-open{
+  display:block!important;opacity:1;pointer-events:auto;transform:translate(-50%,0)!important
+}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-side-head{
+  padding:13px 16px!important;background:#fffef8f5!important;border-bottom:1px solid #edf1e9!important
+}
+.kojachee-map-place-sheet-handle{display:flex;justify-content:center;align-items:center;height:15px;margin:-5px 0 4px}
+.kojachee-map-place-sheet-handle span{width:38px;height:4px;border-radius:8px;background:#d3ddd0}
+.kojachee-map-place-cover{display:block;width:100%;max-height:210px;object-fit:cover;border-radius:15px;background:#edf1e9}
+.kojachee-map-place-title-row{display:flex;align-items:center;gap:12px}
+.kojachee-map-place-title-row>div{display:grid;gap:5px}
+.kojachee-map-place-title-row h3{margin:0;color:#254c35;font-size:18px;line-height:1.55}
+.kojachee-map-place-distance{display:inline-flex;align-self:start;padding:6px 9px;border-radius:9px;background:#edf5eb;color:#3e6948;font-weight:800}
+.kojachee-map-place-detail>p{margin:0;color:#66776a;font-size:12px;line-height:1.9}
+.kojachee-map-detail-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.kojachee-map-detail-actions button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:8px 10px;border:1px solid #e0e8dc;border-radius:12px;background:#f8faf5;color:#45644b;font:inherit;font-size:11px;font-weight:800}
+.kojachee-map-detail-actions button.primary{grid-column:1/-1;background:#28553d;border-color:#28553d;color:#fff}
+.kojachee-map-start-navigation{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px;border:0;border-radius:12px;background:#28553d;color:white;font:inherit;font-size:12px;font-weight:900}
+.kojachee-map-mode-grid button:disabled{opacity:.42;cursor:not-allowed;background:#f0f2ed;color:#8a958a}
+.kojachee-map-icon-button.active{background:#28553d;color:#fff;border-color:#28553d}
+.kojachee-map-search-overlay{display:flex;align-items:center;gap:7px}
+.kojachee-map-search-overlay input{flex:1;min-width:0}
+.kojachee-map-search-mic{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border:1px solid #e0e8dc;border-radius:10px;background:#f6f9f2;color:#335d3f}
+.kojachee-map-search-mic.listening{background:#fff0eb;border-color:#e8a08a;color:#a33f2a;animation:kojachee-mic-pulse 1.1s infinite}
+@keyframes kojachee-mic-pulse{50%{box-shadow:0 0 0 7px #d85d3920}}
+.kojachee-map-voice-navigation-banner{position:absolute;z-index:125;top:82px;left:12px;right:12px;display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto;padding:11px 12px;border:1px solid #b9d1bb;border-radius:17px;background:#fffef7f5;box-shadow:0 12px 32px #1a3b2b30;backdrop-filter:blur(16px)}
+.kojachee-map-navigation-symbol{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:12px;background:#28553d;color:#fff}
+.kojachee-map-navigation-copy{display:grid;flex:1;min-width:0;gap:4px;color:#294c35}
+.kojachee-map-navigation-copy small{color:#809080;font-size:9px;font-weight:800}
+.kojachee-map-navigation-copy b{font-size:12px;line-height:1.7}
+.kojachee-map-voice-navigation-banner>button{display:grid;place-items:center;min-width:38px;height:38px;padding:0 8px;border:1px solid #e0e8dc;border-radius:10px;background:#f7faf4;color:#315b3e;font:inherit;font-size:10px;font-weight:900}
+.kojachee-map-voice-navigation-banner>button.end{background:#fff1ed;border-color:#f0d0c6;color:#994936}
+.kojachee-map-air-quality{position:absolute;z-index:118;right:12px;bottom:76px;width:min(330px,calc(100vw - 24px));display:grid;gap:10px;padding:14px;border:1px solid #dce7d9;border-radius:18px;background:#fffef8f5;color:#34533d;box-shadow:0 14px 40px #173a292d;backdrop-filter:blur(18px)}
+.kojachee-map-air-head{display:flex;align-items:center;justify-content:space-between}
+.kojachee-map-air-head b{display:flex;align-items:center;gap:7px;font-size:13px}
+.kojachee-map-air-head button{display:grid;place-items:center;width:30px;height:30px;border:1px solid #e1e9dd;border-radius:9px;background:#f8faf5;color:#59705d}
+.kojachee-map-aqi{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 12px;padding:12px;border-radius:14px;background:#f1f6ed}
+.kojachee-map-aqi strong{grid-row:span 2;color:#28553d;font-size:32px;line-height:1}
+.kojachee-map-aqi span{color:#718072;font-size:9px}
+.kojachee-map-aqi b{color:#315d3e;font-size:12px}
+.kojachee-map-pollutants{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.kojachee-map-pollutants span{display:flex;justify-content:space-between;gap:6px;padding:8px;border:1px solid #e7ece3;border-radius:10px;color:#839083;font-size:9px}
+.kojachee-map-pollutants b{color:#45634a;font-size:10px}
+.kojachee-map-air-quality>small{color:#879187;font-size:8px;line-height:1.7}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-side .kojachee-map-place-detail{max-height:min(68dvh,690px);overflow:auto;padding:14px 16px 18px}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-side .kojachee-map-route-panel{padding:14px 16px 18px}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-search-results{top:calc(max(12px,env(safe-area-inset-top)) + 116px)!important}
+@media(max-width:600px){
+  .kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-side{width:calc(100vw - 16px)!important;max-height:min(72dvh,680px)!important;bottom:max(8px,env(safe-area-inset-bottom))!important;border-radius:20px!important}
+  .kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-side.is-closed{transform:translate(-50%,calc(100% + 26px))!important}
+  .kojachee-map-voice-navigation-banner{top:104px;left:8px;right:8px;gap:6px;padding:8px;border-radius:14px}
+  .kojachee-map-navigation-symbol{width:34px;height:34px;flex-basis:34px}
+  .kojachee-map-navigation-copy b{font-size:10px}
+  .kojachee-map-voice-navigation-banner>button{min-width:34px;height:34px}
+  .kojachee-map-air-quality{right:8px;bottom:64px;width:calc(100vw - 16px)}
+  .kojachee-map-detail-actions{grid-template-columns:1fr 1fr}
+  .kojachee-map-place-cover{max-height:165px}
+}
