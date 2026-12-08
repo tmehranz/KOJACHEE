@@ -243,7 +243,10 @@ create policy "audit logs admin read" on public.audit_logs
 revoke all on table public.products from anon, authenticated;
 grant select (id, category_id, sku, name, slug, description, price_toman, compare_at_price_toman, status, is_demo, created_at, updated_at, brand, barcode, unit, gallery_urls, published_at)
   on public.products to anon, authenticated;
-revoke update on public.products from authenticated;\nrevoke insert on public.products from authenticated;\ngrant insert (category_id, sku, name, slug, description, price_toman, compare_at_price_toman, status, is_demo, brand, barcode, unit, low_stock_threshold, gallery_urls, published_at)\n  on public.products to authenticated;
+revoke update on public.products from authenticated;
+revoke insert on public.products from authenticated;
+grant insert (category_id, sku, name, slug, description, price_toman, compare_at_price_toman, status, is_demo, brand, barcode, unit, low_stock_threshold, gallery_urls, published_at)
+  on public.products to authenticated;
 grant update (category_id, sku, name, slug, description, price_toman, compare_at_price_toman, status, is_demo, brand, barcode, unit, low_stock_threshold, gallery_urls, published_at)
   on public.products to authenticated;
 
