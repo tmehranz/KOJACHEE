@@ -513,7 +513,7 @@ function AdminConsole({ settings, onChange, products: catalog, onProductsChange,
   const update = (key: keyof SiteSettings, value: string) => onChange({ ...settings, [key]: value });
   const tabs = [
     ["overview", "نمای کلی"], ["brand", "هویت و لوگو"], ["appearance", "رنگ و ظاهر"], ["catalog", "مدیریت کالاها"],
-    ["destinations", "مدیریت مقصدها"], ["server", "داده‌های سرور"], ["home", "صفحه اصلی"], ["seo", "عنوان و سئو"], ["backup", "پشتیبان‌گیری"]
+    ["destinations", "مدیریت مقصدها"], ["server", "داده‌های سرور"], ["operations", "عملیات و محتوا"], ["home", "صفحه اصلی"], ["seo", "عنوان و سئو"], ["backup", "پشتیبان‌گیری"]
   ];
   const exportSettings = () => {
     const blob = new Blob([JSON.stringify({ format: "kojachee-admin-backup", version: 2, exportedAt: new Date().toISOString(), settings, products: catalog, destinations: destinationCatalog }, null, 2)], { type: "application/json" });
