@@ -213,6 +213,10 @@ export async function listExpenses() {
   const {data,error}=await client().from("expenses").select("*").order("expense_date",{ascending:false}).limit(300);
   if(error)throw error;return data??[];
 }
+export async function recordOrderPayment(orderId:string,accountId:string) {
+  const {data,error}=await client().rpc("record_order_payment",{p_order_id:orderId,p_account_id:accountId});
+  if(error)throw error;return data;
+}
 export async function recordExpense(input:{account_id:string;title:string;category:string;amount_toman:number;expense_date:string;notes?:string;receipt_url?:string}) {
   const {data,error}=await client().rpc("record_expense",{p_account_id:input.account_id,p_title:input.title.trim(),p_category:input.category.trim(),p_amount_toman:input.amount_toman,p_expense_date:input.expense_date,p_notes:input.notes?.trim()||null,p_receipt_url:input.receipt_url?.trim()||null});
   if(error)throw error;return data;
