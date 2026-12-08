@@ -42,7 +42,7 @@ const schemaChecks = [
   ["checkout requires auth and rejects demo products", phase2.includes("v_user_id is null") && phase2.includes("p.is_demo = false")],
   ["checkout locks products and derives prices from database", phase2.toLowerCase().includes("for update") && phase2.includes("v_product.price_toman")],
   ["checkout RPC is restricted to authenticated users", phase2.includes("revoke all on function public.create_cod_order(jsonb,jsonb,text) from public, anon") && phase2.includes("grant execute on function public.create_cod_order(jsonb,jsonb,text) to authenticated")],
-  ["order cancellation restores stock and status transitions are guarded", phase2.includes("'return',v_item.quantity") && phase2.includes("create or replace function public.guard_order_status_transition") && phase2.includes("current_setting('kojachee.cancel_rpc', true) = 'on'")
+  ["order cancellation restores stock and status transitions are guarded", phase2.includes("'return',v_item.quantity") && phase2.includes("create or replace function public.guard_order_status_transition") && phase2.includes("current_setting('kojachee.cancel_rpc', true) = 'on'")]
 ];
 const failed = checks.filter(([, passed]) => !passed);
 const failedSchema = schemaChecks.filter(([, passed]) => !passed);
