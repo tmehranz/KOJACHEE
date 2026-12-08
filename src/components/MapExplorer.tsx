@@ -268,7 +268,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
       const payload={name:draft.name.trim(),category:draft.category,province:draft.province.trim()||null,city:draft.city.trim()||null,address:draft.address.trim()||null,description:draft.description.trim()||null,latitude,longitude,phone:draft.phone.trim()||null,website:draft.website.trim()||null,opening_hours:draft.opening_hours.trim()||null,access_notes:draft.access_notes.trim()||null,safety_notes:draft.safety_notes.trim()||null,official_source_url:draft.official_source_url.trim()||null,verification_status:draft.verification_status,status:draft.status,tags:draft.tags.split(/[،,]/).map(value=>value.trim()).filter(Boolean).slice(0,20),travel_modes:draft.travel_modes,updated_by:user.id,updated_at:new Date().toISOString()};
       const query=draft.id?supabase.from("map_places").update(payload).eq("id",draft.id):supabase.from("map_places").insert({...payload,created_by:user.id});
       const {error}=await query;if(error)throw error;
-      setFormOpen(false);setEditMode(false);setNotice("مکان با موفقیت ذخیره شد.");setExternalPlaces(current=>current.filter(item=>item.id!=="osm:"+item.id));await loadPlaces();
+      setFormOpen(false);setEditMode(false);setNotice("مکان با موفقیت ذخیره شد.");setExternalPlaces([]);await loadPlaces();
     }catch(error){setNotice(error instanceof Error?error.message:"ذخیره مکان ناموفق بود.");}
     finally{setBusy(false);}
   };
@@ -309,7 +309,6 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
       const result=await response.json();
       const found=(result.elements||[]).map((item:any)=>{
         const tags=item.tags||{};const coords=item.center||item;
-        const pair=filters.find(([key,value])=>tags[key]===value);
         const category=selectedCategories.find(id=>(filterMap[id]||[]).some(([key,value])=>tags[key]===value))||"other";
         const address=[tags["addr:street"],tags["addr:housenumber"],tags["addr:suburb"]].filter(Boolean).join("، ");
         return {id:"osm:"+item.type+":"+item.id,name:String(tags.name||tags.brand||tags.operator||""),category,province:tags["addr:province"]||null,city:tags["addr:city"]||tags["addr:town"]||null,address:address||null,description:tags.description||null,latitude:Number(coords.lat),longitude:Number(coords.lon),phone:tags.phone||tags["contact:phone"]||null,website:tags.website||tags["contact:website"]||null,opening_hours:tags.opening_hours||null,travel_modes:["auto","pedestrian"],tags:Object.entries(tags).filter(([key])=>!key.startsWith("addr:")).map(([key,value])=>key+"="+String(value)).slice(0,20),access_notes:null,safety_notes:null,official_source_url:"https://www.openstreetmap.org/"+item.type+"/"+item.id,verification_status:"unverified",status:"external",created_at:"",source_kind:"osm"};
