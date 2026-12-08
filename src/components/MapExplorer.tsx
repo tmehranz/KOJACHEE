@@ -161,7 +161,7 @@ function loadNeshanMapSdk():Promise<any>{
       const cssId="kojachee-neshan-maplibre-css";
       if(!document.getElementById(cssId)){
         const link=document.createElement("link");link.id=cssId;link.rel="stylesheet";
-        link.href="https://static.neshan.org/sdk/maplibre/5.24.3/neshan-maplibre-sdk.css";
+        link.href="https://unpkg.com/@neshan-maps-platform/maplibre-sdk@6.16.0/dist/neshan-maplibre-sdk.css";
         document.head.appendChild(link);
       }
       const scriptId="kojachee-neshan-maplibre-js";
@@ -178,12 +178,26 @@ function loadNeshanMapSdk():Promise<any>{
         if((window as any).maplibregl)finish();
       }else{
         const script=document.createElement("script");script.id=scriptId;
-        script.src="https://static.neshan.org/sdk/maplibre/5.24.3/neshan-maplibre-sdk.umd.js";
+        script.src="https://unpkg.com/@neshan-maps-platform/maplibre-sdk@6.16.0/dist/neshan-maplibre-sdk.umd.js";
         script.async=true;script.onload=finish;script.onerror=failed;document.head.appendChild(script);
       }
     });
   }
   return neshanSdkPromise;
+}
+function applyNeshanLiveLayers(map:any,trafficEnabled:boolean,poiEnabled:boolean){
+  const style=map.getStyle?.();const layers=style?.layers||[];
+  const sources=style?.sources||{};
+  if(!sources.traffic&&!sources.points_source)return;
+  for(const layer of layers){
+    const source=String(layer.source||"");
+    const isTraffic=source==="traffic"||String(layer.id).toLowerCase().includes("traffic");
+    const isPoi=source==="points_source"||source==="poi"||String(layer.id).toLowerCase().includes("poi");
+    try{
+      if(isTraffic)map.setLayoutProperty(layer.id,"visibility",trafficEnabled?"visible":"none");
+      if(isPoi)map.setLayoutProperty(layer.id,"visibility",poiEnabled?"visible":"none");
+    }catch{/* Some vendor layers are not user-toggleable. */}
+  }
 }
 function applyKojacheeCartography(map:any,palette:any){
   const layers=map.getStyle?.()?.layers||[];
@@ -212,6 +226,8 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   const [mapError,setMapError]=useState("");
   const [world,setWorld]=useState(false);
   const [baseStyle,setBaseStyle]=useState("liberty");
+  const [neshanTrafficEnabled,setNeshanTrafficEnabled]=useState(true);
+  const [neshanPoiEnabled,setNeshanPoiEnabled]=useState(true);
   const [mapSettings,setMapSettings]=useState<any>({defaultStyle:"liberty",mapProvider:"openfreemap",neshanWebKey:"",neshanStyle:"light",mapHeight:420,panelWidth:340,markerSize:34,markerColor:"#214b3a",routeColor:"#d18b35",palette:defaultMapPalette,categories:categories.map(([id,label,icon])=>({id,label,icon,enabled:true}))});
   const neshanWebKey=String(mapSettings.neshanWebKey||"").trim();
   const [appliedNeshanWebKey,setAppliedNeshanWebKey]=useState("");
@@ -490,6 +506,11 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   },[world,mapReady]);
 
   useEffect(()=>{const map=mapRef.current;if(map&&mapReady)applyKojacheeCartography(map,mapPalette);},[mapReady,mapPalette]);
+  useEffect(()=>{
+    const map=mapRef.current;if(!map||!mapReady||!useNeshanMap)return;
+    const apply=()=>applyNeshanLiveLayers(map,neshanTrafficEnabled,neshanPoiEnabled);
+    if(map.isStyleLoaded?.())apply();else map.once("style.load",apply);
+  },[mapReady,useNeshanMap,neshanTrafficEnabled,neshanPoiEnabled,activeMapStyle]);
 
   const visiblePlaces=useMemo(()=>[...places,...externalPlaces].filter(place=>customCategories.some(category=>category.id===place.category)&&(categoryFilter.length===0||categoryFilter.includes(place.category))&&(!favoritesOnly||favoriteIds.includes(place.id))),[places,externalPlaces,categoryFilter,customCategories,favoritesOnly,favoriteIds]);
 
@@ -865,7 +886,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
     </div>
     <div className="kojachee-map-freshness"><span><i/> بانک کجاچی و گزارش‌های تأییدشده</span><small>آخرین تازه‌سازی: {mapDataUpdatedAt?new Date(mapDataUpdatedAt).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"}):"هنوز انجام نشده"}</small></div>
     {searchResults.length>0&&<div className="kojachee-map-search-results">{searchResults.map((result,index)=><article key={index}><span>{result.label}</span><button type="button" onClick={()=>{mapRef.current?.flyTo({center:[result.lon,result.lat],zoom:14,duration:600});setSearchResults([]);}}>نمایش</button><button type="button" onClick={()=>setRoutePoint("start",result)}>مبدأ</button><button type="button" onClick={()=>setRoutePoint("end",result)}>مقصد</button><button type="button" onClick={()=>{setRouteStops(current=>[...current,result]);setSearchResults([]);}}>توقف</button></article>)}</div>}
-    {showLayers&&<div className="kojachee-map-layers"><div><b>ظاهر نقشه و دسته‌های مکانی</b><button type="button" onClick={()=>setCategoryFilter([])}>پاک‌کردن فیلتر</button></div><label className="kojachee-map-style-select">پوسته نقشه<select value={baseStyle} onChange={event=>setBaseStyle(event.target.value)}><option value="liberty">نقشه استاندارد</option><option value="bright">روشن و رنگی</option><option value="positron">روشن و مینیمال</option><option value="dark">تیره</option><option value="fiord">طبیعت و زمین</option></select></label><div className="kojachee-map-layer-chips">{customCategories.map(({id,label,icon:emoji})=><button type="button" key={id} className={categoryFilter.includes(id)?"selected":""} onClick={()=>toggleCategory(id)}>{emoji} {label} {categoryCount[id]?<small>{categoryCount[id]}</small>:null}</button>)}</div><button type="button" className="kojachee-map-discover" onClick={()=>void findNearbyOSM()} disabled={searching}>{searching?"در حال جست‌وجو…":"جست‌وجوی مکان‌های این دسته‌ها در محدوده نقشه"}</button></div>}
+    {showLayers&&<div className="kojachee-map-layers"><div><b>ظاهر نقشه و دسته‌های مکانی</b><button type="button" onClick={()=>setCategoryFilter([])}>پاک‌کردن فیلتر</button></div><label className="kojachee-map-style-select">پوسته نقشه<select value={baseStyle} onChange={event=>setBaseStyle(event.target.value)}><option value="liberty">نقشه استاندارد</option><option value="bright">روشن و رنگی</option><option value="positron">روشن و مینیمال</option><option value="dark">تیره</option><option value="fiord">طبیعت و زمین</option></select></label>{useNeshanMap&&<div className="kojachee-map-neshan-live-toggles"><b>لایه‌های زنده نشان</b><label><input type="checkbox" checked={neshanTrafficEnabled} onChange={event=>setNeshanTrafficEnabled(event.target.checked)}/> نمایش ترافیک زنده نشان</label><label><input type="checkbox" checked={neshanPoiEnabled} onChange={event=>setNeshanPoiEnabled(event.target.checked)}/> نمایش مکان‌ها و نقاط مهم نشان</label></div>}<div className="kojachee-map-layer-chips">{customCategories.map(({id,label,icon:emoji})=><button type="button" key={id} className={categoryFilter.includes(id)?"selected":""} onClick={()=>toggleCategory(id)}>{emoji} {label} {categoryCount[id]?<small>{categoryCount[id]}</small>:null}</button>)}</div><button type="button" className="kojachee-map-discover" onClick={()=>void findNearbyOSM()} disabled={searching}>{searching?"در حال جست‌وجو…":"جست‌وجوی مکان‌های این دسته‌ها در محدوده نقشه"}</button></div>}
     {editMode&&adminMode&&<div className="kojachee-map-edit-hint"><Pencil size={16}/> روی نقطه دلخواه نقشه بزن تا مختصات همان مکان در فرم ثبت شود؛ سپس «افزودن مکان» را انتخاب کن.</div>}
     {world&&<div className="kojachee-map-world-note"><Globe2 size={18}/> نمای پایه جهان فعال است؛ بانک مکان‌ها، لایه‌های محلی و مسیرهای جهانی در فاز توسعه بعدی تکمیل می‌شوند.</div>}
     <div className="kojachee-map-main" style={{gridTemplateColumns:`${mapSettings.panelWidth}px minmax(0,1fr)`}}>
