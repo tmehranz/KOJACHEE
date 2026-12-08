@@ -152,6 +152,9 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   const [gpsPoint,setGpsPoint]=useState<Coordinate|null>(null);
   const [gpsStatus,setGpsStatus]=useState<"idle"|"locating"|"located"|"error">("idle");
   const [gpsAccuracy,setGpsAccuracy]=useState<number|null>(null);
+  const [gpsLive,setGpsLive]=useState(false);
+  const gpsWatchId=useRef<number|null>(null);
+  const liveGpsMarker=useRef<any>(null);
 
   routePickRef.current=routePick;
   editModeRef.current=editMode;
@@ -227,7 +230,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
       }catch(error){if(!cancelled)setMapError("بارگذاری موتور نقشه انجام نشد. اتصال اینترنت را بررسی و صفحه را دوباره باز کن.");}
     };
     void init();
-    return()=>{cancelled=true;markers.current.forEach(marker=>marker.remove());markers.current=[];mapRef.current?.remove();mapRef.current=null;};
+    return()=>{cancelled=true;if(gpsWatchId.current!==null){navigator.geolocation?.clearWatch(gpsWatchId.current);gpsWatchId.current=null;}liveGpsMarker.current?.remove();liveGpsMarker.current=null;markers.current.forEach(marker=>marker.remove());markers.current=[];mapRef.current?.remove();mapRef.current=null;};
   },[adminMode]);
 
   useEffect(()=>{
@@ -270,6 +273,15 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   },[visiblePlaces,mapReady,world,mapSettings.markerSize,mapSettings.markerColor,customCategories]);
 
   useEffect(()=>{
+    const map=mapRef.current,lib=mapLibrary.current;if(!map||!mapReady||!lib)return;
+    if(!gpsPoint){liveGpsMarker.current?.remove();liveGpsMarker.current=null;return;}
+    if(!liveGpsMarker.current){
+      const element=document.createElement("div");element.className="kojachee-live-location";element.setAttribute("role","img");element.setAttribute("aria-label","موقعیت زنده شما");element.innerHTML='<span class="kojachee-live-location-pulse"></span><span class="kojachee-live-location-ring"><span class="kojachee-live-location-core"></span></span>';
+      liveGpsMarker.current=new lib.Marker({element,anchor:"center"}).setLngLat([gpsPoint.lon,gpsPoint.lat]).addTo(map);
+    }else liveGpsMarker.current.setLngLat([gpsPoint.lon,gpsPoint.lat]);
+  },[gpsPoint,mapReady]);
+
+  useEffect(()=>{
     const map=mapRef.current;if(!map||!mapReady)return;
     const source=map.getSource("kojachee-route");
     if(source&&routeInfo===null){source.setData({type:"FeatureCollection",features:[]});setRouteCoordinates([]);}
@@ -293,11 +305,19 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
         position=await requestPosition({enableHighAccuracy:false,timeout:16000,maximumAge:180000});
       }
       const point={lat:position.coords.latitude,lon:position.coords.longitude,label:"موقعیت فعلی من"};
-      setGpsPoint(point);setGpsAccuracy(position.coords.accuracy);setRouteStart(point);setGpsStatus("located");
+      setGpsPoint(point);setGpsAccuracy(position.coords.accuracy);setRouteStart(point);setGpsStatus("located");setGpsLive(true);
+      if(gpsWatchId.current!==null)navigator.geolocation.clearWatch(gpsWatchId.current);
+      gpsWatchId.current=navigator.geolocation.watchPosition(update=>{
+        const livePoint={lat:update.coords.latitude,lon:update.coords.longitude,label:"موقعیت زنده من"};
+        setGpsPoint(livePoint);setGpsAccuracy(update.coords.accuracy);setGpsStatus("located");setGpsLive(true);
+      },watchError=>{
+        setGpsLive(false);setGpsStatus("error");
+        setNotice(watchError.code===1?"دسترسی مکان‌یابی زنده لغو شد؛ برای نمایش دوباره موقعیت، مجوز Location را فعال کن.":"ارتباط زنده با GPS قطع شد؛ برای اتصال مجدد روی «موقعیت من» بزن.");
+      },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
       mapRef.current?.flyTo({center:[point.lon,point.lat],zoom:16,duration:900});
       setNotice("موقعیت شما پیدا شد · دقت تقریبی "+Math.max(1,Math.round(position.coords.accuracy)).toLocaleString("fa-IR")+" متر");
     }catch(error:any){
-      setGpsStatus("error");const code=Number(error?.code);
+      setGpsLive(false);setGpsStatus("error");const code=Number(error?.code);
       setNotice(code===1?"مجوز مکان‌یابی مسدود است. در تنظیمات مرورگر، Location برای سایت KOJACHEE را روی Allow بگذار و مکان‌یابی دستگاه را روشن کن."
         :code===2?"موقعیت از دستگاه دریافت نشد. سرویس Location گوشی، GPS و حالت صرفه‌جویی باتری را بررسی کن؛ سپس دوباره تلاش کن."
         :code===3?"دریافت موقعیت بیش از حد طول کشید. کنار پنجره یا فضای باز دوباره امتحان کن؛ اینترنت و Wi‑Fi را هم روشن نگه دار."
@@ -482,7 +502,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
         {mapError&&<div className="kojachee-map-error"><AlertCircle/>{mapError}</div>}
         <div className="kojachee-map-zoom"><button type="button" onClick={()=>mapRef.current?.zoomIn()} aria-label="بزرگ‌نمایی"><Plus/></button><button type="button" onClick={()=>mapRef.current?.zoomOut()} aria-label="کوچک‌نمایی"><Minus/></button></div>
         {adminMode&&<button className="kojachee-map-add-floating" type="button" onClick={openNewPlace}><Plus size={17}/> افزودن مکان</button>}
-        {gpsPoint&&<div className="kojachee-map-gps-chip"><Navigation size={13}/> GPS فعال · دقت {gpsAccuracy?Math.round(gpsAccuracy).toLocaleString("fa-IR")+" متر":"نامشخص"}</div>}{gpsStatus==="error"&&<button type="button" className="kojachee-map-gps-retry" onClick={()=>void locateMe()}>تلاش مجدد مکان‌یابی</button>}
+        {gpsPoint&&<div className="kojachee-map-gps-chip"><span className="kojachee-live-status-dot"/> {gpsLive?"موقعیت زنده فعال":"آخرین موقعیت ثبت‌شده"} · دقت {gpsAccuracy?Math.round(gpsAccuracy).toLocaleString("fa-IR")+" متر":"نامشخص"}</div>}{gpsStatus==="error"&&<button type="button" className="kojachee-map-gps-retry" onClick={()=>void locateMe()}>تلاش مجدد مکان‌یابی</button>}
       </div>
       <aside className="kojachee-map-side" style={{maxHeight:mapSettings.mapHeight}}>
         <div className="kojachee-map-side-head"><div><b>{world?"نقشه جهان":"کشف ایران"}</b><small>{loadingPlaces?"در حال دریافت مکان‌ها…":visiblePlaces.length.toLocaleString("fa-IR")+" مکان و نقطه نقشه"}</small></div><button type="button" className="kojachee-map-settings-toggle" onClick={()=>setMapSettingsOpen(value=>!value)}><Layers3 size={15}/> تنظیمات</button></div>
