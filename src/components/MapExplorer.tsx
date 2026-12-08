@@ -4,7 +4,8 @@ import {
   LocateFixed, Plus, Minus, Search, Route as RouteIcon, MapPin, Layers3,
   Navigation, X, Save, Trash2, Pencil, Globe2, Map as MapIcon, Fuel,
   Tent, Mountain, Store, Utensils, Wrench, Hotel, ParkingCircle, Cross,
-  ShieldAlert, Ship, Compass, Clock3, Ruler, AlertCircle, CheckCircle2, Flag, RefreshCw, ShieldCheck
+  ShieldAlert, Ship, Compass, Clock3, Ruler, AlertCircle, CheckCircle2, Flag, RefreshCw, ShieldCheck,
+  Mic, Heart, Share2, Volume2, VolumeX, Wind, Navigation2
 } from "lucide-react";
 
 type MapPlace = {
@@ -13,7 +14,7 @@ type MapPlace = {
   phone: string | null; website: string | null; opening_hours: string | null;
   travel_modes: string[]; tags: string[]; access_notes: string | null; safety_notes: string | null;
   official_source_url: string | null; verification_status: string; status: string;
-  created_at: string; source_kind?: "saved" | "destination" | "osm";
+  created_at: string; image_url?: string | null; source_kind?: "saved" | "destination" | "osm";
 };
 type Coordinate = { lat: number; lon: number; label: string };
 type SearchResult = Coordinate & { type?: string; address?: Record<string, string> };
@@ -26,13 +27,19 @@ const categories = [
   ["market","بازار و سوپرمارکت","🛒"],["shop","فروشگاه","🏪"],["restaurant","رستوران و کافه","🍽️"],
   ["parking","پارکینگ","🅿️"],["health","درمانگاه و داروخانه","🏥"],["emergency","امداد و نجات","🆘"],
   ["services","خدمات جاده‌ای","🧰"],["viewpoint","چشم‌انداز و دیدنی","🏞️"],["water","آب و چشمه","💧"],
-  ["transport","پایانه و حمل‌ونقل","🚌"],["ferry","بندر و اسکله","⚓"],["other","سایر مکان‌ها","📌"]
+  ["transport","پایانه و حمل‌ونقل","🚌"],["ferry","بندر و اسکله","⚓"],
+  ["atm","خودپرداز","🏧"],["bank","بانک","🏦"],["toilet","سرویس بهداشتی","🚻"],
+  ["ev_charging","شارژ خودروی برقی","🔌"],["police","پلیس و مراکز انتظامی","👮"],
+  ["airport","فرودگاه","✈️"],["railway","راه‌آهن","🚆"],["taxi","تاکسی","🚕"],
+  ["other","سایر مکان‌ها","📌"]
 ] as const;
 const modes = [
   { id:"auto", label:"رانندگی", costing:"auto", icon:"🚗" },
   { id:"pedestrian", label:"پیاده‌روی", costing:"pedestrian", icon:"🚶" },
   { id:"bicycle", label:"دوچرخه", costing:"bicycle", icon:"🚴" },
+  { id:"motorcycle", label:"موتورسیکلت", costing:"motorcycle", icon:"🏍️" },
   { id:"truck", label:"ماشین باربری", costing:"truck", icon:"🚚" },
+  { id:"transit", label:"حمل‌ونقل عمومی", costing:null, icon:"🚌" },
   { id:"marine", label:"دریایی", costing:null, icon:"🚢" }
 ] as const;
 
@@ -61,6 +68,12 @@ function decodePolyline6(encoded:string): [number,number][] {
 function formatDistance(km:number){return km<1?Math.round(km*1000).toLocaleString("fa-IR")+" متر":km.toLocaleString("fa-IR",{maximumFractionDigits:1})+" کیلومتر";}
 function formatDuration(seconds:number){const minutes=Math.max(1,Math.round(seconds/60));return minutes>=60?Math.floor(minutes/60).toLocaleString("fa-IR")+" ساعت و "+(minutes%60).toLocaleString("fa-IR")+" دقیقه":minutes.toLocaleString("fa-IR")+" دقیقه";}
 function coordinateLabel(point:Coordinate){return point.lat.toFixed(5)+", "+point.lon.toFixed(5);}
+function distanceMeters(a:{lat:number;lon:number},b:{lat:number;lon:number}){
+  const rad=(value:number)=>value*Math.PI/180;
+  const dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);
+  const h=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
+  return 6371000*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
+}
 const mapReportTypes=[
   {id:"traffic",label:"ترافیک سنگین",icon:"🚗",hours:3},
   {id:"accident",label:"تصادف",icon:"🚨",hours:3},
@@ -128,6 +141,8 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   const [notice,setNotice]=useState("");
   const [selected,setSelected]=useState<MapPlace|null>(null);
   const [categoryFilter,setCategoryFilter]=useState<string[]>([]);
+  const [favoriteIds,setFavoriteIds]=useState<string[]>(()=>{try{const saved=JSON.parse(localStorage.getItem("kojachee-map-favorites-v1")||"[]");return Array.isArray(saved)?saved.filter((id:any)=>typeof id==="string"):[];}catch{return [];}});
+  const [favoritesOnly,setFavoritesOnly]=useState(false);
   const [showLayers,setShowLayers]=useState(false);
   const [editMode,setEditMode]=useState(false);
   const [draft,setDraft]=useState({...emptyDraft});
@@ -150,9 +165,24 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   const [avoidTolls,setAvoidTolls]=useState(false);
   const [avoidHighways,setAvoidHighways]=useState(false);
   const [routeLoading,setRouteLoading]=useState(false);
-  const [routeInfo,setRouteInfo]=useState<{distance:number;time:number;steps:string[]}|null>(null);
+  const [routeInfo,setRouteInfo]=useState<{distance:number;time:number;steps:string[];maneuvers:Array<{lat:number;lon:number;instruction:string}>}|null>(null);
   const [routeError,setRouteError]=useState("");
   const [gpsPoint,setGpsPoint]=useState<Coordinate|null>(null);
+  const [navigationActive,setNavigationActive]=useState(false);
+  const [navigationMuted,setNavigationMuted]=useState(false);
+  const [navigationCurrent,setNavigationCurrent]=useState("");
+  const [followLocation,setFollowLocation]=useState(false);
+  const [airQualityOpen,setAirQualityOpen]=useState(false);
+  const [airQualityLoading,setAirQualityLoading]=useState(false);
+  const [airQuality,setAirQuality]=useState<{aqi:number|null;pm25:number|null;pm10:number|null;ozone:number|null;no2:number|null;time:string}|null>(null);
+  const navigationActiveRef=useRef(false);
+  const navigationMutedRef=useRef(false);
+  const followLocationRef=useRef(false);
+  const navigationManeuversRef=useRef<Array<{lat:number;lon:number;instruction:string}>>([]);
+  const navigationIndexRef=useRef(0);
+  const navigationAnnouncedRef=useRef(-1);
+  const navigationDestinationRef=useRef<Coordinate|null>(null);
+  const [voiceSearchListening,setVoiceSearchListening]=useState(false);
   const [gpsStatus,setGpsStatus]=useState<"idle"|"locating"|"located"|"error">("idle");
   const [gpsAccuracy,setGpsAccuracy]=useState<number|null>(null);
   const [gpsLive,setGpsLive]=useState(false);
@@ -161,6 +191,63 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
 
   routePickRef.current=routePick;
   editModeRef.current=editMode;
+  navigationActiveRef.current=navigationActive;
+  navigationMutedRef.current=navigationMuted;
+  followLocationRef.current=followLocation;
+
+  useEffect(()=>{try{localStorage.setItem("kojachee-map-favorites-v1",JSON.stringify(favoriteIds));}catch{/* Favorites remain usable for this session when storage is unavailable. */}},[favoriteIds]);
+
+  const speakPersian=(text:string)=>{
+    if(!text.trim()||navigationMutedRef.current)return;
+    if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined"){setNotice("راهنمای صوتی در این مرورگر پشتیبانی نمی‌شود؛ راهنمای متنی مسیر فعال است.");return;}
+    window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang="fa-IR";utterance.rate=0.94;utterance.pitch=1;window.speechSynthesis.speak(utterance);
+  };
+  const startVoiceSearch=()=>{
+    const Recognition=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;
+    if(!Recognition){setNotice("جست‌وجوی صوتی در این مرورگر پشتیبانی نمی‌شود. از مرورگر به‌روز یا جست‌وجوی نوشتاری استفاده کن.");return;}
+    const recognition=new Recognition();recognition.lang="fa-IR";recognition.interimResults=false;recognition.maxAlternatives=1;
+    setVoiceSearchListening(true);setMapSearchOpen(true);setNotice("در حال شنیدن نام مکان به زبان فارسی…");
+    recognition.onresult=(event:any)=>{const phrase=String(event.results?.[0]?.[0]?.transcript||"").trim();if(phrase){setSearchText(phrase);setNotice("عبارت گفتاری دریافت شد؛ برای نمایش نتایج، جست‌وجو را بزن.");}};
+    recognition.onerror=(event:any)=>setNotice(event?.error==="not-allowed"?"دسترسی میکروفون برای سایت مجاز نیست.":"تشخیص گفتار انجام نشد؛ دوباره تلاش کن یا جست‌وجو را تایپ کن.");
+    recognition.onend=()=>setVoiceSearchListening(false);
+    try{recognition.start();}catch{setVoiceSearchListening(false);setNotice("میکروفون در حال استفاده است یا اجازه دسترسی ندارد.");}
+  };
+  const toggleFavorite=(place:MapPlace)=>setFavoriteIds(current=>current.includes(place.id)?current.filter(id=>id!==place.id):[...current,place.id]);
+  const sharePlace=async(place:MapPlace)=>{
+    const text=[place.name,place.address,place.city,place.province,"مختصات: "+place.latitude+", "+place.longitude].filter(Boolean).join(" · ");
+    const url=window.location.origin+window.location.pathname+"#map="+place.latitude+","+place.longitude;
+    try{if(navigator.share){await navigator.share({title:place.name,text,url});}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text+" · "+url);setNotice("نشانی و مختصات مکان کپی شد.");}else setNotice(text+" · "+url);}
+    catch(error:any){if(error?.name!=="AbortError")setNotice("اشتراک‌گذاری از این دستگاه ممکن نشد.");}
+  };
+  const loadAirQuality=async()=>{
+    const mapCenter=mapRef.current?.getCenter();
+    const center=gpsPoint?{lat:gpsPoint.lat,lon:gpsPoint.lon}:mapCenter?{lat:mapCenter.lat,lon:mapCenter.lng}:null;
+    if(!center){setNotice("ابتدا نقشه را در محدوده موردنظر قرار بده یا موقعیت خودت را پیدا کن.");return;}
+    setAirQualityLoading(true);setAirQualityOpen(true);
+    try{
+      const params=new URLSearchParams({latitude:String(center.lat),longitude:String(center.lon),current:"us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide",timezone:"auto"});
+      const response=await fetch("https://air-quality-api.open-meteo.com/v1/air-quality?"+params.toString(),{headers:{Accept:"application/json"}});
+      if(!response.ok)throw new Error(response.status===429?"سرویس کیفیت هوا موقتاً محدود شده است.":"داده کیفیت هوا در دسترس نیست.");
+      const result=await response.json();const current=result.current||{};
+      setAirQuality({aqi:Number.isFinite(Number(current.us_aqi))?Number(current.us_aqi):null,pm25:Number.isFinite(Number(current.pm2_5))?Number(current.pm2_5):null,pm10:Number.isFinite(Number(current.pm10))?Number(current.pm10):null,ozone:Number.isFinite(Number(current.ozone))?Number(current.ozone):null,no2:Number.isFinite(Number(current.nitrogen_dioxide))?Number(current.nitrogen_dioxide):null,time:String(current.time||new Date().toISOString())});
+    }catch(error){setAirQuality(null);setNotice(error instanceof Error?error.message:"دریافت کیفیت هوا ناموفق بود.");}
+    finally{setAirQualityLoading(false);}
+  };
+  const startVoiceNavigation=()=>{
+    if(!routeInfo){setNotice("ابتدا مبدأ و مقصد را تعیین و مسیر را محاسبه کن.");return;}
+    if(!gpsPoint){setNotice("برای شروع راهنمای زنده، ابتدا موقعیت من را فعال کن و پس از دریافت GPS دوباره شروع را بزن.");void locateMe();return;}
+    if(routeInfo.maneuvers.length===0){setNotice("این مسیر راهنمای مرحله‌ای ندارد؛ نقشه و خط مسیر در دسترس‌اند.");return;}
+    navigationManeuversRef.current=routeInfo.maneuvers;navigationIndexRef.current=0;navigationAnnouncedRef.current=0;
+    navigationDestinationRef.current=routeEnd;navigationActiveRef.current=true;setNavigationActive(true);
+    followLocationRef.current=true;setFollowLocation(true);setMapPanelOpen(false);
+    const first=routeInfo.maneuvers[0].instruction;setNavigationCurrent(first);speakPersian(first);
+    setNotice("راهنمای زنده مسیر فعال شد؛ موقعیت GPS برای دنبال‌کردن مسیر استفاده می‌شود.");
+  };
+  const stopVoiceNavigation=()=>{
+    navigationActiveRef.current=false;setNavigationActive(false);followLocationRef.current=false;setFollowLocation(false);
+    navigationManeuversRef.current=[];navigationDestinationRef.current=null;
+    if("speechSynthesis" in window)window.speechSynthesis.cancel();setNotice("راهنمای مسیر متوقف شد.");
+  };
 
   const loadPlaces=useCallback(async()=>{
     if(!supabase){setLoadingPlaces(false);setNotice("اتصال پایگاه داده نقشه پیکربندی نشده است.");return;}
