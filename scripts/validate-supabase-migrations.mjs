@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 const migration = await readFile(new URL("../supabase/migrations/202612080002_phase_1_5_hardening.sql", import.meta.url), "utf8");
 const initial = await readFile(new URL("../supabase/migrations/202612080001_initial_schema.sql", import.meta.url), "utf8");
 const phase2 = await readFile(new URL("../supabase/migrations/202612080003_storage_and_checkout.sql", import.meta.url), "utf8");
+const security = await readFile(new URL("../supabase/migrations/20261208145000_restrict_public_function_execution.sql", import.meta.url), "utf8");
 const required = [
   "create table if not exists public.content_pages",
   "create table if not exists public.media_assets",
@@ -44,12 +45,18 @@ const schemaChecks = [
   ["checkout RPC is restricted to authenticated users", phase2.includes("revoke all on function public.create_cod_order(jsonb,jsonb,text) from public, anon") && phase2.includes("grant execute on function public.create_cod_order(jsonb,jsonb,text) to authenticated")],
   ["order cancellation restores stock and status transitions are guarded", phase2.includes("'return',v_item.quantity") && phase2.includes("create or replace function public.guard_order_status_transition") && phase2.includes("current_setting('kojachee.cancel_rpc', true) = 'on'")]
 ];
+const securityChecks = [
+  ["role helpers are not callable by anon", /revoke all on function public\.has_role\(text\[\]\) from public, anon/i.test(security) && /revoke all on function public\.is_admin\(\) from public, anon/i.test(security)],
+  ["RLS auto-enable trigger is not exposed as RPC", /revoke all on function public\.rls_auto_enable\(\) from public, anon, authenticated, service_role/i.test(security)],
+  ["authenticated role retains required role helper access", /grant execute on function public\.has_role\(text\[\]\) to authenticated, service_role/i.test(security)]
+];
 const failed = checks.filter(([, passed]) => !passed);
+const failedSecurity = securityChecks.filter(([, passed]) => !passed);
 const failedSchema = schemaChecks.filter(([, passed]) => !passed);
-if (missing.length || failed.length || failedSchema.length) {
+if (missing.length || failed.length || failedSchema.length || failedSecurity.length) {
   console.error("Supabase migration validation failed.");
   if (missing.length) console.error("Missing required SQL:", missing);
-  for (const [label] of [...failed, ...failedSchema]) console.error("Failed:", label);
+  for (const [label] of [...failed, ...failedSchema, ...failedSecurity]) console.error("Failed:", label);
   process.exit(1);
 }
 const phase2DollarTags = [...phase2.matchAll(/\$[a-zA-Z_]*\$/g)].map((match) => match[0]);
@@ -59,4 +66,4 @@ if (phase2.includes("\\n") || ![...phase2TagCounts.values()].every((count) => co
   console.error("Phase 2 migration contains malformed newline escapes or unpaired dollar-quoted blocks.");
   process.exit(1);
 }
-console.log("Supabase migration structure validated (" + (required.length + checks.length + schemaChecks.length + 2) + " checks).");
+console.log("Supabase migration structure validated (" + (required.length + checks.length + schemaChecks.length + securityChecks.length + 2) + " checks).");

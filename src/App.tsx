@@ -26,6 +26,8 @@ const defaultSiteSettings: SiteSettings = {
   announcement: "", seoTitle: "کجاچی | کشف ایران و تجهیزات طبیعت‌گردی",
   seoDescription: "مقصدهای گردشگری ایران، برنامه‌ریزی سفر و فروشگاه تجهیزات کمپینگ و طبیعت‌گردی.",
   enableTourism: true, enableMap: true, enableStore: true, enableTrips: true,
+  showHomeHero: true, showHomeSearch: true, showHomeDestinations: true,
+  showHomeFeatures: true, showHomeStore: true, showHomePlanner: true,
   maintenanceMode: false, maintenanceMessage: "کجاچی در حال به‌روزرسانی است؛ به‌زودی برمی‌گردیم.",
   contactPhone: "", whatsapp: "", instagramUrl: "", supportEmail: ""
 };
@@ -273,7 +275,15 @@ export default function App() {
   }, [productCategory, productQuery, sortProducts]);
 
   const visibleNav = nav.filter(item => item.id === "home" || (item.id === "tourism" && siteSettings.enableTourism) || (item.id === "map" && siteSettings.enableMap) || (item.id === "store" && siteSettings.enableStore) || (item.id === "trips" && siteSettings.enableTrips));
-  const go = (next: Tab) => { setTab(next); setMenu(false); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const go = (next: Tab) => {
+    const enabled = next === "home" || next === "management" ||
+      (next === "tourism" && siteSettings.enableTourism) ||
+      (next === "map" && siteSettings.enableMap) ||
+      (next === "store" && siteSettings.enableStore) ||
+      (next === "trips" && siteSettings.enableTrips);
+    if (!enabled) { setToast("این بخش در حال حاضر از تنظیمات مدیریت غیرفعال شده است."); return; }
+    setTab(next); setMenu(false); window.scrollTo({ top: 0, behavior: "smooth" });
+  };
   const toggleSaved = (id: number) => setSaved(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
   const addTrip = (destinationId?: number) => {
     if (destinationId) {
@@ -403,20 +413,22 @@ export default function App() {
       <div className={"connection-state " + (online ? "is-online" : "is-offline")} title={online ? "اتصال اینترنت برقرار است" : "اتصال اینترنت قطع است"}>{online ? <Wifi size={15}/> : <WifiOff size={15}/>}<span>{online ? "آنلاین" : "آفلاین"}</span></div>
       {installPrompt && <button className="installbtn" onClick={installApp}><Download size={16}/> نصب اپ</button>}
       <button className="stafflink" onClick={() => go("management")}>مدیریت کسب‌وکار</button>
-      {siteSettings.enableStore && <button className="cartbtn" onClick={() => { go("store"); setCartOpen(true); }} aria-label={"سبد خرید، " + count + " کالا"}><ShoppingBag size={19}/>{count > 0 && <i>{count}</i>}</button>}
+      {siteSettings.enableStore && publicProductsLive && <button className="cartbtn" onClick={() => { go("store"); setCartOpen(true); }} aria-label={"سبد خرید، " + count + " کالا"}><ShoppingBag size={19}/>{count > 0 && <i>{count}</i>}</button>}
     </header>
     {menu && <div className="menupanel" role="menu">{visibleNav.map(item => <button key={item.id} role="menuitem" onClick={() => go(item.id)}><item.icon size={18}/>{item.label}</button>)}<button role="menuitem" onClick={() => go("management")}><ShieldCheck size={18}/>پنل مدیریت</button></div>}
 
     <main>
       {siteSettings.maintenanceMode && <div className="site-announcement" role="status">{siteSettings.maintenanceMessage}</div>}
       {tab === "home" && <>
-        <section className="hero">{siteSettings.announcement && <div className="site-announcement">{siteSettings.announcement}</div>}<div className="hero-copy"><span className="eyebrow">{siteSettings.heroEyebrow}</span><h1>{siteSettings.heroTitle.split("\n").map((line, index) => <span key={index}>{index > 0 && <br/>}{line}</span>)}</h1><p>{siteSettings.heroDescription}</p><button className="primary" onClick={() => go("tourism")}>{siteSettings.heroButton} <ArrowLeft size={18}/></button></div><div className="hero-image" role="img" aria-label="چشم‌انداز طبیعت ایران"/></section>
-        <section className="searchbox home-search"><Search/><input aria-label="جست‌وجوی مقصد" placeholder="دنبال کجا می‌گردی؟ نام مقصد یا استان..." value={query} onChange={event => { setQuery(event.target.value); setRegionFilter(""); setTab("tourism"); }}/><button onClick={() => go("tourism")}>جست‌وجو</button></section>
+        {siteSettings.showHomeHero && <section className="hero">{siteSettings.announcement && <div className="site-announcement">{siteSettings.announcement}</div>}<div className="hero-copy"><span className="eyebrow">{siteSettings.heroEyebrow}</span><h1>{siteSettings.heroTitle.split("\n").map((line, index) => <span key={index}>{index > 0 && <br/>}{line}</span>)}</h1><p>{siteSettings.heroDescription}</p><button className="primary" onClick={() => go("tourism")}>{siteSettings.heroButton} <ArrowLeft size={18}/></button></div><div className="hero-image" role="img" aria-label="چشم‌انداز طبیعت ایران"/></section>}
+        {siteSettings.showHomeSearch && <section className="searchbox home-search"><Search/><input aria-label="جست‌وجوی مقصد" placeholder="دنبال کجا می‌گردی؟ نام مقصد یا استان..." value={query} onChange={event => { setQuery(event.target.value); setRegionFilter(""); setTab("tourism"); }}/><button onClick={() => go("tourism")}>جست‌وجو</button></section>}
+        {siteSettings.showHomeDestinations && <>
         <div className="sectionhead"><div><span className="eyebrow">پیشنهاد کجاچی</span><h2>مقصدهایی برای عاشق سفرها</h2></div><button className="textbtn" onClick={() => go("tourism")}>همه مقصدها <ArrowLeft size={16}/></button></div>
         <DestinationGrid items={(publicDestinations.some(item => item.featured) ? publicDestinations.filter(item => item.featured) : publicDestinations).slice(0, 3)} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
-        <section className="feature-strip"><div><Mountain/><b>الهام برای سفر</b><small>مقصدهای خاص ایران</small></div><div><Map/><b>کشف منطقه‌ای</b><small>استان به استان بگرد</small></div><div><Tent/><b>آماده سفر شو</b><small>تجهیزات و لوازم کمپ</small></div></section>
-        <section className="home-shop-banner"><div className="home-shop-photo" role="img" aria-label="تجهیزات کمپینگ در طبیعت"/><div className="home-shop-content"><span className="eyebrow">همراه هر ماجراجویی</span><h2>برای هر مسیر، آماده‌تر حرکت کن.</h2><p>از کمپ آخر هفته تا سفر جاده‌ای؛ تجهیزات کاربردی طبیعت‌گردی را یک‌جا ببین.</p><button className="secondary-action" onClick={() => go("store")}>دیدن تجهیزات سفر <ArrowLeft size={16}/></button></div></section>
-        <section className="home-planner"><div><span className="eyebrow">از ایده تا حرکت</span><h2>سفر بعدی‌ات را همین‌جا بچین.</h2><p>مقصدها را ذخیره کن، برنامه سفر بساز و یادداشت‌هایت را یک‌جا نگه دار.</p></div><button className="primary" onClick={() => go("trips")}>برنامه‌ریزی سفر <ArrowLeft size={17}/></button></section>
+        </>}
+        {siteSettings.showHomeFeatures && <section className="feature-strip"><div><Mountain/><b>الهام برای سفر</b><small>مقصدهای خاص ایران</small></div><div><Map/><b>کشف منطقه‌ای</b><small>استان به استان بگرد</small></div><div><Tent/><b>آماده سفر شو</b><small>تجهیزات و لوازم کمپ</small></div></section>}
+        {siteSettings.showHomeStore && <section className="home-shop-banner"><div className="home-shop-photo" role="img" aria-label="تجهیزات کمپینگ در طبیعت"/><div className="home-shop-content"><span className="eyebrow">همراه هر ماجراجویی</span><h2>برای هر مسیر، آماده‌تر حرکت کن.</h2><p>از کمپ آخر هفته تا سفر جاده‌ای؛ تجهیزات کاربردی طبیعت‌گردی را یک‌جا ببین.</p><button className="secondary-action" onClick={() => go("store")}>دیدن تجهیزات سفر <ArrowLeft size={16}/></button></div></section>}
+        {siteSettings.showHomePlanner && <section className="home-planner"><div><span className="eyebrow">از ایده تا حرکت</span><h2>سفر بعدی‌ات را همین‌جا بچین.</h2><p>مقصدها را ذخیره کن، برنامه سفر بساز و یادداشت‌هایت را یک‌جا نگه دار.</p></div><button className="primary" onClick={() => go("trips")}>برنامه‌ریزی سفر <ArrowLeft size={17}/></button></section>}
       </>}
 
       {tab === "tourism" && <>
@@ -455,11 +467,11 @@ export default function App() {
           </button>
           <div className="productbody"><small>{product.category}</small><h3><button type="button" className="product-title" onClick={() => setSelectedProduct(product.id)}>{product.name}</button></h3><b>{toman(product.price)}</b>
             <button type="button" className="product-detail-btn" onClick={() => setSelectedProduct(product.id)}>جزئیات محصول <ArrowLeft size={14}/></button>
-            <div className="qty">{(cart[product.id] || 0) > 0 ? <><button aria-label={"کاهش " + product.name} onClick={() => setCart(current => ({ ...current, [product.id]: Math.max(0, (current[product.id] || 0) - 1) }))}><Minus/></button><strong>{cart[product.id]}</strong><button aria-label={"افزایش " + product.name} onClick={() => setCart(current => ({ ...current, [product.id]: (current[product.id] || 0) + 1 }))}><Plus/></button></> : <button className="addbtn" onClick={() => { setCart(current => ({ ...current, [product.id]: 1 })); setToast("به سبد خرید آزمایشی اضافه شد."); }}>افزودن به سبد</button>}</div>
+            <div className="qty">{publicProductsLive ? ((cart[product.id] || 0) > 0 ? <><button aria-label={"کاهش " + product.name} onClick={() => setCart(current => ({ ...current, [product.id]: Math.max(0, (current[product.id] || 0) - 1) }))}><Minus/></button><strong>{cart[product.id]}</strong><button aria-label={"افزایش " + product.name} onClick={() => setCart(current => ({ ...current, [product.id]: (current[product.id] || 0) + 1 }))}><Plus/></button></> : <button className="addbtn" onClick={() => { setCart(current => ({ ...current, [product.id]: 1 })); setToast("محصول به سبد نمایشی اضافه شد؛ ثبت سفارش هنوز فعال نیست."); }}>افزودن به سبد</button>) : <button className="addbtn" type="button" disabled title="کاتالوگ واقعی هنوز منتشر نشده است">نمونه · غیرقابل سفارش</button>}</div>
           </div>
         </article>)}</div>
         {filteredProducts.length === 0 && <div className="empty storeempty">محصولی با این مشخصات پیدا نشد. عبارت جست‌وجو یا دسته‌بندی را تغییر بده.</div>}
-        {count > 0 && <aside className="checkout"><div><b>سبد خرید آزمایشی</b><small>{count} کالا · {toman(total)}</small></div><button className="primary" onClick={() => setCartOpen(true)}>مرور سبد خرید</button></aside>}
+        {count > 0 && publicProductsLive && <aside className="checkout"><div><b>سبد خرید آزمایشی</b><small>{count} کالا · {toman(total)}</small></div><button className="primary" onClick={() => setCartOpen(true)}>مرور سبد خرید</button></aside>}
         <p className="notice">محصولات و قیمت‌ها نمونه‌اند. موجودی، ثبت سفارش و پرداخت در این نسخه فعال نیستند؛ توسعه پرداخت عمداً در اولویت فعلی قرار ندارد.</p>
       </>}
 
@@ -568,7 +580,7 @@ function ProductModal({ product, live, close, add }: { product: typeof products[
   return <div className="modalback" role="presentation" onClick={close}><section className="productmodal" role="dialog" aria-modal="true" aria-label={"جزئیات " + product.name} onClick={event => event.stopPropagation()}>
     <button className="modalclose" onClick={close} aria-label="بستن"><X/></button>
     <div className="productmodal-visual" style={{ backgroundImage: "url(" + product.image + ")" }}/>
-    <div className="productmodal-content"><span className="eyebrow">{product.category} · تصویر نمونه مشابه</span><h2>{product.name}</h2><p>اطلاعات این کالا از فهرست {live ? "منتشرشده" : "نمونه اولیه"} کجاچی دریافت شده است. مشخصات فنی، ضمانت و موجودی باید پیش از عرضه واقعی توسط تیم فروش تکمیل و تأیید شوند.</p><strong className="product-price">{toman(product.price)}</strong><button className="primary" onClick={add}>افزودن به سبد آزمایشی <ShoppingBag size={16}/></button><small className="notice">{live ? "این محصول از کاتالوگ منتشرشده دریافت شده است؛ ثبت سفارش و پرداخت آنلاین هنوز فعال نیست." : "قیمت و تصویر این محصول نمونه‌اند و به معنی موجودی یا امکان ثبت سفارش واقعی نیستند."}</small></div>
+    <div className="productmodal-content"><span className="eyebrow">{product.category} · تصویر نمونه مشابه</span><h2>{product.name}</h2><p>اطلاعات این کالا از فهرست {live ? "منتشرشده" : "نمونه اولیه"} کجاچی دریافت شده است. مشخصات فنی، ضمانت و موجودی باید پیش از عرضه واقعی توسط تیم فروش تکمیل و تأیید شوند.</p><strong className="product-price">{toman(product.price)}</strong><button className="primary" onClick={add} disabled={!live}>{live ? "افزودن به سبد نمایشی" : "نمونه · غیرقابل سفارش"} <ShoppingBag size={16}/></button><small className="notice">{live ? "این محصول از کاتالوگ منتشرشده دریافت شده است؛ ثبت سفارش و پرداخت آنلاین هنوز فعال نیست." : "قیمت و تصویر این محصول نمونه‌اند و به معنی موجودی یا امکان ثبت سفارش واقعی نیستند."}</small></div>
   </section></div>;
 }
 

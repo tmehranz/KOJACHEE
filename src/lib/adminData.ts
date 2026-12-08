@@ -5,6 +5,8 @@ export type SiteSettings = {
   heroEyebrow: string; heroTitle: string; heroDescription: string; heroButton: string; footerText: string; announcement: string;
   seoTitle: string; seoDescription: string;
   enableTourism: boolean; enableMap: boolean; enableStore: boolean; enableTrips: boolean;
+  showHomeHero: boolean; showHomeSearch: boolean; showHomeDestinations: boolean;
+  showHomeFeatures: boolean; showHomeStore: boolean; showHomePlanner: boolean;
   maintenanceMode: boolean; maintenanceMessage: string;
   contactPhone: string; whatsapp: string; instagramUrl: string; supportEmail: string;
 };

@@ -107,6 +107,8 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
     <label className="admin-field"><span>نام برند</span><input value={settingsDraft.brandName} onChange={e=>updateSetting("brandName",e.target.value)} maxLength={60}/></label>
     <label className="admin-field"><span>شعار برند</span><input value={settingsDraft.tagline} onChange={e=>updateSetting("tagline",e.target.value)} maxLength={120}/></label>
     <label className="admin-field admin-product-image-field"><span>نشانی لوگو (URL کتابخانه رسانه)</span><input type="url" value={settingsDraft.logoUrl} onChange={e=>updateSetting("logoUrl",e.target.value)} placeholder="https://..."/></label>
+    <label className="admin-field admin-product-image-field"><span>انتخاب لوگو از کتابخانه رسانه</span><select value={settingsDraft.logoUrl} onChange={e=>updateSetting("logoUrl",e.target.value)}><option value="">بدون لوگو / استفاده از نشان متنی</option>{media.filter(item=>item.public_url).map(item=><option key={item.id} value={item.public_url!}>{item.file_name}</option>)}</select><small>ابتدا تصویر را در تب «کتابخانه رسانه» بارگذاری کن؛ سپس از این فهرست انتخابش کن.</small></label>
+    {settingsDraft.logoUrl && <div className="admin-media-preview"><img src={settingsDraft.logoUrl} alt="پیش‌نمایش لوگوی انتخاب‌شده" style={{maxWidth:160,maxHeight:90,objectFit:"contain"}}/></div>}
     <label className="admin-field"><span>رنگ اصلی برند</span><input type="color" value={settingsDraft.primaryColor} onChange={e=>updateSetting("primaryColor",e.target.value)}/></label>
     <label className="admin-field"><span>رنگ مکمل</span><input type="color" value={settingsDraft.accentColor} onChange={e=>updateSetting("accentColor",e.target.value)}/></label>
     <label className="admin-field"><span>رنگ پس‌زمینه</span><input type="color" value={settingsDraft.pageBackground} onChange={e=>updateSetting("pageBackground",e.target.value)}/></label>
@@ -125,10 +127,10 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
     <label className="admin-field admin-product-image-field"><span>پیام حالت نگهداری</span><textarea rows={2} value={settingsDraft.maintenanceMessage} onChange={e=>updateSetting("maintenanceMessage",e.target.value)}/></label>
    </div>
    <div className="admin-form-grid">
-    {([["enableTourism","نمایش بخش گردشگری"],["enableMap","نمایش نقشه ایران"],["enableStore","نمایش فروشگاه"],["enableTrips","نمایش بخش سفر من"],["maintenanceMode","فعال‌سازی پیام حالت نگهداری"]] as const).map(([key,label])=><label className="admin-field" key={key}><span>{label}</span><input type="checkbox" checked={settingsDraft[key]} onChange={e=>updateSetting(key,e.target.checked)}/></label>)}
+    {([["enableTourism","نمایش بخش گردشگری"],["enableMap","نمایش نقشه ایران"],["enableStore","نمایش فروشگاه"],["enableTrips","نمایش بخش سفر من"],["showHomeHero","نمایش قهرمان صفحه اصلی"],["showHomeSearch","نمایش جست‌وجوی صفحه اصلی"],["showHomeDestinations","نمایش مقصدهای منتخب صفحه اصلی"],["showHomeFeatures","نمایش نوار مزیت‌ها"],["showHomeStore","نمایش بنر فروشگاه در صفحه اصلی"],["showHomePlanner","نمایش بنر برنامه‌ریزی سفر"],["maintenanceMode","فعال‌سازی پیام حالت نگهداری"]] as const).map(([key,label])=><label className="admin-field" key={key}><span>{label}</span><input type="checkbox" checked={settingsDraft[key]} onChange={e=>updateSetting(key,e.target.checked)}/></label>)}
    </div>
    <div className="admin-product-form-actions"><button className="admin-action" type="button" disabled={busy} onClick={()=>void saveSettings()}>{busy?"در حال ذخیره…":"ذخیره تنظیمات مرکزی اپ"}</button><button className="admin-secondary" type="button" disabled={busy} onClick={()=>setSettingsDraft(settings)}>بازگردانی تغییرات ذخیره‌نشده</button></div>
-   <p className="admin-save-note">این بخش تنظیمات عمومی و غیرمحرمانه را ذخیره می‌کند. رمزها، کلیدهای API خصوصی، اطلاعات درگاه پرداخت و اسرار سرور نباید در این قسمت قرار بگیرند.</p>
+   <p className="admin-save-note">کنترل‌های صفحه اصلی اکنون مستقیماً بخش‌های خانه را نمایش یا پنهان می‌کنند. این بخش تنظیمات عمومی و غیرمحرمانه را ذخیره می‌کند. رمزها، کلیدهای API خصوصی، اطلاعات درگاه پرداخت و اسرار سرور نباید در این قسمت قرار بگیرند.</p>
   </>}
 
   {loading&&<p className="admin-save-note">در حال دریافت اطلاعات…</p>}
