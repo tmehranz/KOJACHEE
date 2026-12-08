@@ -12,10 +12,13 @@ const [app, catalog, operations, anonGrants, productGrants, demoReadPolicy] = aw
   read("../supabase/migrations/20261208160000_exclude_demo_catalog_from_public_reads.sql")
 ]);
 
-test("checkout cannot proceed until shipping fee is configured", () => {
-  assert.match(app, /disabled=\{shippingFee === null\}/);
-  assert.match(app, /siteSettings\.shippingFeeToman === null/);
-  assert.match(app, /Shipping fee is not configured|هزینه ارسال هنوز توسط مدیر تعیین نشده است/);
+test("checkout calculates shipping from each product and extra quantities", () => {
+  assert.match(app, /shippingFeeToman \?\? 0/);
+  assert.match(app, /shippingAdditionalUnitToman \?\? 0/);
+  assert.match(app, /shippingTotal/);
+  assert.match(app, /shipping_fee_toman/);
+  assert.match(app, /shipping_additional_unit_toman/);
+  assert.doesNotMatch(app, /siteSettings\.shippingFeeToman === null/);
 });
 
 test("COD checkout sends the original database product UUID", () => {
@@ -57,5 +60,15 @@ test("catalog loading and archiving recover from thrown network errors", () => {
   assert.match(catalog, /finally \{\s*setLoading\(false\);/);
   assert.match(catalog, /بایگانی انجام نشد:/);
   assert.match(catalog, /finally \{\s*setSaving\(false\);/);
+});
+
+test("database calculates shipping from locked server-side product rates and snapshots each order line", async () => {
+  const migration = await read("../supabase/migrations/20261208162000_product_level_shipping.sql");
+  assert.match(migration, /shipping_fee_toman bigint NOT NULL DEFAULT 0/);
+  assert.match(migration, /shipping_additional_unit_toman bigint NOT NULL DEFAULT 0/);
+  assert.match(migration, /v_shipping := v_shipping \+ v_line_shipping/);
+  assert.match(migration, /shipping_toman\)/);
+  assert.match(migration, /FOR UPDATE/);
+  assert.doesNotMatch(migration, /shippingFeeToman.*site_settings/);
 });
 
