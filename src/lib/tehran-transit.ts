@@ -101,7 +101,7 @@ async function loadTransitNetwork() {
       for (const metroNode of metroNodes) {
         const distance = distanceBetween(busNode, metroNode);
         if (distance <= 350) {
-          const duration = distance / 1.25 + 240;
+          const duration = distance / 1.25;
           addEdge(edges, busNode.id, { to: metroNode.id, mode: "walk", line: "", distance, duration });
           addEdge(edges, metroNode.id, { to: busNode.id, mode: "walk", line: "", distance, duration });
         }
@@ -178,7 +178,7 @@ export async function planTehranTransitRoute(origin: TransitCoordinate, destinat
     }
   }
 
-  let bestKey = "", bestTotal = Infinity, bestEndWalk = 0;
+  let bestKey = "", bestTotal = Infinity;
   while (heap.size) {
     const current = heap.pop()!;
     if (current.priority !== distances.get(current.key)) continue;
@@ -187,7 +187,7 @@ export async function planTehranTransitRoute(origin: TransitCoordinate, destinat
     const endWalk = endDistances.get(state.nodeId);
     if (endWalk !== undefined) {
       const total = current.priority + endWalk / 1.25;
-      if (total < bestTotal) { bestTotal = total; bestKey = current.key; bestEndWalk = endWalk; }
+      if (total < bestTotal) { bestTotal = total; bestKey = current.key; }
     }
     for (const edge of network.edges.get(state.nodeId) || []) {
       const penalty = edge.mode === "walk" ? 0 : (state.mode === edge.mode && state.line === edge.line ? 0 : 240);
