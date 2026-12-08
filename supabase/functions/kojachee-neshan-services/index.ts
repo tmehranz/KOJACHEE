@@ -80,6 +80,8 @@ Deno.serve(async (req: Request) => {
     const requestBody = await req.json();
     const action = String(requestBody?.action || "");
     let neshanUrl: URL;
+    let upstreamMethod = "GET";
+    let upstreamBody: string | null = null;
 
     if (action === "directions") {
       const start = coordinate(requestBody.origin);
@@ -137,6 +139,66 @@ Deno.serve(async (req: Request) => {
       if (center) query.location = { latitude: center.lat, longitude: center.lon };
       neshanUrl = new URL("https://api.neshan.org/geocoding/v1");
       neshanUrl.searchParams.set("json", JSON.stringify(query));
+    } else if (action === "direction_historical") {
+      const start = coordinate(requestBody.origin);
+      const end = coordinate(requestBody.destination);
+      const routingType = requestBody.routingType === "ArriveAt" ? "ArriveAt" : "DepartAt";
+      const dateTime = String(requestBody.dateTime || "");
+      const parsedTime = new Date(dateTime);
+      if (!start || !end || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/.test(dateTime) || !Number.isFinite(parsedTime.getTime()) || parsedTime.getTime() < Date.now() - 60000 || parsedTime.getTime() > Date.now() + 7 * 86400000) {
+        return json({ error: "Invalid route coordinates or schedule. Predictive routing accepts the current time through seven days ahead." }, 400, origin);
+      }
+      neshanUrl = new URL("https://api.neshan.org/v1/direction/historical");
+      neshanUrl.searchParams.set("origin", start.lat + "," + start.lon);
+      neshanUrl.searchParams.set("destination", end.lat + "," + end.lon);
+      neshanUrl.searchParams.set("routingType", routingType);
+      neshanUrl.searchParams.set("dateTime", dateTime);
+      neshanUrl.searchParams.set("avoidTrafficZone", requestBody.avoidTrafficZone === true ? "true" : "false");
+      neshanUrl.searchParams.set("alternative", requestBody.alternatives === true ? "true" : "false");
+    } else if (action === "optimize_stops") {
+      const points = Array.isArray(requestBody.points) ? requestBody.points.map(coordinate) : [];
+      if (points.length < 2 || points.length > 12 || points.some(point => !point)) {
+        return json({ error: "Stop optimization requires between 2 and 12 valid coordinates." }, 400, origin);
+      }
+      neshanUrl = new URL("https://api.neshan.org/v3/trip");
+      neshanUrl.searchParams.set("waypoints", points.map(point => point!.lat + "," + point!.lon).join("|"));
+      neshanUrl.searchParams.set("roundTrip", requestBody.roundTrip === true ? "true" : "false");
+      neshanUrl.searchParams.set("sourceIsAnyPoint", requestBody.sourceIsAnyPoint === true ? "true" : "false");
+      neshanUrl.searchParams.set("lastIsAnyPoint", requestBody.lastIsAnyPoint === true ? "true" : "false");
+    } else if (action === "distance_matrix") {
+      const origins = Array.isArray(requestBody.origins) ? requestBody.origins.map(coordinate) : [];
+      const destinations = Array.isArray(requestBody.destinations) ? requestBody.destinations.map(coordinate) : [];
+      const vehicle = requestBody.travelMode === "motorcycle" ? "motorcycle" : "car";
+      if (origins.length < 1 || origins.length > 10 || destinations.length < 1 || destinations.length > 10 || origins.some(point => !point) || destinations.some(point => !point)) {
+        return json({ error: "Distance matrix accepts 1–10 valid origins and 1–10 valid destinations per request." }, 400, origin);
+      }
+      neshanUrl = new URL(requestBody.traffic === false ? "https://api.neshan.org/v1/distance-matrix/no-traffic" : "https://api.neshan.org/v1/distance-matrix");
+      neshanUrl.searchParams.set("type", vehicle);
+      neshanUrl.searchParams.set("origins", origins.map(point => point!.lat + "," + point!.lon).join("|"));
+      neshanUrl.searchParams.set("destinations", destinations.map(point => point!.lat + "," + point!.lon).join("|"));
+    } else if (action === "isochrone") {
+      const point = coordinate(requestBody.point);
+      const time = Number(requestBody.timeMinutes);
+      const distance = Number(requestBody.distanceKm);
+      const hasTime = Number.isFinite(time) && time >= 1 && time <= 180;
+      const hasDistance = Number.isFinite(distance) && distance >= 0.1 && distance <= 100;
+      if (!point || hasTime === hasDistance) {
+        return json({ error: "Isochrone requires a valid center and exactly one of timeMinutes (1–180) or distanceKm (0.1–100)." }, 400, origin);
+      }
+      neshanUrl = new URL("https://api.neshan.org/v1/isochrone");
+      neshanUrl.searchParams.set("location", point.lat + "," + point.lon);
+      if (hasTime) neshanUrl.searchParams.set("time", String(time));
+      if (hasDistance) neshanUrl.searchParams.set("distance", String(distance));
+      neshanUrl.searchParams.set("polygon", requestBody.polygon === false ? "false" : "true");
+      neshanUrl.searchParams.set("denoise", String(Math.max(0, Math.min(1, Number(requestBody.denoise) || 0.3))));
+    } else if (action === "map_matching") {
+      const points = Array.isArray(requestBody.points) ? requestBody.points.map(coordinate) : [];
+      if (points.length < 2 || points.length > 1000 || points.some(point => !point)) {
+        return json({ error: "Map matching requires between 2 and 1000 valid GPS coordinates." }, 400, origin);
+      }
+      neshanUrl = new URL("https://api.neshan.org/v3/map-matching");
+      upstreamMethod = "POST";
+      upstreamBody = JSON.stringify({ path: points.map(point => point!.lat + "," + point!.lon).join("|") });
     } else {
       return json({ error: "Unsupported Neshan action.", code: "ACTION_NOT_SUPPORTED" }, 400, origin);
     }
@@ -159,8 +221,13 @@ Deno.serve(async (req: Request) => {
     if (allowed !== true) return json({ error: "Too many map requests. Please retry in the next minute.", code: "RATE_LIMITED" }, 429, origin);
 
     const upstream = await fetch(neshanUrl, {
-      method: "GET",
-      headers: { "Api-Key": neshanKey, Accept: "application/json" },
+      method: upstreamMethod,
+      headers: {
+        "Api-Key": neshanKey,
+        Accept: "application/json",
+        ...(upstreamBody ? { "Content-Type": "application/json" } : {}),
+      },
+      ...(upstreamBody ? { body: upstreamBody } : {}),
       signal: AbortSignal.timeout(18000),
     });
     const text = await upstream.text();
