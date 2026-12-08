@@ -140,9 +140,9 @@ test("map customization is persisted and protected for content editors", async (
 
 test("KOJACHEE map has proprietary cartography, data refresh, and moderated community reports", async () => {
   const reportsMigration = await read("../supabase/migrations/20261208174000_create_community_map_reports.sql");
-  assert.match(reportsMigration, /create table if not exists public\\.map_reports/);
+  assert.match(reportsMigration, /create table if not exists public\.map_reports/);
   assert.match(reportsMigration, /status = 'pending'/);
-  assert.match(reportsMigration, /private\\.can_edit_content\\(\\)/);
+  assert.match(reportsMigration, /private\.can_edit_content\(\)/);
   assert.match(mapExplorer, /applyKojacheeCartography/);
   assert.match(mapExplorer, /mapPalette/);
   assert.match(mapExplorer, /refreshMapData/);
