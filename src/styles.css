@@ -761,3 +761,9 @@ footer p{margin:0}
 .maplibregl-ctrl-attrib{font-size:9px!important}
 @media(max-width:900px){.kojachee-map-main{grid-template-columns:1fr}.kojachee-map-canvas-wrap{height:540px}.kojachee-map-side{max-height:none}.kojachee-map-route-panel{grid-template-columns:1fr 1fr}.kojachee-map-route-panel h3,.kojachee-map-mode-grid,.kojachee-map-route-button,.kojachee-map-error-text,.kojachee-map-route-result{grid-column:1/-1}}
 @media(max-width:600px){.kojachee-map-heading{align-items:flex-start}.kojachee-map-world-tabs{width:100%}.kojachee-map-world-tabs button{flex:1;justify-content:center}.kojachee-map-search{flex-basis:100%}.kojachee-map-tool{flex:1}.kojachee-map-canvas-wrap{height:460px;border-radius:13px}.kojachee-map-route-panel{grid-template-columns:1fr}.kojachee-map-route-panel h3,.kojachee-map-mode-grid,.kojachee-map-route-button,.kojachee-map-error-text,.kojachee-map-route-result{grid-column:1}.kojachee-map-form-grid{grid-template-columns:1fr}.kojachee-map-form-grid .wide{grid-column:1}.kojachee-map-form{padding:15px}.kojachee-map-search-results article{flex-wrap:wrap}.kojachee-map-search-results article span{flex-basis:100%}}
+
+.kojachee-map-discover{justify-self:start;padding:9px 12px;border:1px solid #dfe8dc;border-radius:10px;background:#edf4e9;color:#3d6345;font:inherit;font-size:10px;font-weight:800}
+.kojachee-map-stops{display:grid;gap:6px;padding:8px 0;border-top:1px solid #edf0e9;border-bottom:1px solid #edf0e9}
+.kojachee-map-stops>div{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#59705d;font-size:10px}
+.kojachee-map-stops>div button,.kojachee-map-stops p button{padding:5px 8px;border:1px solid #e1e9df;border-radius:8px;background:#f7faf4;color:#45644b;font:inherit;font-size:9px}
+.kojachee-map-stops p{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0;color:#7a877c;font-size:10px}
