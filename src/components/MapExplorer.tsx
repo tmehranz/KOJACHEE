@@ -269,7 +269,8 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
       setRouteCoordinates(coordinates);
       const map=mapRef.current;const source=map?.getSource("kojachee-route");
       if(source)source.setData(geojson);
-      const bounds=coordinates.reduce((bounds,point)=>bounds.extend(point),new (mapLibrary.current as any).LngLatBounds(coordinates[0],coordinates[0]));
+      const bounds=new (mapLibrary.current as any).LngLatBounds(coordinates[0],coordinates[0]);
+      coordinates.forEach((point:[number,number])=>bounds.extend(point));
       map?.fitBounds(bounds,{padding:70,duration:650});
       const summary=trip.summary||{};
       const steps=(trip.legs||[]).flatMap((leg:any)=>leg.maneuvers||[]).map((step:any)=>String(step.instruction||"ادامه مسیر")).slice(0,30);
