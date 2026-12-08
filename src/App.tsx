@@ -121,6 +121,10 @@ export default function App() {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [selectedModule, setSelectedModule] = useState<string | null>(null);
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(() => ({ ...defaultSiteSettings, ...readStore<Partial<SiteSettings>>("siteSettings", {}) }));
+  const [catalogProducts, setCatalogProducts] = useState<typeof products>(() => readStore("adminProducts", products));
+  const [catalogDestinations, setCatalogDestinations] = useState<typeof destinations>(() => readStore("adminDestinations", destinations));
+  useEffect(() => { persist("adminProducts", catalogProducts); }, [catalogProducts]);
+  useEffect(() => { persist("adminDestinations", catalogDestinations); }, [catalogDestinations]);
   useEffect(() => { persist("siteSettings", siteSettings); document.documentElement.style.setProperty("--green", siteSettings.primaryColor); document.documentElement.style.setProperty("--gold", siteSettings.accentColor); document.documentElement.style.setProperty("--cream", siteSettings.pageBackground); document.body.style.backgroundColor = siteSettings.pageBackground; document.title = siteSettings.seoTitle || defaultSiteSettings.seoTitle; }, [siteSettings]);
 
   useEffect(() => { persist("cart", cart); }, [cart]);
@@ -160,9 +164,9 @@ export default function App() {
   }, []);
 
   const normalizedQuery = query.trim().toLocaleLowerCase("fa");
-  const provinceOptions = ["همه استان‌ها", ...Array.from(new Set(destinations.map(d => d.province))).sort((a, b) => a.localeCompare(b, "fa"))];
-  const tagOptions = ["همه موضوع‌ها", ...Array.from(new Set(destinations.map(d => d.tag))).sort((a, b) => a.localeCompare(b, "fa"))];
-  const filteredDestinations = useMemo(() => destinations.filter(d => {
+  const provinceOptions = ["همه استان‌ها", ...Array.from(new Set(catalogDestinations.map(d => d.province))).sort((a, b) => a.localeCompare(b, "fa"))];
+  const tagOptions = ["همه موضوع‌ها", ...Array.from(new Set(catalogDestinations.map(d => d.tag))).sort((a, b) => a.localeCompare(b, "fa"))];
+  const filteredDestinations = useMemo(() => catalogDestinations.filter(d => {
     const text = (d.name + " " + d.province + " " + d.tag + " " + d.description).toLocaleLowerCase("fa");
     return (!normalizedQuery || text.includes(normalizedQuery)) &&
       (provinceFilter === "همه استان‌ها" || d.province === provinceFilter) &&
@@ -170,10 +174,10 @@ export default function App() {
       (!regionFilter || d.region === regionFilter);
   }), [normalizedQuery, provinceFilter, tagFilter, regionFilter]);
   const count = Object.values(cart).reduce((sum, quantity) => sum + quantity, 0);
-  const total = products.reduce((sum, product) => sum + product.price * (cart[product.id] || 0), 0);
-  const productCategories = ["همه", ...Array.from(new Set(products.map(product => product.category)))];
+  const total = catalogProducts.reduce((sum, product) => sum + product.price * (cart[product.id] || 0), 0);
+  const productCategories = ["همه", ...Array.from(new Set(catalogProducts.map(product => product.category)))];
   const filteredProducts = useMemo(() => {
-    const result = products.filter(product =>
+    const result = catalogProducts.filter(product =>
       (productCategory === "همه" || product.category === productCategory) &&
       (product.name + " " + product.category + " " + product.tag).toLocaleLowerCase("fa").includes(productQuery.trim().toLocaleLowerCase("fa"))
     );
@@ -186,7 +190,7 @@ export default function App() {
   const toggleSaved = (id: number) => setSaved(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
   const addTrip = (destinationId?: number) => {
     if (destinationId) {
-      const destination = destinations.find(item => item.id === destinationId);
+      const destination = catalogDestinations.find(item => item.id === destinationId);
       setTripDestination(String(destinationId));
       setTripTitle("سفر به " + (destination?.name || "مقصد منتخب"));
     }
@@ -254,7 +258,7 @@ export default function App() {
       try {
         const payload = JSON.parse(await file.text()) as { format?: string; version?: number; trips?: unknown; savedDestinationIds?: unknown; packingItems?: unknown };
         if (payload.format !== "kojachee-personal-backup" || payload.version !== 1 || !Array.isArray(payload.trips) || !Array.isArray(payload.savedDestinationIds)) throw new Error("Invalid backup schema");
-        const allowedDestinations = new Set(destinations.map(destination => destination.id));
+        const allowedDestinations = new Set(catalogDestinations.map(destination => destination.id));
         const importedTrips: TripPlan[] = payload.trips.slice(0, 1000).flatMap((raw): TripPlan[] => {
           if (!raw || typeof raw !== "object") return [];
           const item = raw as Record<string, unknown>;
@@ -321,7 +325,7 @@ export default function App() {
         <section className="hero">{siteSettings.announcement && <div className="site-announcement">{siteSettings.announcement}</div>}<div className="hero-copy"><span className="eyebrow">{siteSettings.heroEyebrow}</span><h1>{siteSettings.heroTitle.split("\n").map((line, index) => <span key={index}>{index > 0 && <br/>}{line}</span>)}</h1><p>{siteSettings.heroDescription}</p><button className="primary" onClick={() => go("tourism")}>{siteSettings.heroButton} <ArrowLeft size={18}/></button></div><div className="hero-image" role="img" aria-label="چشم‌انداز طبیعت ایران"/></section>
         <section className="searchbox home-search"><Search/><input aria-label="جست‌وجوی مقصد" placeholder="دنبال کجا می‌گردی؟ نام مقصد یا استان..." value={query} onChange={event => { setQuery(event.target.value); setRegionFilter(""); setTab("tourism"); }}/><button onClick={() => go("tourism")}>جست‌وجو</button></section>
         <div className="sectionhead"><div><span className="eyebrow">پیشنهاد کجاچی</span><h2>مقصدهایی برای عاشق سفرها</h2></div><button className="textbtn" onClick={() => go("tourism")}>همه مقصدها <ArrowLeft size={16}/></button></div>
-        <DestinationGrid items={destinations.filter(item => item.featured).slice(0, 3)} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
+        <DestinationGrid items={catalogDestinations.filter(item => item.featured).slice(0, 3)} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
         <section className="feature-strip"><div><Mountain/><b>الهام برای سفر</b><small>مقصدهای خاص ایران</small></div><div><Map/><b>کشف منطقه‌ای</b><small>استان به استان بگرد</small></div><div><Tent/><b>آماده سفر شو</b><small>تجهیزات و لوازم کمپ</small></div></section>
         <section className="home-shop-banner"><div className="home-shop-photo" role="img" aria-label="تجهیزات کمپینگ در طبیعت"/><div className="home-shop-content"><span className="eyebrow">همراه هر ماجراجویی</span><h2>برای هر مسیر، آماده‌تر حرکت کن.</h2><p>از کمپ آخر هفته تا سفر جاده‌ای؛ تجهیزات کاربردی طبیعت‌گردی را یک‌جا ببین.</p><button className="secondary-action" onClick={() => go("store")}>دیدن تجهیزات سفر <ArrowLeft size={16}/></button></div></section>
         <section className="home-planner"><div><span className="eyebrow">از ایده تا حرکت</span><h2>سفر بعدی‌ات را همین‌جا بچین.</h2><p>مقصدها را ذخیره کن، برنامه سفر بساز و یادداشت‌هایت را یک‌جا نگه دار.</p></div><button className="primary" onClick={() => go("trips")}>برنامه‌ریزی سفر <ArrowLeft size={17}/></button></section>
@@ -346,7 +350,7 @@ export default function App() {
         <PageTitle eyebrow="از شمال تا جنوب" title="ایران را منطقه‌به‌منطقه کشف کن" desc="برای شروع جست‌وجو یک منطقه را انتخاب کن. این بخش فعلاً فهرست منطقه‌ای است و نقشه جغرافیایی زنده هنوز متصل نشده است."/>
         <div className="regiongrid">{regions.map(region => <button key={region.name} className="region-card" onClick={() => openRegion(region.name)} style={{ backgroundImage: "linear-gradient(0deg, #183d2ce8, #183d2c20), url(" + region.image + ")" }}><MapPin/><b>{region.name} ایران</b><small>{region.provinces}</small><span>مشاهده مقصدها <ArrowLeft size={14}/></span></button>)}</div>
         <div className="sectionhead"><div><span className="eyebrow">منتخب کجاچی</span><h2>مقصدهای پیشنهادی</h2></div><button className="textbtn" onClick={() => go("tourism")}>همه مقصدها <ArrowLeft size={16}/></button></div>
-        <DestinationGrid items={destinations.slice(0, 3)} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
+        <DestinationGrid items={catalogDestinations.slice(0, 3)} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
       </>}
 
       {tab === "store" && <>
@@ -410,7 +414,7 @@ export default function App() {
         <form className="tripform tripform-advanced" onSubmit={createTrip}>
           <div className="tripform-heading"><Route/><div><b>ساخت برنامه سفر</b><small>برنامه‌ها فقط روی همین دستگاه ذخیره می‌شوند.</small></div></div>
           <label className="field-wide"><span>عنوان سفر *</span><input required maxLength={80} value={tripTitle} onChange={event => setTripTitle(event.target.value)} placeholder="مثلاً سفر سه‌روزه به جنگل‌های شمال"/></label>
-          <label><span>مقصد (اختیاری)</span><select value={tripDestination} onChange={event => setTripDestination(event.target.value)}><option value="">هنوز انتخاب نکرده‌ام</option>{destinations.map(destination => <option key={destination.id} value={destination.id}>{destination.name} · {destination.province}</option>)}</select></label>
+          <label><span>مقصد (اختیاری)</span><select value={tripDestination} onChange={event => setTripDestination(event.target.value)}><option value="">هنوز انتخاب نکرده‌ام</option>{catalogDestinations.map(destination => <option key={destination.id} value={destination.id}>{destination.name} · {destination.province}</option>)}</select></label>
           <label><span>تاریخ شروع</span><input type="date" min={localDate()} value={tripStart} onChange={event => setTripStart(event.target.value)}/></label>
           <label><span>تاریخ پایان</span><input type="date" min={tripStart || localDate()} value={tripEnd} onChange={event => setTripEnd(event.target.value)}/></label>
           <label className="field-wide"><span>یادداشت‌ها و کارهای لازم</span><textarea rows={3} maxLength={600} value={tripNotes} onChange={event => setTripNotes(event.target.value)} placeholder="وسایل موردنیاز، هم‌سفرها، مسیر یا نکته‌های مهم..."/></label>
@@ -418,7 +422,7 @@ export default function App() {
         </form>
         <div className="sectionhead trips-head"><div><span className="eyebrow">برنامه‌های شخصی</span><h2>فهرست سفرها <span className="count-pill">{trips.length}</span></h2></div></div>
         {trips.length > 0 ? <div className="triplist">{trips.map(trip => {
-          const destination = destinations.find(item => item.id === trip.destinationId);
+          const destination = catalogDestinations.find(item => item.id === trip.destinationId);
           return <article className={"trip-card " + (trip.status === "completed" ? "trip-completed" : "")} key={trip.id}>
             <div className="trip-card-icon"><Backpack/></div><div className="trip-card-main">
               <div className="trip-card-title"><h3>{trip.title}</h3><span className={trip.status === "completed" ? "status-done" : "status-planning"}>{trip.status === "completed" ? "انجام‌شده" : "در برنامه"}</span></div>
@@ -430,19 +434,19 @@ export default function App() {
           </article>;
         })}</div> : <div className="empty"><Backpack/><b>هنوز برنامه سفری نداری</b><span>اولین سفر را با فرم بالا بساز یا از صفحه مقصدها یک مکان را انتخاب کن.</span></div>}
         <div className="sectionhead saved-head"><div><span className="eyebrow">برای بعداً نگه داشته‌ای</span><h2>مقصدهای ذخیره‌شده <span className="count-pill">{saved.length}</span></h2></div><button className="textbtn" onClick={() => go("tourism")}>کشف مقصدها <ArrowLeft size={16}/></button></div>
-        {saved.length > 0 ? <DestinationGrid items={destinations.filter(destination => saved.includes(destination.id))} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/> : <div className="saved-empty"><BookmarkCheck/><span>هنوز مقصدی ذخیره نکرده‌ای.</span><button className="textbtn" onClick={() => go("tourism")}>دیدن مقصدها</button></div>}
+        {saved.length > 0 ? <DestinationGrid items={catalogDestinations.filter(destination => saved.includes(destination.id))} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/> : <div className="saved-empty"><BookmarkCheck/><span>هنوز مقصدی ذخیره نکرده‌ای.</span><button className="textbtn" onClick={() => go("tourism")}>دیدن مقصدها</button></div>}
       </>}
 
       {tab === "management" && <>
         <PageTitle eyebrow="فضای مدیر سایت" title="مرکز مدیریت کجاچی" desc="مدیریت ظاهر، هویت برند و محتوای نمایشی سایت از طریق فرم‌های ساده و تب‌بندی‌شده."/>
-        <AdminConsole settings={siteSettings} onChange={setSiteSettings}/>
+        <AdminConsole settings={siteSettings} onChange={setSiteSettings} products={catalogProducts} onProductsChange={setCatalogProducts}/>
       </>}
     </main>
 
     <footer><div className="footbrand">{siteSettings.brandName} <small>{siteSettings.tagline}</small></div><p>{siteSettings.footerText}</p><small>نسخه در حال توسعه · KOJACHEE</small></footer>
-    {selectedDestination !== null && <DestinationModal destination={destinations.find(d => d.id === selectedDestination)!} close={() => setSelectedDestination(null)} save={() => toggleSaved(selectedDestination)} saved={saved.includes(selectedDestination)} plan={() => addTrip(selectedDestination)}/>}
-    {selectedProduct !== null && <ProductModal product={products.find(product => product.id === selectedProduct)!} close={() => setSelectedProduct(null)} add={() => { setCart(current => ({ ...current, [selectedProduct]: (current[selectedProduct] || 0) + 1 })); setSelectedProduct(null); setToast("محصول به سبد خرید آزمایشی اضافه شد."); }}/>}
-    {cartOpen && <CartModal items={products.filter(product => (cart[product.id] || 0) > 0)} cart={cart} change={(id, delta) => setCart(current => ({ ...current, [id]: Math.max(0, (current[id] || 0) + delta) }))} total={total} close={() => setCartOpen(false)} clear={() => { setCart({}); setCartOpen(false); setToast("سبد خرید پاک شد."); }}/>}
+    {selectedDestination !== null && <DestinationModal destination={catalogDestinations.find(d => d.id === selectedDestination)!} close={() => setSelectedDestination(null)} save={() => toggleSaved(selectedDestination)} saved={saved.includes(selectedDestination)} plan={() => addTrip(selectedDestination)}/>}
+    {selectedProduct !== null && <ProductModal product={catalogProducts.find(product => product.id === selectedProduct)!} close={() => setSelectedProduct(null)} add={() => { setCart(current => ({ ...current, [selectedProduct]: (current[selectedProduct] || 0) + 1 })); setSelectedProduct(null); setToast("محصول به سبد خرید آزمایشی اضافه شد."); }}/>}
+    {cartOpen && <CartModal items={catalogProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} change={(id, delta) => setCart(current => ({ ...current, [id]: Math.max(0, (current[id] || 0) + delta) }))} total={total} close={() => setCartOpen(false)} clear={() => { setCart({}); setCartOpen(false); setToast("سبد خرید پاک شد."); }}/>}
     {selectedModule && <ModuleModal module={adminModules.find(item => item.name === selectedModule)!} close={() => setSelectedModule(null)}/>}
     {toast && <div className="toast" role="status">{toast}</div>}
     <nav className="bottomnav" aria-label="ناوبری اصلی">{nav.map(item => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => go(item.id)} aria-current={tab === item.id ? "page" : undefined}><item.icon size={20}/><span>{item.label}</span></button>)}</nav>
@@ -496,12 +500,14 @@ function Stat({ icon: Icon, label, value }: { icon: typeof Package; label: strin
   return <div className="stat"><Icon/><small>{label}</small><b>{value}</b></div>;
 }
 
-function AdminConsole({ settings, onChange }: { settings: SiteSettings; onChange: (value: SiteSettings) => void }) {
+function AdminConsole({ settings, onChange, products: catalog, onProductsChange }: { settings: SiteSettings; onChange: (value: SiteSettings) => void; products: typeof products; onProductsChange: (value: typeof products) => void }) {
   const [section, setSection] = useState("overview");
   const [notice, setNotice] = useState("");
+  const [editingProductId, setEditingProductId] = useState<number | null>(null);
+  const [draftProduct, setDraftProduct] = useState({ name: "", category: "تجهیزات سفر", price: "0", tag: "جدید", image: "" });
   const update = (key: keyof SiteSettings, value: string) => onChange({ ...settings, [key]: value });
   const tabs = [
-    ["overview", "نمای کلی"], ["brand", "هویت و لوگو"], ["appearance", "رنگ و ظاهر"],
+    ["overview", "نمای کلی"], ["brand", "هویت و لوگو"], ["appearance", "رنگ و ظاهر"], ["catalog", "مدیریت کالاها"],
     ["home", "صفحه اصلی"], ["seo", "عنوان و سئو"], ["backup", "پشتیبان‌گیری"]
   ];
   const exportSettings = () => {
@@ -527,7 +533,20 @@ function AdminConsole({ settings, onChange }: { settings: SiteSettings; onChange
     <div className="admin-console-head"><div><span className="eyebrow">مدیریت قابل ویرایش</span><h2>تنظیمات و کنترل سایت</h2><p>تغییرات در این نسخه روی همین مرورگر ذخیره می‌شوند؛ برای انتشار عمومی و چندکاربره باید به پایگاه داده و احراز هویت امن متصل شویم.</p></div><span className="admin-demo-badge">LOCAL DEMO</span></div>
     <div className="admin-warning"><ShieldCheck size={18}/><span><b>محدودیت امنیتی مهم:</b> این پنل هنوز ورود مدیر و ذخیره‌سازی سروری ندارد. اطلاعات محرمانه یا داده مشتریان را وارد نکن؛ تغییرات محلی این دستگاه‌اند و خودکار برای بازدیدکنندگان منتشر نمی‌شوند.</span></div>
     <div className="admin-tabs" role="tablist">{tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={section === id} className={section === id ? "active" : ""} onClick={() => setSection(id)}>{label}</button>)}</div>
-    {section === "overview" && <div className="admin-overview"><div className="admin-overview-card"><b>هویت برند</b><strong>{settings.brandName}</strong><small>نام و لوگوی سربرگ</small></div><div className="admin-overview-card"><b>رنگ اصلی</b><strong className="color-preview"><i style={{ background: settings.primaryColor }}/>{settings.primaryColor}</strong><small>رنگ دکمه‌ها و اجزای اصلی</small></div><div className="admin-overview-card"><b>محتوای خانه</b><strong>{settings.heroButton}</strong><small>عنوان و پیام صفحه نخست</small></div><div className="admin-overview-card"><b>تنظیمات</b><strong>ذخیره خودکار</strong><small>روی این مرورگر</small></div><button className="admin-action" onClick={() => setSection("brand")}>ویرایش هویت برند</button><button className="admin-action" onClick={() => setSection("appearance")}>تغییر رنگ و ظاهر</button><button className="admin-action" onClick={() => setSection("home")}>ویرایش صفحه اصلی</button></div>}
+    {section === "overview" && <div className="admin-overview"><div className="admin-overview-card"><b>هویت برند</b><strong>{settings.brandName}</strong><small>نام و لوگوی سربرگ</small></div><div className="admin-overview-card"><b>رنگ اصلی</b><strong className="color-preview"><i style={{ background: settings.primaryColor }}/>{settings.primaryColor}</strong><small>رنگ دکمه‌ها و اجزای اصلی</small></div><div className="admin-overview-card"><b>کالاهای قابل مدیریت</b><strong>{catalog.length} کالا</strong><small>فهرست محلی فروشگاه</small></div><div className="admin-overview-card"><b>محتوای خانه</b><strong>{settings.heroButton}</strong><small>عنوان و پیام صفحه نخست</small></div><div className="admin-overview-card"><b>تنظیمات</b><strong>ذخیره خودکار</strong><small>روی این مرورگر</small></div><button className="admin-action" onClick={() => setSection("brand")}>ویرایش هویت برند</button><button className="admin-action" onClick={() => setSection("appearance")}>تغییر رنگ و ظاهر</button><button className="admin-action" onClick={() => setSection("home")}>ویرایش صفحه اصلی</button></div>}
+    {section === "catalog" && <div className="admin-catalog">
+      <div className="admin-catalog-head"><div><h3>مدیریت محصولات فروشگاه</h3><p>افزودن، ویرایش و حذف کالاها؛ تغییرات فوراً در کاتالوگ همین مرورگر نمایش داده می‌شود.</p></div><button className="admin-action" onClick={() => { setEditingProductId(null); setDraftProduct({ name: "", category: "تجهیزات سفر", price: "0", tag: "جدید", image: "" }); }}>+ محصول جدید</button></div>
+      <form className="admin-product-form" onSubmit={event => { event.preventDefault(); const price = Math.max(0, Math.round(Number(draftProduct.price))); if (!draftProduct.name.trim() || !draftProduct.image.trim() || !Number.isFinite(price)) { setNotice("نام، تصویر و قیمت معتبر را وارد کن."); return; } if (editingProductId !== null) onProductsChange(catalog.map(p => p.id === editingProductId ? { ...p, ...draftProduct, name: draftProduct.name.trim(), price } : p)); else onProductsChange([{ id: Math.max(0, ...catalog.map(p => p.id)) + 1, ...draftProduct, name: draftProduct.name.trim(), price }, ...catalog]); setEditingProductId(null); setDraftProduct({ name: "", category: "تجهیزات سفر", price: "0", tag: "جدید", image: "" }); setNotice("کاتالوگ در این مرورگر به‌روزرسانی شد."); }}>
+        <label className="admin-field"><span>نام محصول</span><input value={draftProduct.name} onChange={e => setDraftProduct(v => ({...v,name:e.target.value}))} required/></label>
+        <label className="admin-field"><span>دسته‌بندی</span><input value={draftProduct.category} onChange={e => setDraftProduct(v => ({...v,category:e.target.value}))} required/></label>
+        <label className="admin-field"><span>قیمت نمونه (تومان)</span><input type="number" min="0" value={draftProduct.price} onChange={e => setDraftProduct(v => ({...v,price:e.target.value}))} required/></label>
+        <label className="admin-field"><span>برچسب</span><input value={draftProduct.tag} onChange={e => setDraftProduct(v => ({...v,tag:e.target.value}))}/></label>
+        <label className="admin-field admin-product-image-field"><span>آدرس تصویر محصول</span><input value={draftProduct.image} onChange={e => setDraftProduct(v => ({...v,image:e.target.value}))} placeholder="https://..." required/></label>
+        <div className="admin-product-form-actions"><button className="admin-action" type="submit">{editingProductId === null ? "افزودن به فروشگاه" : "ذخیره ویرایش"}</button>{editingProductId !== null && <button className="admin-secondary" type="button" onClick={() => { setEditingProductId(null); setDraftProduct({ name: "", category: "تجهیزات سفر", price: "0", tag: "جدید", image: "" }); }}>انصراف</button>}</div>
+      </form>
+      <div className="admin-product-list">{catalog.map(p => <article className="admin-product-row" key={p.id}>{p.image && <img src={p.image} alt=""/>}<div><b>{p.name}</b><small>{p.category} · {new Intl.NumberFormat("fa-IR").format(p.price)} تومان · {p.tag}</small></div><button className="admin-secondary" onClick={() => { setEditingProductId(p.id); setDraftProduct({ name:p.name, category:p.category, price:String(p.price), tag:p.tag, image:p.image }); }}>ویرایش</button><button className="admin-secondary danger" onClick={() => { if (window.confirm("این محصول از کاتالوگ محلی حذف شود؟")) onProductsChange(catalog.filter(x => x.id !== p.id)); }}>حذف</button></article>)}</div>
+      <p className="admin-save-note">توجه: تغییرات کاتالوگ فعلاً فقط در حافظه محلی همین مرورگر ذخیره می‌شود؛ قیمت‌ها و تصاویر باید پیش از فروش واقعی تأیید شوند.</p>
+    </div>}
     {section === "brand" && <div className="admin-form-grid">{field("نام برند", "brandName")}{field("شعار کوتاه زیر نام", "tagline")}{field("آدرس لوگو (URL)", "logoUrl", false, "می‌توانی لینک مستقیم تصویر را وارد کنی یا فایل لوگو را بارگذاری کنی.")}<div className="admin-field"><span>بارگذاری فایل لوگو</span><button className="admin-secondary" onClick={uploadLogo}>انتخاب تصویر لوگو</button><small>PNG، JPG، WebP یا SVG؛ حداکثر ۹۰۰ کیلوبایت. فایل در مرورگر ذخیره می‌شود.</small></div>{settings.logoUrl && <div className="admin-logo-preview"><img src={settings.logoUrl} alt="پیش‌نمایش لوگو"/><button className="admin-secondary" onClick={() => update("logoUrl", "")}>حذف لوگو و بازگشت به نشان متنی</button></div>}</div>}
     {section === "appearance" && <div className="admin-form-grid">{(["primaryColor","accentColor","pageBackground"] as const).map((key) => <label className="admin-field color-field" key={key}><span>{key === "primaryColor" ? "رنگ اصلی برند" : key === "accentColor" ? "رنگ تأکیدی" : "رنگ پس‌زمینه صفحه"}</span><div><input type="color" value={settings[key]} onChange={e => update(key, e.target.value)}/><input value={settings[key]} onChange={e => update(key, e.target.value)} aria-label="کد رنگ HEX"/></div></label>)}<div className="admin-color-preview" style={{ background: settings.pageBackground, borderColor: settings.primaryColor }}><b style={{ color: settings.primaryColor }}>پیش‌نمایش رنگ‌های انتخابی</b><button style={{ background: settings.primaryColor }}>دکمه اصلی</button><span style={{ color: settings.accentColor }}>رنگ تأکیدی</span></div></div>}
     {section === "home" && <div className="admin-form-grid">{field("متن بالای عنوان", "heroEyebrow")}{field("عنوان اصلی صفحه نخست", "heroTitle", true, "برای رفتن به خط بعدی از Enter استفاده کن.")}{field("توضیح زیر عنوان", "heroDescription", true)}{field("متن دکمه اصلی", "heroButton")}{field("نوار اطلاع‌رسانی بالای صفحه نخست", "announcement", false, "خالی بگذاری نمایش داده نمی‌شود.")}{field("متن پایین سایت", "footerText", true)}</div>}
