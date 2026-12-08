@@ -127,12 +127,27 @@ test("map supports switchable basemaps, multi-leg routes and truck restrictions"
 
 test("map customization is persisted and protected for content editors", async () => {
   const settingsMigration = await read("../supabase/migrations/20261208171337_create_map_customization_settings.sql");
-  assert.match(settingsMigration, /create table if not exists public\\.map_settings/);
+  assert.match(settingsMigration, /create table if not exists public\.map_settings/);
   assert.match(settingsMigration, /enable row level security/i);
-  assert.match(settingsMigration, /private\\.can_edit_content\\(\\)/);
+  assert.match(settingsMigration, /private\.can_edit_content\(\)/);
   assert.match(mapExplorer, /saveMapSettings/);
-  assert.match(mapExplorer, /mapSettings\\.markerSize/);
-  assert.match(mapExplorer, /mapSettings\\.routeColor/);
+  assert.match(mapExplorer, /mapSettings\.markerSize/);
+  assert.match(mapExplorer, /mapSettings\.routeColor/);
   assert.match(mapExplorer, /customCategories/);
   assert.match(mapExplorer, /kojachee-map-settings-panel/);
+});
+
+
+test("KOJACHEE map has proprietary cartography, data refresh, and moderated community reports", async () => {
+  const reportsMigration = await read("../supabase/migrations/20261208174000_create_community_map_reports.sql");
+  assert.match(reportsMigration, /create table if not exists public\\.map_reports/);
+  assert.match(reportsMigration, /status = 'pending'/);
+  assert.match(reportsMigration, /private\\.can_edit_content\\(\\)/);
+  assert.match(mapExplorer, /applyKojacheeCartography/);
+  assert.match(mapExplorer, /mapPalette/);
+  assert.match(mapExplorer, /refreshMapData/);
+  assert.match(mapExplorer, /setInterval\(\(\)=>\{if\(document\.visibilityState==="visible"\)/);
+  assert.match(mapExplorer, /گزارش مسیر \/ اصلاح نقشه/);
+  assert.match(mapExplorer, /reviewMapReport/);
+  assert.match(mapExplorer, /expires_at/);
 });
