@@ -1134,3 +1134,11 @@ footer p{margin:0}
 .kojachee-map-scheduled-route input,.kojachee-map-scheduled-route select{width:100%;min-height:38px;padding:7px 9px;border:1px solid #dce6d8;border-radius:9px;background:#fff;color:#2d4d37;font:inherit;font-size:11px}
 .kojachee-map-scheduled-route>button{padding:10px;border-radius:9px;background:#214b3a;color:#fff;font-size:11px;font-weight:800}
 .kojachee-map-scheduled-route>button:disabled{opacity:.45;cursor:not-allowed}
+
+.kojachee-map-isochrone-tools{display:grid;gap:8px;padding:12px;border:1px solid #dce8da;border-radius:13px;background:#f6faf3}
+.kojachee-map-isochrone-tools>b{color:#315d3e;font-size:12px}
+.kojachee-map-isochrone-tools>small{color:#748477;font-size:10px;line-height:1.7}
+.kojachee-map-isochrone-tools>select,.kojachee-map-isochrone-tools>input{width:100%;min-height:38px;padding:7px 9px;border:1px solid #dce6d8;border-radius:9px;background:#fff;color:#2d4d37;font:inherit;font-size:11px}
+.kojachee-map-isochrone-tools>div{display:flex;gap:7px}
+.kojachee-map-isochrone-tools>div button{flex:1;padding:10px;border-radius:9px;background:#214b3a;color:#fff;font-size:11px;font-weight:800}
+.kojachee-map-isochrone-tools>div button+button{background:#e8eee6;color:#42604b}
