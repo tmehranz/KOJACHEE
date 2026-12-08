@@ -109,6 +109,39 @@ const mapReportTypes=[
   {id:"missing_place",label:"مکان ثبت‌نشده",icon:"📍",hours:24*30}
 ] as const;
 const defaultMapPalette={background:"#f3f1e7",water:"#b9d8d1",green:"#d7e5c8",road:"#e4c69a",majorRoad:"#c98e55",building:"#e8dfd0",text:"#385446",halo:"#f8f6ed"} as const;
+let neshanSdkPromise:Promise<any>|null=null;
+function loadNeshanMapSdk():Promise<any>{
+  const existing=(window as any).maplibregl;
+  if(existing?.default||existing?.Map)return Promise.resolve(existing.default||existing);
+  if(!neshanSdkPromise){
+    neshanSdkPromise=new Promise((resolve,reject)=>{
+      const cssId="kojachee-neshan-maplibre-css";
+      if(!document.getElementById(cssId)){
+        const link=document.createElement("link");link.id=cssId;link.rel="stylesheet";
+        link.href="https://static.neshan.org/sdk/maplibre/5.24.3/neshan-maplibre-sdk.css";
+        document.head.appendChild(link);
+      }
+      const scriptId="kojachee-neshan-maplibre-js";
+      const finish=()=>{
+        const sdk=(window as any).maplibregl?.default||(window as any).maplibregl;
+        if(sdk?.Map)resolve(sdk);
+        else{neshanSdkPromise=null;reject(new Error("بارگذاری SDK رسمی نقشه نشان کامل نشد."));}
+      };
+      const failed=()=>{neshanSdkPromise=null;reject(new Error("اتصال به SDK رسمی نقشه نشان برقرار نشد؛ اتصال اینترنت یا محدودیت CDN را بررسی کن."));};
+      const existingScript=document.getElementById(scriptId) as HTMLScriptElement|null;
+      if(existingScript){
+        existingScript.addEventListener("load",finish,{once:true});
+        existingScript.addEventListener("error",failed,{once:true});
+        if((window as any).maplibregl)finish();
+      }else{
+        const script=document.createElement("script");script.id=scriptId;
+        script.src="https://static.neshan.org/sdk/maplibre/5.24.3/neshan-maplibre-sdk.umd.js";
+        script.async=true;script.onload=finish;script.onerror=failed;document.head.appendChild(script);
+      }
+    });
+  }
+  return neshanSdkPromise;
+}
 function applyKojacheeCartography(map:any,palette:any){
   const layers=map.getStyle?.()?.layers||[];
   for(const layer of layers){
@@ -136,7 +169,11 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   const [mapError,setMapError]=useState("");
   const [world,setWorld]=useState(false);
   const [baseStyle,setBaseStyle]=useState("liberty");
-  const [mapSettings,setMapSettings]=useState<any>({defaultStyle:"liberty",mapHeight:420,panelWidth:340,markerSize:34,markerColor:"#214b3a",routeColor:"#d18b35",palette:defaultMapPalette,categories:categories.map(([id,label,icon])=>({id,label,icon,enabled:true}))});
+  const [mapSettings,setMapSettings]=useState<any>({defaultStyle:"liberty",mapProvider:"openfreemap",neshanWebKey:"",neshanStyle:"light",mapHeight:420,panelWidth:340,markerSize:34,markerColor:"#214b3a",routeColor:"#d18b35",palette:defaultMapPalette,categories:categories.map(([id,label,icon])=>({id,label,icon,enabled:true}))});
+  const neshanWebKey=String(mapSettings.neshanWebKey||"").trim();
+  const useNeshanMap=mapSettings.mapProvider==="neshan"&&Boolean(neshanWebKey)&&!world;
+  const activeMapStyle=useNeshanMap?"neshan:"+(mapSettings.neshanStyle||"light"):"openfreemap:"+baseStyle;
+  const mapStyleUrl=useNeshanMap?"https://static.neshan.org/sdk/maplibre/styles/"+(mapSettings.neshanStyle||"light")+".json":"https://tiles.openfreemap.org/styles/"+baseStyle;
   const mapPalette=useMemo(()=>({...defaultMapPalette,...(mapSettings.palette||{})}),[mapSettings.palette]);
   const [mapDataUpdatedAt,setMapDataUpdatedAt]=useState<string>("");
   const [reportOpen,setReportOpen]=useState(false);
@@ -307,15 +344,16 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
 
   useEffect(()=>{
     let cancelled=false;
+    setMapReady(false);setMapError("");
     const init=async()=>{
       try{
-        const url="https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.mjs";
-        const lib=await import(/* @vite-ignore */ url);
+        const lib=useNeshanMap?await loadNeshanMapSdk():await import(/* @vite-ignore */ "https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.mjs");
         if(cancelled||!mapElement.current)return;
         mapLibrary.current=lib;
         const map=new lib.Map({
           container:mapElement.current,
-          style:"https://tiles.openfreemap.org/styles/"+baseStyle,
+          style:mapStyleUrl,
+          ...(useNeshanMap?{apiKey:neshanWebKey}:{}),
           center:iranCenter,zoom:4.4,minZoom:2,maxZoom:18,renderWorldCopies:false,
           attributionControl:{compact:true}
         });
@@ -326,7 +364,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
           if(cancelled)return;
           map.addSource("kojachee-route",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
           map.addLayer({id:"kojachee-route-line",type:"line",source:"kojachee-route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":mapSettings.routeColor,"line-width":5,"line-opacity":0.92}});
-          lastAppliedStyle.current=baseStyle;
+          lastAppliedStyle.current=activeMapStyle;
           applyKojacheeCartography(map,mapPalette);
           setMapReady(true);
         });
@@ -346,12 +384,12 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
     };
     void init();
     return()=>{cancelled=true;if(gpsWatchId.current!==null){navigator.geolocation?.clearWatch(gpsWatchId.current);gpsWatchId.current=null;}liveGpsMarker.current?.remove();liveGpsMarker.current=null;markers.current.forEach(marker=>marker.remove());markers.current=[];mapRef.current?.remove();mapRef.current=null;};
-  },[adminMode]);
+  },[adminMode,useNeshanMap,neshanWebKey]);
 
   useEffect(()=>{
-    const map=mapRef.current;if(!map||!mapReady||lastAppliedStyle.current===baseStyle)return;
-    lastAppliedStyle.current=baseStyle;
-    map.setStyle("https://tiles.openfreemap.org/styles/"+baseStyle);
+    const map=mapRef.current;if(!map||!mapReady||lastAppliedStyle.current===activeMapStyle)return;
+    lastAppliedStyle.current=activeMapStyle;
+    map.setStyle(mapStyleUrl);
     map.once("style.load",()=>{
       applyKojacheeCartography(map,mapPalette);
       if(!map.getSource("kojachee-route")){
@@ -361,7 +399,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
       const source=map.getSource("kojachee-route");
       if(source&&routeCoordinates.length>1)source.setData({type:"FeatureCollection",features:[{type:"Feature",properties:{},geometry:{type:"LineString",coordinates:routeCoordinates}}]});
     });
-  },[baseStyle,mapReady,routeCoordinates,mapSettings.routeColor,mapPalette]);
+  },[activeMapStyle,mapStyleUrl,mapReady,routeCoordinates,mapSettings.routeColor,mapPalette]);
 
   useEffect(()=>{
     const map=mapRef.current;if(!map||!mapReady)return;
@@ -667,6 +705,8 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
         <div className="kojachee-map-side-head"><div><b>{world?"نقشه جهان":"کشف ایران"}</b><small>{loadingPlaces?"در حال دریافت مکان‌ها…":visiblePlaces.length.toLocaleString("fa-IR")+" مکان و نقطه نقشه"}</small></div><button type="button" className="kojachee-map-settings-toggle" onClick={()=>setMapSettingsOpen(value=>!value)}><Layers3 size={15}/> تنظیمات</button></div>
         {mapSettingsOpen&&<div className="kojachee-map-settings-panel"><b>تنظیمات نقشه</b>
           <label className="kojachee-map-style-select">پوسته پایه<select value={baseStyle} onChange={event=>setBaseStyle(event.target.value)}><option value="liberty">استاندارد</option><option value="bright">روشن</option><option value="positron">مینیمال</option><option value="dark">تیره</option><option value="fiord">طبیعت</option></select></label>
+          {adminMode&&<div className="kojachee-map-neshan-provider-settings"><b>اتصال نقشه رسمی نشان</b><label>ارائه‌دهنده نقشه<select value={mapSettings.mapProvider||"openfreemap"} onChange={event=>setMapSettings((v:any)=>({...v,mapProvider:event.target.value}))}><option value="openfreemap">OpenFreeMap · جهانی</option><option value="neshan">نقشه رسمی نشان · ایران</option></select></label>{mapSettings.mapProvider==="neshan"&&<><label>کلید Web نشان<input type="password" autoComplete="new-password" value={mapSettings.neshanWebKey||""} onChange={event=>setMapSettings((v:any)=>({...v,neshanWebKey:event.target.value}))} placeholder="کلید Web نشان"/></label><small>کلید Web را از پنل نشان بساز و دسترسی دامنه را روی tmehranz.github.io محدود کن. کلید Service خصوصی را اینجا وارد نکن. تا زمان درج کلید معتبر و ذخیره تنظیمات، نقشه جهانی OpenFreeMap نمایش داده می‌شود.</small><label>پوسته نقشه نشان<select value={mapSettings.neshanStyle||"light"} onChange={event=>setMapSettings((v:any)=>({...v,neshanStyle:event.target.value}))}><option value="light">روشن</option><option value="dark">تیره</option><option value="monochrome_light">تک‌رنگ روشن</option><option value="monochrome_dark">تک‌رنگ تیره</option><option value="pastel">پاستلی</option></select></label></>}</div>}
+
           {!adminMode&&<div className="kojachee-map-layer-chips">{customCategories.map(({id,label,icon})=><button type="button" key={id} className={categoryFilter.includes(id)?"selected":""} onClick={()=>toggleCategory(id)}>{icon} {label}</button>)}</div>}
           {adminMode&&<><label>ارتفاع نقشه ({mapSettings.mapHeight}px)<input type="range" min="300" max="620" step="10" value={mapSettings.mapHeight} onChange={event=>setMapSettings((v:any)=>({...v,mapHeight:Number(event.target.value)}))}/></label><label>عرض پنل کناری ({mapSettings.panelWidth}px)<input type="range" min="280" max="440" step="10" value={mapSettings.panelWidth} onChange={event=>setMapSettings((v:any)=>({...v,panelWidth:Number(event.target.value)}))}/></label><label>اندازه آیکون مکان‌ها ({mapSettings.markerSize}px)<input type="range" min="24" max="48" step="2" value={mapSettings.markerSize} onChange={event=>setMapSettings((v:any)=>({...v,markerSize:Number(event.target.value)}))}/></label><label>رنگ نشانگرها<input type="color" value={mapSettings.markerColor} onChange={event=>setMapSettings((v:any)=>({...v,markerColor:event.target.value}))}/></label><label>رنگ مسیر<input type="color" value={mapSettings.routeColor} onChange={event=>setMapSettings((v:any)=>({...v,routeColor:event.target.value}))}/></label><b>هویت بصری نقشه کجاچی</b>{([["background","پس‌زمینه"],["water","آب‌ها"],["green","فضای سبز"],["road","خیابان‌ها"],["majorRoad","راه‌های اصلی"],["building","ساختمان‌ها"],["text","متن و برچسب‌ها"]] as const).map(([key,label])=><label key={key}>{label}<input type="color" value={mapPalette[key]} onChange={event=>setMapSettings((v:any)=>({...v,palette:{...mapPalette,[key]:event.target.value}}))}/></label>)}<b>شخصی‌سازی دسته‌ها و آیکون‌ها</b>{categories.map(([id,defaultLabel,defaultIcon])=>{const item=mapSettings.categories?.find((entry:any)=>entry.id===id)||{id,label:defaultLabel,icon:defaultIcon,enabled:true};return <div className="kojachee-map-category-editor" key={id}><input aria-label="نام دسته" value={item.label} onChange={event=>setMapSettings((v:any)=>({...v,categories:v.categories.map((entry:any)=>entry.id===id?{...entry,label:event.target.value}:entry)}))}/><input aria-label="آیکون دسته" value={item.icon} maxLength={8} onChange={event=>setMapSettings((v:any)=>({...v,categories:v.categories.map((entry:any)=>entry.id===id?{...entry,icon:event.target.value}:entry)}))}/><label><input type="checkbox" checked={item.enabled!==false} onChange={event=>setMapSettings((v:any)=>({...v,categories:v.categories.map((entry:any)=>entry.id===id?{...entry,enabled:event.target.checked}:entry)}))}/> نمایش</label></div>;})}<button type="button" className="kojachee-map-route-button" onClick={()=>void saveMapSettings()} disabled={mapSettingsSaving}>{mapSettingsSaving?"در حال ذخیره…":"ذخیره تنظیمات برای همه کاربران"}</button></>}
         </div>}
