@@ -1142,3 +1142,8 @@ footer p{margin:0}
 .kojachee-map-isochrone-tools>div{display:flex;gap:7px}
 .kojachee-map-isochrone-tools>div button{flex:1;padding:10px;border-radius:9px;background:#214b3a;color:#fff;font-size:11px;font-weight:800}
 .kojachee-map-isochrone-tools>div button+button{background:#e8eee6;color:#42604b}
+
+.kojachee-map-route-strategy{display:grid;gap:7px}
+.kojachee-map-route-strategy>label{display:grid;gap:6px;color:#607462;font-size:11px;font-weight:800}
+.kojachee-map-route-strategy select{width:100%;min-height:39px;padding:8px 10px;border:1px solid #dce6d8;border-radius:10px;background:#fff;color:#2d4d37;font:inherit;font-size:11px}
+.kojachee-map-route-strategy>small{padding:9px 10px;border-radius:9px;background:#f2f7ef;color:#607462;font-size:10px;line-height:1.8}
