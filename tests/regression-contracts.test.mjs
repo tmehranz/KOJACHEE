@@ -401,7 +401,7 @@ test("map place editor supports secure photo uploads and persisted image URLs", 
   assert.match(mapExplorer, /map-place-photos/);
   assert.match(mapExplorer, /uploadPlacePhoto/);
   assert.match(mapExplorer, /image_url:draft\.image_url/);
-  assert.match(mapExplorer, /image/jpeg,image\/png,image\/webp/);
+  assert.ok(mapExplorer.includes("image/jpeg,image/png,image/webp"));
   assert.match(mapExplorer, /حداکثر ۵ مگابایت/);
   assert.match(mapExplorer, /kojachee-map-photo-preview/);
 });
