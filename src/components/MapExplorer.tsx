@@ -606,6 +606,33 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
     setRouteLoading(true);setRouteError("");setRouteInfo(null);setRouteAlternatives([]);setSelectedRouteAlternative(0);
     try{
       const mode=modes.find(item=>item.id===routeMode);
+      if(!world&&(routeMode==="auto"||routeMode==="motorcycle")&&supabase){
+        try{
+          const sessionResult=await supabase.auth.getSession();
+          if(sessionResult.data.session){
+            const neshan=await supabase.functions.invoke("kojachee-neshan-services",{body:{
+              action:"directions",origin:routeStart,destination:routeEnd,waypoints:routeStops.slice(0,4),
+              travelMode:routeMode==="motorcycle"?"motorcycle":"car",
+              alternatives:routeStops.length===0,avoidTrafficZone,avoidOddEvenZone
+            }});
+            const neshanRoutes=neshan.data?.ok?(neshan.data?.data?.routes||[]):[];
+            const parsed=neshanRoutes.map((route:any)=>parseNeshanRoute(route)).filter((route:any)=>route&&route.coordinates.length>1) as RouteAlternative[];
+            if(parsed.length){
+              setRouteAlternatives(parsed);setSelectedRouteAlternative(0);
+              const primary=parsed[0];setRouteCoordinates(primary.coordinates);
+              const geojson={type:"FeatureCollection",features:[{type:"Feature",properties:{},geometry:{type:"LineString",coordinates:primary.coordinates}}]};
+              const routeMap=mapRef.current;const source=routeMap?.getSource("kojachee-route");
+              if(source)source.setData(geojson);
+              const bounds=new (mapLibrary.current as any).LngLatBounds(primary.coordinates[0],primary.coordinates[0]);
+              primary.coordinates.forEach((point:[number,number])=>bounds.extend(point));
+              routeMap?.fitBounds(bounds,{padding:70,duration:650});
+              setRouteInfo({distance:primary.distance,time:primary.time,steps:primary.steps,maneuvers:primary.maneuvers});
+              setNotice("مسیر با سرویس رسمی نشان و داده ترافیکی آن محاسبه شد.");
+              return;
+            }
+          }
+        }catch{/* Neshan needs its server key and active routing permission; fall back without fake traffic data. */}
+      }
       const response=await fetch("https://valhalla1.openstreetmap.de/route",{
         method:"POST",headers:{"Content-Type":"application/json","X-Client-Id":"kojachee.app"},
         body:JSON.stringify({locations:[routeStart,...routeStops,routeEnd].map(point=>({lat:point.lat,lon:point.lon,type:"break"})),alternates:routeStops.length===0?2:0,costing:mode?.costing||"auto",...(routeMode==="auto"||routeMode==="truck"?{costing_options:{[mode?.costing||"auto"]:{...(avoidTolls?{use_tolls:0}:{}),...(avoidHighways?{use_highways:0}:{}),...(routeMode==="truck"&&truckHeight.trim()&&Number.isFinite(Number(truckHeight))&&Number(truckHeight)>0?{height:Number(truckHeight)}:{}),...(routeMode==="truck"&&truckWidth.trim()&&Number.isFinite(Number(truckWidth))&&Number(truckWidth)>0?{width:Number(truckWidth)}:{}),...(routeMode==="truck"&&truckLength.trim()&&Number.isFinite(Number(truckLength))&&Number(truckLength)>0?{length:Number(truckLength)}:{}),...(routeMode==="truck"&&truckWeight.trim()&&Number.isFinite(Number(truckWeight))&&Number(truckWeight)>0?{weight:Number(truckWeight)}:{})}}}:{}),units:"kilometers",shape_format:"polyline6",directions_options:{units:"kilometers",language:"fa-IR"}})
