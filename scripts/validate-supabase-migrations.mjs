@@ -15,18 +15,21 @@ const required = [
   "create or replace function public.write_audit_log",
   "create or replace function public.get_inventory_reorder_report",
   "create or replace view public.finance_monthly_summary",
-  "revoke all on table public.products from anon, authenticated"
+  "revoke all on table public.products from anon, authenticated",
+  "create or replace function public.guard_profile_role_change"
 ];
 const lower = migration.toLowerCase();
 const missing = required.filter((needle) => !lower.includes(needle.toLowerCase()));
 const dollarTags = [...migration.matchAll(/\$[a-zA-Z_]*\$/g)].map((match) => match[0]);
 const tagCounts = new Map();
 for (const tag of dollarTags) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
-const malformed = [
+const checks = [
   ["no escaped newline sequences in SQL", !migration.includes("\\n")],
   ["all dollar-quoted SQL blocks are paired", [...tagCounts.values()].every((count) => count % 2 === 0)],
-  ["inventory RPC dollar quote is correct", /set search_path = public, pg_temp as \$\$[\s\S]*?end;\s*\$\$;/i.test(migration)],
+  ["no untagged single-dollar function delimiters", !/^set search_path = .* as \$$/m.test(migration) && !/^\$;$/m.test(migration)],
+  ["inventory RPC has a single valid PL/pgSQL block", /set search_path = public, pg_temp as \$body\$\nbegin\n  if not public\.can_manage_inventory\(\) then[\s\S]*?end;\n\$body\$;/i.test(migration)],
   ["direct client order insert is removed", /drop policy if exists "order owner create" on public\.orders/i.test(migration) && !/create policy "order owner create"/i.test(migration)],
+  ["first admin can be bootstrapped by trusted DB operator", /session_user not in \('postgres','supabase_admin'\)/i.test(migration)],
   ["inventory report RPC is role-gated", /if not public\.can_manage_inventory\(\) then/i.test(migration)],
   ["finance summary views are granted to authenticated", /grant select on public\.finance_monthly_summary, public\.expense_monthly_summary to authenticated/i.test(migration)],
   ["products are not directly writable by broad table grants", /revoke all on table public\.products from anon, authenticated/i.test(migration)]
@@ -35,11 +38,12 @@ const schemaChecks = [
   ["initial migration defines the profile role column", /role text not null default 'customer'/i.test(initial)],
   ["initial migration disables direct client order insert", /drop policy if exists "order owner create" on public\.orders/i.test(initial)]
 ];
-const failed = [...malformed, ...schemaChecks].filter(([, passed]) => !passed);
-if (missing.length || failed.length) {
+const failed = checks.filter(([, passed]) => !passed);
+const failedSchema = schemaChecks.filter(([, passed]) => !passed);
+if (missing.length || failed.length || failedSchema.length) {
   console.error("Supabase migration validation failed.");
   if (missing.length) console.error("Missing required SQL:", missing);
-  for (const [label] of failed) console.error("Failed:", label);
+  for (const [label] of [...failed, ...failedSchema]) console.error("Failed:", label);
   process.exit(1);
 }
-console.log("Supabase migration structure validated (" + (required.length + malformed.length + schemaChecks.length) + " checks).");
+console.log("Supabase migration structure validated (" + (required.length + checks.length + schemaChecks.length) + " checks).");
