@@ -282,6 +282,18 @@ img{max-width:100%}
 .cartmodalfoot strong{font-size:17px;color:var(--green)}
 .cartmodalfoot .secondary-action{white-space:nowrap}
 
+
+.accountbtn{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;border:1px solid #e1e7dd;border-radius:12px;background:#fffefa;color:#36513e;font-size:11px;font-weight:800}
+.accountmodal{max-height:min(90vh,850px);overflow-y:auto}
+.account-session{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;color:#52675a;font-size:12px}
+.account-orders{display:grid;gap:12px;margin-top:12px}
+.account-order{display:grid;gap:9px;padding:15px;border:1px solid #e5e9e0;border-radius:15px;background:#fffefa}
+.account-order-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.account-order-head b{color:#2e4937}
+.account-order-head span{padding:5px 9px;border-radius:20px;background:#eef2e9;color:#52694e;font-size:10px}
+.account-order small{color:#8a958c}
+.account-order-items{display:grid;gap:5px;color:#627166;font-size:11px}
+.account-order>strong{color:var(--green);font-size:14px}
 .checkoutmodal{max-height:min(90vh,900px);overflow-y:auto}
 .checkout-form{display:grid;gap:12px;margin-top:16px}
 .checkout-form label{display:grid;gap:6px;color:#405547;font-size:12px;font-weight:700}

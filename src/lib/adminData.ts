@@ -200,6 +200,13 @@ export async function listOrders() {
   return data ?? [];
 }
 
+export async function getMyOrders() {
+  const { data, error } = await client().from("orders")
+    .select("*,order_items(*)").order("created_at", { ascending: false }).limit(50);
+  if (error) throw error;
+  return data ?? [];
+}
+
 export async function updateOrderStatus(id: string, status: "confirmed" | "processing" | "shipped" | "delivered") {
   const { data, error } = await client().from("orders")
     .update({ status, updated_at: new Date().toISOString() }).eq("id", id).select("*").single();

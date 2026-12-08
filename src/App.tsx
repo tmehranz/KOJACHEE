@@ -11,7 +11,7 @@ import { destinations, products, toman } from "./data";
 import AdminAuthGate from "./components/AdminAuthGate";
 import AdminServerCatalog from "./components/AdminServerCatalog";
 import AdminOperations from "./components/AdminOperations";
-import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, getPublishedContentPage, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
+import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, getPublishedContentPage, getMyOrders, cancelPendingOrder, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
 
 type Tab = "home" | "tourism" | "map" | "store" | "trips" | "content" | "management";
 type TripPlan = {
@@ -164,6 +164,7 @@ export default function App() {
   const [productCategory, setProductCategory] = useState("همه");
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [provinceFilter, setProvinceFilter] = useState("همه استان‌ها");
   const [tagFilter, setTagFilter] = useState("همه موضوع‌ها");
   const [regionFilter, setRegionFilter] = useState("");
@@ -250,7 +251,7 @@ export default function App() {
   }, []);
 
   useEffect(() => { persist("adminDestinations", catalogDestinations); }, [catalogDestinations]);
-  useEffect(() => { persist("siteSettings", siteSettings); document.documentElement.style.setProperty("--green", siteSettings.primaryColor); document.documentElement.style.setProperty("--gold", siteSettings.accentColor); document.documentElement.style.setProperty("--cream", siteSettings.pageBackground); document.body.style.backgroundColor = siteSettings.pageBackground; document.title = siteSettings.seoTitle || defaultSiteSettings.seoTitle; const descriptionMeta = document.querySelector<HTMLMetaElement>('meta[name="description"]') ?? document.createElement("meta"); if (!descriptionMeta.isConnected) { descriptionMeta.name = "description"; document.head.appendChild(descriptionMeta); } descriptionMeta.content = siteSettings.seoDescription || defaultSiteSettings.seoDescription; }, [siteSettings]);
+  useEffect(() => { persist("siteSettings", siteSettings); document.documentElement.style.setProperty("--green", siteSettings.primaryColor); document.documentElement.style.setProperty("--gold", siteSettings.accentColor); document.documentElement.style.setProperty("--cream", siteSettings.pageBackground); document.body.style.backgroundColor = siteSettings.pageBackground; document.title = publicPage ? (publicPage.seo_title || (publicPage.title + " | " + siteSettings.brandName)) : (siteSettings.seoTitle || defaultSiteSettings.seoTitle); const descriptionMeta = document.querySelector<HTMLMetaElement>('meta[name="description"]') ?? document.createElement("meta"); if (!descriptionMeta.isConnected) { descriptionMeta.name = "description"; document.head.appendChild(descriptionMeta); } descriptionMeta.content = publicPage ? (publicPage.seo_description || publicPage.summary || "") : (siteSettings.seoDescription || defaultSiteSettings.seoDescription); }, [siteSettings, publicPage]);
 
   useEffect(() => { persist("cart", cart); }, [cart]);
   useEffect(() => { persist("saved", saved); }, [saved]);
@@ -472,6 +473,7 @@ export default function App() {
       <div className={"connection-state " + (online ? "is-online" : "is-offline")} title={online ? "اتصال اینترنت برقرار است" : "اتصال اینترنت قطع است"}>{online ? <Wifi size={15}/> : <WifiOff size={15}/>}<span>{online ? "آنلاین" : "آفلاین"}</span></div>
       {installPrompt && <button className="installbtn" onClick={installApp}><Download size={16}/> نصب اپ</button>}
       <button className="stafflink" onClick={() => go("management")}>مدیریت کسب‌وکار</button>
+      {!siteSettings.maintenanceMode && <button className="accountbtn" type="button" onClick={() => setAccountOpen(true)}><Users size={18}/>حساب من</button>}
       {!siteSettings.maintenanceMode && siteSettings.enableStore && publicProductsLive && publicProducts.some(product => (product.stockQuantity ?? 0) > 0) && <button className="cartbtn" onClick={() => { go("store"); setCartOpen(true); }} aria-label={"سبد خرید، " + count + " کالا"}><ShoppingBag size={19}/>{count > 0 && <i>{count}</i>}</button>}
     </header>
     {menu && <div className="menupanel" role="menu">{visibleNav.map(item => <button key={item.id} role="menuitem" onClick={() => go(item.id)}><item.icon size={18}/>{item.label}</button>)}<button role="menuitem" onClick={() => go("management")}><ShieldCheck size={18}/>پنل مدیریت</button></div>}
@@ -626,6 +628,7 @@ export default function App() {
     {selectedProduct !== null && <ProductModal product={publicProducts.find(product => product.id === selectedProduct)!} live={publicProductsLive} available={(publicProducts.find(product => product.id === selectedProduct)?.stockQuantity ?? 0) > 0} close={() => setSelectedProduct(null)} add={() => { setCart(current => ({ ...current, [selectedProduct]: (current[selectedProduct] || 0) + 1 })); setSelectedProduct(null); setToast("محصول به سبد خرید اضافه شد."); }}/>}
     {cartOpen && <CartModal items={publicProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} live={publicProductsLive} change={(id, delta) => setCart(current => ({ ...current, [id]: Math.min(publicProducts.find(product => product.id === id)?.stockQuantity ?? 0, 20, Math.max(0, (current[id] || 0) + delta)) }))} total={total} checkout={() => { setCartOpen(false); setCheckoutOpen(true); }} close={() => setCartOpen(false)} clear={() => { setCart({}); setCartOpen(false); setToast("سبد خرید پاک شد."); }}/>}
     {checkoutOpen && <CheckoutModal items={publicProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} shippingFee={siteSettings.shippingFeeToman} close={() => setCheckoutOpen(false)} onSuccess={orderNumber => { setCheckoutOpen(false); setCart({}); setToast("سفارش شماره "+orderNumber+" با موفقیت ثبت شد."); }}/>}
+    {accountOpen && <CustomerAccountModal close={() => setAccountOpen(false)}/>}
     {selectedModule && <ModuleModal module={adminModules.find(item => item.name === selectedModule)!} close={() => setSelectedModule(null)}/>}
     {toast && <div className="toast" role="status">{toast}</div>}
     {(!siteSettings.maintenanceMode || tab === "management") && <nav className="bottomnav" aria-label="ناوبری اصلی">{visibleNav.map(item => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => go(item.id)} aria-current={tab === item.id ? "page" : undefined}><item.icon size={20}/><span>{item.label}</span></button>)}</nav>}
@@ -752,6 +755,82 @@ function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { items: 
         <button className="primary" type="submit" disabled={busy || !session || shippingFee===null || !items.length}>{busy?"در حال ثبت سفارش…":"ثبت سفارش و پرداخت در محل"}</button>
         <small className="notice">درگاه پرداخت آنلاین هنوز متصل نیست. ثبت سفارش پس از بررسی موجودی سرور انجام می‌شود.</small>
       </form>
+    </section>
+  </div>;
+}
+function CustomerAccountModal({close}:{close:()=>void}) {
+  const [session,setSession]=useState<Session|null>(null);
+  const [email,setEmail]=useState("");
+  const [password,setPassword]=useState("");
+  const [fullName,setFullName]=useState("");
+  const [mode,setMode]=useState<"signin"|"signup">("signin");
+  const [orders,setOrders]=useState<Array<Record<string,any>>>([]);
+  const [busy,setBusy]=useState(false);
+  const [loading,setLoading]=useState(false);
+  const [message,setMessage]=useState("");
+  useEffect(()=>{
+    if(!supabase)return;
+    let active=true;
+    supabase.auth.getSession().then(({data})=>{if(active)setSession(data.session);});
+    const {data:listener}=supabase.auth.onAuthStateChange((_event,next)=>{if(active)setSession(next);});
+    return()=>{active=false;listener.subscription.unsubscribe();};
+  },[]);
+  useEffect(()=>{
+    if(!session){setOrders([]);return;}
+    let active=true;setLoading(true);
+    void getMyOrders().then(rows=>{if(active)setOrders(rows as Array<Record<string,any>>);})
+      .catch(error=>{if(active)setMessage(error instanceof Error?error.message:"بارگذاری سفارش‌ها ناموفق بود.");})
+      .finally(()=>{if(active)setLoading(false);});
+    return()=>{active=false;};
+  },[session]);
+  const authenticate=async()=>{
+    if(!supabase||busy)return;
+    if(!email.trim()||!password||(mode==="signup"&&password.length<10)){setMessage(mode==="signup"?"ایمیل معتبر و رمز عبور حداقل ۱۰ نویسه‌ای وارد کن.":"ایمیل و رمز عبور را وارد کن.");return;}
+    if(mode==="signup"&&fullName.trim().length<2){setMessage("نام و نام خانوادگی را وارد کن.");return;}
+    setBusy(true);setMessage("");
+    const result=mode==="signup"
+      ? await supabase.auth.signUp({email:email.trim(),password,options:{data:{display_name:fullName.trim()}}})
+      : await supabase.auth.signInWithPassword({email:email.trim(),password});
+    setBusy(false);
+    if(result.error){setMessage("ورود یا ساخت حساب ناموفق بود: "+result.error.message);return;}
+    if(mode==="signup"&&!result.data.session){setMessage("حساب ایجاد شد؛ ایمیل را تأیید کن و سپس وارد شو.");setMode("signin");return;}
+    setSession(result.data.session);setPassword("");setMessage("با موفقیت وارد شدی.");
+  };
+  const resetPassword=async()=>{
+    if(!supabase||!email.trim()){setMessage("ابتدا ایمیل حساب را وارد کن.");return;}
+    setBusy(true);const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:window.location.origin+window.location.pathname});setBusy(false);
+    setMessage(error?"ارسال لینک بازیابی ناموفق بود: "+error.message:"اگر این ایمیل حساب داشته باشد، لینک بازیابی برای آن ارسال می‌شود.");
+  };
+  const logout=async()=>{if(!supabase)return;setBusy(true);const {error}=await supabase.auth.signOut();setBusy(false);if(error)setMessage(error.message);else{setSession(null);setOrders([]);setMessage("از حساب خارج شدی.");}};
+  const cancelOrder=async(id:string)=>{
+    if(!window.confirm("این سفارش لغو شود و موجودی کالاها به انبار بازگردد؟"))return;
+    setBusy(true);setMessage("");
+    try{await cancelPendingOrder(id);setMessage("سفارش لغو شد و موجودی کالاها بازگردانده شد.");setOrders(await getMyOrders() as Array<Record<string,any>>);}
+    catch(error){setMessage(error instanceof Error?error.message:"لغو سفارش ناموفق بود.");}
+    finally{setBusy(false);}
+  };
+  const statusLabels:Record<string,string>={pending:"در انتظار بررسی",confirmed:"تأییدشده",processing:"در حال آماده‌سازی",shipped:"ارسال‌شده",delivered:"تحویل‌شده",cancelled:"لغوشده",refunded:"مرجوع‌شده"};
+  return <div className="modalback" role="presentation" onClick={close}>
+    <section className="cartmodal accountmodal" role="dialog" aria-modal="true" aria-label="حساب کاربری کجاچی" onClick={event=>event.stopPropagation()}>
+      <div className="cartmodalhead"><div><span className="eyebrow">حساب کاربری</span><h2>{session?"سفارش‌های من":"ورود یا ساخت حساب"}</h2></div><button className="modalclose" onClick={close} aria-label="بستن"><X/></button></div>
+      {!session?<form className="checkout-form" onSubmit={event=>{event.preventDefault();void authenticate();}}>
+        <div className="auth-mode-tabs"><button type="button" className={mode==="signin"?"active":""} onClick={()=>setMode("signin")}>ورود</button><button type="button" className={mode==="signup"?"active":""} onClick={()=>setMode("signup")}>ساخت حساب</button></div>
+        {mode==="signup"&&<label>نام و نام خانوادگی<input value={fullName} onChange={event=>setFullName(event.target.value)} minLength={2} maxLength={100} required/></label>}
+        <label>ایمیل<input type="email" autoComplete="email" value={email} onChange={event=>setEmail(event.target.value)} required/></label>
+        <label>رمز عبور<input type="password" autoComplete={mode==="signup"?"new-password":"current-password"} minLength={mode==="signup"?10:undefined} value={password} onChange={event=>setPassword(event.target.value)} required/></label>
+        <button className="primary" type="submit" disabled={busy}>{busy?"در حال بررسی…":mode==="signup"?"ساخت حساب":"ورود"}</button>
+        {mode==="signin"&&<button className="textbtn" type="button" onClick={()=>void resetPassword()} disabled={busy}>فراموشی رمز عبور</button>}
+      </form>:<>
+        <div className="account-session"><span>{session.user.email}</span><button className="admin-secondary" type="button" onClick={()=>void logout()} disabled={busy}>خروج از حساب</button></div>
+        {loading?<div className="empty">در حال دریافت سفارش‌ها…</div>:orders.length===0?<div className="empty">هنوز سفارشی برای این حساب ثبت نشده است.</div>:<div className="account-orders">{orders.map(order=><article className="account-order" key={order.id}>
+          <div className="account-order-head"><b>سفارش #{new Intl.NumberFormat("fa-IR").format(order.order_number)}</b><span>{statusLabels[order.status]||order.status}</span></div>
+          <small>{new Date(order.created_at).toLocaleString("fa-IR")}</small>
+          <div className="account-order-items">{(order.order_items||[]).map((item:any)=><span key={item.id}>{item.product_name_snapshot} × {new Intl.NumberFormat("fa-IR").format(item.quantity)}</span>)}</div>
+          <strong>{new Intl.NumberFormat("fa-IR").format(order.total_toman)} تومان</strong>
+          {order.status==="pending"&&<button className="admin-secondary" type="button" disabled={busy} onClick={()=>void cancelOrder(order.id)}>لغو سفارش</button>}
+        </article>)}</div>}
+      </>}
+      {message&&<p className="auth-message" role="alert">{message}</p>}
     </section>
   </div>;
 }
