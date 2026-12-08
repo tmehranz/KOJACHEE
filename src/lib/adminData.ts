@@ -2,7 +2,10 @@ import { supabase } from "./supabase";
 
 export type SiteSettings = {
   brandName: string; tagline: string; logoUrl: string; primaryColor: string; accentColor: string; pageBackground: string;
-  heroEyebrow: string; heroTitle: string; heroDescription: string; heroButton: string; footerText: string; announcement: string;
+  heroEyebrow: string; heroTitle: string; heroDescription: string; heroButton: string;
+  heroButtonTarget: "tourism" | "map" | "store" | "trips";
+  navHomeLabel: string; navTourismLabel: string; navMapLabel: string; navStoreLabel: string; navTripsLabel: string;
+  footerText: string; announcement: string;
   seoTitle: string; seoDescription: string;
   enableTourism: boolean; enableMap: boolean; enableStore: boolean; enableTrips: boolean;
   showHomeHero: boolean; showHomeSearch: boolean; showHomeDestinations: boolean;

@@ -102,7 +102,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   </>}
 
   {tab==="settings"&&<>
-   <div className="admin-overview"><div className="admin-overview-card"><b>ذخیره تنظیمات</b><strong>پایگاه داده مرکزی</strong><small>تغییرات پس از ذخیره برای همه بازدیدکنندگان اعمال می‌شود</small></div><div className="admin-overview-card"><b>حالت نگهداری</b><strong>{settingsDraft.maintenanceMode?"فعال":"غیرفعال"}</strong><small>نمایش پیام اطلاع‌رسانی در سایت</small></div></div>
+   <div className="admin-overview"><div className="admin-overview-card"><b>ذخیره تنظیمات</b><strong>پایگاه داده مرکزی</strong><small>تغییرات پس از ذخیره برای همه بازدیدکنندگان اعمال می‌شود</small></div><div className="admin-overview-card"><b>حالت نگهداری</b><strong>{settingsDraft.maintenanceMode?"فعال":"غیرفعال"}</strong><small>صفحه عمومی در حالت نگهداری بسته می‌شود؛ پنل مدیریت برای مدیر واردشده باز می‌ماند</small></div></div>
    <div className="admin-form-grid">
     <label className="admin-field"><span>نام برند</span><input value={settingsDraft.brandName} onChange={e=>updateSetting("brandName",e.target.value)} maxLength={60}/></label>
     <label className="admin-field"><span>شعار برند</span><input value={settingsDraft.tagline} onChange={e=>updateSetting("tagline",e.target.value)} maxLength={120}/></label>
@@ -114,6 +114,13 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
     <label className="admin-field"><span>رنگ پس‌زمینه</span><input type="color" value={settingsDraft.pageBackground} onChange={e=>updateSetting("pageBackground",e.target.value)}/></label>
     <label className="admin-field"><span>متن بالای صفحه اصلی</span><input value={settingsDraft.heroEyebrow} onChange={e=>updateSetting("heroEyebrow",e.target.value)}/></label>
     <label className="admin-field"><span>متن دکمه صفحه اصلی</span><input value={settingsDraft.heroButton} onChange={e=>updateSetting("heroButton",e.target.value)}/></label>
+    <label className="admin-field"><span>عملکرد دکمه صفحه اصلی</span><select value={settingsDraft.heroButtonTarget} onChange={e=>updateSetting("heroButtonTarget",e.target.value as SiteSettings["heroButtonTarget"])}><option value="tourism">رفتن به گردشگری</option><option value="map">رفتن به نقشه ایران</option><option value="store">رفتن به فروشگاه</option><option value="trips">رفتن به برنامه سفر</option></select></label>
+    <h4 className="admin-product-image-field">مدیریت عنوان‌های ناوبری</h4>
+    <label className="admin-field"><span>عنوان خانه</span><input value={settingsDraft.navHomeLabel} onChange={e=>updateSetting("navHomeLabel",e.target.value)} maxLength={24}/></label>
+    <label className="admin-field"><span>عنوان گردشگری</span><input value={settingsDraft.navTourismLabel} onChange={e=>updateSetting("navTourismLabel",e.target.value)} maxLength={24}/></label>
+    <label className="admin-field"><span>عنوان نقشه ایران</span><input value={settingsDraft.navMapLabel} onChange={e=>updateSetting("navMapLabel",e.target.value)} maxLength={24}/></label>
+    <label className="admin-field"><span>عنوان فروشگاه</span><input value={settingsDraft.navStoreLabel} onChange={e=>updateSetting("navStoreLabel",e.target.value)} maxLength={24}/></label>
+    <label className="admin-field"><span>عنوان سفر من</span><input value={settingsDraft.navTripsLabel} onChange={e=>updateSetting("navTripsLabel",e.target.value)} maxLength={24}/></label>
     <label className="admin-field admin-product-image-field"><span>عنوان اصلی صفحه نخست</span><textarea rows={2} value={settingsDraft.heroTitle} onChange={e=>updateSetting("heroTitle",e.target.value)}/><small>برای رفتن به خط بعد، Enter بزن.</small></label>
     <label className="admin-field admin-product-image-field"><span>توضیحات صفحه نخست</span><textarea rows={3} value={settingsDraft.heroDescription} onChange={e=>updateSetting("heroDescription",e.target.value)}/></label>
     <label className="admin-field admin-product-image-field"><span>متن اطلاعیه عمومی</span><textarea rows={2} value={settingsDraft.announcement} onChange={e=>updateSetting("announcement",e.target.value)}/></label>

@@ -23,7 +23,9 @@ const defaultSiteSettings: SiteSettings = {
   primaryColor: "#214b3a", accentColor: "#c7a86c", pageBackground: "#f6f5ef",
   heroEyebrow: "ایران، هزاران راه برای کشف", heroTitle: "راهی شو؛\nایران منتظر توست.",
   heroDescription: "مقصد بعدی‌ات را پیدا کن، سفرت را برنامه‌ریزی کن و برای ماجراجویی آماده شو.",
-  heroButton: "کشف مقصدها", footerText: "کشف ایران · برنامه‌ریزی سفر · تجهیزات طبیعت‌گردی",
+  heroButton: "کشف مقصدها", heroButtonTarget: "tourism",
+  navHomeLabel: "خانه", navTourismLabel: "گردشگری", navMapLabel: "نقشه ایران", navStoreLabel: "فروشگاه", navTripsLabel: "سفر من",
+  footerText: "کشف ایران · برنامه‌ریزی سفر · تجهیزات طبیعت‌گردی",
   announcement: "", seoTitle: "کجاچی | کشف ایران و تجهیزات طبیعت‌گردی",
   seoDescription: "مقصدهای گردشگری ایران، برنامه‌ریزی سفر و فروشگاه تجهیزات کمپینگ و طبیعت‌گردی.",
   enableTourism: true, enableMap: true, enableStore: true, enableTrips: true,
@@ -303,13 +305,20 @@ export default function App() {
     return result;
   }, [productCategory, productQuery, sortProducts]);
 
-  const visibleNav = nav.filter(item => item.id === "home" || (item.id === "tourism" && siteSettings.enableTourism) || (item.id === "map" && siteSettings.enableMap) || (item.id === "store" && siteSettings.enableStore) || (item.id === "trips" && siteSettings.enableTrips));
+  const navLabels: Record<string, string> = {
+    home: siteSettings.navHomeLabel, tourism: siteSettings.navTourismLabel,
+    map: siteSettings.navMapLabel, store: siteSettings.navStoreLabel, trips: siteSettings.navTripsLabel
+  };
+  const visibleNav = nav.map(item => ({ ...item, label: navLabels[item.id] || item.label }))
+    .filter(item => item.id === "home" || (item.id === "tourism" && siteSettings.enableTourism) || (item.id === "map" && siteSettings.enableMap) || (item.id === "store" && siteSettings.enableStore) || (item.id === "trips" && siteSettings.enableTrips));
   const go = (next: Tab) => {
-    const enabled = next === "home" || next === "management" ||
+    const enabled = next === "management" || (!siteSettings.maintenanceMode && (
+      next === "home" ||
       (next === "tourism" && siteSettings.enableTourism) ||
       (next === "map" && siteSettings.enableMap) ||
       (next === "store" && siteSettings.enableStore) ||
-      (next === "trips" && siteSettings.enableTrips);
+      (next === "trips" && siteSettings.enableTrips)
+    ));
     if (!enabled) { setToast("این بخش در حال حاضر از تنظیمات مدیریت غیرفعال شده است."); return; }
     setTab(next); setMenu(false); window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -442,22 +451,22 @@ export default function App() {
       <div className={"connection-state " + (online ? "is-online" : "is-offline")} title={online ? "اتصال اینترنت برقرار است" : "اتصال اینترنت قطع است"}>{online ? <Wifi size={15}/> : <WifiOff size={15}/>}<span>{online ? "آنلاین" : "آفلاین"}</span></div>
       {installPrompt && <button className="installbtn" onClick={installApp}><Download size={16}/> نصب اپ</button>}
       <button className="stafflink" onClick={() => go("management")}>مدیریت کسب‌وکار</button>
-      {siteSettings.enableStore && publicProductsLive && <button className="cartbtn" onClick={() => { go("store"); setCartOpen(true); }} aria-label={"سبد خرید، " + count + " کالا"}><ShoppingBag size={19}/>{count > 0 && <i>{count}</i>}</button>}
+      {!siteSettings.maintenanceMode && siteSettings.enableStore && publicProductsLive && <button className="cartbtn" onClick={() => { go("store"); setCartOpen(true); }} aria-label={"سبد خرید، " + count + " کالا"}><ShoppingBag size={19}/>{count > 0 && <i>{count}</i>}</button>}
     </header>
     {menu && <div className="menupanel" role="menu">{visibleNav.map(item => <button key={item.id} role="menuitem" onClick={() => go(item.id)}><item.icon size={18}/>{item.label}</button>)}<button role="menuitem" onClick={() => go("management")}><ShieldCheck size={18}/>پنل مدیریت</button></div>}
 
     <main>
-      {siteSettings.maintenanceMode && <div className="site-announcement" role="status">{siteSettings.maintenanceMessage}</div>}
+      {siteSettings.maintenanceMode && tab !== "management" ? <section className="empty maintenance-screen" role="status"><Mountain/><b>کجاچی موقتاً در حال به‌روزرسانی است</b><span>{siteSettings.maintenanceMessage}</span><button className="primary" onClick={() => go("management")}>ورود مدیر <ShieldCheck size={16}/></button></section> : <>
       {tab === "home" && <>
-        {siteSettings.showHomeHero && <section className="hero">{siteSettings.announcement && <div className="site-announcement">{siteSettings.announcement}</div>}<div className="hero-copy"><span className="eyebrow">{siteSettings.heroEyebrow}</span><h1>{siteSettings.heroTitle.split("\n").map((line, index) => <span key={index}>{index > 0 && <br/>}{line}</span>)}</h1><p>{siteSettings.heroDescription}</p><button className="primary" onClick={() => go("tourism")}>{siteSettings.heroButton} <ArrowLeft size={18}/></button></div><div className="hero-image" role="img" aria-label="چشم‌انداز طبیعت ایران"/></section>}
-        {siteSettings.showHomeSearch && <section className="searchbox home-search"><Search/><input aria-label="جست‌وجوی مقصد" placeholder="دنبال کجا می‌گردی؟ نام مقصد یا استان..." value={query} onChange={event => { setQuery(event.target.value); setRegionFilter(""); setTab("tourism"); }}/><button onClick={() => go("tourism")}>جست‌وجو</button></section>}
-        {siteSettings.showHomeDestinations && <>
+        {siteSettings.showHomeHero && <section className="hero">{siteSettings.announcement && <div className="site-announcement">{siteSettings.announcement}</div>}<div className="hero-copy"><span className="eyebrow">{siteSettings.heroEyebrow}</span><h1>{siteSettings.heroTitle.split("\n").map((line, index) => <span key={index}>{index > 0 && <br/>}{line}</span>)}</h1><p>{siteSettings.heroDescription}</p><button className="primary" onClick={() => go(siteSettings.heroButtonTarget)}>{siteSettings.heroButton} <ArrowLeft size={18}/></button></div><div className="hero-image" role="img" aria-label="چشم‌انداز طبیعت ایران"/></section>}
+        {siteSettings.showHomeSearch && siteSettings.enableTourism && <section className="searchbox home-search"><Search/><input aria-label="جست‌وجوی مقصد" placeholder="دنبال کجا می‌گردی؟ نام مقصد یا استان..." value={query} onChange={event => { setQuery(event.target.value); setRegionFilter(""); setTab("tourism"); }}/><button onClick={() => go("tourism")}>جست‌وجو</button></section>}
+        {siteSettings.showHomeDestinations && siteSettings.enableTourism && <>
         <div className="sectionhead"><div><span className="eyebrow">پیشنهاد کجاچی</span><h2>مقصدهایی برای عاشق سفرها</h2></div><button className="textbtn" onClick={() => go("tourism")}>همه مقصدها <ArrowLeft size={16}/></button></div>
         <DestinationGrid items={(publicDestinations.some(item => item.featured) ? publicDestinations.filter(item => item.featured) : publicDestinations).slice(0, 3)} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
         </>}
         {siteSettings.showHomeFeatures && <section className="feature-strip"><div><Mountain/><b>الهام برای سفر</b><small>مقصدهای خاص ایران</small></div><div><Map/><b>کشف منطقه‌ای</b><small>استان به استان بگرد</small></div><div><Tent/><b>آماده سفر شو</b><small>تجهیزات و لوازم کمپ</small></div></section>}
-        {siteSettings.showHomeStore && <section className="home-shop-banner"><div className="home-shop-photo" role="img" aria-label="تجهیزات کمپینگ در طبیعت"/><div className="home-shop-content"><span className="eyebrow">همراه هر ماجراجویی</span><h2>برای هر مسیر، آماده‌تر حرکت کن.</h2><p>از کمپ آخر هفته تا سفر جاده‌ای؛ تجهیزات کاربردی طبیعت‌گردی را یک‌جا ببین.</p><button className="secondary-action" onClick={() => go("store")}>دیدن تجهیزات سفر <ArrowLeft size={16}/></button></div></section>}
-        {siteSettings.showHomePlanner && <section className="home-planner"><div><span className="eyebrow">از ایده تا حرکت</span><h2>سفر بعدی‌ات را همین‌جا بچین.</h2><p>مقصدها را ذخیره کن، برنامه سفر بساز و یادداشت‌هایت را یک‌جا نگه دار.</p></div><button className="primary" onClick={() => go("trips")}>برنامه‌ریزی سفر <ArrowLeft size={17}/></button></section>}
+        {siteSettings.showHomeStore && siteSettings.enableStore && <section className="home-shop-banner"><div className="home-shop-photo" role="img" aria-label="تجهیزات کمپینگ در طبیعت"/><div className="home-shop-content"><span className="eyebrow">همراه هر ماجراجویی</span><h2>برای هر مسیر، آماده‌تر حرکت کن.</h2><p>از کمپ آخر هفته تا سفر جاده‌ای؛ تجهیزات کاربردی طبیعت‌گردی را یک‌جا ببین.</p><button className="secondary-action" onClick={() => go("store")}>دیدن تجهیزات سفر <ArrowLeft size={16}/></button></div></section>}
+        {siteSettings.showHomePlanner && siteSettings.enableTrips && <section className="home-planner"><div><span className="eyebrow">از ایده تا حرکت</span><h2>سفر بعدی‌ات را همین‌جا بچین.</h2><p>مقصدها را ذخیره کن، برنامه سفر بساز و یادداشت‌هایت را یک‌جا نگه دار.</p></div><button className="primary" onClick={() => go("trips")}>برنامه‌ریزی سفر <ArrowLeft size={17}/></button></section>}
       </>}
 
       {tab === "tourism" && <>
@@ -589,15 +598,23 @@ export default function App() {
         <PageTitle eyebrow="فضای مدیر سایت" title="مرکز مدیریت کجاچی" desc="مدیریت تنظیمات مرکزی، داده‌های سرور و عملیات روزانه اپلیکیشن از یک پنل واحد."/>
         <AdminAuthGate><AdminConsole settings={siteSettings} onChange={setSiteSettings} products={catalogProducts} onProductsChange={setCatalogProducts} destinations={catalogDestinations} onDestinationsChange={setCatalogDestinations}/></AdminAuthGate>
       </>}
+      </>}
     </main>
 
-    <footer><div className="footbrand">{siteSettings.brandName} <small>{siteSettings.tagline}</small></div><p>{siteSettings.footerText}</p><small>نسخه در حال توسعه · KOJACHEE</small></footer>
+    <footer><div className="footbrand">{siteSettings.brandName} <small>{siteSettings.tagline}</small></div><p>{siteSettings.footerText}</p>
+      <div className="footer-contact-links">
+        {siteSettings.contactPhone && <a href={"tel:"+siteSettings.contactPhone}>تماس با ما</a>}
+        {siteSettings.whatsapp && <a href={"https://wa.me/"+siteSettings.whatsapp.replace(/\\D/g,"")} target="_blank" rel="noopener noreferrer">واتساپ</a>}
+        {siteSettings.supportEmail && <a href={"mailto:"+siteSettings.supportEmail}>ایمیل پشتیبانی</a>}
+        {siteSettings.instagramUrl && <a href={siteSettings.instagramUrl} target="_blank" rel="noopener noreferrer">اینستاگرام</a>}
+      </div>
+      <small>نسخه در حال توسعه · KOJACHEE</small></footer>
     {selectedDestination !== null && <DestinationModal destination={publicDestinations.find(d => d.id === selectedDestination)!} close={() => setSelectedDestination(null)} save={() => toggleSaved(selectedDestination)} saved={saved.includes(selectedDestination)} plan={() => addTrip(selectedDestination)}/>}
     {selectedProduct !== null && <ProductModal product={publicProducts.find(product => product.id === selectedProduct)!} live={publicProductsLive} close={() => setSelectedProduct(null)} add={() => { setCart(current => ({ ...current, [selectedProduct]: (current[selectedProduct] || 0) + 1 })); setSelectedProduct(null); setToast("محصول به سبد خرید آزمایشی اضافه شد."); }}/>}
     {cartOpen && <CartModal items={publicProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} change={(id, delta) => setCart(current => ({ ...current, [id]: Math.max(0, (current[id] || 0) + delta) }))} total={total} close={() => setCartOpen(false)} clear={() => { setCart({}); setCartOpen(false); setToast("سبد خرید پاک شد."); }}/>}
     {selectedModule && <ModuleModal module={adminModules.find(item => item.name === selectedModule)!} close={() => setSelectedModule(null)}/>}
     {toast && <div className="toast" role="status">{toast}</div>}
-    <nav className="bottomnav" aria-label="ناوبری اصلی">{visibleNav.map(item => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => go(item.id)} aria-current={tab === item.id ? "page" : undefined}><item.icon size={20}/><span>{item.label}</span></button>)}</nav>
+    {(!siteSettings.maintenanceMode || tab === "management") && <nav className="bottomnav" aria-label="ناوبری اصلی">{visibleNav.map(item => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => go(item.id)} aria-current={tab === item.id ? "page" : undefined}><item.icon size={20}/><span>{item.label}</span></button>)}</nav>}
   </div>;
 }
 
