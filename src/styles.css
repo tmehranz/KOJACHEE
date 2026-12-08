@@ -596,3 +596,10 @@ footer p{margin:0}
 .auth-session-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 18px;padding:12px 16px;background:#eef3ec;border:1px solid #dce7d9;border-radius:14px;color:#294735}
 .auth-session-bar span{overflow-wrap:anywhere;font-size:.92rem}
 @media(max-width:600px){.auth-gate{margin:18px 0;padding:20px;border-radius:16px}.auth-session-bar{align-items:stretch}.auth-session-bar button{width:100%}}
+
+.admin-inline-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px}
+.admin-inline-actions select{min-width:170px;max-width:100%}
+.purchase-line{display:grid;grid-template-columns:minmax(0,2fr) minmax(90px,.8fr) minmax(140px,1.2fr) auto;align-items:end;gap:10px}
+.purchase-line .admin-field{min-width:0}
+.purchase-order-row{align-items:center}
+@media(max-width:680px){.purchase-line{grid-template-columns:1fr 1fr}.purchase-line .admin-field:first-child{grid-column:1/-1}.purchase-line>button{grid-column:1/-1;justify-self:start}}
