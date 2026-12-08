@@ -31,20 +31,12 @@ begin
      or length(coalesce(p_shipping_address->>'address','')) not between 10 and 1000 then
     raise exception 'A valid recipient name, phone and shipping address are required';
   end if;
-
-  -- Missing shipping configuration blocks checkout; zero explicitly means free shipping.
-  select settings->>'shippingFeeToman' into v_shipping_text
-    from public.site_settings where id = 'global';
-  if v_shipping_text is null or v_shipping_text !~ '^[0-9]{1,12}$' then
-    raise exception 'Shipping fee is not configured';
-  end if;
+  select settings->>'shippingFeeToman' into v_shipping_text from public.site_settings where id = 'global';
+  if v_shipping_text is null or v_shipping_text !~ '^[0-9]{1,12}$' then raise exception 'Shipping fee is not configured'; end if;
   v_shipping := v_shipping_text::bigint;
   if v_shipping > 1000000000 then raise exception 'Configured shipping fee is outside the permitted range'; end if;
-
-  select count(*), count(distinct value->>'product_id')
-    into v_count, v_distinct_count from jsonb_array_elements(p_items);
+  select count(*), count(distinct value->>'product_id') into v_count, v_distinct_count from jsonb_array_elements(p_items);
   if v_count <> v_distinct_count then raise exception 'Duplicate product lines are not allowed'; end if;
-
   for v_item in select value from jsonb_array_elements(p_items) loop
     if jsonb_typeof(v_item) <> 'object'
        or coalesce(v_item->>'product_id','') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
@@ -58,12 +50,10 @@ begin
     if v_product.stock_quantity < v_quantity then raise exception 'Insufficient stock for product %', v_product.name; end if;
     v_subtotal := v_subtotal + (v_product.price_toman * v_quantity);
   end loop;
-
   v_total := v_subtotal + v_shipping;
   insert into public.orders(user_id,status,payment_status,payment_method,subtotal_toman,shipping_toman,total_toman,shipping_address,customer_note)
   values(v_user_id,'pending','unpaid','cash_on_delivery',v_subtotal,v_shipping,v_total,p_shipping_address,left(coalesce(p_customer_note,''),1000))
   returning id, orders.order_number into v_order_id, v_order_number;
-
   for v_item in select value from jsonb_array_elements(p_items) loop
     v_quantity := (v_item->>'quantity')::integer;
     select * into v_product from public.products where id = (v_item->>'product_id')::uuid for update;
@@ -72,7 +62,6 @@ begin
     insert into public.inventory_movements(product_id,movement_type,quantity_delta,reference_type,reference_id,note,created_by)
     values(v_product.id,'sale',-v_quantity,'order',v_order_id,'رزرو موجودی سفارش پرداخت در محل',v_user_id);
   end loop;
-
   return query select v_order_id,v_order_number,v_total;
 end;
 $function$;
