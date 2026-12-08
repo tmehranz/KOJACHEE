@@ -316,8 +316,7 @@ create or replace function public.get_inventory_reorder_report()
 returns table(product_id uuid, sku text, product_name text, stock_quantity integer,
               reorder_threshold integer, suggested_reorder_quantity integer)
 language plpgsql stable security definer
-set search_path = public, pg_temp as $$
-begin
+set search_path = public, pg_temp as $
 begin
   if not public.can_manage_inventory() then
     raise exception 'Not authorized to view inventory reports';
