@@ -14,7 +14,9 @@ type DestinationRow = {
 };
 const slugFor = (value: string) => {
   const latin = value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  return latin || "kojachee-" + Date.now();
+  if (latin) return latin;
+  const encoded = Array.from(value.trim()).map(char => (char.codePointAt(0) || 0).toString(16)).join("-");
+  return "fa-" + encoded.slice(0, 180);
 };
 const errorText = (error: unknown) => error instanceof Error ? error.message : "خطای نامشخص";
 
