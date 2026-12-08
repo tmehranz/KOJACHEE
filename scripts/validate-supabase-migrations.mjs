@@ -12,17 +12,19 @@ const required = [
   "create policy \"financial transactions finance admin\"",
   "create or replace function public.apply_inventory_movement",
   "create or replace function public.write_audit_log",
-  "create or replace view public.inventory_reorder_report",
+  "create or replace function public.get_inventory_reorder_report",
   "create or replace view public.finance_monthly_summary",
   "revoke update on public.products from authenticated"
 ];
-const missing = required.filter((needle) => !migration.toLowerCase().includes(needle.toLowerCase()));
+const lower = migration.toLowerCase();
+const missing = required.filter((needle) => !lower.includes(needle.toLowerCase()));
 const checks = [
-  ["transaction is committed", /\\bcommit\\s*;/i.test(migration)],
-  ["RLS enabled for CMS tables", ["content_pages", "media_assets", "destination_media"].every((table) => migration.includes("alter table public." + table + " enable row level security"))],
-  ["stock ledger is immutable", /prevent_inventory_ledger_mutation/i.test(migration)],
-  ["audit trigger excludes row payload/PII", /PII is intentionally omitted/i.test(migration)],
-  ["public checkout is not enabled", !/create policy\\s+["\x27].*order.*insert/i.test(migration)]
+  ["transaction is committed", lower.includes("commit;")],
+  ["RLS enabled for CMS tables", ["content_pages", "media_assets", "destination_media"].every((table) => lower.includes("alter table public." + table + " enable row level security"))],
+  ["stock ledger is immutable", lower.includes("prevent_inventory_ledger_mutation")],
+  ["audit trigger excludes row payload/PII", lower.includes("pii is intentionally omitted")],
+  ["public checkout is not enabled", !lower.includes('create policy "order owner create"')],
+  ["inventory report RPC is role-gated", lower.includes("if not public.can_manage_inventory() then")]
 ];
 if (missing.length || checks.some(([, passed]) => !passed)) {
   console.error("Supabase migration validation failed.");
