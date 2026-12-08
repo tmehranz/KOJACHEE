@@ -781,7 +781,7 @@ footer p{margin:0}
 
 /* Map usability + persisted administrator customization */
 .kojachee-map-main{grid-template-columns:340px minmax(0,1fr);grid-template-areas:"side map";align-items:start}
-.kojachee-map-side{grid-area:side;max-height:460px;overscroll-behavior:contain}
+.kojachee-map-side{grid-area:side;max-height:420px;overscroll-behavior:contain}
 .kojachee-map-canvas-wrap{grid-area:map}
 .kojachee-map-settings-toggle{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid #dfe8dc;border-radius:9px;background:#edf3e9;color:#3e6346;font:inherit;font-size:10px;font-weight:800}
 .kojachee-map-settings-panel{display:grid;gap:10px;padding:12px;border-bottom:1px solid #edf0e9;background:#fbfcf8;color:#49604d;font-size:10px}
@@ -802,7 +802,7 @@ footer p{margin:0}
 @media(max-width:600px){
  .kojachee-map-main{grid-template-areas:"side" "map"}
  .kojachee-map-side{border-radius:13px}
- .kojachee-map-canvas-wrap{height:340px;border-radius:13px}
+ .kojachee-map-canvas-wrap{height:340px!important;border-radius:13px}
  .kojachee-map-category-editor{grid-template-columns:minmax(0,1fr) 52px auto}
  .kojachee-map-settings-panel{max-height:55vh;overflow:auto}
 }
