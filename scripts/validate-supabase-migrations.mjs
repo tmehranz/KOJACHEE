@@ -14,6 +14,7 @@ const procurement = await readFile(new URL("../supabase/migrations/2026120814425
 const fkIndexes = await readFile(new URL("../supabase/migrations/20261208150000_index_missing_foreign_key_columns.sql", import.meta.url), "utf8");
 const anonPrivileges = await readFile(new URL("../supabase/migrations/20261208150100_restrict_anonymous_table_mutations.sql", import.meta.url), "utf8");
 const productGrants = await readFile(new URL("../supabase/migrations/20261208150200_restore_product_catalog_grants_and_finish_fk_indexes.sql", import.meta.url), "utf8");
+const demoReadPolicy = await readFile(new URL("../supabase/migrations/20261208160000_exclude_demo_catalog_from_public_reads.sql", import.meta.url), "utf8");
 const authRls = await readFile(new URL("../supabase/migrations/20261208140446_optimize_auth_rls_policy_evaluation.sql", import.meta.url), "utf8");
 const splitPolicies = await readFile(new URL("../supabase/migrations/20261208140530_split_rls_write_policies.sql", import.meta.url), "utf8");
 const profileUpdate = await readFile(new URL("../supabase/migrations/20261208140542_combine_profile_update_policy.sql", import.meta.url), "utf8");
@@ -72,7 +73,8 @@ const latestHardeningChecks = [
   ["foreign-key index migration only adds missing leading-column B-tree indexes", fkIndexes.includes("indnkeyatts >= cardinality(c.conkey)") && fkIndexes.includes("CREATE INDEX IF NOT EXISTS")],
   ["anonymous users cannot mutate public tables", anonPrivileges.includes("REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER") && anonPrivileges.includes("FROM anon")],
   ["product catalog grants permit public reads and authenticated editor writes", productGrants.includes("GRANT SELECT ON TABLE public.products TO anon, authenticated") && productGrants.includes("GRANT INSERT, UPDATE, DELETE ON TABLE public.products TO authenticated")],
-  ["remaining foreign-key indexes are added and duplicate indexes removed", productGrants.includes("destination_media_media_id_idx") && productGrants.includes("favorites_destination_id_idx") && productGrants.includes("supplier_products_product_id_idx") && productGrants.includes("DROP INDEX IF EXISTS public.idx_orders_user_id_fk")]
+  ["remaining foreign-key indexes are added and duplicate indexes removed", productGrants.includes("destination_media_media_id_idx") && productGrants.includes("favorites_destination_id_idx") && productGrants.includes("supplier_products_product_id_idx") && productGrants.includes("DROP INDEX IF EXISTS public.idx_orders_user_id_fk")],
+  ["demo products and destinations are excluded from public reads", demoReadPolicy.includes("status = 'published' AND is_demo = false") && demoReadPolicy.includes("CREATE POLICY \"destination media public read\"") && demoReadPolicy.includes("CREATE POLICY \"media public read\"")]
 ];
 const operationsChecks = [
   ["trigger functions are not exposed as direct RPCs", triggerHardening.toLowerCase().includes("revoke all on function public.write_audit_log() from public, anon, authenticated") && triggerHardening.toLowerCase().includes("revoke all on function public.apply_inventory_movement() from public, anon, authenticated")],
