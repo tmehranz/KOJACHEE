@@ -271,3 +271,16 @@ test("global map category selection automatically discovers nearby public places
   assert.match(mapExplorer, /post_office:\[\["amenity","post_office"\]/);
   assert.doesNotMatch(mapExplorer, /جست‌وجوی نقاط این فاز برای ایران فعال است/);
 });
+
+
+test("official Neshan MapLibre SDK can be enabled by an admin without exposing a service key", () => {
+  assert.match(mapExplorer, /static\.neshan\.org\/sdk\/maplibre\/5\.24\.3\/neshan-maplibre-sdk\.umd\.js/);
+  assert.match(mapExplorer, /neshan-maplibre-sdk\.css/);
+  assert.match(mapExplorer, /apiKey:appliedNeshanWebKey/);
+  assert.match(mapExplorer, /mapSettings\.mapProvider==="neshan"/);
+  assert.match(mapExplorer, /setAppliedNeshanWebKey\(String\(config\.neshanWebKey/);
+  assert.match(mapExplorer, /کلید Service خصوصی را اینجا وارد نکن/);
+  assert.match(mapExplorer, /tmehranz\.github\.io/);
+  assert.match(mapExplorer, /monochrome_light/);
+  assert.match(mapExplorer, /activeMapStyle/);
+});
