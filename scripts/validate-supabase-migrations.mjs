@@ -61,7 +61,7 @@ const privateChecks = [
   ["private business RPCs are restricted to authenticated users", privateFunctions.toLowerCase().includes("grant execute on function private.create_cod_order(jsonb, jsonb, text) to authenticated, service_role")]
 ];
 const operationsChecks = [
-  ["trigger functions are not exposed as direct RPCs", /revoke all on function public\\.write_audit_log\\(\\) from public, anon, authenticated/i.test(triggerHardening)],
+  ["trigger functions are not exposed as direct RPCs", triggerHardening.toLowerCase().includes("revoke all on function public.write_audit_log() from public, anon, authenticated") && triggerHardening.toLowerCase().includes("revoke all on function public.apply_inventory_movement() from public, anon, authenticated")],
   ["auth uid calls are wrapped for statement-level evaluation", authRls.includes("(select auth.uid())") && authRls.includes("alter policy")],
   ["administrative write policies are separated from read policies", splitPolicies.includes("for insert to authenticated") && splitPolicies.includes("for update to authenticated") && splitPolicies.includes("for delete to authenticated")],
   ["profile self/admin update access is consolidated", profileUpdate.includes("profile self or admin update") && profileUpdate.includes("private.is_admin()")]
