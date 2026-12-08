@@ -396,3 +396,12 @@ test("GPS track recording can be snapped to Neshan road geometry", () => {
   assert.match(mapExplorer, /تطبیق با جاده‌های نشان/);
   assert.match(mapExplorer, /previous\.slice\(-999\)/);
 });
+
+test("map place editor supports secure photo uploads and persisted image URLs", () => {
+  assert.match(mapExplorer, /map-place-photos/);
+  assert.match(mapExplorer, /uploadPlacePhoto/);
+  assert.match(mapExplorer, /image_url:draft\.image_url/);
+  assert.match(mapExplorer, /image/jpeg,image\/png,image\/webp/);
+  assert.match(mapExplorer, /حداکثر ۵ مگابایت/);
+  assert.match(mapExplorer, /kojachee-map-photo-preview/);
+});
