@@ -373,7 +373,7 @@ test("Neshan distance matrix ranks nearby map places by traffic-aware travel tim
   assert.match(mapExplorer, /compareNearbyTravelTimes/);
   assert.match(mapExplorer, /action:"distance_matrix"/);
   assert.match(mapExplorer, /travelMatrixResults/);
-  assert.match(mapExplorer, /rows\.sort/);
+  assert.match(mapExplorer, /sort\(\(a,b\)=>a\.duration-b\.duration\)/);
   assert.match(mapExplorer, /مقایسه زمان دسترسی به مکان‌های اطراف/);
   assert.match(mapExplorer, /بر اساس مسیر جاده‌ای و ترافیک نشان/);
 });
