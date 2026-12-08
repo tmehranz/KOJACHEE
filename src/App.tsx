@@ -491,7 +491,7 @@ export default function App() {
         <form className="tripform tripform-advanced" onSubmit={createTrip}>
           <div className="tripform-heading"><Route/><div><b>ساخت برنامه سفر</b><small>برنامه‌ها فقط روی همین دستگاه ذخیره می‌شوند.</small></div></div>
           <label className="field-wide"><span>عنوان سفر *</span><input required maxLength={80} value={tripTitle} onChange={event => setTripTitle(event.target.value)} placeholder="مثلاً سفر سه‌روزه به جنگل‌های شمال"/></label>
-          <label><span>مقصد (اختیاری)</span><select value={tripDestination} onChange={event => setTripDestination(event.target.value)}><option value="">هنوز انتخاب نکرده‌ام</option>{catalogDestinations.map(destination => <option key={destination.id} value={destination.id}>{destination.name} · {destination.province}</option>)}</select></label>
+          <label><span>مقصد (اختیاری)</span><select value={tripDestination} onChange={event => setTripDestination(event.target.value)}><option value="">هنوز انتخاب نکرده‌ام</option>{publicDestinations.map(destination => <option key={destination.id} value={destination.id}>{destination.name} · {destination.province}</option>)}</select></label>
           <label><span>تاریخ شروع</span><input type="date" min={localDate()} value={tripStart} onChange={event => setTripStart(event.target.value)}/></label>
           <label><span>تاریخ پایان</span><input type="date" min={tripStart || localDate()} value={tripEnd} onChange={event => setTripEnd(event.target.value)}/></label>
           <label className="field-wide"><span>یادداشت‌ها و کارهای لازم</span><textarea rows={3} maxLength={600} value={tripNotes} onChange={event => setTripNotes(event.target.value)} placeholder="وسایل موردنیاز، هم‌سفرها، مسیر یا نکته‌های مهم..."/></label>
@@ -499,7 +499,7 @@ export default function App() {
         </form>
         <div className="sectionhead trips-head"><div><span className="eyebrow">برنامه‌های شخصی</span><h2>فهرست سفرها <span className="count-pill">{trips.length}</span></h2></div></div>
         {trips.length > 0 ? <div className="triplist">{trips.map(trip => {
-          const destination = catalogDestinations.find(item => item.id === trip.destinationId);
+          const destination = publicDestinations.find(item => item.id === trip.destinationId);
           return <article className={"trip-card " + (trip.status === "completed" ? "trip-completed" : "")} key={trip.id}>
             <div className="trip-card-icon"><Backpack/></div><div className="trip-card-main">
               <div className="trip-card-title"><h3>{trip.title}</h3><span className={trip.status === "completed" ? "status-done" : "status-planning"}>{trip.status === "completed" ? "انجام‌شده" : "در برنامه"}</span></div>
@@ -522,7 +522,7 @@ export default function App() {
 
     <footer><div className="footbrand">{siteSettings.brandName} <small>{siteSettings.tagline}</small></div><p>{siteSettings.footerText}</p><small>نسخه در حال توسعه · KOJACHEE</small></footer>
     {selectedDestination !== null && <DestinationModal destination={publicDestinations.find(d => d.id === selectedDestination)!} close={() => setSelectedDestination(null)} save={() => toggleSaved(selectedDestination)} saved={saved.includes(selectedDestination)} plan={() => addTrip(selectedDestination)}/>}
-    {selectedProduct !== null && <ProductModal product={publicProducts.find(product => product.id === selectedProduct)!} close={() => setSelectedProduct(null)} add={() => { setCart(current => ({ ...current, [selectedProduct]: (current[selectedProduct] || 0) + 1 })); setSelectedProduct(null); setToast("محصول به سبد خرید آزمایشی اضافه شد."); }}/>}
+    {selectedProduct !== null && <ProductModal product={publicProducts.find(product => product.id === selectedProduct)!} live={publicProductsLive} close={() => setSelectedProduct(null)} add={() => { setCart(current => ({ ...current, [selectedProduct]: (current[selectedProduct] || 0) + 1 })); setSelectedProduct(null); setToast("محصول به سبد خرید آزمایشی اضافه شد."); }}/>}
     {cartOpen && <CartModal items={publicProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} change={(id, delta) => setCart(current => ({ ...current, [id]: Math.max(0, (current[id] || 0) + delta) }))} total={total} close={() => setCartOpen(false)} clear={() => { setCart({}); setCartOpen(false); setToast("سبد خرید پاک شد."); }}/>}
     {selectedModule && <ModuleModal module={adminModules.find(item => item.name === selectedModule)!} close={() => setSelectedModule(null)}/>}
     {toast && <div className="toast" role="status">{toast}</div>}
@@ -553,11 +553,11 @@ function DestinationModal({ destination, close, save, saved, plan }: { destinati
   </section></div>;
 }
 
-function ProductModal({ product, close, add }: { product: typeof products[number]; close: () => void; add: () => void }) {
+function ProductModal({ product, live, close, add }: { product: typeof products[number]; live: boolean; close: () => void; add: () => void }) {
   return <div className="modalback" role="presentation" onClick={close}><section className="productmodal" role="dialog" aria-modal="true" aria-label={"جزئیات " + product.name} onClick={event => event.stopPropagation()}>
     <button className="modalclose" onClick={close} aria-label="بستن"><X/></button>
     <div className="productmodal-visual" style={{ backgroundImage: "url(" + product.image + ")" }}/>
-    <div className="productmodal-content"><span className="eyebrow">{product.category} · تصویر نمونه مشابه</span><h2>{product.name}</h2><p>اطلاعات این کالا از فهرست {product.tag === "محصول کجاچی" ? "منتشرشده" : "نمونه اولیه"} کجاچی دریافت شده است. مشخصات فنی، ضمانت و موجودی باید پیش از عرضه واقعی توسط تیم فروش تکمیل و تأیید شوند.</p><strong className="product-price">{toman(product.price)}</strong><button className="primary" onClick={add}>افزودن به سبد آزمایشی <ShoppingBag size={16}/></button><small className="notice">{publicProductsLive ? "این محصول از کاتالوگ منتشرشده دریافت شده است؛ ثبت سفارش و پرداخت آنلاین هنوز فعال نیست." : "قیمت و تصویر این محصول نمونه‌اند و به معنی موجودی یا امکان ثبت سفارش واقعی نیستند."}</small></div>
+    <div className="productmodal-content"><span className="eyebrow">{product.category} · تصویر نمونه مشابه</span><h2>{product.name}</h2><p>اطلاعات این کالا از فهرست {live ? "منتشرشده" : "نمونه اولیه"} کجاچی دریافت شده است. مشخصات فنی، ضمانت و موجودی باید پیش از عرضه واقعی توسط تیم فروش تکمیل و تأیید شوند.</p><strong className="product-price">{toman(product.price)}</strong><button className="primary" onClick={add}>افزودن به سبد آزمایشی <ShoppingBag size={16}/></button><small className="notice">{live ? "این محصول از کاتالوگ منتشرشده دریافت شده است؛ ثبت سفارش و پرداخت آنلاین هنوز فعال نیست." : "قیمت و تصویر این محصول نمونه‌اند و به معنی موجودی یا امکان ثبت سفارش واقعی نیستند."}</small></div>
   </section></div>;
 }
 
