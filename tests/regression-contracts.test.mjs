@@ -64,7 +64,7 @@ test("catalog loading and archiving recover from thrown network errors", () => {
 });
 
 test("database calculates shipping from locked server-side product rates and snapshots each order line", async () => {
-  const migration = await read("../supabase/migrations/20261208162000_product_level_shipping.sql");
+  const migration = await read("../supabase/migrations/20261208162244_product_level_shipping.sql");
   assert.match(migration, /shipping_fee_toman bigint NOT NULL DEFAULT 0/);
   assert.match(migration, /shipping_additional_unit_toman bigint NOT NULL DEFAULT 0/);
   assert.match(migration, /v_shipping := v_shipping \+ v_line_shipping/);
