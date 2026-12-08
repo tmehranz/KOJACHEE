@@ -44,7 +44,7 @@ const defaultSiteSettings: SiteSettings = {
   homeShopEyebrow: "همراه هر ماجراجویی", homeShopTitle: "برای هر مسیر، آماده‌تر حرکت کن.", homeShopDescription: "از کمپ آخر هفته تا سفر جاده‌ای؛ تجهیزات کاربردی طبیعت‌گردی را یک‌جا ببین.", homeShopButton: "دیدن تجهیزات سفر", homeShopButtonTarget: "store",
   homePlannerEyebrow: "از ایده تا حرکت", homePlannerTitle: "سفر بعدی‌ات را همین‌جا بچین.", homePlannerDescription: "مقصدها را ذخیره کن، برنامه سفر بساز و یادداشت‌هایت را یک‌جا نگه دار.", homePlannerButton: "برنامه‌ریزی سفر", homePlannerButtonTarget: "trips",
   tourismIntro: "از روستاهای آرام تا طبیعت بکر؛ مقصد بعدی‌ات را با جست‌وجو و فیلترهای کجاچی پیدا کن.",
-  mapIntro: "برای شروع جست‌وجو یک منطقه را انتخاب کن. این بخش فعلاً فهرست منطقه‌ای است و نقشه جغرافیایی زنده هنوز متصل نشده است.",
+  mapIntro: "نقشه تعاملی ایران، جست‌وجوی مکان، لایه‌های خدمات سفر و مسیریابی جاده‌ای کجاچی.",
   storeIntro: "تجهیزات کاربردی سفر و طبیعت‌گردی را در یک‌جا ببین.", heroImageUrl: "", homeShopImageUrl: ""
 };
 
