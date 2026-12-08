@@ -84,6 +84,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   const [formOpen,setFormOpen]=useState(false);
   const [busy,setBusy]=useState(false);
   const [searchText,setSearchText]=useState("");
+  const lastNominatimSearch=useRef(0);
   const [searchResults,setSearchResults]=useState<SearchResult[]>([]);
   const [searching,setSearching]=useState(false);
   const [routeMode,setRouteMode]=useState<string>("auto");
@@ -205,6 +206,9 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
     event.preventDefault();if(!searchText.trim())return;
     setSearching(true);setSearchResults([]);setNotice("");
     try{
+      const waitMs=Math.max(0,1000-(Date.now()-lastNominatimSearch.current));
+      if(waitMs>0)await new Promise(resolve=>setTimeout(resolve,waitMs));
+      lastNominatimSearch.current=Date.now();
       const params=new URLSearchParams({format:"jsonv2",q:searchText.trim(),limit:"6","accept-language":"fa"});
       if(!world){params.set("countrycodes","ir");params.set("viewbox","44,40,64,24");params.set("bounded","1");}
       const response=await fetch("https://nominatim.openstreetmap.org/search?"+params.toString(),{headers:{"Accept":"application/json","Accept-Language":"fa"}});
@@ -374,6 +378,6 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
       <label>وضعیت بررسی منبع<select value={draft.verification_status} onChange={e=>setDraft(v=>({...v,verification_status:e.target.value}))}><option value="unverified">بررسی‌نشده</option><option value="submitted">در انتظار بررسی</option><option value="verified">تأییدشده</option><option value="rejected">ردشده</option></select></label>
       <label>وضعیت نمایش<select value={draft.status} onChange={e=>setDraft(v=>({...v,status:e.target.value}))}><option value="draft">پیش‌نویس</option><option value="published">انتشار عمومی</option><option value="archived">بایگانی</option></select></label>
     </div><div className="kojachee-map-form-actions"><button className="primary" type="submit" disabled={busy}><Save size={16}/>{busy?"در حال ذخیره…":"ذخیره مکان"}</button><button className="admin-secondary" type="button" onClick={()=>setFormOpen(false)}>انصراف</button></div></form></div>}
-    <div className="kojachee-map-footnote">نقشه پایه © OpenStreetMap contributors · مسیرهای جاده‌ای از سرویس عمومی Valhalla محاسبه می‌شوند. سرویس‌های عمومی محدودیت استفاده و تضمین پایداری ندارند.</div>
+    <div className="kojachee-map-footnote">نقشه و داده‌های مکانی © OpenStreetMap contributors · جست‌وجوی مکان از Nominatim و داده‌های نقاط از Overpass · مسیرهای جاده‌ای از Valhalla آزمایشی. سرویس‌های عمومی محدودیت استفاده و تضمین پایداری دارند؛ برای عرضه گسترده باید سرویس نقشه و مسیریابی پایدار و اختصاصی تهیه شود.</div>
   </section>;
 }
