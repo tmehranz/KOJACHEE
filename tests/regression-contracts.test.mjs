@@ -323,3 +323,11 @@ test("map admin can safely diagnose Neshan service-key configuration without exp
   assert.match(mapExplorer, /کلید Service خصوصی را اینجا وارد نکن/);
   assert.match(mapExplorer, /آزمایش اتصال سرویس‌های نشان/);
 });
+
+test("Neshan and OpenStreetMap nearby discovery covers expanded tourism, health and transit categories", () => {
+  for (const id of ["cafe","historical","hotel","park","entertainment","garden","health_complex","shopping_mall","water_park","lodging","bus_station","metro_entrance","train_station","helal_ahmar"]) {
+    assert.ok(mapExplorer.includes('"'+id+'"') || mapExplorer.includes(id+':'), "missing map category "+id);
+  }
+  assert.match(mapExplorer, /categories:categories\.map/);
+  assert.match(mapExplorer, /neshanLayerByCategory/);
+});
