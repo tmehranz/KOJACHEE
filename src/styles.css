@@ -283,6 +283,9 @@ img{max-width:100%}
 .cartmodalfoot .secondary-action{white-space:nowrap}
 
 
+.footer-content-links{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 18px;margin:12px 0}
+.footer-content-links a{color:#607365;font-size:11px;text-decoration:none}
+.footer-content-links a:hover{text-decoration:underline}
 .accountbtn{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;border:1px solid #e1e7dd;border-radius:12px;background:#fffefa;color:#36513e;font-size:11px;font-weight:800}
 .accountmodal{max-height:min(90vh,850px);overflow-y:auto}
 .account-session{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;color:#52675a;font-size:12px}

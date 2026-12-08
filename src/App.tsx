@@ -11,7 +11,7 @@ import { destinations, products, toman } from "./data";
 import AdminAuthGate from "./components/AdminAuthGate";
 import AdminServerCatalog from "./components/AdminServerCatalog";
 import AdminOperations from "./components/AdminOperations";
-import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, getPublishedContentPage, getMyOrders, cancelPendingOrder, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
+import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, listPublishedContentPages, getPublishedContentPage, getMyOrders, cancelPendingOrder, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
 
 type Tab = "home" | "tourism" | "map" | "store" | "trips" | "content" | "management";
 type TripPlan = {
@@ -178,6 +178,7 @@ export default function App() {
   const [catalogDestinations, setCatalogDestinations] = useState<typeof destinations>(() => readStore("adminDestinations", destinations));
   const [publicProducts, setPublicProducts] = useState<typeof products>(products);
   const [publicDestinations, setPublicDestinations] = useState<typeof destinations>(destinations);
+  const [publicPages, setPublicPages] = useState<Array<{title:string;slug:string}>>([]);
   const [publicProductsLive, setPublicProductsLive] = useState(false);
   const [publicDestinationsLive, setPublicDestinationsLive] = useState(false);
   const [publicCatalogLoading, setPublicCatalogLoading] = useState(true);
@@ -226,16 +227,26 @@ export default function App() {
     let active = true;
     const loadPublicCatalog = async () => {
       try {
-        const [productRows, destinationRows] = await Promise.all([
-          listPublishedProducts(), listPublishedDestinations()
+        const [productResult, destinationResult, pageResult] = await Promise.allSettled([
+          listPublishedProducts(), listPublishedDestinations(), listPublishedContentPages()
         ]);
         if (!active) return;
-        const liveProducts = (productRows as unknown as PublishedProductRow[]).map(mapServerProduct);
-        const liveDestinations = (destinationRows as unknown as PublishedDestinationRow[]).map(mapServerDestination);
-        setPublicProducts(liveProducts.length ? liveProducts : products);
-        setPublicDestinations(liveDestinations.length ? liveDestinations : destinations);
-        setPublicProductsLive(liveProducts.length > 0);
-        setPublicDestinationsLive(liveDestinations.length > 0);
+        if (productResult.status === "fulfilled") {
+          const liveProducts = (productResult.value as unknown as PublishedProductRow[]).map(mapServerProduct);
+          setPublicProducts(liveProducts.length ? liveProducts : products);
+          setPublicProductsLive(liveProducts.length > 0);
+        } else {
+          setPublicProducts(products); setPublicProductsLive(false);
+        }
+        if (destinationResult.status === "fulfilled") {
+          const liveDestinations = (destinationResult.value as unknown as PublishedDestinationRow[]).map(mapServerDestination);
+          setPublicDestinations(liveDestinations.length ? liveDestinations : destinations);
+          setPublicDestinationsLive(liveDestinations.length > 0);
+        } else {
+          setPublicDestinations(destinations); setPublicDestinationsLive(false);
+        }
+        if (pageResult.status === "fulfilled") setPublicPages(pageResult.value as Array<{title:string;slug:string}>);
+        else setPublicPages([]);
       } catch {
         if (!active) return;
         setPublicProducts(products);
@@ -617,6 +628,7 @@ export default function App() {
     </main>
 
     <footer><div className="footbrand">{siteSettings.brandName} <small>{siteSettings.tagline}</small></div><p>{siteSettings.footerText}</p>
+      <div className="footer-content-links" aria-label="صفحات کجاچی">{publicPages.map(page=><a key={page.slug} href={window.location.origin+window.location.pathname+"?page="+encodeURIComponent(page.slug)}>{page.title}</a>)}</div>
       <div className="footer-contact-links">
         {siteSettings.contactPhone && <a href={"tel:"+siteSettings.contactPhone}>تماس با ما</a>}
         {siteSettings.whatsapp && <a href={"https://wa.me/"+siteSettings.whatsapp.replace(/\D/g,"")} target="_blank" rel="noopener noreferrer">واتساپ</a>}

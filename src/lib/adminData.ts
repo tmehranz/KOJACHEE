@@ -90,6 +90,13 @@ export async function listContentPages() {
   return data ?? [];
 }
 
+export async function listPublishedContentPages() {
+  const { data, error } = await client().from("content_pages")
+    .select("title,slug").eq("status", "published").order("updated_at", { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
+
 export async function getPublishedContentPage(slug: string) {
   const normalized = slug.trim().toLowerCase();
   if (!normalized || normalized.length > 180) return null;
