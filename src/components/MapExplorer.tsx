@@ -811,15 +811,16 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
         picnic_site:"park",viewpoint:"interests"
       };
       const found:MapPlace[]=[];
-      if(world||!supabase)return found;
+      const database=supabase;
+      if(world||!database)return found;
       try{
-        const sessionResult=await supabase.auth.getSession();
+        const sessionResult=await database.auth.getSession();
         if(!sessionResult.data.session)return found;
         const center=map.getCenter();
         const layers=[...new Set(selectedCategories.map(id=>neshanLayerByCategory[id]).filter(Boolean))].slice(0,4);
         const responses=await Promise.all(layers.map(async layer=>{
           try{
-            const response=await supabase.functions.invoke("kojachee-neshan-services",{body:{action:"nearby",point:{lat:center.lat,lon:center.lng},layer,searchRadius:10000}});
+            const response=await database.functions.invoke("kojachee-neshan-services",{body:{action:"nearby",point:{lat:center.lat,lon:center.lng},layer,searchRadius:10000}});
             return response.data?.ok?{layer,items:response.data?.data?.layerPoints?.nearestPoints||[]}:null;
           }catch{return null;}
         }));
