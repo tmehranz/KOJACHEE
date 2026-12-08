@@ -1151,3 +1151,11 @@ footer p{margin:0}
 .kojachee-map-neshan-setup-links{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .kojachee-map-neshan-setup-links a{display:flex;align-items:center;justify-content:center;min-height:36px;padding:7px;border:1px solid #d5e2d3;border-radius:9px;background:#fff;color:#2c6541;text-align:center;text-decoration:none;font-size:10px;font-weight:800;line-height:1.6}
 @media(max-width:480px){.kojachee-map-neshan-setup-links{grid-template-columns:1fr}}
+
+.kojachee-map-matrix-tools{display:grid;gap:8px;padding:12px;border:1px solid #dce8da;border-radius:13px;background:#f6faf3}
+.kojachee-map-matrix-tools>b{color:#315d3e;font-size:12px}
+.kojachee-map-matrix-tools>small{color:#748477;font-size:10px;line-height:1.7}
+.kojachee-map-matrix-tools>button{padding:10px;border-radius:9px;background:#214b3a;color:#fff;font-size:11px;font-weight:800}
+.kojachee-map-matrix-tools ol{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.kojachee-map-matrix-tools li button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;padding:8px;border:1px solid #e0e9dd;border-radius:9px;background:#fff;color:#355640;text-align:right;font:inherit;font-size:10px}
+.kojachee-map-matrix-tools li button span{flex:none;color:#718174}
