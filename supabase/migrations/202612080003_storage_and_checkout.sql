@@ -61,12 +61,16 @@ begin
   if v_user_id is null then
     raise exception 'Authentication required';
   end if;
-  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0
-     or jsonb_array_length(p_items) > 50 then
+  if jsonb_typeof(p_items) is distinct from 'array' then
+    raise exception 'Cart must be a JSON array';
+  end if;
+  if jsonb_array_length(p_items) = 0 or jsonb_array_length(p_items) > 50 then
     raise exception 'Cart must contain between 1 and 50 items';
   end if;
-  if jsonb_typeof(p_shipping_address) <> 'object'
-     or length(coalesce(p_shipping_address->>'recipient_name','')) not between 2 and 100
+  if jsonb_typeof(p_shipping_address) is distinct from 'object' then
+    raise exception 'Shipping address must be a JSON object';
+  end if;
+  if length(coalesce(p_shipping_address->>'recipient_name','')) not between 2 and 100
      or length(coalesce(p_shipping_address->>'phone','')) not between 8 and 20
      or length(coalesce(p_shipping_address->>'address','')) not between 10 and 1000 then
     raise exception 'A valid recipient name, phone and shipping address are required';
