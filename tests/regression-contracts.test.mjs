@@ -118,7 +118,7 @@ test("map places are protected by row-level security and content-editor policies
 test("map supports switchable basemaps, multi-leg routes and truck restrictions", () => {
   assert.match(mapExplorer, /tiles\.openfreemap\.org\/styles\/"\+baseStyle/);
   assert.match(mapExplorer, /routeStops/);
-  assert.match(mapExplorer, /flatMap\(\(leg:any,index:number\)/);
+  assert.match(mapExplorer, /decodedLegs\.flatMap\(\(leg:\[number,number\]\[\],index:number\)/);
   assert.match(mapExplorer, /costing:"truck"/);
   assert.match(mapExplorer, /truckHeight/);
   assert.match(mapExplorer, /use_tolls:0/);
@@ -204,4 +204,51 @@ test("public navigation map is full-screen with only floating, toggle-open contr
   assert.match(styles, /position:fixed!important;inset:0!important/);
   assert.match(styles, /is-closed/);
   assert.match(styles, /is-open/);
+});
+
+
+test("Neshan-inspired map adds Persian voice search and turn-by-turn voice guidance", () => {
+  assert.match(mapExplorer, /SpeechRecognition/);
+  assert.match(mapExplorer, /recognition\.lang="fa-IR"/);
+  assert.match(mapExplorer, /SpeechSynthesisUtterance/);
+  assert.match(mapExplorer, /navigationManeuversRef/);
+  assert.match(mapExplorer, /startVoiceNavigation/);
+  assert.match(mapExplorer, /stopVoiceNavigation/);
+  assert.match(mapExplorer, /setFollowLocation\(true\)/);
+  assert.match(mapExplorer, /distanceMeters\(livePoint,next\)/);
+  assert.match(mapExplorer, /شروع راهنمای زنده مسیر/);
+});
+
+test("map places can be favorited, filtered and shared", () => {
+  assert.match(mapExplorer, /kojachee-map-favorites-v1/);
+  assert.match(mapExplorer, /toggleFavorite/);
+  assert.match(mapExplorer, /favoritesOnly/);
+  assert.match(mapExplorer, /navigator\.share/);
+  assert.match(mapExplorer, /اشتراک‌گذاری/);
+  assert.match(mapExplorer, /ذخیره‌ها/);
+});
+
+test("map air quality panel uses live CAMS model output rather than invented station values", () => {
+  assert.match(mapExplorer, /air-quality-api\.open-meteo\.com\/v1\/air-quality/);
+  assert.match(mapExplorer, /current:"us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide"/);
+  assert.match(mapExplorer, /برآورد مدل CAMS\/Open-Meteo/);
+  assert.match(mapExplorer, /نه اندازه‌گیری مستقیم ایستگاه/);
+});
+
+test("map supports additional nearby amenities and motorcycle routing while guarding unsupported transit", () => {
+  assert.match(mapExplorer, /costing:"motorcycle"/);
+  assert.match(mapExplorer, /\["atm","خودپرداز"/);
+  assert.match(mapExplorer, /\["bank","بانک"/);
+  assert.match(mapExplorer, /\["ev_charging","شارژ خودروی برقی"/);
+  assert.match(mapExplorer, /data زمان‌بندی و مسیرهای GTFS/);
+  assert.match(mapExplorer, /mode.id==="transit"\|\|mode.id==="marine"/);
+});
+
+test("map tile cache is bounded and does not cache live traffic, search or routing APIs", async () => {
+  const serviceWorker = await read("../public/sw.js");
+  assert.match(serviceWorker, /MAP_CACHE_NAME = "kojachee-map-runtime-v1"/);
+  assert.match(serviceWorker, /tiles\.openfreemap\.org/);
+  assert.match(serviceWorker, /maplibre-gl@6\.21\.0/);
+  assert.match(serviceWorker, /MAP_CACHE_LIMIT = 650/);
+  assert.match(serviceWorker, /live APIs remain network-only/);
 });
