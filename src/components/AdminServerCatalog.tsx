@@ -33,7 +33,7 @@ export default function AdminServerCatalog() {
   const [notice, setNotice] = useState("");
   const [productId, setProductId] = useState<string | null>(null);
   const [destinationId, setDestinationId] = useState<string | null>(null);
-  const [product, setProduct] = useState({ name: "", category: "تجهیزات سفر", price: "0", shippingFee: "0", shippingAdditionalUnitFee: "0", description: "", image: "", status: "draft" });
+  const [product, setProduct] = useState({ name: "", category: "تجهیزات سفر", price: "0", shippingFee: "", shippingAdditionalUnitFee: "0", description: "", image: "", status: "draft" });
   const [destination, setDestination] = useState({ name: "", province: "", region: "مرکز", description: "", image: "", seasons: "بهار، پاییز", difficulty: "easy", status: "draft" });
 
   const load = useCallback(async () => {
@@ -64,7 +64,7 @@ export default function AdminServerCatalog() {
     const shippingFee = Math.round(Number(product.shippingFee));
     const shippingAdditionalUnitFee = Math.round(Number(product.shippingAdditionalUnitFee));
     if (!product.name.trim() || !Number.isSafeInteger(price) || price < 0) { setNotice("نام محصول و قیمت معتبر را وارد کن."); return; }
-    if (!Number.isSafeInteger(shippingFee) || shippingFee < 0 || shippingFee > 1000000000 || !Number.isSafeInteger(shippingAdditionalUnitFee) || shippingAdditionalUnitFee < 0 || shippingAdditionalUnitFee > 1000000000) { setNotice("هزینه ارسال هر کالا باید عدد صحیح بین صفر تا یک میلیارد تومان باشد."); return; }
+    if (product.shippingFee.trim() === "" || !Number.isSafeInteger(shippingFee) || shippingFee < 0 || shippingFee > 1000000000 || !Number.isSafeInteger(shippingAdditionalUnitFee) || shippingAdditionalUnitFee < 0 || shippingAdditionalUnitFee > 1000000000) { setNotice("هزینه پایه ارسال را مشخص کن؛ برای ارسال رایگان صفر وارد کن. هر دو مبلغ باید عدد صحیح بین صفر تا یک میلیارد تومان باشند."); return; }
     setSaving(true); setNotice("");
     try {
       const categorySlug = slugFor(product.category.trim());
