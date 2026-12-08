@@ -39,15 +39,20 @@ export default function AdminServerCatalog() {
   const load = useCallback(async () => {
     if (!supabase) { setNotice("اتصال پایگاه داده در این نسخه تنظیم نشده است."); setLoading(false); return; }
     setLoading(true);
-    const [p, d, media] = await Promise.all([
-      supabase.from("products").select("id,name,slug,description,price_toman,status,is_demo,gallery_urls,category_id,updated_at,categories(name)").order("updated_at", { ascending: false }),
-      supabase.from("destinations").select("id,name,slug,province,region,description,cover_image_url,status,is_demo,best_seasons,difficulty,updated_at").order("updated_at", { ascending: false }),
-      listMediaAssets().catch(() => [])
-    ]);
-    setMediaAssets(media as MediaAsset[]);
-    if (p.error || d.error) setNotice("دریافت اطلاعات ناموفق بود: " + (p.error?.message || d.error?.message));
-    else { setProducts((p.data ?? []) as ProductRow[]); setDestinations((d.data ?? []) as DestinationRow[]); setNotice(""); }
-    setLoading(false);
+    try {
+      const [p, d, media] = await Promise.all([
+        supabase.from("products").select("id,name,slug,description,price_toman,status,is_demo,gallery_urls,category_id,updated_at,categories(name)").order("updated_at", { ascending: false }),
+        supabase.from("destinations").select("id,name,slug,province,region,description,cover_image_url,status,is_demo,best_seasons,difficulty,updated_at").order("updated_at", { ascending: false }),
+        listMediaAssets().catch(() => [])
+      ]);
+      setMediaAssets(media as MediaAsset[]);
+      if (p.error || d.error) setNotice("دریافت اطلاعات ناموفق بود: " + (p.error?.message || d.error?.message));
+      else { setProducts((p.data ?? []) as ProductRow[]); setDestinations((d.data ?? []) as DestinationRow[]); setNotice(""); }
+    } catch (error) {
+      setNotice("دریافت اطلاعات ناموفق بود: " + errorText(error));
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => { void load(); }, [load]);
@@ -113,10 +118,16 @@ export default function AdminServerCatalog() {
   const archive = async (table: "products" | "destinations", id: string) => {
     if (!supabase || !window.confirm("این مورد بایگانی شود؟ از فهرست عمومی خارج می‌شود اما سابقه آن در دیتابیس باقی می‌ماند.")) return;
     setSaving(true); setNotice("");
-    const { error } = await supabase.from(table).update({ status: "archived" }).eq("id", id);
-    if (error) setNotice("بایگانی انجام نشد: " + error.message);
-    else { setNotice("مورد با موفقیت بایگانی شد."); await load(); }
-    setSaving(false);
+    try {
+      const { error } = await supabase.from(table).update({ status: "archived" }).eq("id", id);
+      if (error) throw error;
+      setNotice("مورد با موفقیت بایگانی شد.");
+      await load();
+    } catch (error) {
+      setNotice("بایگانی انجام نشد: " + errorText(error));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return <section className="admin-catalog">
