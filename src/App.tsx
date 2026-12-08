@@ -93,6 +93,7 @@ export default function App() {
   const [tripNotes, setTripNotes] = useState("");
   const [menu, setMenu] = useState(false);
   const [selectedDestination, setSelectedDestination] = useState<number | null>(null);
+  const [selectedProduct, setSelectedProduct] = useState<number | null>(null);
   const [productQuery, setProductQuery] = useState("");
   const [productCategory, setProductCategory] = useState("همه");
   const [cartOpen, setCartOpen] = useState(false);
@@ -134,7 +135,7 @@ export default function App() {
   useEffect(() => {
     const onEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setSelectedDestination(null); setCartOpen(false); setSelectedModule(null); setMenu(false);
+        setSelectedDestination(null); setSelectedProduct(null); setCartOpen(false); setSelectedModule(null); setMenu(false);
       }
     };
     window.addEventListener("keydown", onEscape);
@@ -305,6 +306,7 @@ export default function App() {
         <div className="sectionhead"><div><span className="eyebrow">پیشنهاد کجاچی</span><h2>مقصدهایی برای عاشق سفرها</h2></div><button className="textbtn" onClick={() => go("tourism")}>همه مقصدها <ArrowLeft size={16}/></button></div>
         <DestinationGrid items={destinations.filter(item => item.featured).slice(0, 3)} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
         <section className="feature-strip"><div><Mountain/><b>الهام برای سفر</b><small>مقصدهای خاص ایران</small></div><div><Map/><b>کشف منطقه‌ای</b><small>استان به استان بگرد</small></div><div><Tent/><b>آماده سفر شو</b><small>تجهیزات و لوازم کمپ</small></div></section>
+        <section className="home-shop-banner"><div className="home-shop-photo" role="img" aria-label="تجهیزات کمپینگ در طبیعت"/></div><div className="home-shop-content"><span className="eyebrow">همراه هر ماجراجویی</span><h2>برای هر مسیر، آماده‌تر حرکت کن.</h2><p>از کمپ آخر هفته تا سفر جاده‌ای؛ تجهیزات کاربردی طبیعت‌گردی را یک‌جا ببین.</p><button className="secondary-action" onClick={() => go("store")}>دیدن تجهیزات سفر <ArrowLeft size={16}/></button></div></section>
         <section className="home-planner"><div><span className="eyebrow">از ایده تا حرکت</span><h2>سفر بعدی‌ات را همین‌جا بچین.</h2><p>مقصدها را ذخیره کن، برنامه سفر بساز و یادداشت‌هایت را یک‌جا نگه دار.</p></div><button className="primary" onClick={() => go("trips")}>برنامه‌ریزی سفر <ArrowLeft size={17}/></button></section>
       </>}
 
@@ -338,8 +340,14 @@ export default function App() {
           </div>
         </section>
         <p className="result-count">{filteredProducts.length} محصول در 24 نمونه فهرست · قیمت‌ها نمایشی</p>
-        <div className="productgrid">{filteredProducts.map(product => <article className="product" key={product.id}><div className="productvisual"><ShoppingBag size={35}/><span>{product.tag}</span></div>
-          <div className="productbody"><small>{product.category}</small><h3>{product.name}</h3><b>{toman(product.price)}</b><div className="qty">{(cart[product.id] || 0) > 0 ? <><button aria-label={"کاهش " + product.name} onClick={() => setCart(current => ({ ...current, [product.id]: Math.max(0, (current[product.id] || 0) - 1) }))}><Minus/></button><strong>{cart[product.id]}</strong><button aria-label={"افزایش " + product.name} onClick={() => setCart(current => ({ ...current, [product.id]: (current[product.id] || 0) + 1 }))}><Plus/></button></> : <button className="addbtn" onClick={() => { setCart(current => ({ ...current, [product.id]: 1 })); setToast("به سبد خرید آزمایشی اضافه شد."); }}>افزودن به سبد</button>}</div></div>
+        <div className="productgrid">{filteredProducts.map(product => <article className="product" key={product.id}>
+          <button type="button" className="productvisual" style={{ backgroundImage: "url(" + product.image + ")" }} onClick={() => setSelectedProduct(product.id)} aria-label={"مشاهده " + product.name}>
+            <span className="product-badge">{product.tag}</span><small className="sample-badge">تصویر نمونه مشابه</small><span className="product-open">مشاهده محصول <ArrowLeft size={15}/></span>
+          </button>
+          <div className="productbody"><small>{product.category}</small><h3><button type="button" className="product-title" onClick={() => setSelectedProduct(product.id)}>{product.name}</button></h3><b>{toman(product.price)}</b>
+            <button type="button" className="product-detail-btn" onClick={() => setSelectedProduct(product.id)}>جزئیات محصول <ArrowLeft size={14}/></button>
+            <div className="qty">{(cart[product.id] || 0) > 0 ? <><button aria-label={"کاهش " + product.name} onClick={() => setCart(current => ({ ...current, [product.id]: Math.max(0, (current[product.id] || 0) - 1) }))}><Minus/></button><strong>{cart[product.id]}</strong><button aria-label={"افزایش " + product.name} onClick={() => setCart(current => ({ ...current, [product.id]: (current[product.id] || 0) + 1 }))}><Plus/></button></> : <button className="addbtn" onClick={() => { setCart(current => ({ ...current, [product.id]: 1 })); setToast("به سبد خرید آزمایشی اضافه شد."); }}>افزودن به سبد</button>}</div>
+          </div>
         </article>)}</div>
         {filteredProducts.length === 0 && <div className="empty storeempty">محصولی با این مشخصات پیدا نشد. عبارت جست‌وجو یا دسته‌بندی را تغییر بده.</div>}
         {count > 0 && <aside className="checkout"><div><b>سبد خرید آزمایشی</b><small>{count} کالا · {toman(total)}</small></div><button className="primary" onClick={() => setCartOpen(true)}>مرور سبد خرید</button></aside>}
@@ -420,6 +428,7 @@ export default function App() {
 
     <footer><div className="footbrand">کجاچی <small>برای راه‌هایی که هنوز نرفته‌ای.</small></div><p>کشف ایران · برنامه‌ریزی سفر · تجهیزات طبیعت‌گردی</p><small>نسخه در حال توسعه · KOJACHEE</small></footer>
     {selectedDestination !== null && <DestinationModal destination={destinations.find(d => d.id === selectedDestination)!} close={() => setSelectedDestination(null)} save={() => toggleSaved(selectedDestination)} saved={saved.includes(selectedDestination)} plan={() => addTrip(selectedDestination)}/>}
+    {selectedProduct !== null && <ProductModal product={products.find(product => product.id === selectedProduct)!} close={() => setSelectedProduct(null)} add={() => { setCart(current => ({ ...current, [selectedProduct]: (current[selectedProduct] || 0) + 1 })); setSelectedProduct(null); setToast("محصول به سبد خرید آزمایشی اضافه شد."); }}/>}
     {cartOpen && <CartModal items={products.filter(product => (cart[product.id] || 0) > 0)} cart={cart} change={(id, delta) => setCart(current => ({ ...current, [id]: Math.max(0, (current[id] || 0) + delta) }))} total={total} close={() => setCartOpen(false)} clear={() => { setCart({}); setCartOpen(false); setToast("سبد خرید پاک شد."); }}/>}
     {selectedModule && <ModuleModal module={adminModules.find(item => item.name === selectedModule)!} close={() => setSelectedModule(null)}/>}
     {toast && <div className="toast" role="status">{toast}</div>}
@@ -449,6 +458,15 @@ function DestinationModal({ destination, close, save, saved, plan }: { destinati
     </div>
   </section></div>;
 }
+
+function ProductModal({ product, close, add }: { product: typeof products[number]; close: () => void; add: () => void }) {
+  return <div className="modalback" role="presentation" onClick={close}><section className="productmodal" role="dialog" aria-modal="true" aria-label={"جزئیات " + product.name} onClick={event => event.stopPropagation()}>
+    <button className="modalclose" onClick={close} aria-label="بستن"><X/></button>
+    <div className="productmodal-visual" style={{ backgroundImage: "url(" + product.image + ")" }}/>
+    <div className="productmodal-content"><span className="eyebrow">{product.category} · تصویر نمونه مشابه</span><h2>{product.name}</h2><p>این عنوان بخشی از کاتالوگ نمایشی کجاچی است. مدل دقیق، برند، مشخصات فنی، ضمانت و موجودی باید پیش از عرضه واقعی توسط تیم فروش تکمیل و تأیید شوند.</p><strong className="product-price">{toman(product.price)}</strong><button className="primary" onClick={add}>افزودن به سبد آزمایشی <ShoppingBag size={16}/></button><small className="notice">قیمت و تصویر این محصول نمونه‌اند و به معنی موجودی یا امکان ثبت سفارش واقعی نیستند.</small></div>
+  </section></div>;
+}
+
 function CartModal({ items, cart, change, total, close, clear }: { items: typeof products; cart: Record<number, number>; change: (id: number, delta: number) => void; total: number; close: () => void; clear: () => void }) {
   return <div className="modalback" role="presentation" onClick={close}><section className="cartmodal" role="dialog" aria-modal="true" aria-label="سبد خرید" onClick={event => event.stopPropagation()}>
     <div className="cartmodalhead"><div><span className="eyebrow">مرور انتخاب‌ها</span><h2>سبد خرید شما</h2></div><button className="modalclose" onClick={close} aria-label="بستن"><X/></button></div>
