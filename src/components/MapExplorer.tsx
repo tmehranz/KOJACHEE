@@ -712,7 +712,42 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
     if(filters.length===0){setNotice("برای دسته‌های انتخاب‌شده داده جست‌وجوی عمومی تعریف نشده است.");return;}
     const clauses=filters.flatMap(([key,value])=>["node[\""+key+"\"=\""+value+"\"]("+bbox+");","way[\""+key+"\"=\""+value+"\"]("+bbox+");"]).join("");
     const queryText="[out:json][timeout:25];("+clauses+");out center tags 300;";
-    setSearching(true);setNotice("در حال جست‌وجوی مکان‌های نقشه باز در محدوده فعلی…");
+    setSearching(true);setNotice("در حال جست‌وجوی مکان‌های اطراف از نشان و نقشه‌های باز…");
+    const neshanNearbyPromise=(async()=>{
+      const neshanLayerByCategory:Record<string,string>={
+        tourism:"interests",nature:"natural_feature",camping:"campground",accommodation:"lodging_tourist",
+        restaurant:"restaurant",parking:"parking",health:"clinic",emergency:"helal_ahmar",police:"traffic_police",
+        airport:"airport",railway:"train_station",bus_stop:"bus_station",metro:"metro_entrance",
+        transport:"transit_station",market:"shopping_mall",shop:"shopping_mall",post_office:"post_office",
+        picnic_site:"park",viewpoint:"interests"
+      };
+      const found:MapPlace[]=[];
+      if(world||!supabase)return found;
+      try{
+        const sessionResult=await supabase.auth.getSession();
+        if(!sessionResult.data.session)return found;
+        const center=map.getCenter();
+        const layers=[...new Set(selectedCategories.map(id=>neshanLayerByCategory[id]).filter(Boolean))].slice(0,4);
+        const responses=await Promise.all(layers.map(async layer=>{
+          try{
+            const response=await supabase.functions.invoke("kojachee-neshan-services",{body:{action:"nearby",point:{lat:center.lat,lon:center.lng},layer,searchRadius:10000}});
+            return response.data?.ok?{layer,items:response.data?.data?.layerPoints?.nearestPoints||[]}:null;
+          }catch{return null;}
+        }));
+        for(const result of responses.filter(Boolean) as Array<{layer:string;items:any[]}>){
+          const category=selectedCategories.find(id=>neshanLayerByCategory[id]===result.layer)||"other";
+          for(const item of result.items){
+            const latitude=Number(item.location?.latitude),longitude=Number(item.location?.longitude);
+            if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||!item.name)continue;
+            const distance=Number(item.distance?.value??item.distance);
+            const duration=Number(item.duration?.value??item.duration);
+            const tags=[Number.isFinite(distance)?"neshan_distance_m="+distance:"",Number.isFinite(duration)?"neshan_duration_s="+duration:"",item.poiHash?"neshan_poi_hash="+String(item.poiHash):""].filter(Boolean);
+            found.push({id:"neshan:"+(item.poiHash||result.layer+":"+latitude.toFixed(5)+":"+longitude.toFixed(5)),name:String(item.name),category,province:null,city:null,address:null,description:null,latitude,longitude,phone:null,website:null,opening_hours:null,travel_modes:["auto","motorcycle"],tags,access_notes:null,safety_notes:null,official_source_url:null,verification_status:"unverified",status:"external",created_at:"",source_kind:"neshan"});
+          }
+        }
+      }catch{/* Neshan Nearby requires an enabled service key; OSM results remain the fallback. */}
+      return found;
+    })();
     try{
       const response=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(queryText)});
       if(!response.ok)throw new Error(response.status===429||response.status===504?"سرویس داده نقشه موقتاً شلوغ است؛ بعداً دوباره تلاش کن.":"دریافت نقاط نقشه ناموفق بود.");
@@ -723,7 +758,10 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
         const address=[tags["addr:street"],tags["addr:housenumber"],tags["addr:suburb"]].filter(Boolean).join("، ");
         return {id:"osm:"+item.type+":"+item.id,name:String(tags.name||tags.brand||tags.operator||""),category,province:tags["addr:province"]||null,city:tags["addr:city"]||tags["addr:town"]||null,address:address||null,description:tags.description||null,latitude:Number(coords.lat),longitude:Number(coords.lon),phone:tags.phone||tags["contact:phone"]||null,website:tags.website||tags["contact:website"]||null,opening_hours:tags.opening_hours||null,travel_modes:["auto","pedestrian"],tags:Object.entries(tags).filter(([key])=>!key.startsWith("addr:")).map(([key,value])=>key+"="+String(value)).slice(0,20),access_notes:null,safety_notes:null,official_source_url:"https://www.openstreetmap.org/"+item.type+"/"+item.id,verification_status:"unverified",status:"external",created_at:"",source_kind:"osm"};
       }).filter((item:any)=>item.name&&Number.isFinite(item.latitude)&&Number.isFinite(item.longitude)) as MapPlace[];
-      setExternalPlaces(found);setMapDataUpdatedAt(new Date().toISOString());setNotice(found.length?found.length.toLocaleString("fa-IR")+" مکان از OpenStreetMap در محدوده فعلی پیدا شد. این اطلاعات عمومی‌اند و پیش از انتشار در کجاچی باید بررسی شوند.":"در محدوده فعلی مکان نام‌دار سازگاری پیدا نشد.");
+      const neshanPlaces=await neshanNearbyPromise;
+      const merged=[...neshanPlaces,...found].filter((place,index,array)=>array.findIndex(other=>other.id===place.id||(Math.abs(Number(other.latitude)-Number(place.latitude))<0.0007&&Math.abs(Number(other.longitude)-Number(place.longitude))<0.0007))===index);
+      setExternalPlaces(merged);setMapDataUpdatedAt(new Date().toISOString());
+      setNotice(merged.length?merged.length.toLocaleString("fa-IR")+" مکان از نشان و OpenStreetMap در محدوده فعلی پیدا شد. داده‌های بیرونی تا بررسی تیم کجاچی تأییدشده محسوب نمی‌شوند.":"در محدوده فعلی مکان نام‌دار سازگاری پیدا نشد.");
     }catch(error){setNotice(error instanceof Error?error.message:"جست‌وجوی مکان‌های اطراف ناموفق بود.");}
     finally{setSearching(false);}
   };
