@@ -36,7 +36,15 @@ const defaultSiteSettings: SiteSettings = {
   showHomeHero: true, showHomeSearch: true, showHomeDestinations: true,
   showHomeFeatures: true, showHomeStore: true, showHomePlanner: true,
   maintenanceMode: false, maintenanceMessage: "کجاچی در حال به‌روزرسانی است؛ به‌زودی برمی‌گردیم.",
-  contactPhone: "", whatsapp: "", instagramUrl: "", supportEmail: "", shippingFeeToman: null
+  contactPhone: "", whatsapp: "", instagramUrl: "", supportEmail: "", shippingFeeToman: null,
+  homeSearchPlaceholder: "دنبال کجا می‌گردی؟ نام مقصد یا استان...", homeSearchButton: "جست‌وجو",
+  homeDestinationsEyebrow: "پیشنهاد کجاچی", homeDestinationsTitle: "مقصدهایی برای عاشق سفرها", homeDestinationsButton: "همه مقصدها", homeDestinationsButtonTarget: "tourism",
+  homeFeature1Title: "الهام برای سفر", homeFeature1Description: "مقصدهای خاص ایران", homeFeature2Title: "کشف منطقه‌ای", homeFeature2Description: "استان به استان بگرد", homeFeature3Title: "آماده سفر شو", homeFeature3Description: "تجهیزات و لوازم کمپ",
+  homeShopEyebrow: "همراه هر ماجراجویی", homeShopTitle: "برای هر مسیر، آماده‌تر حرکت کن.", homeShopDescription: "از کمپ آخر هفته تا سفر جاده‌ای؛ تجهیزات کاربردی طبیعت‌گردی را یک‌جا ببین.", homeShopButton: "دیدن تجهیزات سفر", homeShopButtonTarget: "store",
+  homePlannerEyebrow: "از ایده تا حرکت", homePlannerTitle: "سفر بعدی‌ات را همین‌جا بچین.", homePlannerDescription: "مقصدها را ذخیره کن، برنامه سفر بساز و یادداشت‌هایت را یک‌جا نگه دار.", homePlannerButton: "برنامه‌ریزی سفر", homePlannerButtonTarget: "trips",
+  tourismIntro: "از روستاهای آرام تا طبیعت بکر؛ مقصد بعدی‌ات را با جست‌وجو و فیلترهای کجاچی پیدا کن.",
+  mapIntro: "برای شروع جست‌وجو یک منطقه را انتخاب کن. این بخش فعلاً فهرست منطقه‌ای است و نقشه جغرافیایی زنده هنوز متصل نشده است.",
+  storeIntro: "تجهیزات کاربردی سفر و طبیعت‌گردی را در یک‌جا ببین."
 };
 
 type PublishedProductRow = {
@@ -466,15 +474,15 @@ export default function App() {
 
   const homeSectionNodes: Record<HomeSectionKey, ReactNode> = {
     hero: siteSettings.showHomeHero ? <section className="hero">{siteSettings.announcement && <div className="site-announcement">{siteSettings.announcement}</div>}<div className="hero-copy"><span className="eyebrow">{siteSettings.heroEyebrow}</span><h1>{siteSettings.heroTitle.split("\\n").map((line, index) => <span key={index}>{index > 0 && <br/>}{line}</span>)}</h1><p>{siteSettings.heroDescription}</p><button className="primary" onClick={() => go(siteSettings.heroButtonTarget)}>{siteSettings.heroButton} <ArrowLeft size={18}/></button></div><div className="hero-image" role="img" aria-label="چشم‌انداز طبیعت ایران"/></section> : null,
-    search: siteSettings.showHomeSearch && siteSettings.enableTourism ? <section className="searchbox home-search"><Search/><input aria-label="جست‌وجوی مقصد" placeholder="دنبال کجا می‌گردی؟ نام مقصد یا استان..." value={query} onChange={event => { setQuery(event.target.value); setRegionFilter(""); go("tourism"); }}/><button onClick={() => go("tourism")}>جست‌وجو</button></section> : null,
+    search: siteSettings.showHomeSearch && siteSettings.enableTourism ? <section className="searchbox home-search"><Search/><input aria-label="جست‌وجوی مقصد" placeholder={siteSettings.homeSearchPlaceholder} value={query} onChange={event => { setQuery(event.target.value); setRegionFilter(""); go("tourism"); }}/><button onClick={() => go("tourism")}>{siteSettings.homeSearchButton}</button></section> : null,
     destinations: siteSettings.showHomeDestinations && siteSettings.enableTourism ? <>
       {!publicDestinationsLive && <div className="demo-notice">مقصدهای این بخش نمونهٔ نمایشی هستند؛ پس از انتشار مقصدهای واقعی در پنل مدیریت، اطلاعات اصلی جایگزین می‌شوند.</div>}
-      <div className="sectionhead"><div><span className="eyebrow">پیشنهاد کجاچی</span><h2>مقصدهایی برای عاشق سفرها</h2></div><button className="textbtn" onClick={() => go("tourism")}>همه مقصدها <ArrowLeft size={16}/></button></div>
+      <div className="sectionhead"><div><span className="eyebrow">{siteSettings.homeDestinationsEyebrow}</span><h2>{siteSettings.homeDestinationsTitle}</h2></div><button className="textbtn" onClick={() => go(siteSettings.homeDestinationsButtonTarget)}>{siteSettings.homeDestinationsButton} <ArrowLeft size={16}/></button></div>
       <DestinationGrid items={(publicDestinations.some(item => item.featured) ? publicDestinations.filter(item => item.featured) : publicDestinations).slice(0, 3)} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
     </> : null,
-    features: siteSettings.showHomeFeatures ? <section className="feature-strip"><div><Mountain/><b>الهام برای سفر</b><small>مقصدهای خاص ایران</small></div><div><Map/><b>کشف منطقه‌ای</b><small>استان به استان بگرد</small></div><div><Tent/><b>آماده سفر شو</b><small>تجهیزات و لوازم کمپ</small></div></section> : null,
-    store: siteSettings.showHomeStore && siteSettings.enableStore ? <section className="home-shop-banner"><div className="home-shop-photo" role="img" aria-label="تجهیزات کمپینگ در طبیعت"/><div className="home-shop-content"><span className="eyebrow">همراه هر ماجراجویی</span><h2>برای هر مسیر، آماده‌تر حرکت کن.</h2><p>از کمپ آخر هفته تا سفر جاده‌ای؛ تجهیزات کاربردی طبیعت‌گردی را یک‌جا ببین.</p><button className="secondary-action" onClick={() => go("store")}>دیدن تجهیزات سفر <ArrowLeft size={16}/></button></div></section> : null,
-    planner: siteSettings.showHomePlanner && siteSettings.enableTrips ? <section className="home-planner"><div><span className="eyebrow">از ایده تا حرکت</span><h2>سفر بعدی‌ات را همین‌جا بچین.</h2><p>مقصدها را ذخیره کن، برنامه سفر بساز و یادداشت‌هایت را یک‌جا نگه دار.</p></div><button className="primary" onClick={() => go("trips")}>برنامه‌ریزی سفر <ArrowLeft size={17}/></button></section> : null
+    features: siteSettings.showHomeFeatures ? <section className="feature-strip"><div><Mountain/><b>{siteSettings.homeFeature1Title}</b><small>{siteSettings.homeFeature1Description}</small></div><div><Map/><b>{siteSettings.homeFeature2Title}</b><small>{siteSettings.homeFeature2Description}</small></div><div><Tent/><b>{siteSettings.homeFeature3Title}</b><small>{siteSettings.homeFeature3Description}</small></div></section> : null,
+    store: siteSettings.showHomeStore && siteSettings.enableStore ? <section className="home-shop-banner"><div className="home-shop-photo" role="img" aria-label="تجهیزات کمپینگ در طبیعت"/><div className="home-shop-content"><span className="eyebrow">{siteSettings.homeShopEyebrow}</span><h2>{siteSettings.homeShopTitle}</h2><p>{siteSettings.homeShopDescription}</p><button className="secondary-action" onClick={() => go(siteSettings.homeShopButtonTarget)}>{siteSettings.homeShopButton} <ArrowLeft size={16}/></button></div></section> : null,
+    planner: siteSettings.showHomePlanner && siteSettings.enableTrips ? <section className="home-planner"><div><span className="eyebrow">{siteSettings.homePlannerEyebrow}</span><h2>{siteSettings.homePlannerTitle}</h2><p>{siteSettings.homePlannerDescription}</p></div><button className="primary" onClick={() => go(siteSettings.homePlannerButtonTarget)}>{siteSettings.homePlannerButton} <ArrowLeft size={17}/></button></section> : null
   };
   const orderedHomeSections = [...siteSettings.homeSectionOrder, ...(["hero", "search", "destinations", "features", "store", "planner"] as HomeSectionKey[]).filter(section => !siteSettings.homeSectionOrder.includes(section))];
 
@@ -497,7 +505,7 @@ export default function App() {
       </>}
 
       {tab === "tourism" && <>
-        <PageTitle eyebrow="ایران را دوباره کشف کن" title="مقصدهای گردشگری" desc="از روستاهای آرام تا طبیعت بکر؛ مقصد بعدی‌ات را با جست‌وجو و فیلترهای کجاچی پیدا کن."/>
+        <PageTitle eyebrow="ایران را دوباره کشف کن" title="مقصدهای گردشگری" desc={siteSettings.tourismIntro}/>
         {!publicDestinationsLive && <div className="demo-notice">فهرست فعلی مقصدها نمونهٔ اولیه است و هنوز از کاتالوگ واقعی سرور منتشر نشده است.</div>}
         <section className="searchbox destination-search"><Search/><input aria-label="جست‌وجوی مقصد" placeholder="نام مقصد، استان یا ویژگی..." value={query} onChange={event => setQuery(event.target.value)}/>{query && <button className="clearsearch" onClick={() => setQuery("")}>پاک‌کردن</button>}</section>
         <div className="destination-filters"><div className="filter-label"><SlidersHorizontal size={17}/> فیلتر مقصدها</div>
@@ -513,7 +521,7 @@ export default function App() {
       </>}
 
       {tab === "map" && <>
-        <PageTitle eyebrow="از شمال تا جنوب" title="ایران را منطقه‌به‌منطقه کشف کن" desc="برای شروع جست‌وجو یک منطقه را انتخاب کن. این بخش فعلاً فهرست منطقه‌ای است و نقشه جغرافیایی زنده هنوز متصل نشده است."/>
+        <PageTitle eyebrow="از شمال تا جنوب" title="ایران را منطقه‌به‌منطقه کشف کن" desc={siteSettings.mapIntro}/>
         {!publicDestinationsLive && <div className="demo-notice">مقصدهای پیشنهادی فعلاً نمونهٔ نمایشی هستند. نقشهٔ زنده و دادهٔ واقعی مقصدها هنوز تکمیل نشده‌اند.</div>}
         <div className="regiongrid">{regions.map(region => <button key={region.name} className="region-card" onClick={() => openRegion(region.name)} style={{ backgroundImage: "linear-gradient(0deg, #183d2ce8, #183d2c20), url(" + region.image + ")" }}><MapPin/><b>{region.name} ایران</b><small>{region.provinces}</small><span>مشاهده مقصدها <ArrowLeft size={14}/></span></button>)}</div>
         <div className="sectionhead"><div><span className="eyebrow">منتخب کجاچی</span><h2>مقصدهای پیشنهادی</h2></div><button className="textbtn" onClick={() => go("tourism")}>همه مقصدها <ArrowLeft size={16}/></button></div>
@@ -521,7 +529,7 @@ export default function App() {
       </>}
 
       {tab === "store" && <>
-        <PageTitle eyebrow="تجهیزات راه و طبیعت" title="فروشگاه کجاچی" desc={!publicProductsLive ? "در حال نمایش فهرست نمونه اولیه؛ قیمت‌ها و تصاویر نمایشی‌اند و قابل سفارش نیستند." : publicProducts.some(product => (product.stockQuantity ?? 0) > 0) ? "محصولات منتشرشده کجاچی؛ ثبت سفارش به‌صورت پرداخت در محل." : "محصولات منتشرشده فعلاً موجودی قابل سفارش ندارند."}/>
+        <PageTitle eyebrow="تجهیزات راه و طبیعت" title="فروشگاه کجاچی" desc={!publicProductsLive ? "در حال نمایش فهرست نمونه اولیه؛ قیمت‌ها و تصاویر نمایشی‌اند و قابل سفارش نیستند." : publicProducts.some(product => (product.stockQuantity ?? 0) > 0) ? siteSettings.storeIntro+" ثبت سفارش به‌صورت پرداخت در محل." : siteSettings.storeIntro+" محصولات منتشرشده فعلاً موجودی قابل سفارش ندارند."}/>
         {!publicProductsLive && <div className="demo-notice">این فهرست فقط برای نمایش طراحی است؛ هیچ قیمت یا کالایی تا زمان انتشار از پنل مدیریت قابل سفارش نیست.</div>}
         {publicProductsLive && !publicProducts.some(product => (product.stockQuantity ?? 0) > 0) && <div className="demo-notice">محصولات منتشرشده موجودی قابل سفارش ندارند. برای فعال‌کردن خرید، موجودی واقعی را از بخش «انبار» ثبت کن.</div>}
         <section className="storetools"><div className="searchbox storesearch"><Search/><input aria-label="جست‌وجوی محصولات" placeholder="نام محصول یا دسته‌بندی..." value={productQuery} onChange={event => setProductQuery(event.target.value)}/>{productQuery && <button className="clearsearch" onClick={() => setProductQuery("")}>پاک‌کردن</button>}</div>

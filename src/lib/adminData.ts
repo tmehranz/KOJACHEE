@@ -17,6 +17,12 @@ export type SiteSettings = {
   maintenanceMode: boolean; maintenanceMessage: string;
   contactPhone: string; whatsapp: string; instagramUrl: string; supportEmail: string;
   shippingFeeToman: number | null;
+  homeSearchPlaceholder: string; homeSearchButton: string;
+  homeDestinationsEyebrow: string; homeDestinationsTitle: string; homeDestinationsButton: string; homeDestinationsButtonTarget: "tourism" | "map" | "store" | "trips";
+  homeFeature1Title: string; homeFeature1Description: string; homeFeature2Title: string; homeFeature2Description: string; homeFeature3Title: string; homeFeature3Description: string;
+  homeShopEyebrow: string; homeShopTitle: string; homeShopDescription: string; homeShopButton: string; homeShopButtonTarget: "tourism" | "map" | "store" | "trips";
+  homePlannerEyebrow: string; homePlannerTitle: string; homePlannerDescription: string; homePlannerButton: string; homePlannerButtonTarget: "tourism" | "map" | "store" | "trips";
+  tourismIntro: string; mapIntro: string; storeIntro: string;
 };
 
 
