@@ -151,6 +151,7 @@ begin
   if v_order.status <> 'pending' then
     raise exception 'Only pending orders can be cancelled';
   end if;
+  perform set_config('kojachee.cancel_rpc', 'on', true);
   update public.orders set status = 'cancelled', updated_at = now() where id = p_order_id;
   for v_item in
     select product_id, quantity from public.order_items
@@ -165,3 +166,36 @@ $cancel$;
 
 revoke all on function public.cancel_pending_order(uuid) from public, anon;
 grant execute on function public.cancel_pending_order(uuid) to authenticated;
+
+
+-- Enforce the order lifecycle even if a staff client bypasses the intended UI.
+create or replace function public.guard_order_status_transition()
+returns trigger
+language plpgsql
+set search_path = public, pg_temp
+as $order_guard$
+begin
+  if new.status is distinct from old.status then
+    if old.status = 'pending' and new.status = 'confirmed' then
+      null;
+    elsif old.status = 'confirmed' and new.status = 'processing' then
+      null;
+    elsif old.status = 'processing' and new.status = 'shipped' then
+      null;
+    elsif old.status = 'shipped' and new.status = 'delivered' then
+      null;
+    elsif old.status = 'pending' and new.status = 'cancelled'
+      and current_setting('kojachee.cancel_rpc', true) = 'on' then
+      null;
+    else
+      raise exception 'Invalid order status transition: % -> %', old.status, new.status;
+    end if;
+  end if;
+  return new;
+end;
+$order_guard$;
+
+drop trigger if exists guard_order_status_transition on public.orders;
+create trigger guard_order_status_transition
+  before update of status on public.orders
+  for each row execute function public.guard_order_status_transition();
