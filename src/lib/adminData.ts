@@ -92,7 +92,7 @@ export async function listMediaAssets() {
 export async function uploadMediaAsset(file: File, altText = "", caption = "") {
   if (!file.type.startsWith("image/")) throw new Error("در حال حاضر فقط فایل تصویری پذیرفته می‌شود.");
   if (file.size > 8 * 1024 * 1024) throw new Error("حداکثر حجم مجاز تصویر ۸ مگابایت است.");
-  const allowed = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/svg+xml"];
+  const allowed = ["image/jpeg", "image/png", "image/webp", "image/avif"];
   if (!allowed.includes(file.type)) throw new Error("فرمت تصویر پشتیبانی نمی‌شود.");
   const db = client();
   const user = (await db.auth.getUser()).data.user;
