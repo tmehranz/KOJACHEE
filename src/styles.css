@@ -1177,3 +1177,8 @@ footer p{margin:0}
 .kojachee-transit-stop-marker{display:grid;place-items:center;width:27px;height:27px;padding:0;border:2px solid #fff;border-radius:50%;box-shadow:0 2px 9px #102a1d66;font-size:13px;line-height:1;cursor:pointer}
 .kojachee-transit-stop-marker.bus{background:#28734a}
 .kojachee-transit-stop-marker.metro{background:#2866a5}
+
+.kojachee-map-transit-note{display:grid;gap:4px}
+.kojachee-map-transit-note>b{font-size:11px}
+.kojachee-map-transit-note>span,.kojachee-map-transit-note>small{font-size:10px;line-height:1.8}
+.kojachee-map-transit-note a{color:#2d6c48;text-decoration:underline;text-underline-offset:2px;font-weight:800}
