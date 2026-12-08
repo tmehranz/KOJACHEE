@@ -150,6 +150,8 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   const [routeInfo,setRouteInfo]=useState<{distance:number;time:number;steps:string[]}|null>(null);
   const [routeError,setRouteError]=useState("");
   const [gpsPoint,setGpsPoint]=useState<Coordinate|null>(null);
+  const [gpsStatus,setGpsStatus]=useState<"idle"|"locating"|"located"|"error">("idle");
+  const [gpsAccuracy,setGpsAccuracy]=useState<number|null>(null);
 
   routePickRef.current=routePick;
   editModeRef.current=editMode;
@@ -273,30 +275,69 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
     if(source&&routeInfo===null){source.setData({type:"FeatureCollection",features:[]});setRouteCoordinates([]);}
   },[routeInfo,mapReady]);
 
-  const locateMe=()=>{
-    if(!navigator.geolocation){setNotice("موقعیت‌یابی در این مرورگر پشتیبانی نمی‌شود.");return;}
-    setNotice("در حال دریافت موقعیت مکانی…");
-    navigator.geolocation.getCurrentPosition(position=>{
+  const locateMe=async()=>{
+    if(!window.isSecureContext){setGpsStatus("error");setNotice("برای مکان‌یابی دقیق، نقشه باید از نشانی امن HTTPS باز شود.");return;}
+    if(!navigator.geolocation){setGpsStatus("error");setNotice("این مرورگر قابلیت مکان‌یابی را ارائه نمی‌کند. از مرورگر به‌روز استفاده کن.");return;}
+    setGpsStatus("locating");setNotice("در حال اتصال به GPS و دریافت موقعیت دقیق…");
+    try{
+      try{
+        const permission=await navigator.permissions?.query({name:"geolocation" as PermissionName});
+        if(permission?.state==="denied")throw Object.assign(new Error("مجوز مکان‌یابی در تنظیمات مرورگر مسدود شده است."),{code:1});
+      }catch(permissionError:any){if(permissionError?.code===1)throw permissionError;}
+      const requestPosition=(options:PositionOptions)=>new Promise<GeolocationPosition>((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,options));
+      let position:GeolocationPosition;
+      try{position=await requestPosition({enableHighAccuracy:true,timeout:18000,maximumAge:0});}
+      catch(firstError:any){
+        if(firstError?.code===1)throw firstError;
+        setNotice("GPS دقیق پاسخ نداد؛ در حال تلاش با مکان‌یابی شبکه‌ای…");
+        position=await requestPosition({enableHighAccuracy:false,timeout:16000,maximumAge:180000});
+      }
       const point={lat:position.coords.latitude,lon:position.coords.longitude,label:"موقعیت فعلی من"};
-      setGpsPoint(point);setRouteStart(point);mapRef.current?.flyTo({center:[point.lon,point.lat],zoom:15,duration:700});
-      setNotice("موقعیت فعلی روی نقشه نمایش داده شد.");
-    },error=>setNotice(error.code===1?"دسترسی موقعیت مکانی رد شد؛ مجوز Location را در مرورگر فعال کن.":"موقعیت مکانی در دسترس نیست؛ GPS و اینترنت را بررسی کن."),{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
+      setGpsPoint(point);setGpsAccuracy(position.coords.accuracy);setRouteStart(point);setGpsStatus("located");
+      mapRef.current?.flyTo({center:[point.lon,point.lat],zoom:16,duration:900});
+      setNotice("موقعیت شما پیدا شد · دقت تقریبی "+Math.max(1,Math.round(position.coords.accuracy)).toLocaleString("fa-IR")+" متر");
+    }catch(error:any){
+      setGpsStatus("error");const code=Number(error?.code);
+      setNotice(code===1?"مجوز مکان‌یابی مسدود است. در تنظیمات مرورگر، Location برای سایت KOJACHEE را روی Allow بگذار و مکان‌یابی دستگاه را روشن کن."
+        :code===2?"موقعیت از دستگاه دریافت نشد. سرویس Location گوشی، GPS و حالت صرفه‌جویی باتری را بررسی کن؛ سپس دوباره تلاش کن."
+        :code===3?"دریافت موقعیت بیش از حد طول کشید. کنار پنجره یا فضای باز دوباره امتحان کن؛ اینترنت و Wi‑Fi را هم روشن نگه دار."
+        :(error?.message||"مکان‌یابی ناموفق بود. تنظیمات مکان دستگاه و مجوز مرورگر را بررسی کن."));
+    }
   };
 
   const searchMap=async(event:FormEvent)=>{
-    event.preventDefault();if(!searchText.trim())return;
+    event.preventDefault();const queryText=searchText.trim();if(!queryText)return;
     setSearching(true);setSearchResults([]);setNotice("");
     try{
-      const waitMs=Math.max(0,1000-(Date.now()-lastNominatimSearch.current));
-      if(waitMs>0)await new Promise(resolve=>setTimeout(resolve,waitMs));
-      lastNominatimSearch.current=Date.now();
-      const params=new URLSearchParams({format:"jsonv2",q:searchText.trim(),limit:"6","accept-language":"fa"});
-      if(!world){params.set("countrycodes","ir");params.set("viewbox","44,40,64,24");params.set("bounded","1");}
-      const response=await fetch("https://nominatim.openstreetmap.org/search?"+params.toString(),{headers:{"Accept":"application/json","Accept-Language":"fa"}});
-      if(!response.ok)throw new Error(response.status===429?"تعداد جست‌وجو زیاد است؛ کمی بعد دوباره تلاش کن.":"سرویس جست‌وجوی مکان پاسخ نداد.");
-      const data=await response.json() as Array<Record<string,any>>;
-      setSearchResults(data.map(item=>({lat:Number(item.lat),lon:Number(item.lon),label:String(item.display_name||item.name||"مکان پیدا شده"),type:item.type})));
-      if(data.length===0)setNotice("مکانی با این عبارت پیدا نشد.");
+      const normalize=(value:string)=>value.toLocaleLowerCase("fa").replace(/[\u064B-\u065F\u0670]/g,"").replace(/[ي]/g,"ی").replace(/[ك]/g,"ک").replace(/\s+/g," ").trim();
+      const needle=normalize(queryText);
+      const localMatches=[...places,...externalPlaces].filter(place=>{
+        if(world)return false;
+        return normalize([place.name,place.city,place.province,place.address,...(place.tags||[])].filter(Boolean).join(" ")).includes(needle);
+      }).slice(0,8).map(place=>({lat:Number(place.latitude),lon:Number(place.longitude),label:[place.name,place.city,place.province].filter(Boolean).join("، "),type:place.category}));
+      const waitMs=Math.max(0,900-(Date.now()-lastNominatimSearch.current));if(waitMs>0)await new Promise(resolve=>setTimeout(resolve,waitMs));
+      lastNominatimSearch.current=Date.now();let remote:SearchResult[]=[];const center=mapRef.current?.getCenter();
+      const photonParams=new URLSearchParams({q:queryText,lang:"fa",limit:"8"});
+      if(center){photonParams.set("lat",String(center.lat));photonParams.set("lon",String(center.lng));}
+      try{
+        const response=await fetch("https://photon.komoot.io/api/?"+photonParams.toString(),{headers:{Accept:"application/json"}});
+        if(response.ok){const photon=await response.json();remote=(photon.features||[]).filter((feature:any)=>world||String(feature.properties?.countrycode||"").toLowerCase()==="ir").map((feature:any)=>{
+          const [lon,lat]=feature.geometry?.coordinates||[];const p=feature.properties||{};
+          return {lat:Number(lat),lon:Number(lon),label:[p.name,p.street,p.housenumber,p.city||p.locality,p.state,p.country].filter(Boolean).join("، ")||queryText,type:p.type};
+        }).filter((item:SearchResult)=>Number.isFinite(item.lat)&&Number.isFinite(item.lon));}
+      }catch{/* Independent geocoder fallback below. */}
+      if(remote.length<3){
+        const params=new URLSearchParams({format:"jsonv2",q:queryText,limit:"8","accept-language":"fa","addressdetails":"1"});
+        if(!world)params.set("countrycodes","ir");
+        const response=await fetch("https://nominatim.openstreetmap.org/search?"+params.toString(),{headers:{"Accept":"application/json","Accept-Language":"fa"}});
+        if(response.ok){const data=await response.json() as Array<Record<string,any>>;remote=[...remote,...data.map(item=>({lat:Number(item.lat),lon:Number(item.lon),label:String(item.display_name||item.name||queryText),type:item.type}))];}
+        else if(remote.length===0)throw new Error(response.status===429?"سرویس جست‌وجو موقتاً محدود شده؛ کمی بعد دوباره امتحان کن.":"سرویس جست‌وجوی مکان پاسخ نداد.");
+      }
+      const seen=new Set<string>();const combined=[...localMatches,...remote].filter(item=>{
+        if(!Number.isFinite(item.lat)||!Number.isFinite(item.lon))return false;
+        const key=item.lat.toFixed(4)+":"+item.lon.toFixed(4);if(seen.has(key))return false;seen.add(key);return true;
+      }).slice(0,12);
+      setSearchResults(combined);if(combined.length===0)setNotice("نتیجه‌ای پیدا نشد. نام شهر یا جاذبه را کوتاه‌تر بنویس یا جست‌وجوی جهانی را امتحان کن.");
     }catch(error){setNotice(error instanceof Error?error.message:"جست‌وجوی مکان ناموفق بود.");}
     finally{setSearching(false);}
   };
@@ -415,7 +456,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   useEffect(()=>{const map=mapRef.current;if(map&&mapReady&&map.getLayer("kojachee-route-line"))map.setPaintProperty("kojachee-route-line","line-color",mapSettings.routeColor);},[mapSettings.routeColor,mapReady]);
   useEffect(()=>{const map=mapRef.current,lib=mapLibrary.current;if(!map||!mapReady||!lib)return;reportMarkers.current.forEach(marker=>marker.remove());reportMarkers.current=[];mapReports.filter(report=>report.status==="verified"&&new Date(report.expires_at).getTime()>Date.now()).forEach(report=>{const type=mapReportTypes.find(item=>item.id===report.report_type);const element=document.createElement("button");element.type="button";element.className="kojachee-report-marker";element.textContent=type?.icon||"⚑";element.setAttribute("aria-label",report.title);element.addEventListener("click",event=>{event.stopPropagation();setNotice((report.title||"گزارش مسیر")+(report.description?" — "+report.description:"")+" · گزارش تأییدشده کاربران");});const marker=new lib.Marker({element,anchor:"center"}).setLngLat([Number(report.longitude),Number(report.latitude)]).addTo(map);reportMarkers.current.push(marker);});return()=>{reportMarkers.current.forEach(marker=>marker.remove());reportMarkers.current=[];};},[mapReports,mapReady]);
 
-  return <section className={"kojachee-map-workspace "+(adminMode?"kojachee-map-admin":"")}>
+  return <section className={"kojachee-map-workspace kojachee-map-app "+(adminMode?"kojachee-map-admin":"")}>
     <div className="kojachee-map-heading">
       <div><span className="kojachee-map-brand-mark"><Compass size={15}/> KOJACHEE MAP</span><span className="eyebrow">{adminMode?"مدیریت داده‌های مکانی":"سفر هوشمند با کجاچی"}</span><h2>{adminMode?"مرکز مدیریت نقشه":"نقشه و مسیریاب کجاچی"}</h2><p>{adminMode?"مکان‌ها را روی نقشه انتخاب کن، مختصات را ثبت کن و اطلاعات گردشگری و خدمات سفر را مدیریت کن.":"نقشه زنده، جست‌وجوی مکان، مسیر سفر و نقاط کاربردی را یک‌جا ببین."}</p></div>
       <div className="kojachee-map-world-tabs" role="tablist"><button type="button" className={!world?"active":""} onClick={()=>setWorld(false)}><MapIcon size={16}/> نقشه ایران</button><button type="button" className={world?"active":""} onClick={()=>setWorld(true)}><Globe2 size={16}/> نقشه جهان</button></div>
@@ -441,7 +482,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
         {mapError&&<div className="kojachee-map-error"><AlertCircle/>{mapError}</div>}
         <div className="kojachee-map-zoom"><button type="button" onClick={()=>mapRef.current?.zoomIn()} aria-label="بزرگ‌نمایی"><Plus/></button><button type="button" onClick={()=>mapRef.current?.zoomOut()} aria-label="کوچک‌نمایی"><Minus/></button></div>
         {adminMode&&<button className="kojachee-map-add-floating" type="button" onClick={openNewPlace}><Plus size={17}/> افزودن مکان</button>}
-        {gpsPoint&&<div className="kojachee-map-gps-chip"><Navigation size={13}/> موقعیت GPS فعال</div>}
+        {gpsPoint&&<div className="kojachee-map-gps-chip"><Navigation size={13}/> GPS فعال · دقت {gpsAccuracy?Math.round(gpsAccuracy).toLocaleString("fa-IR")+" متر":"نامشخص"}</div>}{gpsStatus==="error"&&<button type="button" className="kojachee-map-gps-retry" onClick={()=>void locateMe()}>تلاش مجدد مکان‌یابی</button>}
       </div>
       <aside className="kojachee-map-side" style={{maxHeight:mapSettings.mapHeight}}>
         <div className="kojachee-map-side-head"><div><b>{world?"نقشه جهان":"کشف ایران"}</b><small>{loadingPlaces?"در حال دریافت مکان‌ها…":visiblePlaces.length.toLocaleString("fa-IR")+" مکان و نقطه نقشه"}</small></div><button type="button" className="kojachee-map-settings-toggle" onClick={()=>setMapSettingsOpen(value=>!value)}><Layers3 size={15}/> تنظیمات</button></div>
@@ -453,6 +494,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
         {adminMode&&showReportQueue&&<div className="kojachee-map-report-queue"><b>گزارش‌های ارسالی کاربران</b>{mapReports.filter(report=>report.status==="pending").length===0?<small>گزارش بررسی‌نشده‌ای وجود ندارد.</small>:mapReports.filter(report=>report.status==="pending").map(report=><article key={report.id}><b>{mapReportTypes.find(item=>item.id===report.report_type)?.icon} {report.title}</b><small>{report.place_name||coordinateLabel({lat:Number(report.latitude),lon:Number(report.longitude),label:""})}</small>{report.description&&<p>{report.description}</p>}<div><button type="button" onClick={()=>{mapRef.current?.flyTo({center:[Number(report.longitude),Number(report.latitude)],zoom:15});}}>نمایش</button><button type="button" onClick={()=>void reviewMapReport(report,"verified")}>تأیید</button><button type="button" onClick={()=>void reviewMapReport(report,"rejected")}>رد</button></div></article>)}</div>}
         {selected?<div className="kojachee-map-place-detail"><button className="kojachee-map-back" onClick={()=>setSelected(null)} type="button">بازگشت به فهرست</button><span className="kojachee-map-place-emoji">{getCategoryMeta(selected.category)[2]}</span><h3>{selected.name}</h3><span className="kojachee-map-category">{getCategoryMeta(selected.category)[1]}</span>{selected.province&&<p>{selected.city?selected.city+"، ":""}{selected.province}</p>}{selected.description&&<p>{selected.description}</p>}{selected.address&&<small>{selected.address}</small>}{selected.access_notes&&<p><b>دسترسی:</b> {selected.access_notes}</p>}{selected.safety_notes&&<p><b>نکات ایمنی:</b> {selected.safety_notes}</p>}{selected.phone&&<a href={"tel:"+selected.phone}>تماس</a>}<div className="kojachee-map-detail-actions"><button type="button" onClick={()=>{setRouteEnd({lat:Number(selected.latitude),lon:Number(selected.longitude),label:selected.name});setNotice("این مکان به‌عنوان مقصد مسیر انتخاب شد.");}}>انتخاب به‌عنوان مقصد</button>{adminMode&&selected.source_kind==="osm"&&<button type="button" onClick={()=>openEditPlace(selected)}><Plus size={14}/> ثبت در بانک کجاچی</button>}{adminMode&&selected.source_kind==="destination"&&<small>ویرایش اطلاعات کامل این مقصد از بخش «داده‌های سرور ← مقصدها» انجام می‌شود.</small>}{adminMode&&(!selected.source_kind||selected.source_kind==="saved")&&<><button type="button" onClick={()=>openEditPlace(selected)}><Pencil size={14}/> ویرایش</button><button type="button" onClick={()=>void deletePlace(selected)}><Trash2 size={14}/> حذف</button></>}</div></div>:<><div className="kojachee-map-route-panel"><h3><RouteIcon size={17}/> مسیریابی</h3><label>مبدأ<input readOnly value={routeStart?.label|| (routeStart?coordinateLabel(routeStart):"انتخاب موقعیت یا نقطه روی نقشه")} /></label><div className="kojachee-map-point-actions"><button type="button" onClick={()=>{setRoutePick("start");setNotice("برای تعیین مبدأ روی نقشه کلیک کن.");}}>انتخاب روی نقشه</button><button type="button" onClick={()=>gpsPoint?setRouteStart(gpsPoint):locateMe()}>موقعیت من</button></div><label>مقصد<input readOnly value={routeEnd?.label|| (routeEnd?coordinateLabel(routeEnd):"انتخاب مکان یا نقطه روی نقشه")} /></label><div className="kojachee-map-point-actions"><button type="button" onClick={()=>{setRoutePick("end");setNotice("برای تعیین مقصد روی نقشه کلیک کن.");}}>انتخاب روی نقشه</button><button type="button" onClick={()=>{setRouteEnd(null);setRouteError("");}}>پاک‌کردن مقصد</button></div><div className="kojachee-map-stops"><div><b>توقفگاه‌های بین مسیر</b><button type="button" onClick={()=>{setRoutePick("stop");setNotice("برای افزودن توقفگاه روی نقشه کلیک کن.");}}>+ افزودن از نقشه</button></div>{routeStops.map((stop,index)=><p key={index}><span>{index+1}. {stop.label||coordinateLabel(stop)}</span><button type="button" onClick={()=>setRouteStops(current=>current.filter((_,i)=>i!==index))}>حذف</button></p>)}</div><div className="kojachee-map-mode-grid">{modes.map(mode=><button type="button" key={mode.id} className={routeMode===mode.id?"active":""} onClick={()=>setRouteMode(mode.id)}><span>{mode.icon}</span>{mode.label}</button>)}</div>{(routeMode==="auto"||routeMode==="truck")&&<div className="kojachee-map-route-preferences"><b>ترجیحات مسیر</b><label><input type="checkbox" checked={avoidTolls} onChange={event=>setAvoidTolls(event.target.checked)}/> پرهیز از عوارضی</label><label><input type="checkbox" checked={avoidHighways} onChange={event=>setAvoidHighways(event.target.checked)}/> پرهیز از بزرگراه</label></div>}{routeMode==="truck"&&<div className="kojachee-map-truck-options"><b>ابعاد و وزن خودرو (اختیاری)</b><small>برای بررسی محدودیت ارتفاع، عرض، طول و وزن مجاز مسیر، مقادیر واقعی وسیله نقلیه را وارد کن.</small><label>ارتفاع (متر)<input type="number" min="0" step="0.1" value={truckHeight} onChange={event=>setTruckHeight(event.target.value)}/></label><label>عرض (متر)<input type="number" min="0" step="0.1" value={truckWidth} onChange={event=>setTruckWidth(event.target.value)}/></label><label>طول (متر)<input type="number" min="0" step="0.1" value={truckLength} onChange={event=>setTruckLength(event.target.value)}/></label><label>وزن کل (تن)<input type="number" min="0" step="0.1" value={truckWeight} onChange={event=>setTruckWeight(event.target.value)}/></label></div>}<button className="kojachee-map-route-button" type="button" disabled={routeLoading} onClick={()=>void calculateRoute()}>{routeLoading?"در حال محاسبه مسیر…":"محاسبه مسیر"}</button>{routeError&&<p className="kojachee-map-error-text">{routeError}</p>}{routeInfo&&<div className="kojachee-map-route-result"><div><Ruler size={16}/><b>{formatDistance(routeInfo.distance)}</b><small>مسافت تقریبی</small></div><div><Clock3 size={16}/><b>{formatDuration(routeInfo.time)}</b><small>زمان تخمینی</small></div>{routeInfo.steps.length>0&&<details><summary>راهنمای مسیر ({routeInfo.steps.length} مرحله)</summary><ol>{routeInfo.steps.map((step,index)=><li key={index}>{step}</li>)}</ol></details>}</div>}</div><div className="kojachee-map-nearby"><b>دسته‌های محبوب سفر</b>{customCategories.slice(0,8).map(({id,label,icon:emoji})=><button type="button" key={id} onClick={()=>{setCategoryFilter([id]);setShowLayers(true);}}><span>{emoji}</span>{label}<small>{categoryCount[id]||0}</small></button>)}</div></>}
       </aside>
+      {!adminMode&&<nav className="kojachee-map-bottom-dock" aria-label="دسته‌بندی مکان‌ها"><button type="button" className={categoryFilter.length===0?"active":""} onClick={()=>setCategoryFilter([])}><span>✦</span> همه</button>{customCategories.slice(0,9).map(({id,label,icon})=><button type="button" key={id} className={categoryFilter.includes(id)?"active":""} onClick={()=>toggleCategory(id)}><span>{icon}</span>{label}</button>)}</nav>}
     </div>
     {notice&&<p className="kojachee-map-notice" role="status">{notice}</p>}
     {adminMode&&<div className="kojachee-map-admin-summary"><b>راهنمای مدیریت مکان‌ها</b><span>هر مکان ابتدا پیش‌نویس و تأییدنشده ذخیره می‌شود. برای انتشار عمومی باید منبع معتبر بررسی و وضعیت تأیید ثبت شود.</span><button type="button" onClick={openNewPlace}><Plus size={15}/> ثبت مکان جدید</button></div>}
