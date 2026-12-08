@@ -16,6 +16,7 @@ export type SiteSettings = {
   showHomeFeatures: boolean; showHomeStore: boolean; showHomePlanner: boolean;
   maintenanceMode: boolean; maintenanceMessage: string;
   contactPhone: string; whatsapp: string; instagramUrl: string; supportEmail: string;
+  shippingFeeToman: number | null;
 };
 
 
@@ -68,7 +69,7 @@ export type CodOrderInput = {
 
 export async function listPublishedProducts() {
   const { data, error } = await client().from("products")
-    .select("id,category_id,sku,name,slug,description,price_toman,compare_at_price_toman,status,is_demo,brand,barcode,unit,gallery_urls,published_at,categories(name)")
+    .select("id,category_id,sku,name,slug,description,price_toman,stock_quantity,compare_at_price_toman,status,is_demo,brand,barcode,unit,gallery_urls,published_at,categories(name)")
     .eq("status", "published").eq("is_demo", false).order("name");
   if (error) throw error;
   return data ?? [];

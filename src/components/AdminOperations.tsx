@@ -135,6 +135,8 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
     <label className="admin-field"><span>شماره تماس</span><input value={settingsDraft.contactPhone} onChange={e=>updateSetting("contactPhone",e.target.value)} placeholder="+98..."/></label>
     <label className="admin-field"><span>شماره واتساپ</span><input value={settingsDraft.whatsapp} onChange={e=>updateSetting("whatsapp",e.target.value)} placeholder="98912..."/></label>
     <label className="admin-field"><span>ایمیل پشتیبانی</span><input type="email" value={settingsDraft.supportEmail} onChange={e=>updateSetting("supportEmail",e.target.value)}/></label>
+    <label className="admin-field"><span>هزینه ارسال (تومان)</span><input type="number" min={0} step={1000} value={settingsDraft.shippingFeeToman ?? ""} onChange={e=>updateSetting("shippingFeeToman",e.target.value===""?null:Math.max(0,Math.round(Number(e.target.value))))} placeholder="برای رایگان بودن، صفر وارد کن"/></label>
+    <small className="admin-save-note">ثبت سفارش تا زمانی که هزینه ارسال را مشخص نکنی فعال نمی‌شود. صفر یعنی ارسال رایگان.</small>
     <label className="admin-field admin-product-image-field"><span>لینک اینستاگرام</span><input type="url" value={settingsDraft.instagramUrl} onChange={e=>updateSetting("instagramUrl",e.target.value)} placeholder="https://instagram.com/..."/></label>
     <label className="admin-field admin-product-image-field"><span>عنوان سئو</span><input value={settingsDraft.seoTitle} onChange={e=>updateSetting("seoTitle",e.target.value)}/></label>
     <label className="admin-field admin-product-image-field"><span>توضیحات سئو</span><textarea rows={2} value={settingsDraft.seoDescription} onChange={e=>updateSetting("seoDescription",e.target.value)}/></label>

@@ -1,4 +1,6 @@
 import { Fragment, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "./lib/supabase";
 import {
   ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Compass,
   Download, Heart, Map, MapPin, Menu, Minus, Mountain, Package, Plus, Search,
@@ -34,12 +36,12 @@ const defaultSiteSettings: SiteSettings = {
   showHomeHero: true, showHomeSearch: true, showHomeDestinations: true,
   showHomeFeatures: true, showHomeStore: true, showHomePlanner: true,
   maintenanceMode: false, maintenanceMessage: "کجاچی در حال به‌روزرسانی است؛ به‌زودی برمی‌گردیم.",
-  contactPhone: "", whatsapp: "", instagramUrl: "", supportEmail: ""
+  contactPhone: "", whatsapp: "", instagramUrl: "", supportEmail: "", shippingFeeToman: null
 };
 
 type PublishedProductRow = {
   id: string; name: string; description: string | null; price_toman: number | string;
-  gallery_urls: string[] | null; categories?: { name?: string } | null;
+  stock_quantity: number; gallery_urls: string[] | null; categories?: { name?: string } | null;
 };
 type PublishedDestinationRow = {
   id: string; name: string; province: string; region: string | null; summary: string | null;
@@ -54,7 +56,8 @@ function mapServerProduct(row: PublishedProductRow) {
     id: stableCatalogId(row.id), name: row.name,
     category: row.categories?.name || "تجهیزات سفر",
     price: Math.max(0, Number(row.price_toman) || 0),
-    tag: "محصول کجاچی", image: row.gallery_urls?.[0] || ""
+    tag: "محصول کجاچی", image: row.gallery_urls?.[0] || "",
+    dbId: row.id, stockQuantity: Math.max(0, Number(row.stock_quantity) || 0)
   };
 }
 function mapServerDestination(row: PublishedDestinationRow) {
@@ -160,6 +163,7 @@ export default function App() {
   const [productQuery, setProductQuery] = useState("");
   const [productCategory, setProductCategory] = useState("همه");
   const [cartOpen, setCartOpen] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [provinceFilter, setProvinceFilter] = useState("همه استان‌ها");
   const [tagFilter, setTagFilter] = useState("همه موضوع‌ها");
   const [regionFilter, setRegionFilter] = useState("");
@@ -468,7 +472,7 @@ export default function App() {
       <div className={"connection-state " + (online ? "is-online" : "is-offline")} title={online ? "اتصال اینترنت برقرار است" : "اتصال اینترنت قطع است"}>{online ? <Wifi size={15}/> : <WifiOff size={15}/>}<span>{online ? "آنلاین" : "آفلاین"}</span></div>
       {installPrompt && <button className="installbtn" onClick={installApp}><Download size={16}/> نصب اپ</button>}
       <button className="stafflink" onClick={() => go("management")}>مدیریت کسب‌وکار</button>
-      {!siteSettings.maintenanceMode && siteSettings.enableStore && publicProductsLive && <button className="cartbtn" onClick={() => { go("store"); setCartOpen(true); }} aria-label={"سبد خرید، " + count + " کالا"}><ShoppingBag size={19}/>{count > 0 && <i>{count}</i>}</button>}
+      {!siteSettings.maintenanceMode && siteSettings.enableStore && publicProductsLive && publicProducts.some(product => (product.stockQuantity ?? 0) > 0) && <button className="cartbtn" onClick={() => { go("store"); setCartOpen(true); }} aria-label={"سبد خرید، " + count + " کالا"}><ShoppingBag size={19}/>{count > 0 && <i>{count}</i>}</button>}
     </header>
     {menu && <div className="menupanel" role="menu">{visibleNav.map(item => <button key={item.id} role="menuitem" onClick={() => go(item.id)}><item.icon size={18}/>{item.label}</button>)}<button role="menuitem" onClick={() => go("management")}><ShieldCheck size={18}/>پنل مدیریت</button></div>}
 
@@ -514,7 +518,7 @@ export default function App() {
           </button>
           <div className="productbody"><small>{product.category}</small><h3><button type="button" className="product-title" onClick={() => setSelectedProduct(product.id)}>{product.name}</button></h3><b>{toman(product.price)}</b>
             <button type="button" className="product-detail-btn" onClick={() => setSelectedProduct(product.id)}>جزئیات محصول <ArrowLeft size={14}/></button>
-            <div className="qty">{publicProductsLive ? ((cart[product.id] || 0) > 0 ? <><button aria-label={"کاهش " + product.name} onClick={() => setCart(current => ({ ...current, [product.id]: Math.max(0, (current[product.id] || 0) - 1) }))}><Minus/></button><strong>{cart[product.id]}</strong><button aria-label={"افزایش " + product.name} onClick={() => setCart(current => ({ ...current, [product.id]: (current[product.id] || 0) + 1 }))}><Plus/></button></> : <button className="addbtn" onClick={() => { setCart(current => ({ ...current, [product.id]: 1 })); setToast("محصول به سبد نمایشی اضافه شد؛ ثبت سفارش هنوز فعال نیست."); }}>افزودن به سبد</button>) : <button className="addbtn" type="button" disabled title="کاتالوگ واقعی هنوز منتشر نشده است">نمونه · غیرقابل سفارش</button>}</div>
+            <div className="qty">{publicProductsLive ? ((product.stockQuantity ?? 0) > 0 ? ((cart[product.id] || 0) > 0 ? <><button aria-label={"کاهش " + product.name} onClick={() => setCart(current => ({ ...current, [product.id]: Math.max(0, (current[product.id] || 0) - 1) }))}><Minus/></button><strong>{cart[product.id]}</strong><button aria-label={"افزایش " + product.name} onClick={() => setCart(current => ({ ...current, [product.id]: (current[product.id] || 0) + 1 }))}><Plus/></button></> : <button className="addbtn" onClick={() => { setCart(current => ({ ...current, [product.id]: 1 })); setToast("محصول به سبد خرید اضافه شد."); }}>افزودن به سبد</button>) : <button className="addbtn" type="button" disabled title="موجودی این محصول صفر است">ناموجود</button>) : <button className="addbtn" type="button" disabled title="کاتالوگ واقعی هنوز منتشر نشده است">نمونه · غیرقابل سفارش</button>}</div>
           </div>
         </article>)}</div>
         {filteredProducts.length === 0 && <div className="empty storeempty">محصولی با این مشخصات پیدا نشد. عبارت جست‌وجو یا دسته‌بندی را تغییر بده.</div>}
@@ -619,8 +623,9 @@ export default function App() {
       </div>
       <small>نسخه در حال توسعه · KOJACHEE</small></footer>
     {selectedDestination !== null && <DestinationModal destination={publicDestinations.find(d => d.id === selectedDestination)!} close={() => setSelectedDestination(null)} save={() => toggleSaved(selectedDestination)} saved={saved.includes(selectedDestination)} plan={() => addTrip(selectedDestination)}/>}
-    {selectedProduct !== null && <ProductModal product={publicProducts.find(product => product.id === selectedProduct)!} live={publicProductsLive} close={() => setSelectedProduct(null)} add={() => { setCart(current => ({ ...current, [selectedProduct]: (current[selectedProduct] || 0) + 1 })); setSelectedProduct(null); setToast("محصول به سبد خرید آزمایشی اضافه شد."); }}/>}
-    {cartOpen && <CartModal items={publicProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} change={(id, delta) => setCart(current => ({ ...current, [id]: Math.max(0, (current[id] || 0) + delta) }))} total={total} close={() => setCartOpen(false)} clear={() => { setCart({}); setCartOpen(false); setToast("سبد خرید پاک شد."); }}/>}
+    {selectedProduct !== null && <ProductModal product={publicProducts.find(product => product.id === selectedProduct)!} live={publicProductsLive} available={(publicProducts.find(product => product.id === selectedProduct)?.stockQuantity ?? 0) > 0} close={() => setSelectedProduct(null)} add={() => { setCart(current => ({ ...current, [selectedProduct]: (current[selectedProduct] || 0) + 1 })); setSelectedProduct(null); setToast("محصول به سبد خرید اضافه شد."); }}/>}
+    {cartOpen && <CartModal items={publicProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} live={publicProductsLive} change={(id, delta) => setCart(current => ({ ...current, [id]: Math.max(0, (current[id] || 0) + delta) }))} total={total} checkout={() => { setCartOpen(false); setCheckoutOpen(true); }} close={() => setCartOpen(false)} clear={() => { setCart({}); setCartOpen(false); setToast("سبد خرید پاک شد."); }}/>}
+    {checkoutOpen && <CheckoutModal items={publicProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} shippingFee={siteSettings.shippingFeeToman} close={() => setCheckoutOpen(false)} onSuccess={orderNumber => { setCheckoutOpen(false); setCart({}); setToast("سفارش شماره "+orderNumber+" با موفقیت ثبت شد."); }}/>}
     {selectedModule && <ModuleModal module={adminModules.find(item => item.name === selectedModule)!} close={() => setSelectedModule(null)}/>}
     {toast && <div className="toast" role="status">{toast}</div>}
     {(!siteSettings.maintenanceMode || tab === "management") && <nav className="bottomnav" aria-label="ناوبری اصلی">{visibleNav.map(item => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => go(item.id)} aria-current={tab === item.id ? "page" : undefined}><item.icon size={20}/><span>{item.label}</span></button>)}</nav>}
@@ -650,22 +655,105 @@ function DestinationModal({ destination, close, save, saved, plan }: { destinati
   </section></div>;
 }
 
-function ProductModal({ product, live, close, add }: { product: typeof products[number]; live: boolean; close: () => void; add: () => void }) {
+function ProductModal({ product, live, available, close, add }: { product: typeof products[number]; live: boolean; available: boolean; close: () => void; add: () => void }) {
   return <div className="modalback" role="presentation" onClick={close}><section className="productmodal" role="dialog" aria-modal="true" aria-label={"جزئیات " + product.name} onClick={event => event.stopPropagation()}>
     <button className="modalclose" onClick={close} aria-label="بستن"><X/></button>
     <div className="productmodal-visual" style={{ backgroundImage: "url(" + product.image + ")" }}/>
-    <div className="productmodal-content"><span className="eyebrow">{product.category} · تصویر نمونه مشابه</span><h2>{product.name}</h2><p>اطلاعات این کالا از فهرست {live ? "منتشرشده" : "نمونه اولیه"} کجاچی دریافت شده است. مشخصات فنی، ضمانت و موجودی باید پیش از عرضه واقعی توسط تیم فروش تکمیل و تأیید شوند.</p><strong className="product-price">{toman(product.price)}</strong><button className="primary" onClick={add} disabled={!live}>{live ? "افزودن به سبد نمایشی" : "نمونه · غیرقابل سفارش"} <ShoppingBag size={16}/></button><small className="notice">{live ? "این محصول از کاتالوگ منتشرشده دریافت شده است؛ ثبت سفارش و پرداخت آنلاین هنوز فعال نیست." : "قیمت و تصویر این محصول نمونه‌اند و به معنی موجودی یا امکان ثبت سفارش واقعی نیستند."}</small></div>
+    <div className="productmodal-content"><span className="eyebrow">{product.category} · تصویر نمونه مشابه</span><h2>{product.name}</h2><p>اطلاعات این کالا از فهرست {live ? "منتشرشده" : "نمونه اولیه"} کجاچی دریافت شده است. مشخصات فنی، ضمانت و موجودی باید پیش از عرضه واقعی توسط تیم فروش تکمیل و تأیید شوند.</p><strong className="product-price">{toman(product.price)}</strong><button className="primary" onClick={add} disabled={!live || !available}>{!live ? "نمونه · غیرقابل سفارش" : available ? "افزودن به سبد" : "ناموجود"} <ShoppingBag size={16}/></button><small className="notice">{!live ? "قیمت و تصویر این محصول نمونه‌اند و به معنی موجودی یا امکان ثبت سفارش واقعی نیستند." : available ? "ثبت سفارش به‌صورت پرداخت در محل انجام می‌شود؛ پرداخت آنلاین هنوز متصل نیست." : "موجودی این محصول در حال حاضر صفر است."}</small></div>
   </section></div>;
 }
 
-function CartModal({ items, cart, change, total, close, clear }: { items: typeof products; cart: Record<number, number>; change: (id: number, delta: number) => void; total: number; close: () => void; clear: () => void }) {
+function CartModal({ items, cart, live, change, total, checkout, close, clear }: { items: typeof products; cart: Record<number, number>; live: boolean; change: (id: number, delta: number) => void; total: number; checkout: () => void; close: () => void; clear: () => void }) {
   return <div className="modalback" role="presentation" onClick={close}><section className="cartmodal" role="dialog" aria-modal="true" aria-label="سبد خرید" onClick={event => event.stopPropagation()}>
     <div className="cartmodalhead"><div><span className="eyebrow">مرور انتخاب‌ها</span><h2>سبد خرید شما</h2></div><button className="modalclose" onClick={close} aria-label="بستن"><X/></button></div>
     {items.length ? <>{items.map(product => <article className="cartline" key={product.id}><div className="cartlineinfo"><b>{product.name}</b><small>{toman(product.price)} برای هر عدد</small></div><div className="qty"><button aria-label={"کاهش " + product.name} onClick={() => change(product.id, -1)}><Minus/></button><strong>{cart[product.id] || 0}</strong><button aria-label={"افزایش " + product.name} onClick={() => change(product.id, 1)}><Plus/></button></div><b className="cartlinetotal">{toman(product.price * (cart[product.id] || 0))}</b></article>)}
       <div className="cartmodalfoot"><div><small>جمع کالاها · بدون هزینه ارسال</small><strong>{toman(total)}</strong></div><button className="secondary-action" onClick={clear}><Trash2 size={16}/>پاک‌کردن سبد</button></div>
+      {live && items.length > 0 && <button className="primary checkout-start" type="button" onClick={checkout}>ادامه و ثبت سفارش پرداخت در محل <ArrowLeft size={16}/></button>}
     </> : <div className="empty">سبد خرید خالی است.</div>}
-    <p className="notice">این سبد فقط برای مرور انتخاب‌هاست؛ موجودی و ثبت سفارش سروری هنوز فعال نیستند.</p>
+    <p className="notice">{live ? "سفارش‌ها به‌صورت پرداخت در محل ثبت می‌شوند؛ درگاه پرداخت آنلاین هنوز فعال نیست." : "این سبد فقط برای مرور انتخاب‌هاست و امکان ثبت سفارش ندارد."}</p>
   </section></div>;
+}
+function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { items: typeof products; cart: Record<number, number>; shippingFee: number | null; close: () => void; onSuccess: (orderNumber: string) => void }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [recipientName, setRecipientName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    if (!supabase) { setMessage("اتصال حساب کاربری در دسترس نیست."); return; }
+    let active = true;
+    supabase.auth.getSession().then(({data}) => { if (active) setSession(data.session); });
+    const {data: listener} = supabase.auth.onAuthStateChange((_event, next) => { if (active) setSession(next); });
+    return () => { active = false; listener.subscription.unsubscribe(); };
+  }, []);
+  const authenticate = async () => {
+    if (!supabase || busy) return;
+    if (!email.trim() || password.length < 10) { setMessage("ایمیل معتبر و رمز عبور حداقل ۱۰ نویسه‌ای وارد کن."); return; }
+    if (authMode === "signup" && recipientName.trim().length < 2) { setMessage("برای ساخت حساب، نام تحویل‌گیرنده را وارد کن."); return; }
+    setBusy(true); setMessage("");
+    const result = authMode === "signup"
+      ? await supabase.auth.signUp({email:email.trim(),password,options:{data:{display_name:recipientName.trim()}}})
+      : await supabase.auth.signInWithPassword({email:email.trim(),password});
+    setBusy(false);
+    if (result.error) { setMessage("ورود یا ساخت حساب ناموفق بود: "+result.error.message); return; }
+    if (authMode === "signup" && !result.data.session) {
+      setMessage("حساب ایجاد شد. ابتدا ایمیل را تأیید کن، سپس با همان اطلاعات وارد شو.");
+      setAuthMode("signin");
+      return;
+    }
+    setSession(result.data.session);
+    setPassword("");
+    setMessage("حساب کاربری با موفقیت تأیید شد؛ اکنون سفارش را ثبت کن.");
+  };
+  const placeOrder = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!supabase || busy) return;
+    if (!session?.user) { setMessage("ابتدا وارد حساب کاربری شو یا حساب جدید بساز."); return; }
+    if (shippingFee === null || !Number.isSafeInteger(shippingFee) || shippingFee < 0) { setMessage("هزینه ارسال هنوز توسط مدیر تعیین نشده است."); return; }
+    if (!recipientName.trim() || !phone.trim() || address.trim().length < 10) { setMessage("نام تحویل‌گیرنده، شماره تماس و نشانی کامل را وارد کن."); return; }
+    const orderItems = items.map(product => ({product_id:product.dbId,quantity:cart[product.id] || 0}));
+    if (orderItems.some(item => !item.product_id || item.quantity < 1)) { setMessage("اطلاعات یکی از کالاها برای ثبت سفارش کامل نیست؛ سبد را تازه‌سازی کن."); return; }
+    setBusy(true); setMessage("");
+    const {data,error} = await supabase.rpc("create_cod_order",{
+      p_items:orderItems,
+      p_shipping_address:{recipient_name:recipientName.trim(),phone:phone.trim(),address:address.trim()},
+      p_customer_note:note.trim() || null
+    });
+    setBusy(false);
+    if (error) { setMessage("ثبت سفارش انجام نشد: "+error.message); return; }
+    const first = Array.isArray(data) ? data[0] : data;
+    onSuccess(String(first?.order_number ?? "ثبت‌شده"));
+  };
+  const fee = shippingFee ?? 0;
+  const goodsTotal = items.reduce((sum,p)=>sum+p.price*(cart[p.id]||0),0);
+  return <div className="modalback" role="presentation" onClick={close}>
+    <section className="cartmodal checkoutmodal" role="dialog" aria-modal="true" aria-label="ثبت سفارش پرداخت در محل" onClick={event => event.stopPropagation()}>
+      <div className="cartmodalhead"><div><span className="eyebrow">تکمیل سفارش</span><h2>نشانی و اطلاعات تحویل</h2></div><button className="modalclose" onClick={close} aria-label="بستن"><X/></button></div>
+      <form className="checkout-form" onSubmit={placeOrder}>
+        {!session && <div className="checkout-auth">
+          <div className="auth-mode-tabs"><button type="button" className={authMode==="signin"?"active":""} onClick={()=>setAuthMode("signin")}>ورود</button><button type="button" className={authMode==="signup"?"active":""} onClick={()=>setAuthMode("signup")}>ساخت حساب</button></div>
+          <label>ایمیل<input type="email" autoComplete="email" value={email} onChange={event=>setEmail(event.target.value)} required/></label>
+          <label>رمز عبور<input type="password" autoComplete={authMode==="signup"?"new-password":"current-password"} minLength={10} value={password} onChange={event=>setPassword(event.target.value)} required/></label>
+          <button className="secondary-action" type="button" onClick={()=>void authenticate()} disabled={busy}>{busy?"در حال بررسی…":authMode==="signup"?"ساخت حساب و ورود":"ورود به حساب"}</button>
+        </div>}
+        {session && <p className="notice">وارد حساب کاربری هستی. سفارش به نام همین حساب ثبت می‌شود.</p>}
+        <label>نام تحویل‌گیرنده<input value={recipientName} onChange={event=>setRecipientName(event.target.value)} minLength={2} maxLength={100} required/></label>
+        <label>شماره تماس<input type="tel" inputMode="tel" value={phone} onChange={event=>setPhone(event.target.value)} minLength={8} maxLength={20} required/></label>
+        <label>نشانی کامل<textarea value={address} onChange={event=>setAddress(event.target.value)} minLength={10} maxLength={1000} rows={3} required/></label>
+        <label>توضیحات سفارش (اختیاری)<textarea value={note} onChange={event=>setNote(event.target.value)} maxLength={1000} rows={2}/></label>
+        <div className="checkout-summary"><div><span>جمع کالاها</span><b>{toman(goodsTotal)}</b></div><div><span>هزینه ارسال</span><b>{shippingFee===null?"تعیین نشده":toman(fee)}</b></div><div className="checkout-total"><span>مبلغ قابل پرداخت در محل</span><b>{shippingFee===null?"—":toman(goodsTotal+fee)}</b></div></div>
+        {shippingFee===null && <p className="notice" role="alert">ثبت سفارش تا تعیین هزینه ارسال توسط مدیر غیرفعال است. مدیر می‌تواند این مبلغ را در تنظیمات اپ مشخص کند.</p>}
+        {message && <p className="auth-message" role="alert">{message}</p>}
+        <button className="primary" type="submit" disabled={busy || !session || shippingFee===null || !items.length}>{busy?"در حال ثبت سفارش…":"ثبت سفارش و پرداخت در محل"}</button>
+        <small className="notice">درگاه پرداخت آنلاین هنوز متصل نیست. ثبت سفارش پس از بررسی موجودی سرور انجام می‌شود.</small>
+      </form>
+    </section>
+  </div>;
 }
 function ModuleModal({ module, close }: { module: { name: string; text: string; status: string }; close: () => void }) {
   return <div className="modalback" role="presentation" onClick={close}><section className="modulemodal" role="dialog" aria-modal="true" aria-label={module.name} onClick={event => event.stopPropagation()}><button className="modalclose" onClick={close} aria-label="بستن"><X/></button><span className="eyebrow">ماژول مدیریت · {module.status}</span><h2>{module.name}</h2><p>{module.text}</p><p className="notice">این ماژول هنوز به داده عملیاتی متصل نیست. ابتدا زیرساخت امن و پایگاه داده آن تکمیل می‌شود.</p><button className="primary" onClick={close}>متوجه شدم</button></section></div>;
