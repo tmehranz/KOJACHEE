@@ -3,7 +3,7 @@ const MAP_CACHE_NAME = "kojachee-map-runtime-v1";
 const MAP_CACHE_LIMIT = 650;
 
 function isMapRuntimeResource(url) {
-  return url.hostname === "tiles.openfreemap.org" ||
+  return (url.origin === self.location.origin && url.pathname.includes("/data/transit/")) || url.hostname === "tiles.openfreemap.org" ||
     (url.hostname === "unpkg.com" && (url.pathname.includes("/maplibre-gl@6.21.0/dist/") || url.pathname.includes("/@neshan-maps-platform/maplibre-sdk@6.16.0/dist/")));
 }
 
