@@ -111,3 +111,14 @@ test("map places are protected by row-level security and content-editor policies
   assert.match(mapMigration, /status='published' and is_demo=false/);
   assert.match(mapMigration, /grant select on public\.map_places to anon,authenticated/);
 });
+
+
+test("map supports switchable basemaps, multi-leg routes and truck restrictions", () => {
+  assert.match(mapExplorer, /tiles\.openfreemap\.org\/styles\/\+baseStyle/);
+  assert.match(mapExplorer, /routeStops/);
+  assert.match(mapExplorer, /flatMap\(\(leg:any,index:number\)/);
+  assert.match(mapExplorer, /costing:"truck"/);
+  assert.match(mapExplorer, /truckHeight/);
+  assert.match(mapExplorer, /use_tolls:0/);
+  assert.match(mapExplorer, /use_highways:0/);
+});
