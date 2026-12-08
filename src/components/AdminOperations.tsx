@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { listSuppliers, saveSupplier, listCustomers, saveCustomer, listContentPages, saveContentPage, listMediaAssets, uploadMediaAsset, listOrders, updateOrderStatus, cancelPendingOrder, listInventoryProducts, createInventoryMovement, getInventoryReorderReport, savePublicSiteSettings, type HomeSectionKey, type NavItemKey, type SiteSettings } from "../lib/adminData";
+import { listSuppliers, saveSupplier, listCustomers, saveCustomer, listContentPages, saveContentPage, listMediaAssets, uploadMediaAsset, listOrders, updateOrderStatus, cancelPendingOrder, listInventoryProducts, createInventoryMovement, getInventoryReorderReport, listFinancialAccounts, saveFinancialAccount, listFinancialTransactions, listExpenses, createFinancialTransaction, recordExpense, savePublicSiteSettings, type HomeSectionKey, type NavItemKey, type SiteSettings } from "../lib/adminData";
 
 type Supplier = { id:string; name:string; phone:string|null; email:string|null; website:string|null; address:string|null; verification_status:"unverified"|"contacted"|"verified"|"rejected"; notes:string|null };
 type Customer = {id:string;profile_id:string|null;full_name:string;phone:string|null;email:string|null;notes:string|null;created_at:string};
@@ -8,6 +8,15 @@ type Media = { id:string; file_name:string; public_url:string|null; alt_text:str
 type Order = { id:string; order_number:number; status:string; payment_status:string; payment_method:string|null; subtotal_toman:number; shipping_toman:number; total_toman:number; shipping_address:Record<string,unknown>|null; customer_note:string|null; created_at:string; order_items:Array<{id:string;product_name_snapshot:string;quantity:number;unit_price_toman:number;line_total_toman:number}> };
 type InventoryProduct={id:string;sku:string|null;name:string;stock_quantity:number;low_stock_threshold:number;status:string};
 type ReorderRow={product_id:string;sku:string|null;product_name:string;stock_quantity:number;reorder_threshold:number;suggested_reorder_quantity:number};
+type FinanceAccount={id:string;name:string;account_type:"cash"|"bank"|"wallet"|"other";currency:string;opening_balance:number;is_active:boolean};
+type FinanceTransaction={id:string;account_id:string;direction:"in"|"out";amount_toman:number;category:string;reference_type:string|null;reference_id:string|null;description:string|null;occurred_at:string;financial_accounts?:{name:string}|null};
+type Expense={id:string;title:string;category:string;amount_toman:number;expense_date:string;receipt_url:string|null;notes:string|null};
+type AccountDraft={name:string;account_type:FinanceAccount["account_type"];opening_balance:string};
+type TransactionDraft={account_id:string;direction:"in"|"out";amount_toman:string;category:string;description:string};
+type ExpenseDraft={account_id:string;title:string;category:string;amount_toman:string;expense_date:string;notes:string;receipt_url:string};
+const emptyAccount:AccountDraft={name:"",account_type:"bank",opening_balance:"0"};
+const emptyTransaction:TransactionDraft={account_id:"",direction:"in",amount_toman:"",category:"",description:""};
+const emptyExpense:ExpenseDraft={account_id:"",title:"",category:"",amount_toman:"",expense_date:new Date().toISOString().slice(0,10),notes:"",receipt_url:""};
 const errorText=(error:unknown)=>error instanceof Error?error.message:"خطای نامشخص";
 const emptySupplier:SupplierDraft={name:"",phone:"",email:"",website:"",address:"",verification_status:"unverified",notes:""};
 type SupplierDraft={name:string;phone:string;email:string;website:string;address:string;verification_status:Supplier["verification_status"];notes:string};
@@ -24,7 +33,7 @@ function moveOrderedItem<T extends string>(items:T[],item:T,direction:number):T[
 }
 const slug=(value:string)=>{const s=value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");return s||"fa-"+Array.from(value.trim()).map(c=>(c.codePointAt(0)||0).toString(16)).join("-").slice(0,160)};
 export default function AdminOperations({settings,onSettingsChange}:{settings:SiteSettings;onSettingsChange:(value:SiteSettings)=>void}){
- const [tab,setTab]=useState<"suppliers"|"customers"|"pages"|"media"|"orders"|"inventory"|"settings">("settings");
+ const [tab,setTab]=useState<"suppliers"|"customers"|"pages"|"media"|"orders"|"inventory"|"finance"|"settings">("settings");
  const [settingsDraft,setSettingsDraft]=useState<SiteSettings>(settings);
  const [suppliers,setSuppliers]=useState<Supplier[]>([]);
  const [customers,setCustomers]=useState<Customer[]>([]);
@@ -35,6 +44,12 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  const [orders,setOrders]=useState<Order[]>([]);
  const [inventoryProducts,setInventoryProducts]=useState<InventoryProduct[]>([]);
  const [reorderRows,setReorderRows]=useState<ReorderRow[]>([]);
+ const [financialAccounts,setFinancialAccounts]=useState<FinanceAccount[]>([]);
+ const [financialTransactions,setFinancialTransactions]=useState<FinanceTransaction[]>([]);
+ const [expenses,setExpenses]=useState<Expense[]>([]);
+ const [accountDraft,setAccountDraft]=useState<AccountDraft>(emptyAccount);
+ const [transactionDraft,setTransactionDraft]=useState<TransactionDraft>(emptyTransaction);
+ const [expenseDraft,setExpenseDraft]=useState<ExpenseDraft>(emptyExpense);
  const [inventoryForm,setInventoryForm]=useState({product_id:"",movement_type:"purchase_receipt" as "opening"|"purchase_receipt"|"sale"|"return"|"adjustment"|"damage",quantity:"1",note:""});
  const [orderStatus,setOrderStatus]=useState<Record<string,string>>({});
  const [supplier,setSupplier]=useState<SupplierDraft>(emptySupplier);
@@ -49,7 +64,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  const [notice,setNotice]=useState("");
  const load=useCallback(async()=>{
   setLoading(true);
-  try{const [s,c,p,m,o,ip,rr]=await Promise.all([listSuppliers(),listCustomers(),listContentPages(),listMediaAssets(),listOrders(),listInventoryProducts(),getInventoryReorderReport()]);setSuppliers(s as Supplier[]);setCustomers(c as Customer[]);setPages(p as Page[]);setMedia(m as Media[]);setOrders(o as Order[]);setOrderStatus(Object.fromEntries((o as Order[]).map(order=>[order.id,order.status])));setInventoryProducts(ip as InventoryProduct[]);setReorderRows(rr as ReorderRow[]);setInventoryForm(v=>({...v,product_id:v.product_id||(ip[0]?.id??"")}));setNotice("");}
+  try{const [s,c,p,m,o,ip,rr,fa,ft,ex]=await Promise.all([listSuppliers(),listCustomers(),listContentPages(),listMediaAssets(),listOrders(),listInventoryProducts(),getInventoryReorderReport(),listFinancialAccounts(),listFinancialTransactions(),listExpenses()]);setSuppliers(s as Supplier[]);setCustomers(c as Customer[]);setPages(p as Page[]);setMedia(m as Media[]);setOrders(o as Order[]);setOrderStatus(Object.fromEntries((o as Order[]).map(order=>[order.id,order.status])));setInventoryProducts(ip as InventoryProduct[]);setReorderRows(rr as ReorderRow[]);setInventoryForm(v=>({...v,product_id:v.product_id||(ip[0]?.id??"")}));setFinancialAccounts(fa as FinanceAccount[]);setFinancialTransactions(ft as FinanceTransaction[]);setExpenses(ex as Expense[]);setAccountDraft(v=>({...v,account_type:v.account_type||"bank"}));setTransactionDraft(v=>({...v,account_id:v.account_id||(fa[0]?.id??"")}));setExpenseDraft(v=>({...v,account_id:v.account_id||(fa[0]?.id??"")}));setNotice("");}
   catch(e){setNotice("دریافت اطلاعات ناموفق بود: "+errorText(e));}
   finally{setLoading(false);}
  },[]);
@@ -57,6 +72,9 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  useEffect(()=>{setSettingsDraft(settings);},[settings]);
  const updateSetting=<K extends keyof SiteSettings,>(key:K,value:SiteSettings[K])=>setSettingsDraft(current=>({...current,[key]:value}));
  const saveSettings=async()=>{if(busy)return;setBusy(true);setNotice("");try{await savePublicSiteSettings(settingsDraft);onSettingsChange(settingsDraft);setNotice("تنظیمات اپ در پایگاه داده مرکزی ذخیره و برای همه کاربران قابل دریافت شد.");}catch(e){setNotice("ذخیره تنظیمات انجام نشد: "+errorText(e));}finally{setBusy(false);}};
+ const saveAccountForm=async(e:FormEvent)=>{e.preventDefault();if(busy)return;const opening=Math.round(Number(accountDraft.opening_balance));if(!Number.isSafeInteger(opening)||opening<0){setNotice("موجودی افتتاحیه باید عدد صحیح و غیرمنفی باشد.");return;}setBusy(true);setNotice("");try{await saveFinancialAccount({name:accountDraft.name,account_type:accountDraft.account_type,opening_balance:opening,currency:"IRT",is_active:true});setAccountDraft(emptyAccount);setNotice("حساب مالی ایجاد شد.");await load();}catch(e){setNotice("ایجاد حساب مالی ناموفق بود: "+errorText(e));}finally{setBusy(false);}};
+ const saveTransactionForm=async(e:FormEvent)=>{e.preventDefault();if(busy)return;const amount=Math.round(Number(transactionDraft.amount_toman));if(!Number.isSafeInteger(amount)||amount<=0){setNotice("مبلغ تراکنش باید عدد صحیح و بزرگ‌تر از صفر باشد.");return;}setBusy(true);setNotice("");try{await createFinancialTransaction({...transactionDraft,amount_toman:amount});setTransactionDraft(v=>({...emptyTransaction,account_id:v.account_id}));setNotice("تراکنش مالی در دفتر ثبت شد.");await load();}catch(e){setNotice("ثبت تراکنش مالی ناموفق بود: "+errorText(e));}finally{setBusy(false);}};
+ const saveExpenseForm=async(e:FormEvent)=>{e.preventDefault();if(busy)return;const amount=Math.round(Number(expenseDraft.amount_toman));if(!Number.isSafeInteger(amount)||amount<=0){setNotice("مبلغ هزینه باید عدد صحیح و بزرگ‌تر از صفر باشد.");return;}setBusy(true);setNotice("");try{await recordExpense({...expenseDraft,amount_toman:amount});setExpenseDraft(v=>({...emptyExpense,account_id:v.account_id,expense_date:new Date().toISOString().slice(0,10)}));setNotice("هزینه و خروج وجه به‌صورت اتمیک ثبت شد.");await load();}catch(e){setNotice("ثبت هزینه ناموفق بود: "+errorText(e));}finally{setBusy(false);}};
  const saveCustomerForm=async(e:FormEvent)=>{e.preventDefault();if(busy)return;setBusy(true);setNotice("");try{await saveCustomer({...customer,id:customerId??undefined});setCustomer(emptyCustomer);setCustomerId(null);setNotice("اطلاعات مشتری در CRM ذخیره شد.");await load();}catch(e){setNotice("ذخیره مشتری ناموفق بود: "+errorText(e));}finally{setBusy(false);}};
  const editCustomer=(item:Customer)=>{setCustomerId(item.id);setCustomer({full_name:item.full_name,phone:item.phone||"",email:item.email||"",notes:item.notes||""});setTab("customers");};
  const saveSupplierForm=async(e:FormEvent)=>{e.preventDefault();if(busy)return;setBusy(true);setNotice("");try{await saveSupplier({...supplier,id:supplierId??undefined});setSupplier(emptySupplier);setSupplierId(null);setNotice("اطلاعات تأمین‌کننده در دیتابیس ذخیره شد.");await load();}catch(e){setNotice("ذخیره تأمین‌کننده ناموفق بود: "+errorText(e));}finally{setBusy(false);}};
@@ -65,7 +83,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  const editPage=(item:Page)=>{const content=Array.isArray(item.content)?item.content as Array<{text?:string}>:[];setPageId(item.id);setPage({title:item.title,slug:item.slug,summary:item.summary||"",body:content.map(x=>x?.text||"").filter(Boolean).join("\n\n"),seo_title:item.seo_title||"",seo_description:item.seo_description||"",status:item.status});setTab("pages");};
  return <section className="admin-catalog">
   <div className="admin-catalog-head"><div><h3>مدیریت عملیات و محتوا</h3><p>تأمین‌کنندگان، صفحات محتوایی و کتابخانه رسانه به دیتابیس و فضای ذخیره‌سازی متصل‌اند.</p></div><button className="admin-secondary" type="button" onClick={()=>void load()} disabled={loading||busy}>بازخوانی</button></div>
-  <div className="admin-tabs" role="tablist"><button type="button" className={tab==="suppliers"?"active":""} onClick={()=>setTab("suppliers")}>تأمین‌کنندگان ({suppliers.length})</button><button type="button" className={tab==="customers"?"active":""} onClick={()=>setTab("customers")}>مشتریان ({customers.length})</button><button type="button" className={tab==="pages"?"active":""} onClick={()=>setTab("pages")}>صفحات محتوا ({pages.length})</button><button type="button" className={tab==="media"?"active":""} onClick={()=>setTab("media")}>کتابخانه رسانه ({media.length})</button><button type="button" className={tab==="orders"?"active":""} onClick={()=>setTab("orders")}>سفارش‌ها ({orders.length})</button><button type="button" className={tab==="inventory"?"active":""} onClick={()=>setTab("inventory")}>انبار ({inventoryProducts.length})</button><button type="button" className={tab==="settings"?"active":""} onClick={()=>setTab("settings")}>تنظیمات اپ</button></div>
+  <div className="admin-tabs" role="tablist"><button type="button" className={tab==="suppliers"?"active":""} onClick={()=>setTab("suppliers")}>تأمین‌کنندگان ({suppliers.length})</button><button type="button" className={tab==="customers"?"active":""} onClick={()=>setTab("customers")}>مشتریان ({customers.length})</button><button type="button" className={tab==="pages"?"active":""} onClick={()=>setTab("pages")}>صفحات محتوا ({pages.length})</button><button type="button" className={tab==="media"?"active":""} onClick={()=>setTab("media")}>کتابخانه رسانه ({media.length})</button><button type="button" className={tab==="orders"?"active":""} onClick={()=>setTab("orders")}>سفارش‌ها ({orders.length})</button><button type="button" className={tab==="inventory"?"active":""} onClick={()=>setTab("inventory")}>انبار ({inventoryProducts.length})</button><button type="button" className={tab==="finance"?"active":""} onClick={()=>setTab("finance")}>مالی ({financialTransactions.length})</button><button type="button" className={tab==="settings"?"active":""} onClick={()=>setTab("settings")}>تنظیمات اپ</button></div>
   {tab==="customers"&&<>
    <form className="admin-product-form" onSubmit={saveCustomerForm}>
     <label className="admin-field"><span>نام مشتری *</span><input value={customer.full_name} onChange={e=>setCustomer(v=>({...v,full_name:e.target.value}))} minLength={2} maxLength={120} required/></label>
@@ -101,6 +119,45 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
     <div className="admin-product-form-actions"><button className="admin-action" disabled={busy} type="submit">{busy?"در حال ذخیره…":pageId?"ذخیره ویرایش صفحه":"ایجاد صفحه"}</button><button className="admin-secondary" type="button" onClick={()=>{setPage(emptyPage);setPageId(null);}}>پاک‌کردن فرم</button></div>
    </form>
    <div className="admin-product-list">{pages.map(p=><article className="admin-product-row" key={p.id}><div><b>{p.title}</b><small>/{p.slug} · {p.status} · {new Date(p.updated_at).toLocaleDateString("fa-IR")}</small></div><button className="admin-secondary" type="button" onClick={()=>editPage(p)}>ویرایش</button>{p.status==="published"&&<a className="admin-secondary" href={window.location.origin+window.location.pathname+"?page="+encodeURIComponent(p.slug)} target="_blank" rel="noopener noreferrer">مشاهده عمومی</a>}<button className="admin-secondary" type="button" onClick={()=>{setPageId(p.id);setPage({title:p.title,slug:p.slug,summary:p.summary||"",body:(Array.isArray(p.content)?(p.content as Array<{text?:string}>).map(x=>x?.text||"").join("\n\n"):""),seo_title:p.seo_title||"",seo_description:p.seo_description||"",status:"archived"});}}>بایگانی</button></article>)}</div>
+  </>}
+  {tab==="finance"&&<>
+   <div className="admin-overview">
+    <div className="admin-overview-card"><b>حساب‌های فعال</b><strong>{financialAccounts.filter(a=>a.is_active).length}</strong><small>صندوق، بانک و کیف پول</small></div>
+    <div className="admin-overview-card"><b>مانده تجمیعی</b><strong>{new Intl.NumberFormat("fa-IR").format(financialAccounts.reduce((sum,a)=>sum+a.opening_balance+financialTransactions.filter(t=>t.account_id===a.id).reduce((bal,t)=>bal+(t.direction==="in"?t.amount_toman:-t.amount_toman),0),0))}</strong><small>تومان · بر اساس دفتر ثبت‌شده</small></div>
+    <div className="admin-overview-card"><b>هزینه‌های ثبت‌شده</b><strong>{expenses.length}</strong><small>تعداد اسناد هزینه</small></div>
+   </div>
+   <h4>ایجاد حساب مالی</h4>
+   <form className="admin-product-form" onSubmit={saveAccountForm}>
+    <label className="admin-field"><span>نام حساب *</span><input value={accountDraft.name} onChange={e=>setAccountDraft(v=>({...v,name:e.target.value}))} maxLength={100} required/></label>
+    <label className="admin-field"><span>نوع حساب</span><select value={accountDraft.account_type} onChange={e=>setAccountDraft(v=>({...v,account_type:e.target.value as AccountDraft["account_type"]}))}><option value="cash">صندوق نقدی</option><option value="bank">حساب بانکی</option><option value="wallet">کیف پول</option><option value="other">سایر</option></select></label>
+    <label className="admin-field"><span>موجودی افتتاحیه (تومان)</span><input type="number" min={0} step={1} value={accountDraft.opening_balance} onChange={e=>setAccountDraft(v=>({...v,opening_balance:e.target.value}))} required/></label>
+    <div className="admin-product-form-actions"><button className="admin-action" type="submit" disabled={busy}>ایجاد حساب</button></div>
+   </form>
+   <div className="admin-product-list">{financialAccounts.map(a=>{const balance=a.opening_balance+financialTransactions.filter(t=>t.account_id===a.id).reduce((sum,t)=>sum+(t.direction==="in"?t.amount_toman:-t.amount_toman),0);return <article className="admin-product-row" key={a.id}><div><b>{a.name}</b><small>{a.account_type==="cash"?"صندوق نقدی":a.account_type==="bank"?"حساب بانکی":a.account_type==="wallet"?"کیف پول":"سایر"} · {a.is_active?"فعال":"غیرفعال"}</small></div><strong>{new Intl.NumberFormat("fa-IR").format(balance)} تومان</strong></article>;})}</div>
+   <h4>ثبت تراکنش مالی</h4>
+   <form className="admin-product-form" onSubmit={saveTransactionForm}>
+    <label className="admin-field"><span>حساب</span><select value={transactionDraft.account_id} onChange={e=>setTransactionDraft(v=>({...v,account_id:e.target.value}))} required><option value="">انتخاب حساب</option>{financialAccounts.filter(a=>a.is_active).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+    <label className="admin-field"><span>نوع تراکنش</span><select value={transactionDraft.direction} onChange={e=>setTransactionDraft(v=>({...v,direction:e.target.value as "in"|"out"}))}><option value="in">دریافت وجه</option><option value="out">پرداخت وجه</option></select></label>
+    <label className="admin-field"><span>مبلغ (تومان)</span><input type="number" min={1} step={1} value={transactionDraft.amount_toman} onChange={e=>setTransactionDraft(v=>({...v,amount_toman:e.target.value}))} required/></label>
+    <label className="admin-field"><span>دسته‌بندی</span><input value={transactionDraft.category} onChange={e=>setTransactionDraft(v=>({...v,category:e.target.value}))} maxLength={80} required/></label>
+    <label className="admin-field admin-product-image-field"><span>شرح</span><input value={transactionDraft.description} onChange={e=>setTransactionDraft(v=>({...v,description:e.target.value}))} maxLength={500}/></label>
+    <div className="admin-product-form-actions"><button className="admin-action" type="submit" disabled={busy||!financialAccounts.some(a=>a.id===transactionDraft.account_id&&a.is_active)}>ثبت تراکنش</button></div>
+   </form>
+   <h4>ثبت هزینه (همراه با خروج وجه از حساب)</h4>
+   <form className="admin-product-form" onSubmit={saveExpenseForm}>
+    <label className="admin-field"><span>حساب پرداخت‌کننده</span><select value={expenseDraft.account_id} onChange={e=>setExpenseDraft(v=>({...v,account_id:e.target.value}))} required><option value="">انتخاب حساب</option>{financialAccounts.filter(a=>a.is_active).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+    <label className="admin-field"><span>عنوان هزینه *</span><input value={expenseDraft.title} onChange={e=>setExpenseDraft(v=>({...v,title:e.target.value}))} maxLength={180} required/></label>
+    <label className="admin-field"><span>دسته‌بندی</span><input value={expenseDraft.category} onChange={e=>setExpenseDraft(v=>({...v,category:e.target.value}))} maxLength={80} required/></label>
+    <label className="admin-field"><span>مبلغ (تومان)</span><input type="number" min={1} step={1} value={expenseDraft.amount_toman} onChange={e=>setExpenseDraft(v=>({...v,amount_toman:e.target.value}))} required/></label>
+    <label className="admin-field"><span>تاریخ هزینه</span><input type="date" value={expenseDraft.expense_date} onChange={e=>setExpenseDraft(v=>({...v,expense_date:e.target.value}))} required/></label>
+    <label className="admin-field"><span>لینک رسید (اختیاری)</span><input type="url" value={expenseDraft.receipt_url} onChange={e=>setExpenseDraft(v=>({...v,receipt_url:e.target.value}))}/></label>
+    <label className="admin-field admin-product-image-field"><span>یادداشت</span><textarea rows={2} value={expenseDraft.notes} onChange={e=>setExpenseDraft(v=>({...v,notes:e.target.value}))}/></label>
+    <div className="admin-product-form-actions"><button className="admin-action" type="submit" disabled={busy||!financialAccounts.some(a=>a.id===expenseDraft.account_id&&a.is_active)}>ثبت هزینه و تراکنش</button></div>
+   </form>
+   <h4>دفتر تراکنش‌ها</h4>
+   <div className="admin-product-list">{financialTransactions.length===0?<p className="admin-save-note">هنوز تراکنش مالی ثبت نشده است.</p>:financialTransactions.map(t=><article className="admin-product-row" key={t.id}><div><b>{t.direction==="in"?"دریافت":"پرداخت"} · {t.category}</b><small>{t.financial_accounts?.name||financialAccounts.find(a=>a.id===t.account_id)?.name||"حساب"} · {t.description||"بدون شرح"} · {new Date(t.occurred_at).toLocaleString("fa-IR")}</small></div><strong>{t.direction==="in"?"+":"−"}{new Intl.NumberFormat("fa-IR").format(t.amount_toman)} تومان</strong></article>)}</div>
+   <h4>اسناد هزینه</h4>
+   <div className="admin-product-list">{expenses.length===0?<p className="admin-save-note">هنوز هزینه‌ای ثبت نشده است.</p>:expenses.map(e=><article className="admin-product-row" key={e.id}><div><b>{e.title}</b><small>{e.category} · {new Date(e.expense_date).toLocaleDateString("fa-IR")} · {e.notes||"بدون یادداشت"}</small></div><strong>{new Intl.NumberFormat("fa-IR").format(e.amount_toman)} تومان</strong></article>)}</div>
   </>}
   {tab==="inventory"&&<>
    <div className="admin-overview"><div className="admin-overview-card"><b>کالاهای دارای موجودی</b><strong>{inventoryProducts.length}</strong><small>محصولات غیرنمونه و غیربایگانی</small></div><div className="admin-overview-card"><b>نیازمند سفارش مجدد</b><strong>{reorderRows.length}</strong><small>بر اساس آستانه تعریف‌شده هر کالا</small></div></div>

@@ -192,6 +192,32 @@ export async function saveCustomer(input: {id?:string;full_name:string;phone?:st
   return data;
 }
 
+export async function listFinancialAccounts() {
+  const {data,error}=await client().from("financial_accounts").select("*").order("created_at",{ascending:true});
+  if(error)throw error;return data??[];
+}
+export async function saveFinancialAccount(input:{name:string;account_type:"cash"|"bank"|"wallet"|"other";opening_balance:number;currency?:string;is_active?:boolean}) {
+  const {data,error}=await client().from("financial_accounts").insert({name:input.name.trim(),account_type:input.account_type,opening_balance:input.opening_balance,currency:input.currency||"IRT",is_active:input.is_active??true}).select("*").single();
+  if(error)throw error;return data;
+}
+export async function listFinancialTransactions() {
+  const {data,error}=await client().from("financial_transactions").select("*,financial_accounts(name)").order("occurred_at",{ascending:false}).limit(300);
+  if(error)throw error;return data??[];
+}
+export async function createFinancialTransaction(input:{account_id:string;direction:"in"|"out";amount_toman:number;category:string;description?:string}) {
+  const db=client();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("ورود مدیر مالی الزامی است.");
+  const {data,error}=await db.from("financial_transactions").insert({account_id:input.account_id,direction:input.direction,amount_toman:input.amount_toman,category:input.category.trim(),description:input.description?.trim()||null,created_by:user.id}).select("*").single();
+  if(error)throw error;return data;
+}
+export async function listExpenses() {
+  const {data,error}=await client().from("expenses").select("*").order("expense_date",{ascending:false}).limit(300);
+  if(error)throw error;return data??[];
+}
+export async function recordExpense(input:{account_id:string;title:string;category:string;amount_toman:number;expense_date:string;notes?:string;receipt_url?:string}) {
+  const {data,error}=await client().rpc("record_expense",{p_account_id:input.account_id,p_title:input.title.trim(),p_category:input.category.trim(),p_amount_toman:input.amount_toman,p_expense_date:input.expense_date,p_notes:input.notes?.trim()||null,p_receipt_url:input.receipt_url?.trim()||null});
+  if(error)throw error;return data;
+}
+
 export async function listSuppliers() {
   const { data, error } = await client().from("suppliers")
     .select("*").order("name");
