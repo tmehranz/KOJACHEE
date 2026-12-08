@@ -292,21 +292,10 @@ export async function updateOrderShipping(id: string, shippingToman: number) {
   if (!Number.isSafeInteger(shippingToman) || shippingToman < 0 || shippingToman > 1000000000000) {
     throw new Error("هزینه ارسال سفارش باید عدد صحیح و غیرمنفی باشد.");
   }
-  const db = client();
-  const { data: current, error: readError } = await db.from("orders")
-    .select("subtotal_toman,status").eq("id", id).single();
-  if (readError) throw readError;
-  if (!["pending","confirmed","processing"].includes(current.status)) {
-    throw new Error("هزینه ارسال فقط پیش از ارسال سفارش قابل ویرایش است.");
-  }
-  const { data, error } = await db.from("orders")
-    .update({
-      shipping_toman: shippingToman,
-      total_toman: Number(current.subtotal_toman) + shippingToman,
-      updated_at: new Date().toISOString()
-    })
-    .eq("id", id).in("status", ["pending","confirmed","processing"])
-    .select("*").single();
+  const { data, error } = await client().rpc("set_order_shipping", {
+    p_order_id: id,
+    p_shipping_toman: shippingToman
+  });
   if (error) throw error;
   return data;
 }
