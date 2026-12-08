@@ -252,6 +252,9 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   const [reportDescription,setReportDescription]=useState("");
   const [reportBusy,setReportBusy]=useState(false);
   const [mapReports,setMapReports]=useState<any[]>([]);
+  const mapReportsRef=useRef<any[]>([]);
+  mapReportsRef.current=mapReports;
+  const alertedMapReportIdsRef=useRef<Set<string>>(new Set());
   const [showReportQueue,setShowReportQueue]=useState(false);
   const reportModeRef=useRef(false);
   reportModeRef.current=reportMode;
@@ -382,6 +385,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
     if(!gpsPoint){setNotice("برای شروع راهنمای زنده، ابتدا موقعیت من را فعال کن و پس از دریافت GPS دوباره شروع را بزن.");void locateMe();return;}
     if(routeInfo.maneuvers.length===0){setNotice("این مسیر راهنمای مرحله‌ای ندارد؛ نقشه و خط مسیر در دسترس‌اند.");return;}
     navigationManeuversRef.current=routeInfo.maneuvers;navigationIndexRef.current=0;navigationAnnouncedRef.current=0;
+    alertedMapReportIdsRef.current.clear();
     navigationDestinationRef.current=routeEnd;navigationActiveRef.current=true;setNavigationActive(true);
     followLocationRef.current=true;setFollowLocation(true);setMapPanelOpen(false);
     const first=routeInfo.maneuvers[0].instruction;setNavigationCurrent(first);speakPersian(first);
@@ -591,6 +595,20 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
         setGpsPoint(livePoint);setGpsAccuracy(update.coords.accuracy);setGpsStatus("located");setGpsLive(true);
          if(followLocationRef.current)mapRef.current?.easeTo({center:[livePoint.lon,livePoint.lat],zoom:Math.max(mapRef.current.getZoom(),15),duration:450});
          if(navigationActiveRef.current){
+           const now=Date.now();
+           const warning=mapReportsRef.current
+             .filter(report=>report.status==="verified"&&["traffic","accident","police","speed_camera","speed_bump","road_closure","hazard"].includes(report.report_type))
+             .filter(report=>!report.expires_at||new Date(report.expires_at).getTime()>now)
+             .map(report=>({report,distance:distanceMeters(livePoint,{lat:Number(report.latitude),lon:Number(report.longitude)})}))
+             .filter(item=>Number.isFinite(item.distance)&&item.distance<(["road_closure","hazard","accident"].includes(item.report.report_type)?500:350))
+             .sort((a,b)=>a.distance-b.distance)[0];
+           if(warning&&!alertedMapReportIdsRef.current.has(String(warning.report.id))){
+             alertedMapReportIdsRef.current.add(String(warning.report.id));
+             const label=mapReportTypes.find(item=>item.id===warning.report.report_type)?.label||"گزارش مسیر";
+             const message="هشدار مسیر: "+label+" در حدود "+Math.max(50,Math.round(warning.distance/50)*50)+" متر جلوتر";
+             setNotice(message);
+             if(!navigationMutedRef.current)speakPersian(message);
+           }
            const destination=navigationDestinationRef.current;
            if(destination&&distanceMeters(livePoint,destination)<35){navigationActiveRef.current=false;setNavigationActive(false);setNavigationCurrent("به مقصد رسیدی.");if("speechSynthesis" in window&&!navigationMutedRef.current){window.speechSynthesis.cancel();const done=new SpeechSynthesisUtterance("به مقصد رسیدید.");done.lang="fa-IR";window.speechSynthesis.speak(done);}return;}
            const maneuvers=navigationManeuversRef.current;let index=navigationIndexRef.current;const next=maneuvers[index];
