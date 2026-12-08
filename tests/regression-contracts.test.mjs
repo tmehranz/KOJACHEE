@@ -288,15 +288,15 @@ test("official Neshan MapLibre SDK can be enabled by an admin without exposing a
 test("Neshan proxy exposes validated advanced routing and spatial APIs without leaking the service key", async () => {
   const edge = await read("../supabase/functions/kojachee-neshan-services/index.ts");
   assert.match(edge, /action === "direction_historical"/);
-  assert.match(edge, /api\\.neshan\\.org\\/v1\\/direction\\/historical/);
+  assert.ok(edge.includes("https://api.neshan.org/v1/direction/historical"));
   assert.match(edge, /action === "optimize_stops"/);
-  assert.match(edge, /api\\.neshan\\.org\\/v3\\/trip/);
+  assert.ok(edge.includes("https://api.neshan.org/v3/trip"));
   assert.match(edge, /action === "distance_matrix"/);
-  assert.match(edge, /api\\.neshan\\.org\\/v1\\/distance-matrix/);
+  assert.ok(edge.includes("https://api.neshan.org/v1/distance-matrix"));
   assert.match(edge, /action === "isochrone"/);
-  assert.match(edge, /api\\.neshan\\.org\\/v1\\/isochrone/);
+  assert.ok(edge.includes("https://api.neshan.org/v1/isochrone"));
   assert.match(edge, /action === "map_matching"/);
-  assert.match(edge, /api\\.neshan\\.org\\/v3\\/map-matching/);
+  assert.ok(edge.includes("https://api.neshan.org/v3/map-matching"));
   assert.match(edge, /upstreamMethod/);
   assert.match(edge, /NESHAN_SERVICE_KEY/);
   assert.match(edge, /consume_map_neshan_quota/);
