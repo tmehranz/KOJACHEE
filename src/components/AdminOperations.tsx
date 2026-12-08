@@ -81,9 +81,37 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  const [notice,setNotice]=useState("");
  const load=useCallback(async()=>{
   setLoading(true);
-  try{const [s,c,p,m,o,ip,rr,fa,ft,ex,po]=await Promise.all([listSuppliers(),listCustomers(),listContentPages(),listMediaAssets(),listOrders(),listInventoryProducts(),getInventoryReorderReport(),listFinancialAccounts(),listFinancialTransactions(),listExpenses(),listPurchaseOrders()]);setSuppliers(s as Supplier[]);setCustomers(c as Customer[]);setPages(p as Page[]);setMedia(m as Media[]);setOrders(o as Order[]);setOrderStatus(Object.fromEntries((o as Order[]).map(order=>[order.id,order.status])));setInventoryProducts(ip as InventoryProduct[]);setReorderRows(rr as ReorderRow[]);setInventoryForm(v=>({...v,product_id:v.product_id||(ip[0]?.id??"")}));setFinancialAccounts(fa as FinanceAccount[]);setFinancialTransactions(ft as FinanceTransaction[]);setExpenses(ex as Expense[]);setPurchaseOrders(po as PurchaseOrder[]);setPurchaseDraft(v=>({...v,supplier_id:v.supplier_id||(s[0]?.id??"")}));setPurchaseLines(v=>v.map(line=>({...line,product_id:line.product_id||(ip[0]?.id??"")})));setPaymentAccountId(v=>v||(fa.find(a=>a.is_active)?.id??""));setAccountDraft(v=>({...v,account_type:v.account_type||"bank"}));setTransactionDraft(v=>({...v,account_id:v.account_id||(fa[0]?.id??"")}));setExpenseDraft(v=>({...v,account_id:v.account_id||(fa[0]?.id??"")}));setNotice("");}
-  catch(e){setNotice("دریافت اطلاعات ناموفق بود: "+errorText(e));}
-  finally{setLoading(false);}
+  const results=await Promise.allSettled([
+   listSuppliers(),listCustomers(),listContentPages(),listMediaAssets(),listOrders(),
+   listInventoryProducts(),getInventoryReorderReport(),listFinancialAccounts(),
+   listFinancialTransactions(),listExpenses(),listPurchaseOrders()
+  ]);
+  const [s,c,p,m,o,ip,rr,fa,ft,ex,po]=results;
+  const suppliersData=s.status==="fulfilled"?s.value as Supplier[]:[];
+  const customersData=c.status==="fulfilled"?c.value as Customer[]:[];
+  const pagesData=p.status==="fulfilled"?p.value as Page[]:[];
+  const mediaData=m.status==="fulfilled"?m.value as Media[]:[];
+  const ordersData=o.status==="fulfilled"?o.value as Order[]:[];
+  const inventoryData=ip.status==="fulfilled"?ip.value as InventoryProduct[]:[];
+  const reorderData=rr.status==="fulfilled"?rr.value as ReorderRow[]:[];
+  const accountsData=fa.status==="fulfilled"?fa.value as FinanceAccount[]:[];
+  const transactionsData=ft.status==="fulfilled"?ft.value as FinanceTransaction[]:[];
+  const expensesData=ex.status==="fulfilled"?ex.value as Expense[]:[];
+  const purchasesData=po.status==="fulfilled"?po.value as PurchaseOrder[]:[];
+  setSuppliers(suppliersData);setCustomers(customersData);setPages(pagesData);setMedia(mediaData);
+  setOrders(ordersData);setOrderStatus(Object.fromEntries(ordersData.map(order=>[order.id,order.status])));
+  setInventoryProducts(inventoryData);setReorderRows(reorderData);
+  setInventoryForm(v=>({...v,product_id:v.product_id||(inventoryData[0]?.id??"")}));
+  setFinancialAccounts(accountsData);setFinancialTransactions(transactionsData);setExpenses(expensesData);setPurchaseOrders(purchasesData);
+  setPurchaseDraft(v=>({...v,supplier_id:v.supplier_id||(suppliersData[0]?.id??"")}));
+  setPurchaseLines(v=>v.map(line=>({...line,product_id:line.product_id||(inventoryData[0]?.id??"")})));
+  setPaymentAccountId(v=>v||(accountsData.find(a=>a.is_active)?.id??""));
+  setAccountDraft(v=>({...v,account_type:v.account_type||"bank"}));
+  setTransactionDraft(v=>({...v,account_id:v.account_id||(accountsData[0]?.id??"")}));
+  setExpenseDraft(v=>({...v,account_id:v.account_id||(accountsData[0]?.id??"")}));
+  const failed=results.filter(result=>result.status==="rejected").length;
+  setNotice(failed?(`بارگذاری ${failed} بخش از اطلاعات ناموفق بود؛ بخش‌های سالم همچنان در دسترس‌اند. برای تلاش مجدد «بازخوانی» را بزن.`):"");
+  setLoading(false);
  },[]);
  useEffect(()=>{void load();},[load]);
  useEffect(()=>{setSettingsDraft(settings);},[settings]);
