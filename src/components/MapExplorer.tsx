@@ -500,7 +500,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
         const map=new lib.Map({
           container:mapElement.current,
           style:mapStyleUrl,
-          ...(useNeshanMap?{apiKey:appliedNeshanWebKey}:{}),
+          ...(useNeshanMap?{apiKey:appliedNeshanWebKey,traffic:true,poi:true}:{}),
           center:iranCenter,zoom:4.4,minZoom:2,maxZoom:18,renderWorldCopies:false,
           attributionControl:{compact:true}
         });
