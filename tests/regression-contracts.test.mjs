@@ -79,7 +79,7 @@ test("admin can override shipping on an order only before shipment", async () =>
   assert.match(adminData, /export async function updateOrderShipping/);
   assert.match(adminData, /rpc\("set_order_shipping"/);
   assert.match(adminData, /p_shipping_toman: shippingToman/);
-  const migration = await read("../supabase/migrations/20261208164152_atomic_order_shipping_update.sql");
+  const migration = await read("../supabase/migrations/20261208164000_atomic_order_shipping_update.sql");
   assert.match(migration, /private\.can_manage_orders\(\)/);
   assert.match(migration, /for update/i);
   assert.match(migration, /v_status not in \(\x27pending\x27, \x27confirmed\x27, \x27processing\x27\)/);
