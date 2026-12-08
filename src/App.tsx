@@ -11,6 +11,7 @@ import { destinations, products, toman } from "./data";
 const AdminAuthGate = lazy(() => import("./components/AdminAuthGate"));
 const AdminServerCatalog = lazy(() => import("./components/AdminServerCatalog"));
 const AdminOperations = lazy(() => import("./components/AdminOperations"));
+const MapExplorer = lazy(() => import("./components/MapExplorer"));
 import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, listPublishedContentPages, getPublishedContentPage, getMyOrders, cancelPendingOrder, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
 
 type Tab = "home" | "tourism" | "map" | "store" | "trips" | "content" | "management";
@@ -528,13 +529,7 @@ export default function App() {
         <p className="notice">{publicCatalogLoading ? "در حال دریافت مقصدهای منتشرشده از پایگاه داده…" : publicDestinationsLive ? "این فهرست از مقصدهای منتشرشده در پایگاه داده کجاچی دریافت شده است. اطلاعات هر مقصد باید پیش از انتشار توسط تحریریه بررسی شود." : "در حال نمایش مقصدهای نمونه اولیه؛ با انتشار مقصد از پنل مدیریت، فهرست عمومی به‌صورت خودکار از پایگاه داده به‌روزرسانی می‌شود."}</p>
       </>}
 
-      {tab === "map" && <>
-        <PageTitle eyebrow="از شمال تا جنوب" title="ایران را منطقه‌به‌منطقه کشف کن" desc={siteSettings.mapIntro}/>
-        {!publicDestinationsLive && <div className="demo-notice">مقصدهای پیشنهادی فعلاً نمونهٔ نمایشی هستند. نقشهٔ زنده و دادهٔ واقعی مقصدها هنوز تکمیل نشده‌اند.</div>}
-        <div className="regiongrid">{regions.map(region => <button key={region.name} className="region-card" onClick={() => openRegion(region.name)} style={{ backgroundImage: "linear-gradient(0deg, #183d2ce8, #183d2c20), url(" + region.image + ")" }}><MapPin/><b>{region.name} ایران</b><small>{region.provinces}</small><span>مشاهده مقصدها <ArrowLeft size={14}/></span></button>)}</div>
-        <div className="sectionhead"><div><span className="eyebrow">منتخب کجاچی</span><h2>مقصدهای پیشنهادی</h2></div><button className="textbtn" onClick={() => go("tourism")}>همه مقصدها <ArrowLeft size={16}/></button></div>
-        <DestinationGrid items={publicDestinations.slice(0, 3)} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
-      </>}
+      {tab === "map" && <Suspense fallback={<section className="auth-gate"><p>در حال آماده‌سازی نقشه کجاچی…</p></section>}><MapExplorer/></Suspense>}
 
       {tab === "store" && <>
         <PageTitle eyebrow="تجهیزات راه و طبیعت" title="فروشگاه کجاچی" desc={!publicProductsLive ? "در حال نمایش فهرست نمونه اولیه؛ قیمت‌ها و تصاویر نمایشی‌اند و قابل سفارش نیستند." : publicProducts.some(product => (product.stockQuantity ?? 0) > 0) ? siteSettings.storeIntro+" ثبت سفارش به‌صورت پرداخت در محل." : siteSettings.storeIntro+" محصولات منتشرشده فعلاً موجودی قابل سفارش ندارند."}/>
@@ -889,7 +884,7 @@ function AdminConsole({ settings, onChange, products: catalog, onProductsChange,
   const [draftDestination, setDraftDestination] = useState({ name: "", province: "", region: "مرکز", tag: "", description: "", image: "", bestSeason: "", duration: "", difficulty: "", featured: false });
   const update = (key: keyof SiteSettings, value: string) => onChange({ ...settings, [key]: value });
   const tabs = [
-    ["overview", "نمای کلی"], ["server", "داده‌های سرور"], ["operations", "عملیات و محتوا"], ["backup", "پشتیبان‌گیری"]
+    ["overview", "نمای کلی"], ["server", "داده‌های سرور"], ["map", "نقشه و مکان‌ها"], ["operations", "عملیات و محتوا"], ["backup", "پشتیبان‌گیری"]
   ];
   const exportSettings = () => {
     const blob = new Blob([JSON.stringify({ format: "kojachee-admin-backup", version: 2, exportedAt: new Date().toISOString(), settings, products: catalog, destinations: destinationCatalog }, null, 2)], { type: "application/json" });
@@ -935,6 +930,7 @@ function AdminConsole({ settings, onChange, products: catalog, onProductsChange,
       <p className="admin-save-note">توجه: تغییرات کاتالوگ فعلاً فقط در حافظه محلی همین مرورگر ذخیره می‌شود؛ قیمت‌ها و تصاویر باید پیش از فروش واقعی تأیید شوند.</p>
     </div>}
     {section === "server" && <Suspense fallback={<p className="admin-save-note">در حال بارگذاری مدیریت کاتالوگ…</p>}><AdminServerCatalog/></Suspense>}
+    {section === "map" && <Suspense fallback={<p className="admin-save-note">در حال بارگذاری ابزار نقشه…</p>}><MapExplorer adminMode/></Suspense>}
     {section === "operations" && <Suspense fallback={<p className="admin-save-note">در حال بارگذاری عملیات و محتوا…</p>}><AdminOperations settings={settings} onSettingsChange={onChange}/></Suspense>}
     {section === "brand" && <div className="admin-form-grid">{field("نام برند", "brandName")}{field("شعار کوتاه زیر نام", "tagline")}{field("آدرس لوگو (URL)", "logoUrl", false, "می‌توانی لینک مستقیم تصویر را وارد کنی یا فایل لوگو را بارگذاری کنی.")}<div className="admin-field"><span>بارگذاری فایل لوگو</span><button className="admin-secondary" onClick={uploadLogo}>انتخاب تصویر لوگو</button><small>PNG، JPG، WebP یا SVG؛ حداکثر ۹۰۰ کیلوبایت. فایل در مرورگر ذخیره می‌شود.</small></div>{settings.logoUrl && <div className="admin-logo-preview"><img src={settings.logoUrl} alt="پیش‌نمایش لوگو"/><button className="admin-secondary" onClick={() => update("logoUrl", "")}>حذف لوگو و بازگشت به نشان متنی</button></div>}</div>}
     {section === "appearance" && <div className="admin-form-grid">{(["primaryColor","accentColor","pageBackground"] as const).map((key) => <label className="admin-field color-field" key={key}><span>{key === "primaryColor" ? "رنگ اصلی برند" : key === "accentColor" ? "رنگ تأکیدی" : "رنگ پس‌زمینه صفحه"}</span><div><input type="color" value={settings[key]} onChange={e => update(key, e.target.value)}/><input value={settings[key]} onChange={e => update(key, e.target.value)} aria-label="کد رنگ HEX"/></div></label>)}<div className="admin-color-preview" style={{ background: settings.pageBackground, borderColor: settings.primaryColor }}><b style={{ color: settings.primaryColor }}>پیش‌نمایش رنگ‌های انتخابی</b><button style={{ background: settings.primaryColor }}>دکمه اصلی</button><span style={{ color: settings.accentColor }}>رنگ تأکیدی</span></div></div>}
