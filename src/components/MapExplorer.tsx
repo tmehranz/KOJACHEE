@@ -541,16 +541,31 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
         if(world)return false;
         return normalize([place.name,place.city,place.province,place.address,...(place.tags||[])].filter(Boolean).join(" ")).includes(needle);
       }).slice(0,8).map(place=>({lat:Number(place.latitude),lon:Number(place.longitude),label:[place.name,place.city,place.province].filter(Boolean).join("، "),type:place.category}));
-      const waitMs=Math.max(0,900-(Date.now()-lastNominatimSearch.current));if(waitMs>0)await new Promise(resolve=>setTimeout(resolve,waitMs));
-      lastNominatimSearch.current=Date.now();let remote:SearchResult[]=[];const center=mapRef.current?.getCenter();
+      let remote:SearchResult[]=[];const center=mapRef.current?.getCenter();
+      if(!world&&supabase){
+        try{
+          const sessionResult=await supabase.auth.getSession();
+          if(sessionResult.data.session){
+            const neshan=await supabase.functions.invoke("kojachee-neshan-services",{body:{action:"search",term:queryText,center:{lat:center?.lat??iranCenter[1],lon:center?.lng??iranCenter[0]}}});
+            const items=neshan.data?.ok?neshan.data?.data?.items||[]:[];
+            remote=items.map((item:any)=>({lat:Number(item.location?.y),lon:Number(item.location?.x),label:[item.title,item.address,item.region,item.neighbourhood].filter(Boolean).join("، ")||queryText,type:item.type,address:item.address})).filter((item:SearchResult)=>Number.isFinite(item.lat)&&Number.isFinite(item.lon));
+            if(remote.length)setNotice("نتایج جست‌وجو از سرویس رسمی نشان دریافت شد.");
+          }
+        }catch{/* Neshan needs a service key; open geocoders remain the fallback. */}
+      }
+      if(remote.length<3){
+        const waitMs=Math.max(0,900-(Date.now()-lastNominatimSearch.current));if(waitMs>0)await new Promise(resolve=>setTimeout(resolve,waitMs));
+        lastNominatimSearch.current=Date.now();
+      }
       const photonParams=new URLSearchParams({q:queryText,lang:"fa",limit:"8"});
       if(center){photonParams.set("lat",String(center.lat));photonParams.set("lon",String(center.lng));}
-      try{
+      if(remote.length<3)try{
         const response=await fetch("https://photon.komoot.io/api/?"+photonParams.toString(),{headers:{Accept:"application/json"}});
-        if(response.ok){const photon=await response.json();remote=(photon.features||[]).filter((feature:any)=>world||String(feature.properties?.countrycode||"").toLowerCase()==="ir").map((feature:any)=>{
+        if(response.ok){const photon=await response.json();const photonResults=(photon.features||[]).filter((feature:any)=>world||String(feature.properties?.countrycode||"").toLowerCase()==="ir").map((feature:any)=>{
           const [lon,lat]=feature.geometry?.coordinates||[];const p=feature.properties||{};
           return {lat:Number(lat),lon:Number(lon),label:[p.name,p.street,p.housenumber,p.city||p.locality,p.state,p.country].filter(Boolean).join("، ")||queryText,type:p.type};
-        }).filter((item:SearchResult)=>Number.isFinite(item.lat)&&Number.isFinite(item.lon));}
+        }).filter((item:SearchResult)=>Number.isFinite(item.lat)&&Number.isFinite(item.lon));
+        remote=[...remote,...photonResults];}
       }catch{/* Independent geocoder fallback below. */}
       if(remote.length<3){
         const params=new URLSearchParams({format:"jsonv2",q:queryText,limit:"8","accept-language":"fa","addressdetails":"1"});
