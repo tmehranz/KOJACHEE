@@ -240,7 +240,7 @@ test("map supports additional nearby amenities and motorcycle routing while guar
   assert.match(mapExplorer, /\["atm","خودپرداز"/);
   assert.match(mapExplorer, /\["bank","بانک"/);
   assert.match(mapExplorer, /\["ev_charging","شارژ خودروی برقی"/);
-  assert.match(mapExplorer, /data زمان‌بندی و مسیرهای GTFS/);
+  assert.match(mapExplorer, /GTFS شهرها نیاز دارد/);
   assert.match(mapExplorer, /mode.id==="transit"\|\|mode.id==="marine"/);
 });
 
