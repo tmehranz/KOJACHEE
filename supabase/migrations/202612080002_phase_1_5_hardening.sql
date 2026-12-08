@@ -201,6 +201,9 @@ create policy "customer self or admin read" on public.customers
 create policy "customer admin manage" on public.customers
   for all using (public.is_admin()) with check (public.is_admin());
 
+-- Direct client order creation remains disabled until a trusted transactional checkout RPC exists.
+drop policy if exists "order owner create" on public.orders;
+
 -- Order operations: warehouse/admin may process; finance/admin may inspect.
 drop policy if exists "order owner or staff read" on public.orders;
 create policy "order owner or authorized staff read" on public.orders
@@ -237,7 +240,7 @@ create policy "audit logs admin read" on public.audit_logs
   for select using (public.is_admin());
 
 -- Editors cannot directly overwrite stock; every quantity change must be a ledger movement.
-revoke select on public.products from anon, authenticated;
+revoke all on table public.products from anon, authenticated;
 grant select (id, category_id, sku, name, slug, description, price_toman, compare_at_price_toman, status, is_demo, created_at, updated_at, brand, barcode, unit, gallery_urls, published_at)
   on public.products to anon, authenticated;
 revoke update on public.products from authenticated;\nrevoke insert on public.products from authenticated;\ngrant insert (category_id, sku, name, slug, description, price_toman, compare_at_price_toman, status, is_demo, brand, barcode, unit, low_stock_threshold, gallery_urls, published_at)\n  on public.products to authenticated;
@@ -341,6 +344,7 @@ select date_trunc('month', e.expense_date)::date as month,
        e.category, sum(e.amount_toman) as total_toman, count(*) as expense_count
 from public.expenses e
 group by date_trunc('month', e.expense_date)::date, e.category;
+grant select on public.finance_monthly_summary, public.expense_monthly_summary to authenticated;
 
 -- Updated-at coverage for new editable entities.
 drop trigger if exists set_updated_at on public.content_pages;
