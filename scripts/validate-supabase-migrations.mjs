@@ -11,6 +11,9 @@ const customerSync = await readFile(new URL("../supabase/migrations/202612081435
 const financeExpense = await readFile(new URL("../supabase/migrations/20261208143803_add_atomic_expense_recording.sql", import.meta.url), "utf8");
 const orderPayment = await readFile(new URL("../supabase/migrations/20261208144010_record_cod_order_payment_to_finance_ledger.sql", import.meta.url), "utf8");
 const procurement = await readFile(new URL("../supabase/migrations/20261208144251_add_purchase_order_and_receiving_workflow.sql", import.meta.url), "utf8");
+const fkIndexes = await readFile(new URL("../supabase/migrations/20261208150000_index_missing_foreign_key_columns.sql", import.meta.url), "utf8");
+const anonPrivileges = await readFile(new URL("../supabase/migrations/20261208150100_restrict_anonymous_table_mutations.sql", import.meta.url), "utf8");
+const productGrants = await readFile(new URL("../supabase/migrations/20261208150200_restore_product_catalog_grants_and_finish_fk_indexes.sql", import.meta.url), "utf8");
 const authRls = await readFile(new URL("../supabase/migrations/20261208140446_optimize_auth_rls_policy_evaluation.sql", import.meta.url), "utf8");
 const splitPolicies = await readFile(new URL("../supabase/migrations/20261208140530_split_rls_write_policies.sql", import.meta.url), "utf8");
 const profileUpdate = await readFile(new URL("../supabase/migrations/20261208140542_combine_profile_update_policy.sql", import.meta.url), "utf8");
@@ -65,6 +68,12 @@ const privateChecks = [
   ["public compatibility RPCs run as invoker", (privateFunctions.match(/security invoker/gi) || []).length >= 9],
   ["private business RPCs are restricted to authenticated users", privateFunctions.toLowerCase().includes("grant execute on function private.create_cod_order(jsonb, jsonb, text) to authenticated, service_role")]
 ];
+const latestHardeningChecks = [
+  ["foreign-key index migration only adds missing leading-column B-tree indexes", fkIndexes.includes("indnkeyatts >= cardinality(c.conkey)") && fkIndexes.includes("CREATE INDEX IF NOT EXISTS")],
+  ["anonymous users cannot mutate public tables", anonPrivileges.includes("REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER") && anonPrivileges.includes("FROM anon")],
+  ["product catalog grants permit public reads and authenticated editor writes", productGrants.includes("GRANT SELECT ON TABLE public.products TO anon, authenticated") && productGrants.includes("GRANT INSERT, UPDATE, DELETE ON TABLE public.products TO authenticated")],
+  ["remaining foreign-key indexes are added and duplicate indexes removed", productGrants.includes("destination_media_media_id_idx") && productGrants.includes("favorites_destination_id_idx") && productGrants.includes("supplier_products_product_id_idx") && productGrants.includes("DROP INDEX IF EXISTS public.idx_orders_user_id_fk")]
+];
 const operationsChecks = [
   ["trigger functions are not exposed as direct RPCs", triggerHardening.toLowerCase().includes("revoke all on function public.write_audit_log() from public, anon, authenticated") && triggerHardening.toLowerCase().includes("revoke all on function public.apply_inventory_movement() from public, anon, authenticated")],
   ["auth uid calls are wrapped for statement-level evaluation", authRls.includes("(select auth.uid())") && authRls.includes("alter policy")],
@@ -79,12 +88,13 @@ const operationsChecks = [
 const failed = checks.filter(([, passed]) => !passed);
 const failedPrivate = privateChecks.filter(([, passed]) => !passed);
 const failedOperations = operationsChecks.filter(([, passed]) => !passed);
+const failedLatestHardening = latestHardeningChecks.filter(([, passed]) => !passed);
 const failedSecurity = securityChecks.filter(([, passed]) => !passed);
 const failedSchema = schemaChecks.filter(([, passed]) => !passed);
-if (missing.length || failed.length || failedSchema.length || failedSecurity.length || failedPrivate.length || failedOperations.length) {
+if (missing.length || failed.length || failedSchema.length || failedSecurity.length || failedPrivate.length || failedOperations.length || failedLatestHardening.length) {
   console.error("Supabase migration validation failed.");
   if (missing.length) console.error("Missing required SQL:", missing);
-  for (const [label] of [...failed, ...failedSchema, ...failedSecurity, ...failedPrivate, ...failedOperations]) console.error("Failed:", label);
+  for (const [label] of [...failed, ...failedSchema, ...failedSecurity, ...failedPrivate, ...failedOperations, ...failedLatestHardening]) console.error("Failed:", label);
   process.exit(1);
 }
 const phase2DollarTags = [...phase2.matchAll(/\$[a-zA-Z_]*\$/g)].map((match) => match[0]);
@@ -94,4 +104,4 @@ if (phase2.includes("\\n") || ![...phase2TagCounts.values()].every((count) => co
   console.error("Phase 2 migration contains malformed newline escapes or unpaired dollar-quoted blocks.");
   process.exit(1);
 }
-console.log("Supabase migration structure validated (" + (required.length + checks.length + schemaChecks.length + securityChecks.length + privateChecks.length + operationsChecks.length + 2) + " checks).");
+console.log("Supabase migration structure validated (" + (required.length + checks.length + schemaChecks.length + securityChecks.length + privateChecks.length + operationsChecks.length + latestHardeningChecks.length + 2) + " checks).");
