@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { listSuppliers, saveSupplier, listContentPages, saveContentPage, listMediaAssets, uploadMediaAsset, listOrders, updateOrderStatus } from "../lib/adminData";
+import { listSuppliers, saveSupplier, listContentPages, saveContentPage, listMediaAssets, uploadMediaAsset, listOrders, updateOrderStatus, listInventoryProducts, createInventoryMovement, getInventoryReorderReport } from "../lib/adminData";
 
 type Supplier = { id:string; name:string; phone:string|null; email:string|null; website:string|null; address:string|null; verification_status:"unverified"|"contacted"|"verified"|"rejected"; notes:string|null };
 type Page = { id:string; title:string; slug:string; summary:string|null; content:unknown; seo_title:string|null; seo_description:string|null; status:"draft"|"published"|"archived"; updated_at:string };
 type Media = { id:string; file_name:string; public_url:string|null; alt_text:string|null; caption:string|null; size_bytes:number|null; created_at:string };
 type Order = { id:string; order_number:number; status:string; payment_status:string; payment_method:string|null; subtotal_toman:number; shipping_toman:number; total_toman:number; shipping_address:Record<string,unknown>|null; customer_note:string|null; created_at:string; order_items:Array<{id:string;product_name_snapshot:string;quantity:number;unit_price_toman:number;line_total_toman:number}> };
+type InventoryProduct={id:string;sku:string|null;name:string;stock_quantity:number;low_stock_threshold:number;status:string};
+type ReorderRow={product_id:string;sku:string|null;product_name:string;stock_quantity:number;reorder_threshold:number;suggested_reorder_quantity:number};
 const errorText=(error:unknown)=>error instanceof Error?error.message:"خطای نامشخص";
 const emptySupplier:SupplierDraft={name:"",phone:"",email:"",website:"",address:"",verification_status:"unverified",notes:""};
 type SupplierDraft={name:string;phone:string;email:string;website:string;address:string;verification_status:Supplier["verification_status"];notes:string};
@@ -12,11 +14,14 @@ type PageDraft={title:string;slug:string;summary:string;body:string;seo_title:st
 const emptyPage:PageDraft={title:"",slug:"",summary:"",body:"",seo_title:"",seo_description:"",status:"draft"};
 const slug=(value:string)=>{const s=value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");return s||"fa-"+Array.from(value.trim()).map(c=>(c.codePointAt(0)||0).toString(16)).join("-").slice(0,160)};
 export default function AdminOperations(){
- const [tab,setTab]=useState<"suppliers"|"pages"|"media"|"orders">("suppliers");
+ const [tab,setTab]=useState<"suppliers"|"pages"|"media"|"orders"|"inventory">("suppliers");
  const [suppliers,setSuppliers]=useState<Supplier[]>([]);
  const [pages,setPages]=useState<Page[]>([]);
  const [media,setMedia]=useState<Media[]>([]);
  const [orders,setOrders]=useState<Order[]>([]);
+ const [inventoryProducts,setInventoryProducts]=useState<InventoryProduct[]>([]);
+ const [reorderRows,setReorderRows]=useState<ReorderRow[]>([]);
+ const [inventoryForm,setInventoryForm]=useState({product_id:"",movement_type:"purchase_receipt" as "opening"|"purchase_receipt"|"sale"|"return"|"adjustment"|"damage",quantity:"1",note:""});
  const [orderStatus,setOrderStatus]=useState<Record<string,string>>({});
  const [supplier,setSupplier]=useState<SupplierDraft>(emptySupplier);
  const [page,setPage]=useState<PageDraft>(emptyPage);
@@ -30,7 +35,7 @@ export default function AdminOperations(){
  const [notice,setNotice]=useState("");
  const load=useCallback(async()=>{
   setLoading(true);
-  try{const [s,p,m,o]=await Promise.all([listSuppliers(),listContentPages(),listMediaAssets(),listOrders()]);setSuppliers(s as Supplier[]);setPages(p as Page[]);setMedia(m as Media[]);setOrders(o as Order[]);setOrderStatus(Object.fromEntries((o as Order[]).map(order=>[order.id,order.status])));setNotice("");}
+  try{const [s,p,m,o,ip,rr]=await Promise.all([listSuppliers(),listContentPages(),listMediaAssets(),listOrders(),listInventoryProducts(),getInventoryReorderReport()]);setSuppliers(s as Supplier[]);setPages(p as Page[]);setMedia(m as Media[]);setOrders(o as Order[]);setOrderStatus(Object.fromEntries((o as Order[]).map(order=>[order.id,order.status])));setInventoryProducts(ip as InventoryProduct[]);setReorderRows(rr as ReorderRow[]);setInventoryForm(v=>({...v,product_id:v.product_id||(ip[0]?.id??"")}));setNotice("");}
   catch(e){setNotice("دریافت اطلاعات ناموفق بود: "+errorText(e));}
   finally{setLoading(false);}
  },[]);
@@ -41,7 +46,7 @@ export default function AdminOperations(){
  const editPage=(item:Page)=>{const content=Array.isArray(item.content)?item.content as Array<{text?:string}>:[];setPageId(item.id);setPage({title:item.title,slug:item.slug,summary:item.summary||"",body:content.map(x=>x?.text||"").filter(Boolean).join("\n\n"),seo_title:item.seo_title||"",seo_description:item.seo_description||"",status:item.status});setTab("pages");};
  return <section className="admin-catalog">
   <div className="admin-catalog-head"><div><h3>مدیریت عملیات و محتوا</h3><p>تأمین‌کنندگان، صفحات محتوایی و کتابخانه رسانه به دیتابیس و فضای ذخیره‌سازی متصل‌اند.</p></div><button className="admin-secondary" type="button" onClick={()=>void load()} disabled={loading||busy}>بازخوانی</button></div>
-  <div className="admin-tabs" role="tablist"><button type="button" className={tab==="suppliers"?"active":""} onClick={()=>setTab("suppliers")}>تأمین‌کنندگان ({suppliers.length})</button><button type="button" className={tab==="pages"?"active":""} onClick={()=>setTab("pages")}>صفحات محتوا ({pages.length})</button><button type="button" className={tab==="media"?"active":""} onClick={()=>setTab("media")}>کتابخانه رسانه ({media.length})</button><button type="button" className={tab==="orders"?"active":""} onClick={()=>setTab("orders")}>سفارش‌ها ({orders.length})</button></div>
+  <div className="admin-tabs" role="tablist"><button type="button" className={tab==="suppliers"?"active":""} onClick={()=>setTab("suppliers")}>تأمین‌کنندگان ({suppliers.length})</button><button type="button" className={tab==="pages"?"active":""} onClick={()=>setTab("pages")}>صفحات محتوا ({pages.length})</button><button type="button" className={tab==="media"?"active":""} onClick={()=>setTab("media")}>کتابخانه رسانه ({media.length})</button><button type="button" className={tab==="orders"?"active":""} onClick={()=>setTab("orders")}>سفارش‌ها ({orders.length})</button><button type="button" className={tab==="inventory"?"active":""} onClick={()=>setTab("inventory")}>انبار ({inventoryProducts.length})</button></div>
   {tab==="suppliers"&&<>
    <form className="admin-product-form" onSubmit={saveSupplierForm}>
     <label className="admin-field"><span>نام تأمین‌کننده *</span><input value={supplier.name} onChange={e=>setSupplier(v=>({...v,name:e.target.value}))} required/></label>
@@ -67,6 +72,19 @@ export default function AdminOperations(){
     <div className="admin-product-form-actions"><button className="admin-action" disabled={busy} type="submit">{busy?"در حال ذخیره…":pageId?"ذخیره ویرایش صفحه":"ایجاد صفحه"}</button><button className="admin-secondary" type="button" onClick={()=>{setPage(emptyPage);setPageId(null);}}>پاک‌کردن فرم</button></div>
    </form>
    <div className="admin-product-list">{pages.map(p=><article className="admin-product-row" key={p.id}><div><b>{p.title}</b><small>/{p.slug} · {p.status} · {new Date(p.updated_at).toLocaleDateString("fa-IR")}</small></div><button className="admin-secondary" type="button" onClick={()=>editPage(p)}>ویرایش</button><button className="admin-secondary" type="button" onClick={()=>{setPageId(p.id);setPage({title:p.title,slug:p.slug,summary:p.summary||"",body:(Array.isArray(p.content)?(p.content as Array<{text?:string}>).map(x=>x?.text||"").join("\n\n"):""),seo_title:p.seo_title||"",seo_description:p.seo_description||"",status:"archived"});}}>بایگانی</button></article>)}</div>
+  </>}
+  {tab==="inventory"&&<>
+   <div className="admin-overview"><div className="admin-overview-card"><b>کالاهای دارای موجودی</b><strong>{inventoryProducts.length}</strong><small>محصولات غیرنمونه و غیربایگانی</small></div><div className="admin-overview-card"><b>نیازمند سفارش مجدد</b><strong>{reorderRows.length}</strong><small>بر اساس آستانه تعریف‌شده هر کالا</small></div></div>
+   <form className="admin-product-form" onSubmit={async e=>{e.preventDefault();if(busy||!inventoryForm.product_id)return;const qty=Math.round(Number(inventoryForm.quantity));if(!Number.isSafeInteger(qty)||qty<=0){setNotice("تعداد باید عدد صحیح و بزرگ‌تر از صفر باشد.");return;}const negative=inventoryForm.movement_type==="sale"||inventoryForm.movement_type==="damage";const delta=inventoryForm.movement_type==="adjustment"?Number(inventoryForm.quantity):(negative?-qty:qty);if(!Number.isSafeInteger(delta)||delta===0){setNotice("مقدار اصلاح موجودی باید عدد صحیح و غیرصفر باشد.");return;}setBusy(true);setNotice("");try{await createInventoryMovement({product_id:inventoryForm.product_id,movement_type:inventoryForm.movement_type,quantity_delta:delta,note:inventoryForm.note});setInventoryForm(v=>({...v,quantity:"1",note:""}));setNotice("گردش موجودی ثبت شد؛ مانده کالا از دفتر گردش محاسبه و به‌روزرسانی شد.");await load();}catch(e){setNotice("ثبت گردش موجودی ناموفق بود: "+errorText(e));}finally{setBusy(false);}}}>
+    <label className="admin-field admin-product-image-field"><span>کالا</span><select value={inventoryForm.product_id} onChange={e=>setInventoryForm(v=>({...v,product_id:e.target.value}))} required><option value="">انتخاب کالا</option>{inventoryProducts.map(p=><option key={p.id} value={p.id}>{p.name}{p.sku?" · "+p.sku:""} · موجودی {p.stock_quantity}</option>)}</select></label>
+    <label className="admin-field"><span>نوع گردش</span><select value={inventoryForm.movement_type} onChange={e=>setInventoryForm(v=>({...v,movement_type:e.target.value as typeof v.movement_type}))}><option value="opening">موجودی اولیه (+)</option><option value="purchase_receipt">رسید خرید (+)</option><option value="return">مرجوعی (+)</option><option value="sale">خروج بابت فروش (−)</option><option value="damage">ضایعات (−)</option><option value="adjustment">اصلاح موجودی (با علامت + یا −)</option></select></label>
+    <label className="admin-field"><span>{inventoryForm.movement_type==="adjustment"?"تغییر موجودی (مثلاً -2 یا 5)":"تعداد"}</span><input type="number" step="1" value={inventoryForm.quantity} onChange={e=>setInventoryForm(v=>({...v,quantity:e.target.value}))} required/></label>
+    <label className="admin-field admin-product-image-field"><span>یادداشت / مرجع</span><input value={inventoryForm.note} onChange={e=>setInventoryForm(v=>({...v,note:e.target.value}))} placeholder="مثلاً رسید خرید یا شمارش انبار"/></label>
+    <div className="admin-product-form-actions"><button className="admin-action" type="submit" disabled={busy||!inventoryForm.product_id}>ثبت گردش موجودی</button></div>
+   </form>
+   <h4>کالاهای نیازمند سفارش مجدد</h4>
+   <div className="admin-product-list">{reorderRows.length===0?<p className="admin-save-note">در حال حاضر کالایی زیر آستانه سفارش مجدد نیست؛ یا هنوز آستانه/موجودی تعریف نشده است.</p>:reorderRows.map(p=><article className="admin-product-row" key={p.product_id}><div><b>{p.product_name}</b><small>موجودی: {p.stock_quantity} · آستانه: {p.reorder_threshold} · پیشنهاد سفارش: {p.suggested_reorder_quantity}</small></div></article>)}</div>
+   <div className="admin-product-list">{inventoryProducts.map(p=><article className="admin-product-row" key={p.id}><div><b>{p.name}</b><small>{p.sku||"بدون SKU"} · موجودی فعلی: {p.stock_quantity} · آستانه: {p.low_stock_threshold}</small></div></article>)}</div>
   </>}
   {tab==="orders"&&<div className="admin-product-list">{orders.length===0?<p className="admin-save-note">هنوز سفارشی در دیتابیس ثبت نشده است. سفارش‌های آزمایشی ساخته نمی‌شوند.</p>:orders.map(order=>{const address=order.shipping_address||{};return <article className="admin-product-row" key={order.id}><div><b>سفارش #{new Intl.NumberFormat("fa-IR").format(order.order_number)}</b><small>{new Date(order.created_at).toLocaleString("fa-IR")} · {new Intl.NumberFormat("fa-IR").format(order.total_toman)} تومان · {order.payment_status==="paid"?"پرداخت‌شده":order.payment_status==="unpaid"?"پرداخت‌نشده":order.payment_status}</small><small>{String(address.recipient_name||"") } · {String(address.phone||"")} · {String(address.address||"")}</small><small>{order.order_items.map(item=>item.product_name_snapshot+" × "+item.quantity).join("، ")}</small></div><select aria-label="وضعیت سفارش" value={orderStatus[order.id]||order.status} onChange={e=>setOrderStatus(v=>({...v,[order.id]:e.target.value}))}><option value="pending">در انتظار بررسی</option><option value="confirmed">تأییدشده</option><option value="processing">در حال آماده‌سازی</option><option value="shipped">ارسال‌شده</option><option value="delivered">تحویل‌شده</option></select><button className="admin-secondary" type="button" disabled={busy||orderStatus[order.id]===order.status} onClick={async()=>{setBusy(true);setNotice("");try{await updateOrderStatus(order.id,orderStatus[order.id] as "confirmed"|"processing"|"shipped"|"delivered");setNotice("وضعیت سفارش به‌روزرسانی شد.");await load();}catch(e){setNotice("تغییر وضعیت سفارش ناموفق بود: "+errorText(e));}finally{setBusy(false);}}}>ذخیره وضعیت</button></article>})}</div>}
   {tab==="media"&&<>
