@@ -340,3 +340,12 @@ test("Neshan predictive traffic routing supports scheduled departure and arrival
   assert.match(mapExplorer, /محاسبه با ترافیک پیش‌بینی‌شده/);
   assert.match(mapExplorer, /routeScheduleType==="DepartAt"/);
 });
+
+test("Neshan isochrone API renders a real GeoJSON reachability area on the map", () => {
+  assert.match(mapExplorer, /calculateIsochrone/);
+  assert.match(mapExplorer, /action:"isochrone"/);
+  assert.match(mapExplorer, /ensureIsochroneLayers/);
+  assert.match(mapExplorer, /kojachee-isochrone-fill/);
+  assert.match(mapExplorer, /محدوده دسترسی روی نقشه/);
+  assert.match(mapExplorer, /setIsochroneData\(geojson\)/);
+});
