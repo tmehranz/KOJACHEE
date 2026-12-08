@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { listSuppliers, saveSupplier, listContentPages, saveContentPage, listMediaAssets, uploadMediaAsset } from "../lib/adminData";
+import { listSuppliers, saveSupplier, listContentPages, saveContentPage, listMediaAssets, uploadMediaAsset, listOrders, updateOrderStatus } from "../lib/adminData";
 
 type Supplier = { id:string; name:string; phone:string|null; email:string|null; website:string|null; address:string|null; verification_status:"unverified"|"contacted"|"verified"|"rejected"; notes:string|null };
 type Page = { id:string; title:string; slug:string; summary:string|null; content:unknown; seo_title:string|null; seo_description:string|null; status:"draft"|"published"|"archived"; updated_at:string };
 type Media = { id:string; file_name:string; public_url:string|null; alt_text:string|null; caption:string|null; size_bytes:number|null; created_at:string };
+type Order = { id:string; order_number:number; status:string; payment_status:string; payment_method:string|null; subtotal_toman:number; shipping_toman:number; total_toman:number; shipping_address:Record<string,unknown>|null; customer_note:string|null; created_at:string; order_items:Array<{id:string;product_name_snapshot:string;quantity:number;unit_price_toman:number;line_total_toman:number}> };
 const errorText=(error:unknown)=>error instanceof Error?error.message:"خطای نامشخص";
 const emptySupplier:SupplierDraft={name:"",phone:"",email:"",website:"",address:"",verification_status:"unverified",notes:""};
 type SupplierDraft={name:string;phone:string;email:string;website:string;address:string;verification_status:Supplier["verification_status"];notes:string};
@@ -11,10 +12,12 @@ type PageDraft={title:string;slug:string;summary:string;body:string;seo_title:st
 const emptyPage:PageDraft={title:"",slug:"",summary:"",body:"",seo_title:"",seo_description:"",status:"draft"};
 const slug=(value:string)=>{const s=value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");return s||"fa-"+Array.from(value.trim()).map(c=>(c.codePointAt(0)||0).toString(16)).join("-").slice(0,160)};
 export default function AdminOperations(){
- const [tab,setTab]=useState<"suppliers"|"pages"|"media">("suppliers");
+ const [tab,setTab]=useState<"suppliers"|"pages"|"media"|"orders">("suppliers");
  const [suppliers,setSuppliers]=useState<Supplier[]>([]);
  const [pages,setPages]=useState<Page[]>([]);
  const [media,setMedia]=useState<Media[]>([]);
+ const [orders,setOrders]=useState<Order[]>([]);
+ const [orderStatus,setOrderStatus]=useState<Record<string,string>>({});
  const [supplier,setSupplier]=useState<SupplierDraft>(emptySupplier);
  const [page,setPage]=useState<PageDraft>(emptyPage);
  const [supplierId,setSupplierId]=useState<string|null>(null);
@@ -27,7 +30,7 @@ export default function AdminOperations(){
  const [notice,setNotice]=useState("");
  const load=useCallback(async()=>{
   setLoading(true);
-  try{const [s,p,m]=await Promise.all([listSuppliers(),listContentPages(),listMediaAssets()]);setSuppliers(s as Supplier[]);setPages(p as Page[]);setMedia(m as Media[]);setNotice("");}
+  try{const [s,p,m,o]=await Promise.all([listSuppliers(),listContentPages(),listMediaAssets(),listOrders()]);setSuppliers(s as Supplier[]);setPages(p as Page[]);setMedia(m as Media[]);setOrders(o as Order[]);setOrderStatus(Object.fromEntries((o as Order[]).map(order=>[order.id,order.status])));setNotice("");}
   catch(e){setNotice("دریافت اطلاعات ناموفق بود: "+errorText(e));}
   finally{setLoading(false);}
  },[]);
@@ -38,7 +41,7 @@ export default function AdminOperations(){
  const editPage=(item:Page)=>{const content=Array.isArray(item.content)?item.content as Array<{text?:string}>:[];setPageId(item.id);setPage({title:item.title,slug:item.slug,summary:item.summary||"",body:content.map(x=>x?.text||"").filter(Boolean).join("\n\n"),seo_title:item.seo_title||"",seo_description:item.seo_description||"",status:item.status});setTab("pages");};
  return <section className="admin-catalog">
   <div className="admin-catalog-head"><div><h3>مدیریت عملیات و محتوا</h3><p>تأمین‌کنندگان، صفحات محتوایی و کتابخانه رسانه به دیتابیس و فضای ذخیره‌سازی متصل‌اند.</p></div><button className="admin-secondary" type="button" onClick={()=>void load()} disabled={loading||busy}>بازخوانی</button></div>
-  <div className="admin-tabs" role="tablist"><button type="button" className={tab==="suppliers"?"active":""} onClick={()=>setTab("suppliers")}>تأمین‌کنندگان ({suppliers.length})</button><button type="button" className={tab==="pages"?"active":""} onClick={()=>setTab("pages")}>صفحات محتوا ({pages.length})</button><button type="button" className={tab==="media"?"active":""} onClick={()=>setTab("media")}>کتابخانه رسانه ({media.length})</button></div>
+  <div className="admin-tabs" role="tablist"><button type="button" className={tab==="suppliers"?"active":""} onClick={()=>setTab("suppliers")}>تأمین‌کنندگان ({suppliers.length})</button><button type="button" className={tab==="pages"?"active":""} onClick={()=>setTab("pages")}>صفحات محتوا ({pages.length})</button><button type="button" className={tab==="media"?"active":""} onClick={()=>setTab("media")}>کتابخانه رسانه ({media.length})</button><button type="button" className={tab==="orders"?"active":""} onClick={()=>setTab("orders")}>سفارش‌ها ({orders.length})</button></div>
   {tab==="suppliers"&&<>
    <form className="admin-product-form" onSubmit={saveSupplierForm}>
     <label className="admin-field"><span>نام تأمین‌کننده *</span><input value={supplier.name} onChange={e=>setSupplier(v=>({...v,name:e.target.value}))} required/></label>
@@ -65,6 +68,7 @@ export default function AdminOperations(){
    </form>
    <div className="admin-product-list">{pages.map(p=><article className="admin-product-row" key={p.id}><div><b>{p.title}</b><small>/{p.slug} · {p.status} · {new Date(p.updated_at).toLocaleDateString("fa-IR")}</small></div><button className="admin-secondary" type="button" onClick={()=>editPage(p)}>ویرایش</button><button className="admin-secondary" type="button" onClick={()=>{setPageId(p.id);setPage({title:p.title,slug:p.slug,summary:p.summary||"",body:(Array.isArray(p.content)?(p.content as Array<{text?:string}>).map(x=>x?.text||"").join("\n\n"):""),seo_title:p.seo_title||"",seo_description:p.seo_description||"",status:"archived"});}}>بایگانی</button></article>)}</div>
   </>}
+  {tab==="orders"&&<div className="admin-product-list">{orders.length===0?<p className="admin-save-note">هنوز سفارشی در دیتابیس ثبت نشده است. سفارش‌های آزمایشی ساخته نمی‌شوند.</p>:orders.map(order=>{const address=order.shipping_address||{};return <article className="admin-product-row" key={order.id}><div><b>سفارش #{new Intl.NumberFormat("fa-IR").format(order.order_number)}</b><small>{new Date(order.created_at).toLocaleString("fa-IR")} · {new Intl.NumberFormat("fa-IR").format(order.total_toman)} تومان · {order.payment_status==="paid"?"پرداخت‌شده":order.payment_status==="unpaid"?"پرداخت‌نشده":order.payment_status}</small><small>{String(address.recipient_name||"") } · {String(address.phone||"")} · {String(address.address||"")}</small><small>{order.order_items.map(item=>item.product_name_snapshot+" × "+item.quantity).join("، ")}</small></div><select aria-label="وضعیت سفارش" value={orderStatus[order.id]||order.status} onChange={e=>setOrderStatus(v=>({...v,[order.id]:e.target.value}))}><option value="pending">در انتظار بررسی</option><option value="confirmed">تأییدشده</option><option value="processing">در حال آماده‌سازی</option><option value="shipped">ارسال‌شده</option><option value="delivered">تحویل‌شده</option></select><button className="admin-secondary" type="button" disabled={busy||orderStatus[order.id]===order.status} onClick={async()=>{setBusy(true);setNotice("");try{await updateOrderStatus(order.id,orderStatus[order.id] as "confirmed"|"processing"|"shipped"|"delivered");setNotice("وضعیت سفارش به‌روزرسانی شد.");await load();}catch(e){setNotice("تغییر وضعیت سفارش ناموفق بود: "+errorText(e));}finally{setBusy(false);}}}>ذخیره وضعیت</button></article>})}</div>}
   {tab==="media"&&<>
    <form className="admin-product-form" onSubmit={upload}>
     <label className="admin-field admin-product-image-field"><span>انتخاب تصویر (حداکثر ۸ مگابایت)</span><input id="kojachee-media-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/svg+xml" onChange={e=>setFile(e.target.files?.[0]||null)} required/></label>
