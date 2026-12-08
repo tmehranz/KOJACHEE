@@ -84,4 +84,4 @@ npm run dev
 
 ## انتشار
 
-Workflow اصلی در `.github/workflows/deploy.yml` قرار دارد. در نخستین اجرای شاخه اصلی، در صورت نبود Lockfile تلاش می‌کند `package-lock.json` را تولید و ثبت کند؛ اجراهای بعدی با `npm ci` وابستگی‌ها را به‌صورت تکرارپذیر نصب می‌کنند. هر push به شاخه `main` اعتبارسنجی و build را اجرا می‌کند و در صورت موفقیت، GitHub Pages را به‌روزرسانی می‌کند.
+Workflow اصلی در `.github/workflows/deploy.yml` قرار دارد. فایل `package-lock.json` در مخزن ثبت شده و Workflow با `npm ci` وابستگی‌ها را به‌صورت تکرارپذیر نصب می‌کند. هر push به شاخه `main` اعتبارسنجی و build را اجرا می‌کند و در صورت موفقیت، GitHub Pages را به‌روزرسانی می‌کند.
