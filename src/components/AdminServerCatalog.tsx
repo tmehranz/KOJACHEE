@@ -7,7 +7,7 @@ type ProductRow = {
   price_toman: number; status: string; is_demo: boolean; gallery_urls: string[];
   category_id: string | null; updated_at: string;
 };
-type MediaAsset = {id:string;filename:string;public_url:string;mime_type:string|null};
+type MediaAsset = {id:string;file_name:string;public_url:string;mime_type:string|null};
 type DestinationRow = {
   id: string; name: string; slug: string; province: string; region: string | null;
   description: string | null; cover_image_url: string | null; status: string;
@@ -130,7 +130,7 @@ export default function AdminServerCatalog() {
         <label className="admin-field"><span>دسته‌بندی</span><input value={product.category} onChange={e => setProduct(v => ({...v,category:e.target.value}))} required/></label>
         <label className="admin-field"><span>قیمت (تومان)</span><input type="number" min="0" step="1" value={product.price} onChange={e => setProduct(v => ({...v,price:e.target.value}))} required/></label>
         <label className="admin-field"><span>وضعیت انتشار</span><select value={product.status} onChange={e => setProduct(v => ({...v,status:e.target.value}))}><option value="draft">پیش‌نویس</option><option value="published">منتشرشده</option></select></label>
-        <label className="admin-field admin-product-image-field"><span>انتخاب تصویر از کتابخانه رسانه</span><select value={mediaAssets.some(asset=>asset.public_url===product.image)?product.image:""} onChange={e=>setProduct(v=>({...v,image:e.target.value}))}><option value="">انتخاب رسانه بارگذاری‌شده…</option>{mediaAssets.map(asset=><option key={asset.id} value={asset.public_url}>{asset.filename}</option>)}</select></label>
+        <label className="admin-field admin-product-image-field"><span>انتخاب تصویر از کتابخانه رسانه</span><select value={mediaAssets.some(asset=>asset.public_url===product.image)?product.image:""} onChange={e=>setProduct(v=>({...v,image:e.target.value}))}><option value="">انتخاب رسانه بارگذاری‌شده…</option>{mediaAssets.map(asset=><option key={asset.id} value={asset.public_url}>{asset.file_name}</option>)}</select></label>
         <label className="admin-field admin-product-image-field"><span>نشانی تصویر (اختیاری)</span><input type="url" value={product.image} onChange={e => setProduct(v => ({...v,image:e.target.value}))} placeholder="https://..."/></label>
         {product.image && <img className="admin-image-preview" src={product.image} alt="پیش‌نمایش تصویر محصول"/>}
         <label className="admin-field admin-product-image-field"><span>توضیحات</span><textarea rows={3} value={product.description} onChange={e => setProduct(v => ({...v,description:e.target.value}))}/></label>
