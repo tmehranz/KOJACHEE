@@ -68,6 +68,7 @@ function mapServerProduct(row: PublishedProductRow) {
     dbId: row.id, stockQuantity: Math.max(0, Number(row.stock_quantity) || 0)
   };
 }
+function safePageUrl(value?:string):string|null{if(!value)return null;try{const url=new URL(value,window.location.href);return url.protocol==="https:"||url.protocol==="http:"?url.href:null;}catch{return null;}}
 function mapServerDestination(row: PublishedDestinationRow) {
   const difficultyLabels: Record<string, string> = {
     easy: "آسان", moderate: "متوسط", hard: "سخت", technical: "فنی"
@@ -623,11 +624,14 @@ export default function App() {
           <PageTitle eyebrow="مطالب و راهنمای کجاچی" title={publicPage.title} desc={publicPage.summary || "مطالب گردشگری و راهنمای سفر کجاچی"}/>
           <article className="public-content-body">
             {(Array.isArray(publicPage.content) ? publicPage.content : []).map((raw, index) => {
-              const block = raw && typeof raw === "object" ? raw as {type?:string;text?:string} : {};
-              if (!block.text) return null;
-              return block.type === "heading"
-                ? <h2 key={index}>{block.text}</h2>
-                : <p key={index}>{block.text}</p>;
+              const block = raw && typeof raw === "object" ? raw as {type?:string;text?:string;url?:string;alt?:string} : {};
+              const text = block.text || "";
+              if (block.type==="heading") return text?<h2 key={index}>{text}</h2>:null;
+              if (block.type==="quote") return text?<blockquote key={index} className="public-content-quote">{text}</blockquote>:null;
+              if (block.type==="list") return text?<ul key={index} className="public-content-list">{text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map((item,i)=><li key={i}>{item}</li>)}</ul>:null;
+              if (block.type==="image") { const url=safePageUrl(block.url); return url?<figure key={index} className="public-content-image"><img src={url} alt={block.alt||text||"تصویر مطلب کجاچی"}/>{text&&<figcaption>{text}</figcaption>}</figure>:null; }
+              if (block.type==="button") { const url=safePageUrl(block.url); return url&&text?<a key={index} className="primary public-content-button" href={url}>{text} <ArrowLeft size={16}/></a>:null; }
+              return text?<p key={index}>{text}</p>:null;
             })}
           </article>
         </>}
