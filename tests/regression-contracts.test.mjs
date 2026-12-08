@@ -151,3 +151,29 @@ test("KOJACHEE map has proprietary cartography, data refresh, and moderated comm
   assert.match(mapExplorer, /reviewMapReport/);
   assert.match(mapExplorer, /expires_at/);
 });
+
+test("KOJACHEE map uses resilient GPS fallback and actionable permission diagnostics", () => {
+  assert.match(mapExplorer, /enableHighAccuracy:true,timeout:18000/);
+  assert.match(mapExplorer, /enableHighAccuracy:false,timeout:16000/);
+  assert.match(mapExplorer, /permissions\?\.query/);
+  assert.match(mapExplorer, /gpsStatus/);
+  assert.match(mapExplorer, /gpsAccuracy/);
+  assert.match(mapExplorer, /تلاش مجدد مکان‌یابی/);
+  assert.match(mapExplorer, /سرویس Location گوشی/);
+});
+
+test("KOJACHEE map search combines local curated places with two geocoding providers", () => {
+  assert.match(mapExplorer, /photon\.komoot\.io\/api/);
+  assert.match(mapExplorer, /nominatim\.openstreetmap\.org\/search/);
+  assert.match(mapExplorer, /localMatches/);
+  assert.match(mapExplorer, /setSearchResults\(combined\)/);
+  assert.doesNotMatch(mapExplorer, /params\.set\("bounded","1"\)/);
+});
+
+test("public KOJACHEE map uses an immersive canvas with a bottom category dock", async () => {
+  const styles = await read("../src/styles.css");
+  assert.match(mapExplorer, /kojachee-map-bottom-dock/);
+  assert.match(styles, /height:calc\(100dvh - 92px\)/);
+  assert.match(styles, /kojachee-map-bottom-dock/);
+  assert.match(styles, /position:absolute;inset:0;width:100%;height:100%/);
+});
