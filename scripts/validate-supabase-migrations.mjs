@@ -1,10 +1,14 @@
 import { readFile } from "node:fs/promises";
 
-const migration = await readFile(new URL("../supabase/migrations/202612080002_phase_1_5_hardening.sql", import.meta.url), "utf8");
-const initial = await readFile(new URL("../supabase/migrations/202612080001_initial_schema.sql", import.meta.url), "utf8");
-const phase2 = await readFile(new URL("../supabase/migrations/202612080003_storage_and_checkout.sql", import.meta.url), "utf8");
-const security = await readFile(new URL("../supabase/migrations/20261208145000_restrict_public_function_execution.sql", import.meta.url), "utf8");
-const privateFunctions = await readFile(new URL("../supabase/migrations/20261208153000_move_privileged_rpcs_to_private_schema.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations/20261208125058_phase_1_5_hardening.sql", import.meta.url), "utf8");
+const initial = await readFile(new URL("../supabase/migrations/20261208125051_initial_schema.sql", import.meta.url), "utf8");
+const phase2 = await readFile(new URL("../supabase/migrations/20261208125103_storage_and_checkout.sql", import.meta.url), "utf8");
+const triggerHardening = await readFile(new URL("../supabase/migrations/20261208125128_trigger_function_privilege_hardening.sql", import.meta.url), "utf8");
+const security = await readFile(new URL("../supabase/migrations/20261208135831_restrict_public_function_execution.sql", import.meta.url), "utf8");
+const privateFunctions = await readFile(new URL("../supabase/migrations/20261208140253_move_privileged_rpcs_to_private_schema.sql", import.meta.url), "utf8");
+const authRls = await readFile(new URL("../supabase/migrations/20261208140446_optimize_auth_rls_policy_evaluation.sql", import.meta.url), "utf8");
+const splitPolicies = await readFile(new URL("../supabase/migrations/20261208140530_split_rls_write_policies.sql", import.meta.url), "utf8");
+const profileUpdate = await readFile(new URL("../supabase/migrations/20261208140542_combine_profile_update_policy.sql", import.meta.url), "utf8");
 const required = [
   "create table if not exists public.content_pages",
   "create table if not exists public.media_assets",
@@ -56,14 +60,21 @@ const privateChecks = [
   ["public compatibility RPCs run as invoker", (privateFunctions.match(/security invoker/gi) || []).length >= 9],
   ["private business RPCs are restricted to authenticated users", privateFunctions.toLowerCase().includes("grant execute on function private.create_cod_order(jsonb, jsonb, text) to authenticated, service_role")]
 ];
+const operationsChecks = [
+  ["trigger functions are not exposed as direct RPCs", /revoke all on function public\\.write_audit_log\\(\\) from public, anon, authenticated/i.test(triggerHardening)],
+  ["auth uid calls are wrapped for statement-level evaluation", authRls.includes("(select auth.uid())") && authRls.includes("alter policy")],
+  ["administrative write policies are separated from read policies", splitPolicies.includes("for insert to authenticated") && splitPolicies.includes("for update to authenticated") && splitPolicies.includes("for delete to authenticated")],
+  ["profile self/admin update access is consolidated", profileUpdate.includes("profile self or admin update") && profileUpdate.includes("private.is_admin()")]
+];
 const failed = checks.filter(([, passed]) => !passed);
 const failedPrivate = privateChecks.filter(([, passed]) => !passed);
+const failedOperations = operationsChecks.filter(([, passed]) => !passed);
 const failedSecurity = securityChecks.filter(([, passed]) => !passed);
 const failedSchema = schemaChecks.filter(([, passed]) => !passed);
-if (missing.length || failed.length || failedSchema.length || failedSecurity.length || failedPrivate.length) {
+if (missing.length || failed.length || failedSchema.length || failedSecurity.length || failedPrivate.length || failedOperations.length) {
   console.error("Supabase migration validation failed.");
   if (missing.length) console.error("Missing required SQL:", missing);
-  for (const [label] of [...failed, ...failedSchema, ...failedSecurity, ...failedPrivate]) console.error("Failed:", label);
+  for (const [label] of [...failed, ...failedSchema, ...failedSecurity, ...failedPrivate, ...failedOperations]) console.error("Failed:", label);
   process.exit(1);
 }
 const phase2DollarTags = [...phase2.matchAll(/\$[a-zA-Z_]*\$/g)].map((match) => match[0]);
@@ -73,4 +84,4 @@ if (phase2.includes("\\n") || ![...phase2TagCounts.values()].every((count) => co
   console.error("Phase 2 migration contains malformed newline escapes or unpaired dollar-quoted blocks.");
   process.exit(1);
 }
-console.log("Supabase migration structure validated (" + (required.length + checks.length + schemaChecks.length + securityChecks.length + privateChecks.length + 2) + " checks).");
+console.log("Supabase migration structure validated (" + (required.length + checks.length + schemaChecks.length + securityChecks.length + privateChecks.length + operationsChecks.length + 2) + " checks).");
