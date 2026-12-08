@@ -35,7 +35,7 @@ export type CodOrderInput = {
 
 export async function listPublishedProducts() {
   const { data, error } = await client().from("products")
-    .select("id,category_id,sku,name,slug,description,price_toman,compare_at_price_toman,status,is_demo,brand,barcode,unit,gallery_urls,published_at")
+    .select("id,category_id,sku,name,slug,description,price_toman,compare_at_price_toman,status,is_demo,brand,barcode,unit,gallery_urls,published_at,categories(name)")
     .eq("status", "published").eq("is_demo", false).order("name");
   if (error) throw error;
   return data ?? [];
@@ -43,7 +43,7 @@ export async function listPublishedProducts() {
 
 export async function listPublishedDestinations() {
   const { data, error } = await client().from("destinations")
-    .select("id,name,slug,province,region,summary,description,latitude,longitude,best_seasons,cover_image_url,status,is_demo")
+    .select("id,name,slug,province,region,summary,description,latitude,longitude,best_seasons,cover_image_url,status,is_demo,difficulty,visit_duration_minutes,tags")
     .eq("status", "published").eq("is_demo", false).order("name");
   if (error) throw error;
   return data ?? [];
