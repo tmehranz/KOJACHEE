@@ -15,5 +15,5 @@ create policy "map settings editor update" on public.map_settings for update to 
 grant select on public.map_settings to anon, authenticated;
 grant insert, update on public.map_settings to authenticated;
 insert into public.map_settings (id, config)
-values (1, '{"defaultStyle":"liberty","mapHeight":460,"panelWidth":340,"markerSize":34,"markerColor":"#214b3a","routeColor":"#d18b35","categories":[]}'::jsonb)
+values (1, '{"defaultStyle":"liberty","mapHeight":420,"panelWidth":340,"markerSize":34,"markerColor":"#214b3a","routeColor":"#d18b35","categories":[]}'::jsonb)
 on conflict (id) do nothing;
