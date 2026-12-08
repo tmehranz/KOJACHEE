@@ -171,7 +171,8 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   const [baseStyle,setBaseStyle]=useState("liberty");
   const [mapSettings,setMapSettings]=useState<any>({defaultStyle:"liberty",mapProvider:"openfreemap",neshanWebKey:"",neshanStyle:"light",mapHeight:420,panelWidth:340,markerSize:34,markerColor:"#214b3a",routeColor:"#d18b35",palette:defaultMapPalette,categories:categories.map(([id,label,icon])=>({id,label,icon,enabled:true}))});
   const neshanWebKey=String(mapSettings.neshanWebKey||"").trim();
-  const useNeshanMap=mapSettings.mapProvider==="neshan"&&Boolean(neshanWebKey)&&!world;
+  const [appliedNeshanWebKey,setAppliedNeshanWebKey]=useState("");
+  const useNeshanMap=mapSettings.mapProvider==="neshan"&&Boolean(appliedNeshanWebKey)&&!world;
   const activeMapStyle=useNeshanMap?"neshan:"+(mapSettings.neshanStyle||"light"):"openfreemap:"+baseStyle;
   const mapStyleUrl=useNeshanMap?"https://static.neshan.org/sdk/maplibre/styles/"+(mapSettings.neshanStyle||"light")+".json":"https://tiles.openfreemap.org/styles/"+baseStyle;
   const mapPalette=useMemo(()=>({...defaultMapPalette,...(mapSettings.palette||{})}),[mapSettings.palette]);
@@ -338,9 +339,9 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
   const fetchMapReports=useCallback(async()=>{if(!supabase)return;let query=supabase.from("map_reports").select("*").order("created_at",{ascending:false}).limit(100);if(!adminMode)query=query.eq("status","verified").gt("expires_at",new Date().toISOString());const {data,error}=await query;if(!error)setMapReports(data||[]);},[adminMode]);
   useEffect(()=>{void fetchMapReports();const timer=window.setInterval(()=>{if(document.visibilityState==="visible"){void loadPlaces();void fetchMapReports();}},300000);return()=>window.clearInterval(timer);},[fetchMapReports,loadPlaces]);
 
-  useEffect(()=>{let alive=true;(async()=>{if(!supabase)return;const {data}=await supabase.from("map_settings").select("config").eq("id",1).maybeSingle();if(!alive||!data?.config)return;setMapSettings((current:any)=>({...current,...data.config,categories:data.config.categories?.length?data.config.categories:current.categories}));if(data.config.defaultStyle)setBaseStyle(data.config.defaultStyle);})();return()=>{alive=false;};},[]);
+  useEffect(()=>{let alive=true;(async()=>{if(!supabase)return;const {data}=await supabase.from("map_settings").select("config").eq("id",1).maybeSingle();if(!alive||!data?.config)return;setMapSettings((current:any)=>({...current,...data.config,categories:data.config.categories?.length?data.config.categories:current.categories}));setAppliedNeshanWebKey(String(data.config.neshanWebKey||"").trim());if(data.config.defaultStyle)setBaseStyle(data.config.defaultStyle);})();return()=>{alive=false;};},[]);
 
-  const saveMapSettings=async()=>{if(!supabase||mapSettingsSaving)return;setMapSettingsSaving(true);try{const user=(await supabase.auth.getUser()).data.user;if(!user)throw new Error("نشست مدیر معتبر نیست.");const config={...mapSettings,defaultStyle:baseStyle};const {error}=await supabase.from("map_settings").upsert({id:1,config,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:"id"});if(error)throw error;setMapSettings(config);setNotice("تنظیمات نقشه برای همه کاربران ذخیره شد.");}catch(error){setNotice(error instanceof Error?error.message:"ذخیره تنظیمات نقشه ناموفق بود.");}finally{setMapSettingsSaving(false);}};
+  const saveMapSettings=async()=>{if(!supabase||mapSettingsSaving)return;setMapSettingsSaving(true);try{const user=(await supabase.auth.getUser()).data.user;if(!user)throw new Error("نشست مدیر معتبر نیست.");const config={...mapSettings,defaultStyle:baseStyle};const {error}=await supabase.from("map_settings").upsert({id:1,config,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:"id"});if(error)throw error;setMapSettings(config);setAppliedNeshanWebKey(String(config.neshanWebKey||"").trim());setNotice("تنظیمات نقشه برای همه کاربران ذخیره شد.");}catch(error){setNotice(error instanceof Error?error.message:"ذخیره تنظیمات نقشه ناموفق بود.");}finally{setMapSettingsSaving(false);}};
 
   useEffect(()=>{
     let cancelled=false;
@@ -353,7 +354,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
         const map=new lib.Map({
           container:mapElement.current,
           style:mapStyleUrl,
-          ...(useNeshanMap?{apiKey:neshanWebKey}:{}),
+          ...(useNeshanMap?{apiKey:appliedNeshanWebKey}:{}),
           center:iranCenter,zoom:4.4,minZoom:2,maxZoom:18,renderWorldCopies:false,
           attributionControl:{compact:true}
         });
@@ -384,7 +385,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
     };
     void init();
     return()=>{cancelled=true;if(gpsWatchId.current!==null){navigator.geolocation?.clearWatch(gpsWatchId.current);gpsWatchId.current=null;}liveGpsMarker.current?.remove();liveGpsMarker.current=null;markers.current.forEach(marker=>marker.remove());markers.current=[];mapRef.current?.remove();mapRef.current=null;};
-  },[adminMode,useNeshanMap,neshanWebKey]);
+  },[adminMode,useNeshanMap,appliedNeshanWebKey]);
 
   useEffect(()=>{
     const map=mapRef.current;if(!map||!mapReady||lastAppliedStyle.current===activeMapStyle)return;
