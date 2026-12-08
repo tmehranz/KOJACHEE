@@ -6,6 +6,7 @@ const phase2 = await readFile(new URL("../supabase/migrations/20261208125103_sto
 const triggerHardening = await readFile(new URL("../supabase/migrations/20261208125128_trigger_function_privilege_hardening.sql", import.meta.url), "utf8");
 const security = await readFile(new URL("../supabase/migrations/20261208135831_restrict_public_function_execution.sql", import.meta.url), "utf8");
 const privateFunctions = await readFile(new URL("../supabase/migrations/20261208140253_move_privileged_rpcs_to_private_schema.sql", import.meta.url), "utf8");
+const checkoutShipping = await readFile(new URL("../supabase/migrations/20261208142220_configure_shipping_fee_for_cod_checkout.sql", import.meta.url), "utf8");
 const authRls = await readFile(new URL("../supabase/migrations/20261208140446_optimize_auth_rls_policy_evaluation.sql", import.meta.url), "utf8");
 const splitPolicies = await readFile(new URL("../supabase/migrations/20261208140530_split_rls_write_policies.sql", import.meta.url), "utf8");
 const profileUpdate = await readFile(new URL("../supabase/migrations/20261208140542_combine_profile_update_policy.sql", import.meta.url), "utf8");
@@ -64,7 +65,8 @@ const operationsChecks = [
   ["trigger functions are not exposed as direct RPCs", triggerHardening.toLowerCase().includes("revoke all on function public.write_audit_log() from public, anon, authenticated") && triggerHardening.toLowerCase().includes("revoke all on function public.apply_inventory_movement() from public, anon, authenticated")],
   ["auth uid calls are wrapped for statement-level evaluation", authRls.includes("(select auth.uid())") && authRls.includes("alter policy")],
   ["administrative write policies are separated from read policies", splitPolicies.includes("for insert to authenticated") && splitPolicies.includes("for update to authenticated") && splitPolicies.includes("for delete to authenticated")],
-  ["profile self/admin update access is consolidated", profileUpdate.includes("profile self or admin update") && profileUpdate.includes("private.is_admin()")]
+  ["profile self/admin update access is consolidated", profileUpdate.includes("profile self or admin update") && profileUpdate.includes("private.is_admin()")],
+  ["COD checkout requires configured shipping and includes it in total", checkoutShipping.includes("Shipping fee is not configured") && checkoutShipping.includes("v_total := v_subtotal + v_shipping") && checkoutShipping.includes("v_shipping,v_total")]
 ];
 const failed = checks.filter(([, passed]) => !passed);
 const failedPrivate = privateChecks.filter(([, passed]) => !passed);
