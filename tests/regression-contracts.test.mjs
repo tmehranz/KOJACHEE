@@ -124,3 +124,15 @@ test("map supports switchable basemaps, multi-leg routes and truck restrictions"
   assert.match(mapExplorer, /use_tolls:0/);
   assert.match(mapExplorer, /use_highways:0/);
 });
+
+test("map customization is persisted and protected for content editors", async () => {
+  const settingsMigration = await read("../supabase/migrations/20261208171337_create_map_customization_settings.sql");
+  assert.match(settingsMigration, /create table if not exists public\\.map_settings/);
+  assert.match(settingsMigration, /enable row level security/i);
+  assert.match(settingsMigration, /private\\.can_edit_content\\(\\)/);
+  assert.match(mapExplorer, /saveMapSettings/);
+  assert.match(mapExplorer, /mapSettings\\.markerSize/);
+  assert.match(mapExplorer, /mapSettings\\.routeColor/);
+  assert.match(mapExplorer, /customCategories/);
+  assert.match(mapExplorer, /kojachee-map-settings-panel/);
+});
