@@ -6,6 +6,7 @@ import {
   X, Tent, Route, Upload, ChartNoAxesCombined
 } from "lucide-react";
 import { destinations, products, toman } from "./data";
+import AdminAuthGate from "./components/AdminAuthGate";
 
 type Tab = "home" | "tourism" | "map" | "store" | "trips" | "management";
 type TripPlan = {
@@ -439,7 +440,7 @@ export default function App() {
 
       {tab === "management" && <>
         <PageTitle eyebrow="فضای مدیر سایت" title="مرکز مدیریت کجاچی" desc="مدیریت ظاهر، هویت برند و محتوای نمایشی سایت از طریق فرم‌های ساده و تب‌بندی‌شده."/>
-        <AdminConsole settings={siteSettings} onChange={setSiteSettings} products={catalogProducts} onProductsChange={setCatalogProducts} destinations={catalogDestinations} onDestinationsChange={setCatalogDestinations}/>
+        <AdminAuthGate><AdminConsole settings={siteSettings} onChange={setSiteSettings} products={catalogProducts} onProductsChange={setCatalogProducts} destinations={catalogDestinations} onDestinationsChange={setCatalogDestinations}/></AdminAuthGate>
       </>}
     </main>
 
