@@ -118,7 +118,7 @@ test("map places are protected by row-level security and content-editor policies
 test("map supports switchable basemaps, multi-leg routes and truck restrictions", () => {
   assert.match(mapExplorer, /tiles\.openfreemap\.org\/styles\/"\+baseStyle/);
   assert.match(mapExplorer, /routeStops/);
-  assert.match(mapExplorer, /decodedLegs\.flatMap\(\(leg:\[number,number\]\[\],index:number\)/);
+  assert.match(mapExplorer, /decodedLegs\.flatMap\(\(leg,index\)=>/);
   assert.match(mapExplorer, /costing:"truck"/);
   assert.match(mapExplorer, /truckHeight/);
   assert.match(mapExplorer, /use_tolls:0/);
@@ -251,4 +251,23 @@ test("map tile cache is bounded and does not cache live traffic, search or routi
   assert.match(serviceWorker, /maplibre-gl@6\.21\.0/);
   assert.match(serviceWorker, /MAP_CACHE_LIMIT = 650/);
   assert.match(serviceWorker, /live APIs remain network-only/);
+});
+
+
+test("map requests and displays alternate routes for supported two-point journeys", () => {
+  assert.match(mapExplorer, /alternates:routeStops\.length===0\?2:0/);
+  assert.match(mapExplorer, /result\.alternates/);
+  assert.match(mapExplorer, /parseValhallaTrip/);
+  assert.match(mapExplorer, /selectRouteAlternative/);
+  assert.match(mapExplorer, /مسیرهای پیشنهادی/);
+  assert.match(mapExplorer, /kojachee-map-route-alternatives/);
+});
+
+test("global map category selection automatically discovers nearby public places", () => {
+  assert.match(mapExplorer, /const findNearbyOSM=async\(selectedCategoriesOverride:string\[\]=categoryFilter\)/);
+  assert.match(mapExplorer, /void findNearbyOSM\(next\)/);
+  assert.match(mapExplorer, /bus_stop:\[\["highway","bus_stop"\]/);
+  assert.match(mapExplorer, /metro:\[\["railway","subway_entrance"\]/);
+  assert.match(mapExplorer, /post_office:\[\["amenity","post_office"\]/);
+  assert.doesNotMatch(mapExplorer, /جست‌وجوی نقاط این فاز برای ایران فعال است/);
 });
