@@ -625,3 +625,42 @@ footer p{margin:0}
 .hero-image:before{z-index:1}
 .hero-image:after{z-index:2}
 .home-shop-photo>img{display:block;width:100%;height:100%;min-height:260px;object-fit:cover}
+
+
+/* Admin workspace: responsive navigation, KPI dashboard and reporting */
+.admin-operations-tabs{position:sticky;top:82px;z-index:12;display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;padding:9px;margin:0 -2px 18px;border:1px solid #e6eadf;border-radius:16px;background:rgba(255,254,250,.94);box-shadow:0 7px 22px rgba(34,58,43,.055);scrollbar-width:thin;scrollbar-color:#c9d6c8 transparent}
+.admin-operations-tabs button{flex:0 0 auto;min-height:39px;padding:8px 13px;border:1px solid transparent;border-radius:11px;background:transparent;color:#607064;font-size:11px;font-weight:750;white-space:nowrap;transition:background .18s,color .18s,transform .18s}
+.admin-operations-tabs button:hover{background:#edf3e9;color:var(--green);transform:translateY(-1px)}
+.admin-operations-tabs button.active{background:var(--green);color:#fff;box-shadow:0 5px 13px rgba(33,75,58,.17)}
+.admin-insights{display:grid;gap:18px;padding:4px 0 20px}
+.admin-insights-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.admin-insights-heading h3{margin:5px 0;color:var(--green);font-size:clamp(18px,2.4vw,24px)}
+.admin-insights-heading p{max-width:760px;margin:0;color:#7a877c;font-size:11px;line-height:1.9}
+.admin-metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.admin-metric-card{position:relative;display:grid;gap:8px;min-width:0;padding:18px;border:1px solid #e4e9df;border-radius:17px;background:linear-gradient(145deg,#fffefa,#f7f9f3);box-shadow:0 8px 22px rgba(37,66,45,.045);overflow:hidden}
+.admin-metric-card:after{content:"";position:absolute;inset:auto -25px -34px auto;width:90px;height:90px;border:1px solid rgba(199,168,108,.18);border-radius:50%;box-shadow:0 0 0 12px rgba(199,168,108,.045)}
+.admin-metric-card span{color:#7a877c;font-size:11px;font-weight:700}
+.admin-metric-card b{color:var(--green);font-size:clamp(16px,2vw,22px);font-weight:900;overflow-wrap:anywhere}
+.admin-metric-card small{color:#9aa39a;font-size:10px}
+.admin-insights-columns{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+.admin-insights-panel{min-width:0;padding:18px;border:1px solid #e5e9e0;border-radius:17px;background:#fffefa}
+.admin-insights-panel h4{margin:0 0 14px;color:#365541;font-size:14px}
+.admin-alert-list{display:grid;gap:9px}
+.admin-alert-list>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px;border:1px solid #edf0e9;border-radius:12px;background:#fbfcf8}
+.admin-alert-list b{color:#405746;font-size:11px}
+.admin-alert-list small{grid-column:1;color:#89958a;font-size:10px}
+.admin-alert-list button{grid-column:2;grid-row:1/3;align-self:center}
+.admin-quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.admin-quick-actions button{min-height:44px;padding:9px 12px;border:1px solid #e4e9df;border-radius:12px;background:#f7f9f4;color:#365541;font-size:11px;font-weight:750;text-align:right;transition:background .18s,transform .18s}
+.admin-quick-actions button:hover{background:#eaf1e7;transform:translateY(-1px)}
+.admin-status-report{display:grid;gap:13px}
+.admin-status-report>div{display:grid;grid-template-columns:100px minmax(0,1fr) 28px;align-items:center;gap:9px;color:#718073;font-size:10px}
+.admin-status-report>div>div{height:9px;overflow:hidden;border-radius:20px;background:#edf1e9}
+.admin-status-report i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#c8ad76,#527b5d)}
+.admin-status-report b{color:#405746;text-align:left;font-size:11px}
+.admin-cash-summary{display:grid;gap:9px}
+.admin-cash-summary p{display:flex;justify-content:space-between;gap:10px;margin:0;padding:10px 0;border-bottom:1px solid #edf0e9;color:#748175;font-size:11px}
+.admin-cash-summary b{color:#365541}
+.admin-cash-summary small{color:#98a198;font-size:10px;line-height:1.8}
+@media(max-width:850px){.admin-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-insights-columns{grid-template-columns:1fr}}
+@media(max-width:600px){.admin-operations-tabs{top:68px;margin-right:-10px;margin-left:-10px;border-radius:12px}.admin-metric-card{padding:14px}.admin-quick-actions{grid-template-columns:1fr 1fr}.admin-status-report>div{grid-template-columns:82px minmax(0,1fr) 24px}.admin-insights-heading{align-items:flex-start}}
