@@ -88,7 +88,7 @@ function mapServerDestination(row: PublishedDestinationRow) {
       : "وابسته به برنامه سفر",
     difficulty: row.difficulty ? (difficultyLabels[row.difficulty] || row.difficulty) : "نیازمند بررسی مسیر",
     featured: false,
-    imageStatus: row.cover_image_url ? "provided" : "missing"
+    imageStatus: row.cover_image_url ? ("provided" as const) : ("missing" as const)
   };
 }
 
