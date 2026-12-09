@@ -224,7 +224,7 @@ test("touch long press selects a geographic point with movement cancellation and
 test("map POI markers are viewport-bounded and capped to protect pan and zoom performance", () => {
   assert.ok(map.includes('const bounds=map.getBounds();const center=map.getCenter();const zoom=map.getZoom()'));
   assert.ok(map.includes('const maxMarkers=zoom<8?80:zoom<11?160:280'));
-  assert.ok(map.includes('candidates.filter(place=>Number.isFinite(Number(place.latitude))'));
+  assert.ok(map.includes('visiblePlaces.filter(place=>Number.isFinite(Number(place.latitude))'));
   assert.ok(map.includes('candidates.slice(0,maxMarkers)'));
   assert.ok(map.includes('map.on("moveend",renderMarkers);map.on("zoomend",renderMarkers)'));
 });
