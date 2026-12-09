@@ -12,8 +12,9 @@ const AdminAuthGate = lazy(() => import("./components/AdminAuthGate"));
 const AdminServerCatalog = lazy(() => import("./components/AdminServerCatalog"));
 const AdminOperations = lazy(() => import("./components/AdminOperations"));
 const MapExplorer = lazy(() => import("./components/MapExplorer"));
-import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, listPublishedContentPages, getPublishedContentPage, getMyOrders, cancelPendingOrder, savePublicSiteSettings, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
+import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, listPublishedContentPages, getPublishedContentPage, getMyOrders, cancelPendingOrder, savePublicSiteSettings, getUserTripPlannerState, saveUserTripPlannerState, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
 import { buildMainAppTabUrl, isValidDateRange, isValidIsoDate, matchesSearch, normalizePackingTitle, resolveMainAppTab } from "./lib/app-utils";
+import { mergeUserTripPlannerState, normalizeUserTripPlannerState } from "./lib/planner-sync";
 
 type Tab = "home" | "tourism" | "map" | "store" | "trips" | "content" | "management";
 type TripPlan = {
@@ -178,6 +179,10 @@ export default function App() {
   const [saved, setSaved] = useState<number[]>(() => readStore("saved", []));
   const [trips, setTrips] = useState<TripPlan[]>(loadTrips);
   const [packingItems, setPackingItems] = useState<PackingItem[]>(() => readStore("packingItems", defaultPackingItems));
+  const [plannerCloudUserId, setPlannerCloudUserId] = useState<string | null>(null);
+  const [plannerCloudReady, setPlannerCloudReady] = useState(false);
+  const [plannerSyncBusy, setPlannerSyncBusy] = useState(false);
+  const [plannerSyncNotice, setPlannerSyncNotice] = useState("برنامه‌ها و چک‌لیست در این دستگاه ذخیره می‌شوند.");
   const [packingTitle, setPackingTitle] = useState("");
   const [packingCategory, setPackingCategory] = useState("ضروری");
   const [tripTitle, setTripTitle] = useState("");
@@ -224,6 +229,48 @@ export default function App() {
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
+
+  useEffect(() => {
+    if (!supabase) { setPlannerCloudReady(true); return; }
+    let active = true;
+    const syncSession = async (session: Session | null) => {
+      if (!session?.user?.id) {
+        if (active) { setPlannerCloudUserId(null);setPlannerCloudReady(true);setPlannerSyncNotice("ذخیره محلی فعال است؛ برای همگام‌سازی بین دستگاه‌ها وارد حساب کاربری شو."); }
+        return;
+      }
+      setPlannerCloudReady(false);setPlannerSyncNotice("در حال دریافت برنامه‌های سفر و چک‌لیست از فضای ابری…");
+      try {
+        const remote = await getUserTripPlannerState();
+        if (!active) return;
+        if (remote) {
+          setTrips(current => mergeUserTripPlannerState(normalizeUserTripPlannerState({trips:current,packingItems:[],savedDestinationIds:[]}),remote).trips);
+          setPackingItems(current => mergeUserTripPlannerState(normalizeUserTripPlannerState({trips:[],packingItems:current,savedDestinationIds:[]}),remote).packingItems);
+          setSaved(current => mergeUserTripPlannerState(normalizeUserTripPlannerState({trips:[],packingItems:[],savedDestinationIds:current}),remote).savedDestinationIds);
+        }
+        setPlannerCloudUserId(session.user.id);setPlannerCloudReady(true);setPlannerSyncNotice("برنامه‌های سفر و چک‌لیست به حساب کاربری متصل شدند.");
+      } catch {
+        if (active) { setPlannerCloudUserId(null);setPlannerCloudReady(false);setPlannerSyncNotice("همگام‌سازی ابری در دسترس نیست؛ اطلاعات محلی حفظ شده‌اند."); }
+      }
+    };
+    void supabase.auth.getSession().then(({data})=>syncSession(data.session)).catch(()=>{if(active)setPlannerSyncNotice("دریافت وضعیت حساب ناموفق بود؛ اطلاعات محلی حفظ شده‌اند.");});
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{queueMicrotask(()=>{void syncSession(session);});});
+    return ()=>{active=false;subscription.unsubscribe();};
+  }, []);
+
+  useEffect(() => {
+    if (!plannerCloudReady || !plannerCloudUserId) return;
+    let active = true;
+    const timeout = window.setTimeout(async () => {
+      setPlannerSyncBusy(true);
+      try {
+        await saveUserTripPlannerState({trips,packingItems,savedDestinationIds:saved});
+        if (active) setPlannerSyncNotice("آخرین تغییرات سفر و چک‌لیست در حساب کاربری ذخیره شد.");
+      } catch {
+        if (active) setPlannerSyncNotice("ذخیره ابری انجام نشد؛ نسخه محلی حفظ شد و پس از تغییر بعدی دوباره تلاش می‌شود.");
+      } finally { if (active) setPlannerSyncBusy(false); }
+    }, 850);
+    return ()=>{active=false;window.clearTimeout(timeout);};
+  }, [plannerCloudReady,plannerCloudUserId,trips,packingItems,saved]);
 
   useEffect(() => { persist("adminProducts", catalogProducts); }, [catalogProducts]);
 
@@ -595,6 +642,7 @@ export default function App() {
 
       {tab === "trips" && <>
         <PageTitle eyebrow="برنامه‌ریز شخصی" title="سفرهای من" desc="ایده‌های سفرت را ثبت کن، مقصد انتخاب کن و تاریخ و یادداشت‌ها را کنار هم نگه دار."/>
+        <div className="planner-sync-status" role="status"><span className={plannerCloudUserId?"connected":""}>{plannerSyncBusy?"در حال همگام‌سازی…":plannerSyncNotice}</span>{!plannerCloudUserId&&<button type="button" className="textbtn" onClick={()=>setAccountOpen(true)}>ورود برای همگام‌سازی <ArrowLeft size={14}/></button>}</div>
         <section className="backup-tools" aria-label="پشتیبان اطلاعات سفر">
           <div><b>پشتیبان اطلاعات شخصی</b><small>سفرها و مقصدهای ذخیره‌شده را برای انتقال به دستگاه دیگر نگه دار.</small></div>
           <div className="backup-actions">
