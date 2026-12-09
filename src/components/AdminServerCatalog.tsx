@@ -13,6 +13,9 @@ type DestinationRow = {
   id: string; name: string; slug: string; province: string; region: string | null;
   description: string | null; cover_image_url: string | null; status: string;
   is_demo: boolean; best_seasons: string[]; difficulty: string | null;
+  latitude: number | null; longitude: number | null; visit_duration_minutes: number | null;
+  verification_status: string; official_source_url: string | null; source_verified_at: string | null;
+  access_notes: string | null; safety_notes: string | null; tags: string[] | null;
   updated_at: string;
 };
 const slugFor = (value: string) => {
@@ -34,7 +37,7 @@ export default function AdminServerCatalog() {
   const [productId, setProductId] = useState<string | null>(null);
   const [destinationId, setDestinationId] = useState<string | null>(null);
   const [product, setProduct] = useState({ name: "", category: "تجهیزات سفر", price: "0", shippingFee: "", shippingAdditionalUnitFee: "0", description: "", image: "", status: "draft" });
-  const [destination, setDestination] = useState({ name: "", province: "", region: "مرکز", description: "", image: "", seasons: "بهار، پاییز", difficulty: "easy", status: "draft" });
+  const [destination, setDestination] = useState({ name: "", province: "", region: "مرکز", description: "", image: "", seasons: "بهار، پاییز", difficulty: "easy", status: "draft", verificationStatus: "unverified", officialSourceUrl: "", latitude: "", longitude: "", visitDuration: "", accessNotes: "", safetyNotes: "", tags: "" });
 
   const load = useCallback(async () => {
     if (!supabase) { setNotice("اتصال پایگاه داده در این نسخه تنظیم نشده است."); setLoading(false); return; }
@@ -42,7 +45,7 @@ export default function AdminServerCatalog() {
     try {
       const [p, d, media] = await Promise.all([
         supabase.from("products").select("id,name,slug,description,price_toman,shipping_fee_toman,shipping_additional_unit_toman,status,is_demo,gallery_urls,category_id,updated_at,categories(name)").order("updated_at", { ascending: false }),
-        supabase.from("destinations").select("id,name,slug,province,region,description,cover_image_url,status,is_demo,best_seasons,difficulty,updated_at").order("updated_at", { ascending: false }),
+        supabase.from("destinations").select("id,name,slug,province,region,description,cover_image_url,status,is_demo,best_seasons,difficulty,latitude,longitude,visit_duration_minutes,verification_status,official_source_url,source_verified_at,access_notes,safety_notes,tags,updated_at").order("updated_at", { ascending: false }),
         listMediaAssets().catch(() => [])
       ]);
       setMediaAssets(media as MediaAsset[]);
@@ -95,6 +98,25 @@ export default function AdminServerCatalog() {
     event.preventDefault();
     if (!supabase || saving) return;
     if (!destination.name.trim() || !destination.province.trim()) { setNotice("نام مقصد و استان الزامی است."); return; }
+    const latitude = destination.latitude.trim() === "" ? null : Number(destination.latitude);
+    const longitude = destination.longitude.trim() === "" ? null : Number(destination.longitude);
+    const visitDuration = destination.visitDuration.trim() === "" ? null : Number(destination.visitDuration);
+    const officialSourceUrl = destination.officialSourceUrl.trim();
+    if ((latitude === null) !== (longitude === null) || (latitude !== null && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude! < -180 || longitude! > 180))) {
+      setNotice("مختصات باید هر دو با هم وارد شوند و در محدوده معتبر جغرافیایی باشند."); return;
+    }
+    if (visitDuration !== null && (!Number.isSafeInteger(visitDuration) || visitDuration < 1 || visitDuration > 10080)) {
+      setNotice("مدت بازدید باید عدد صحیح بین ۱ تا ۱۰٬۰۸۰ دقیقه باشد."); return;
+    }
+    if (officialSourceUrl && !/^https?:\\/\\//i.test(officialSourceUrl)) {
+      setNotice("نشانی منبع رسمی باید با http:// یا https:// شروع شود."); return;
+    }
+    if (destination.status === "published" && destination.verificationStatus !== "verified") {
+      setNotice("برای انتشار عمومی، ابتدا منبع مقصد را بررسی و وضعیت بررسی را روی «تأییدشده» قرار بده."); return;
+    }
+    if (destination.verificationStatus === "verified" && !officialSourceUrl) {
+      setNotice("برای ثبت مقصد به‌عنوان تأییدشده، نشانی منبع رسمی الزامی است."); return;
+    }
     setSaving(true); setNotice("");
     try {
       const current = destinationId ? destinations.find(item => item.id === destinationId) : undefined;
@@ -106,6 +128,15 @@ export default function AdminServerCatalog() {
         cover_image_url: destination.image.trim() || null,
         best_seasons: destination.seasons.split(/[،,]/).map(value => value.trim()).filter(Boolean),
         difficulty: destination.difficulty.trim() || null,
+        latitude, longitude, visit_duration_minutes: visitDuration,
+        verification_status: destination.verificationStatus,
+        official_source_url: officialSourceUrl || null,
+        source_verified_at: destination.verificationStatus === "verified"
+          ? (current?.verification_status === "verified" && current.official_source_url === officialSourceUrl ? current.source_verified_at : new Date().toISOString())
+          : null,
+        access_notes: destination.accessNotes.trim() || null,
+        safety_notes: destination.safetyNotes.trim() || null,
+        tags: destination.tags.split(/[،,]/).map(value => value.trim()).filter(Boolean).slice(0, 20),
         status: destination.status, is_demo: false
       };
       const query = destinationId
@@ -164,16 +195,24 @@ export default function AdminServerCatalog() {
         <label className="admin-field"><span>بهترین فصل‌ها</span><input value={destination.seasons} onChange={e => setDestination(v => ({...v,seasons:e.target.value}))}/></label>
         <label className="admin-field"><span>سطح دشواری</span><select value={destination.difficulty} onChange={e => setDestination(v => ({...v,difficulty:e.target.value}))}><option value="easy">آسان</option><option value="moderate">متوسط</option><option value="hard">سخت</option><option value="technical">فنی</option></select></label>
         <label className="admin-field"><span>وضعیت انتشار</span><select value={destination.status} onChange={e => setDestination(v => ({...v,status:e.target.value}))}><option value="draft">پیش‌نویس</option><option value="published">منتشرشده</option></select></label>
+        <label className="admin-field"><span>وضعیت بررسی و اعتبار منبع</span><select value={destination.verificationStatus} onChange={e => setDestination(v => ({...v,verificationStatus:e.target.value}))}><option value="unverified">بررسی‌نشده</option><option value="in_review">در حال بررسی</option><option value="verified">تأییدشده</option><option value="rejected">ردشده</option></select><small>فقط مقصدهای منتشرشده و تأییدشده در سایت عمومی نمایش داده می‌شوند.</small></label>
+        <label className="admin-field"><span>منبع رسمی اطلاعات (URL)</span><input type="url" value={destination.officialSourceUrl} onChange={e => setDestination(v => ({...v,officialSourceUrl:e.target.value}))} placeholder="https://..."/></label>
+        <label className="admin-field"><span>مدت بازدید پیشنهادی (دقیقه)</span><input type="number" min="1" max="10080" step="1" value={destination.visitDuration} onChange={e => setDestination(v => ({...v,visitDuration:e.target.value}))}/></label>
+        <label className="admin-field"><span>عرض جغرافیایی (Latitude)</span><input type="number" min="-90" max="90" step="0.000001" value={destination.latitude} onChange={e => setDestination(v => ({...v,latitude:e.target.value}))}/></label>
+        <label className="admin-field"><span>طول جغرافیایی (Longitude)</span><input type="number" min="-180" max="180" step="0.000001" value={destination.longitude} onChange={e => setDestination(v => ({...v,longitude:e.target.value}))}/></label>
+        <label className="admin-field"><span>دسته‌ها و برچسب‌ها</span><input value={destination.tags} onChange={e => setDestination(v => ({...v,tags:e.target.value}))} placeholder="طبیعت‌گردی، آبشار، کوهستان"/></label>
+        <label className="admin-field admin-product-image-field"><span>نکات مسیر و دسترسی</span><textarea rows={3} value={destination.accessNotes} onChange={e => setDestination(v => ({...v,accessNotes:e.target.value}))}/></label>
+        <label className="admin-field admin-product-image-field"><span>نکات ایمنی و محدودیت‌ها</span><textarea rows={3} value={destination.safetyNotes} onChange={e => setDestination(v => ({...v,safetyNotes:e.target.value}))}/></label>
         <label className="admin-field admin-product-image-field"><span>انتخاب تصویر از کتابخانه رسانه</span><select value={mediaAssets.some(asset=>asset.public_url===destination.image)?destination.image:""} onChange={e=>setDestination(v=>({...v,image:e.target.value}))}><option value="">انتخاب رسانه بارگذاری‌شده…</option>{mediaAssets.map(asset=><option key={asset.id} value={asset.public_url}>{asset.file_name}</option>)}</select></label>
         <label className="admin-field admin-product-image-field"><span>نشانی تصویر (اختیاری)</span><input type="url" value={destination.image} onChange={e => setDestination(v => ({...v,image:e.target.value}))} placeholder="https://..."/></label>
         {destination.image && <img className="admin-image-preview" src={destination.image} alt="پیش‌نمایش تصویر مقصد"/>}
         <label className="admin-field admin-product-image-field"><span>توضیحات</span><textarea rows={3} value={destination.description} onChange={e => setDestination(v => ({...v,description:e.target.value}))}/></label>
         <div className="admin-product-form-actions"><button className="admin-action" type="submit" disabled={saving}>{saving ? "در حال ذخیره…" : destinationId ? "ذخیره ویرایش مقصد" : "ثبت مقصد در دیتابیس"}</button><button className="admin-secondary" type="button" onClick={() => {setDestinationId(null);setDestination({name:"",province:"",region:"مرکز",description:"",image:"",seasons:"بهار، پاییز",difficulty:"سبک",status:"draft"});}}>پاک‌کردن فرم</button></div>
       </form>
-      <div className="admin-product-list">{destinations.map(item => <article className="admin-product-row" key={item.id}>{item.cover_image_url && <img src={item.cover_image_url} alt=""/>}<div><b>{item.name}</b><small>{item.province} · {item.status} · {item.is_demo ? "نمونه" : "داده سرور"}</small></div><button className="admin-secondary" type="button" onClick={() => {setDestinationId(item.id);setDestination({name:item.name,province:item.province,region:item.region || "مرکز",description:item.description || "",image:item.cover_image_url || "",seasons:item.best_seasons?.join("، ") || "",difficulty:item.difficulty || "easy",status:item.status});}}>ویرایش</button><button className="admin-secondary danger" type="button" onClick={() => void archive("destinations",item.id)}>بایگانی</button></article>)}</div>
+      <div className="admin-product-list">{destinations.map(item => <article className="admin-product-row" key={item.id}>{item.cover_image_url && <img src={item.cover_image_url} alt=""/>}<div><b>{item.name}</b><small>{item.province} · {item.status} · {item.verification_status === "verified" ? "منبع تأییدشده" : item.verification_status === "in_review" ? "در حال بررسی" : "تأییدنشده"} · {item.is_demo ? "نمونه" : "داده سرور"}</small></div><button className="admin-secondary" type="button" onClick={() => {setDestinationId(item.id);setDestination({name:item.name,province:item.province,region:item.region || "مرکز",description:item.description || "",image:item.cover_image_url || "",seasons:item.best_seasons?.join("، ") || "",difficulty:item.difficulty || "easy",status:item.status,verificationStatus:item.verification_status || "unverified",officialSourceUrl:item.official_source_url || "",latitude:item.latitude===null?"":String(item.latitude),longitude:item.longitude===null?"":String(item.longitude),visitDuration:item.visit_duration_minutes===null?"":String(item.visit_duration_minutes),accessNotes:item.access_notes || "",safetyNotes:item.safety_notes || "",tags:item.tags?.join("، ") || ""});}}>ویرایش</button><button className="admin-secondary danger" type="button" onClick={() => void archive("destinations",item.id)}>بایگانی</button></article>)}</div>
     </>}
     {loading && <p className="admin-save-note">در حال دریافت اطلاعات از دیتابیس…</p>}
     {notice && <p className="admin-inline-notice" role="status">{notice}</p>}
-    <p className="admin-save-note">رکوردهای جدید به‌صورت پیش‌نویس پیشنهاد می‌شوند. فقط پس از بررسی محتوا و تصویر، وضعیت انتشار را به «منتشرشده» تغییر بده. بایگانی، حذف دائمی نیست.</p>
+    <p className="admin-save-note">رکوردهای جدید به‌صورت پیش‌نویس و بررسی‌نشده ثبت می‌شوند. برای نمایش عمومی، منبع رسمی را وارد کن، وضعیت بررسی را «تأییدشده» و وضعیت انتشار را «منتشرشده» قرار بده. مختصات باید به‌صورت جفت ثبت شوند. بایگانی، حذف دائمی نیست.</p>
   </section>;
 }
