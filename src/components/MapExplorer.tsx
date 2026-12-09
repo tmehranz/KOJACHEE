@@ -246,6 +246,9 @@ function applyMapVisualLayer(map:any,layer:string){
   setVisible("kojachee-vegetation-outline",layer==="vegetation");
   setVisible("kojachee-metro-line",layer==="metro");
   setVisible("kojachee-metro-line-casing",layer==="metro");
+  setVisible("kojachee-protected-fill",layer==="protected");
+  setVisible("kojachee-protected-outline",layer==="protected");
+  setVisible("kojachee-hiking-trails-line",layer==="trails");
   const ensureRaster=(id:string,url:string,attribution:string,visible:boolean,opacity:number)=>{
     const sourceId=id+"-source";
     if(!map.getSource(sourceId))map.addSource(sourceId,{type:"raster",tiles:[url],tileSize:256,attribution});
@@ -301,6 +304,55 @@ async function loadVegetationPolygons(map:any){
     const firstSymbol=map.getStyle()?.layers?.find((layer:any)=>layer.type==="symbol")?.id;
     map.addLayer({id:"kojachee-vegetation-fill",type:"fill",source:"kojachee-vegetation",layout:{visibility:"visible"},paint:{"fill-color":["match",["get","kind"],"forest","#247a45","wood","#2f8a4c","scrub","#83ad59","heath","#a5bd65","grassland","#b4c979","meadow","#9fc56b","orchard","#75a95b","vineyard","#80a95f","wetland","#69a99b","park","#69ad67","garden","#8dbd70","#80b77b"],"fill-opacity":0.64}},firstSymbol);
     map.addLayer({id:"kojachee-vegetation-outline",type:"line",source:"kojachee-vegetation",layout:{visibility:"visible"},paint:{"line-color":"#397c4b","line-width":1,"line-opacity":0.72}},firstSymbol);
+  }
+}
+async function loadProtectedAreas(map:any){
+  if(!map?.getBounds||!map.isStyleLoaded?.()||map.getZoom()<8)return;
+  const bounds=map.getBounds();const bbox=[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map((value:number)=>value.toFixed(5)).join(",");
+  const query='[out:json][timeout:12];(way["boundary"="protected_area"]('+bbox+');way["leisure"="nature_reserve"]('+bbox+');way["boundary"="national_park"]('+bbox+'););out geom tags;';
+  const cacheKey="protected:"+bbox;const cached=thematicGeojsonCache.get(cacheKey);
+  let data:any=cached&&Date.now()-cached.savedAt<THEMATIC_CACHE_TTL?cached.data:null;
+  if(!data)for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){
+    const controller=new AbortController();const timeout=window.setTimeout(()=>controller.abort(),9000);
+    try{const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query),signal:controller.signal});if(!response.ok)throw new Error("Protected area source unavailable");data=await response.json();break;}catch{}finally{window.clearTimeout(timeout);}
+  }
+  if(!data)return;
+  thematicGeojsonCache.set(cacheKey,{savedAt:Date.now(),data});
+  const features=(data.elements||[]).flatMap((element:any)=>{
+    const points=Array.isArray(element.geometry)?element.geometry:[];if(points.length<4)return [];
+    const ring=points.map((point:any)=>[Number(point.lon),Number(point.lat)]).filter((point:number[])=>Number.isFinite(point[0])&&Number.isFinite(point[1]));
+    if(ring.length<4)return [];if(ring[0][0]!==ring[ring.length-1][0]||ring[0][1]!==ring[ring.length-1][1])ring.push(ring[0]);
+    const tags=element.tags||{};return [{type:"Feature",properties:{name:tags.name||"منطقه حفاظت‌شده",kind:tags.boundary||tags.leisure||"protected"},geometry:{type:"Polygon",coordinates:[ring]}}];
+  });
+  const geojson={type:"FeatureCollection",features};const source=map.getSource("kojachee-protected");
+  if(source)source.setData(geojson);else{
+    map.addSource("kojachee-protected",{type:"geojson",data:geojson});
+    const firstSymbol=map.getStyle()?.layers?.find((layer:any)=>layer.type==="symbol")?.id;
+    map.addLayer({id:"kojachee-protected-fill",type:"fill",source:"kojachee-protected",layout:{visibility:"visible"},paint:{"fill-color":"#2e8050","fill-opacity":0.26}});
+    map.addLayer({id:"kojachee-protected-outline",type:"line",source:"kojachee-protected",layout:{visibility:"visible"},paint:{"line-color":"#1c7042","line-width":2,"line-dasharray":[2,1]}});
+  }
+}
+async function loadHikingTrails(map:any){
+  if(!map?.getBounds||!map.isStyleLoaded?.()||map.getZoom()<12)return;
+  const bounds=map.getBounds();const bbox=[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map((value:number)=>value.toFixed(5)).join(",");
+  const query='[out:json][timeout:12];way["highway"~"^(path|footway|track|bridleway)$"]('+bbox+');out geom tags;';
+  const cacheKey="trails:"+bbox;const cached=thematicGeojsonCache.get(cacheKey);
+  let data:any=cached&&Date.now()-cached.savedAt<THEMATIC_CACHE_TTL?cached.data:null;
+  if(!data)for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){
+    const controller=new AbortController();const timeout=window.setTimeout(()=>controller.abort(),9000);
+    try{const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query),signal:controller.signal});if(!response.ok)throw new Error("Hiking trail source unavailable");data=await response.json();break;}catch{}finally{window.clearTimeout(timeout);}
+  }
+  if(!data)return;
+  thematicGeojsonCache.set(cacheKey,{savedAt:Date.now(),data});
+  const features=(data.elements||[]).flatMap((element:any)=>{
+    const points=Array.isArray(element.geometry)?element.geometry:[];const coordinates=points.map((point:any)=>[Number(point.lon),Number(point.lat)]).filter((point:number[])=>Number.isFinite(point[0])&&Number.isFinite(point[1]));
+    if(coordinates.length<2)return [];const tags=element.tags||{};
+    return [{type:"Feature",properties:{name:tags.name||"مسیر پیاده‌روی",kind:tags.highway||"path",difficulty:tags.sac_scale||"unknown"},geometry:{type:"LineString",coordinates}}];
+  });
+  const geojson={type:"FeatureCollection",features};const source=map.getSource("kojachee-hiking-trails");
+  if(source)source.setData(geojson);else{
+    map.addSource("kojachee-hiking-trails",{type:"geojson",data:geojson});
+    map.addLayer({id:"kojachee-hiking-trails-line",type:"line",source:"kojachee-hiking-trails",layout:{visibility:"visible","line-join":"round","line-cap":"round"},paint:{"line-color":["match",["get","kind"],"track","#b87b42","bridleway","#a56c38","#2d8a69"],"line-width":["interpolate",["linear"],["zoom"],12,1.8,16,4.2],"line-dasharray":[2,1]}});
   }
 }
 async function loadMetroLineGeometry(map:any){
@@ -649,6 +701,8 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       if(mapVisualLayer==="terrain"&&!ensureTerrainRelief(map))setVisualLayerNotice("منبع ارتفاعی در دسترس نیست؛ نمای پایه توپوگرافیک نمایش داده می‌شود.");
       if(mapVisualLayer==="vegetation")void loadVegetationPolygons(map);
       if(mapVisualLayer==="metro")void loadMetroLineGeometry(map);
+      if(mapVisualLayer==="protected")void loadProtectedAreas(map);
+      if(mapVisualLayer==="trails")void loadHikingTrails(map);
       if(!map.getSource("kojachee-route")){
         map.addSource("kojachee-route",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
         map.addLayer({id:"kojachee-route-line",type:"line",source:"kojachee-route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":mapSettings.routeColor,"line-width":5,"line-opacity":0.92}});
@@ -678,11 +732,15 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       }
       if(mapVisualLayer==="vegetation")void loadVegetationPolygons(map);
       if(mapVisualLayer==="metro")void loadMetroLineGeometry(map);
+      if(mapVisualLayer==="protected")void loadProtectedAreas(map);
+      if(mapVisualLayer==="trails")void loadHikingTrails(map);
     };
     if(map.isStyleLoaded?.())apply();else map.once("style.load",apply);
     const refresh=()=>{
       if(mapVisualLayer==="vegetation"&&map.getZoom()>=9)void loadVegetationPolygons(map);
       if(mapVisualLayer==="metro"&&map.getZoom()>=10){void loadMetroLineGeometry(map);void findNearbyOSM(["metro_entrance"]);}
+      if(mapVisualLayer==="protected"&&map.getZoom()>=8)void loadProtectedAreas(map);
+      if(mapVisualLayer==="trails"&&map.getZoom()>=12)void loadHikingTrails(map);
       if(mapVisualLayer==="kojachee"&&map.getZoom()>=7)void findNearbyOSM(categoryFilter);
     };
     map.on("moveend",refresh);return()=>{map.off("moveend",refresh);};
@@ -1311,6 +1369,8 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         <button type="button" className={mapVisualLayer==="vegetation"?"selected":""} onClick={()=>{setMapVisualLayer("vegetation");setBaseStyle("fiord");setCategoryFilter([]);setFavoritesOnly(false);setShowLayers(false);setNotice("پوشش گیاهی واقعی محدوده در حال دریافت است.");}}><Trees size={19}/><b>پوشش گیاهی</b><small>پهنه‌های سبز تفکیک‌شده</small></button>
         <button type="button" className={mapVisualLayer==="metro"?"selected":""} onClick={()=>{setMapVisualLayer("metro");setBaseStyle("positron");setCategoryFilter(["metro_entrance"]);setFavoritesOnly(false);setShowLayers(false);void findNearbyOSM(["metro_entrance"]);setNotice("ورودی‌ها و خطوط مترو در محدوده نقشه در حال بارگذاری هستند.");}}><Navigation size={19}/><b>مترو و خطوط</b><small>ورودی، ایستگاه و رنگ خطوط</small></button>
         <button type="button" className={mapVisualLayer==="minimal"?"selected":""} onClick={()=>{setMapVisualLayer("minimal");setBaseStyle("positron");setCategoryFilter([]);setShowLayers(false);setMapView3D(false);mapRef.current?.easeTo({pitch:0,bearing:0,duration:400});}}><Layers3 size={19}/><b>مینیمال و روز</b><small>روشن و خلوت</small></button>
+        <button type="button" className={mapVisualLayer==="protected"?"selected":""} onClick={()=>{setMapVisualLayer("protected");setBaseStyle("positron");setCategoryFilter([]);setShowLayers(false);setMapView3D(false);mapRef.current?.easeTo({pitch:0,duration:350});setNotice("مناطق حفاظت‌شده و پارک‌های طبیعی در حال دریافت هستند.");}}><Trees size={19}/><b>مناطق حفاظت‌شده</b><small>پارک ملی و ذخیره‌گاه طبیعی</small></button>
+        <button type="button" className={mapVisualLayer==="trails"?"selected":""} onClick={()=>{setMapVisualLayer("trails");setBaseStyle("liberty");setCategoryFilter([]);setShowLayers(false);setMapView3D(false);mapRef.current?.easeTo({pitch:0,duration:350});setNotice("مسیرهای پیاده‌روی و راه‌های طبیعت‌گردی در حال دریافت هستند.");}}><Mountain size={19}/><b>مسیرهای طبیعت‌گردی</b><small>راه‌های پیاده، پاکوب و مسیرهای ثبت‌شده</small></button>
         <button type="button" className={mapVisualLayer==="satellite"?"selected":""} onClick={()=>{setMapVisualLayer("satellite");setBaseStyle("liberty");setCategoryFilter([]);setShowLayers(false);setMapView3D(false);mapRef.current?.easeTo({pitch:0,duration:350});setNotice("تصویر ماهواره‌ای در حال بارگذاری است.");}}><Satellite size={19}/><b>ماهواره‌ای</b><small>تصویر واقعی سطح زمین</small></button>
         <button type="button" className={mapVisualLayer==="topographic"?"selected":""} onClick={()=>{setMapVisualLayer("topographic");setBaseStyle("positron");setCategoryFilter([]);setShowLayers(false);setMapView3D(false);mapRef.current?.easeTo({pitch:0,duration:350});setNotice("نقشه توپوگرافی و خطوط پستی‌وبلندی در حال بارگذاری است.");}}><Mountain size={19}/><b>توپوگرافی</b><small>پستی‌وبلندی و شبکه طبیعی</small></button>
         <button type="button" className={mapVisualLayer==="dark"?"selected":""} onClick={()=>{setMapVisualLayer("dark");setBaseStyle("dark");setCategoryFilter([]);setShowLayers(false);}}><Globe2 size={19}/><b>شب</b><small>تیره و کم‌نور</small></button>
