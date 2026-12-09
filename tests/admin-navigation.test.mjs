@@ -6,8 +6,6 @@ const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
 const server = await readFile(new URL("../src/components/AdminServerCatalog.tsx", import.meta.url), "utf8");
 const operations = await readFile(new URL("../src/components/AdminOperations.tsx", import.meta.url), "utf8");
 const map = await readFile(new URL("../src/components/MapExplorer.tsx", import.meta.url), "utf8");
-const server = await readFile(new URL("../src/components/AdminServerCatalog.tsx", import.meta.url), "utf8");
-const operations = await readFile(new URL("../src/components/AdminOperations.tsx", import.meta.url), "utf8");
 
 test("every primary admin tab has a matching rendered section", () => {
   const tabsBlock = app.match(/const tabs = \[([\s\S]*?)\];/)?.[1] || "";
