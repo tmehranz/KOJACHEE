@@ -152,7 +152,7 @@ test("KOJACHEE map has proprietary cartography, data refresh, and moderated comm
   assert.match(mapExplorer, /expires_at/);
 });
 
-test("KOJACHEE map uses resilient GPS fallback and actionable permission diagnostics", () => {
+test("KOJACHEE map uses resilient GPS fallback and actionable permission diagnostics", async () => {
   assert.match(mapExplorer, /localStorage.getItem\("kojachee-map-last-position"\)/);
   assert.match(mapExplorer, /enableHighAccuracy:false,timeout:2600,maximumAge:300000/);
   assert.match(mapExplorer, /enableHighAccuracy:true,timeout:6500,maximumAge:60000/);
