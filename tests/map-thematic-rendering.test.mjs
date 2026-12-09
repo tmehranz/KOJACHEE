@@ -258,5 +258,6 @@ test("vegetation view zooms to available mapped coverage and uses saturated soli
   assert.ok(map.includes('"fill-opacity":0.9'));
   assert.ok(map.includes('"forest","#124b2b"'));
   assert.ok(map.includes('"line-color":"#0d4f2b","line-width":1.4,"line-opacity":0.95'));
-  assert.ok(!map.includes('"line-dasharray":[2,1]'));
+  const vegetation = map.slice(map.indexOf("async function loadVegetationPolygons"), map.indexOf("async function loadProtectedAreas"));
+  assert.ok(!vegetation.includes('"line-dasharray"'));
 });
