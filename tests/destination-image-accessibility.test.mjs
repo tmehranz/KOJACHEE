@@ -13,7 +13,7 @@ test("destination cards use lazy-loaded semantic images with meaningful alternat
 });
 
 test("live destination records distinguish provided cover photos from missing images", () => {
-  assert.match(app, /imageStatus: row\.cover_image_url \? "provided" : "missing"/);
+  assert.match(app, /imageStatus: row\.cover_image_url \? \("provided" as const\) : \("missing" as const\)/);
   assert.match(data, /imageStatus\?: "sample" \| "provided" \| "missing"/);
 });
 
