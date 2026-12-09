@@ -23,8 +23,8 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
     const item = raw as Record<string, unknown>;
     const id = safeText(item.id, 120), title = safeText(item.title, 160);
-    const startDate = item.startDate === "" ? "" : isValidIsoDate(item.startDate) ? item.startDate : "__invalid__";
-    const endDate = item.endDate === "" ? "" : isValidIsoDate(item.endDate) ? item.endDate : "__invalid__";
+    const startDate = item.startDate == null || item.startDate === "" ? "" : isValidIsoDate(item.startDate) ? item.startDate : "__invalid__";
+    const endDate = item.endDate == null || item.endDate === "" ? "" : isValidIsoDate(item.endDate) ? item.endDate : "__invalid__";
     if (!id || !title || !isValidDateRange(startDate, endDate)) return [];
     const destinationId = Number.isSafeInteger(item.destinationId) && Number(item.destinationId) > 0 ? Number(item.destinationId) : null;
     const createdAt = typeof item.createdAt === "string" && Number.isFinite(Date.parse(item.createdAt)) ? item.createdAt.slice(0, 40) : new Date(0).toISOString();
