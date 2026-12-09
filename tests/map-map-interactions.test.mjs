@@ -48,3 +48,11 @@ test("selecting current location as route origin moves focus to destination sele
   assert.match(map, /setRouteStart\(point\);setRoutePick\("end"\)/);
   assert.match(map, /موقعیت من به‌عنوان مبدأ ثبت شد؛ اکنون مقصد را انتخاب کن/);
 });
+
+test("public transport line relations are rendered as zoom-aware route overlays", () => {
+  assert.match(map, /async function loadTransitRoutes/);
+  assert.match(map, /relation\["route"~"\^\(bus\|trolleybus\|tram\)\$"\]/);
+  assert.match(map, /kojachee-transit-route-line/);
+  assert.match(map, /setVisible\("kojachee-transit-route-line",layer==="transit"\)/);
+  assert.match(map, /mapVisualLayer==="transit"&&map.getZoom\(\)>=11/);
+});
