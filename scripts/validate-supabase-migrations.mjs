@@ -19,6 +19,7 @@ const authRls = await readFile(new URL("../supabase/migrations/20261208140446_op
 const splitPolicies = await readFile(new URL("../supabase/migrations/20261208140530_split_rls_write_policies.sql", import.meta.url), "utf8");
 const profileUpdate = await readFile(new URL("../supabase/migrations/20261208140542_combine_profile_update_policy.sql", import.meta.url), "utf8");
 const publicMapQuota = await readFile(new URL("../supabase/migrations/20261209034029_public_map_api_quota.sql", import.meta.url), "utf8");
+const mapReportPolicyFix = await readFile(new URL("../supabase/migrations/20261209034114_deduplicate_map_reports_read_policies.sql", import.meta.url), "utf8");
 const required = [
   "create table if not exists public.content_pages",
   "create table if not exists public.media_assets",
@@ -93,6 +94,10 @@ const publicMapQuotaChecks = [
   ["public map quota table is protected from client access", publicMapQuota.includes("alter table public.public_map_api_usage enable row level security") && publicMapQuota.includes("revoke all on table public.public_map_api_usage from public, anon, authenticated")],
   ["public map quota RPC is service-role only and atomic", publicMapQuota.includes("on conflict (client_hash, window_start)") && publicMapQuota.includes("grant execute on function public.consume_public_map_neshan_quota(text, integer) to service_role")],
 ];
+const mapReportPolicyChecks = [
+  ["anonymous map reports only expose verified, unexpired rows", mapReportPolicyFix.includes("for select\\nto anon\\nusing (status = 'verified' and expires_at > now())")],
+  ["authenticated map report readers have a single combined policy", mapReportPolicyFix.includes('create policy "map reports authenticated read"') && mapReportPolicyFix.includes("or private.can_edit_content()") && !mapReportPolicyFix.includes('create policy "map reports editor read"')],
+];
 const failed = checks.filter(([, passed]) => !passed);
 const failedPrivate = privateChecks.filter(([, passed]) => !passed);
 const failedOperations = operationsChecks.filter(([, passed]) => !passed);
@@ -100,10 +105,11 @@ const failedLatestHardening = latestHardeningChecks.filter(([, passed]) => !pass
 const failedSecurity = securityChecks.filter(([, passed]) => !passed);
 const failedSchema = schemaChecks.filter(([, passed]) => !passed);
 const failedPublicMapQuota = publicMapQuotaChecks.filter(([, passed]) => !passed);
-if (missing.length || failed.length || failedSchema.length || failedSecurity.length || failedPrivate.length || failedOperations.length || failedLatestHardening.length || failedPublicMapQuota.length) {
+const failedMapReportPolicy = mapReportPolicyChecks.filter(([, passed]) => !passed);
+if (missing.length || failed.length || failedSchema.length || failedSecurity.length || failedPrivate.length || failedOperations.length || failedLatestHardening.length || failedPublicMapQuota.length || failedMapReportPolicy.length) {
   console.error("Supabase migration validation failed.");
   if (missing.length) console.error("Missing required SQL:", missing);
-  for (const [label] of [...failed, ...failedSchema, ...failedSecurity, ...failedPrivate, ...failedOperations, ...failedLatestHardening, ...failedPublicMapQuota]) console.error("Failed:", label);
+  for (const [label] of [...failed, ...failedSchema, ...failedSecurity, ...failedPrivate, ...failedOperations, ...failedLatestHardening, ...failedPublicMapQuota, ...failedMapReportPolicy]) console.error("Failed:", label);
   process.exit(1);
 }
 const phase2DollarTags = [...phase2.matchAll(/\$[a-zA-Z_]*\$/g)].map((match) => match[0]);
@@ -113,4 +119,4 @@ if (phase2.includes("\\n") || ![...phase2TagCounts.values()].every((count) => co
   console.error("Phase 2 migration contains malformed newline escapes or unpaired dollar-quoted blocks.");
   process.exit(1);
 }
-console.log("Supabase migration structure validated (" + (required.length + checks.length + schemaChecks.length + securityChecks.length + privateChecks.length + operationsChecks.length + latestHardeningChecks.length + publicMapQuotaChecks.length + 2) + " checks).");
+console.log("Supabase migration structure validated (" + (required.length + checks.length + schemaChecks.length + securityChecks.length + privateChecks.length + operationsChecks.length + latestHardeningChecks.length + publicMapQuotaChecks.length + mapReportPolicyChecks.length + 2) + " checks).");
