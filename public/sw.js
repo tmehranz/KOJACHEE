@@ -1,6 +1,6 @@
 const CACHE_NAME = "kojachee-shell-v3";
 const MAP_CACHE_NAME = "kojachee-map-runtime-v1";
-const MAP_CACHE_LIMIT = 650;
+const MAP_CACHE_LIMIT = 12000;
 
 function isMapRuntimeResource(url) {
   return (url.origin === self.location.origin && url.pathname.includes("/data/transit/")) || ["tiles.openfreemap.org","server.arcgisonline.com","tile.opentopomap.org","tiles.mapterhorn.com","static.neshan.org"].includes(url.hostname) ||
