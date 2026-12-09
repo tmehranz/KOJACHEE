@@ -13,6 +13,15 @@ export type TileDownloadProgress = { completed: number; total: number; bytes: nu
 export const OFFLINE_TILE_CACHE = "kojachee-offline-map-tiles-v1";
 export const OFFLINE_TILE_PACKS_KEY = "kojachee-offline-map-packs-v1";
 export const OFFLINE_TILE_URL = "https://tiles.openfreemap.org/planet/latest/{z}/{x}/{y}.pbf";
+export const OFFLINE_RELIEF_TILE_URL = "https://tiles.openfreemap.org/natural_earth/ne2sr/{z}/{x}/{y}.png";
+export async function resolveOpenFreeMapTileTemplate(fetcher: typeof fetch = fetch): Promise<string> {
+  const response = await fetcher("https://tiles.openfreemap.org/planet", { cache: "no-cache" });
+  if (!response.ok) throw new Error("دریافت نشانی نسخه جاری نقشه ناموفق بود.");
+  const metadata = await response.json() as { tiles?: unknown };
+  const template = Array.isArray(metadata.tiles) ? metadata.tiles.find((item): item is string => typeof item === "string" && item.includes("{z}") && item.includes("{x}") && item.includes("{y}")) : null;
+  if (!template) throw new Error("قالب کاشی‌های نقشه در پاسخ سرویس پیدا نشد.");
+  return template;
+}
 export const OFFLINE_TILE_MAX_PER_PACK = 3000;
 export const OFFLINE_TILE_MAX_BYTES_PER_PACK = 48 * 1024 * 1024;
 export const OFFLINE_TILE_CONCURRENCY = 3;
@@ -29,7 +38,7 @@ function latToTileY(lat: number, zoom: number): number {
   const value = (1 - Math.asinh(Math.tan(rad)) / Math.PI) / 2 * 2 ** zoom;
   return Math.max(0, Math.min(2 ** zoom - 1, Math.floor(value)));
 }
-export function buildOfflineTilePlan(bounds: TileBounds, minZoom: number, maxZoom: number, maxTiles = OFFLINE_TILE_MAX_PER_PACK): string[] {
+export function buildOfflineTilePlan(bounds: TileBounds, minZoom: number, maxZoom: number, maxTiles = OFFLINE_TILE_MAX_PER_PACK, tileTemplate = OFFLINE_TILE_URL): string[] {
   if (![bounds.west, bounds.south, bounds.east, bounds.north].every(Number.isFinite)
     || bounds.west < -180 || bounds.east > 180 || bounds.south < -90 || bounds.north > 90
     || bounds.west >= bounds.east || bounds.south >= bounds.north) {
@@ -46,7 +55,7 @@ export function buildOfflineTilePlan(bounds: TileBounds, minZoom: number, maxZoo
     const maxY = latToTileY(bounds.south, z);
     for (let x = minX; x <= maxX; x++) {
       for (let y = minY; y <= maxY; y++) {
-        urls.push(OFFLINE_TILE_URL.replace("{z}", String(z)).replace("{x}", String(x)).replace("{y}", String(y)));
+        urls.push(tileTemplate.replace("{z}", String(z)).replace("{x}", String(x)).replace("{y}", String(y)));
         if (urls.length > maxTiles) {
           throw new Error("این محدوده در این سطح بزرگ‌نمایی بیش از سقف ۳۰۰۰ کاشی است. محدوده کوچک‌تری انتخاب یا سطح بزرگ‌نمایی را کمتر کن.");
         }
