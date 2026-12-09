@@ -46,3 +46,10 @@ test("all primary app, map and admin buttons have an action, submit behavior or 
     assert.deepEqual(inert, [], name + " contains buttons without an action or disabled state");
   }
 });
+
+test("admin color preview is decorative rather than an inert clickable button", async () => {
+  const styles = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
+  assert.ok(app.includes('className="admin-color-preview-button"'));
+  assert.ok(styles.includes(".admin-color-preview-button{"));
+  assert.ok(!app.includes('<button style={{ background: settings.primaryColor }}>دکمه اصلی</button>'));
+});
