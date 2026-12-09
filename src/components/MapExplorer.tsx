@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { supabase } from "../lib/supabase";
 import { planTehranTransitRoute } from "../lib/tehran-transit";
 import { decodeEncodedPolyline } from "../lib/map-geometry";
-import { validateRouteAlternative } from "../lib/map-routing";
+import { validateRouteAlternative, validateRoutePoints } from "../lib/map-routing";
 import { geolocationFailureMessage, isFreshCachedGps, isValidGpsCoordinates } from "../lib/map-geolocation";
 import { scoreMapSearchMatch } from "../lib/map-search";
 import {
@@ -382,6 +382,7 @@ function applyKojacheeCartography(map:any,palette:any){
 
 export default function MapExplorer({ adminMode = false, onExit }: { adminMode?: boolean; onExit?: () => void }) {
   const mapElement=useRef<HTMLDivElement>(null);
+  const routeRequestSequence=useRef(0);
   const mapRef=useRef<MapApi>(null);
   const mapLibrary=useRef<MapApi>(null);
   const markers=useRef<MarkerApi[]>([]);
@@ -940,12 +941,15 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
 
   const calculateRoute=async()=>{
     if(!routeStart||!routeEnd){setRouteError("ابتدا مبدأ و مقصد را با جست‌وجو، GPS یا انتخاب روی نقشه مشخص کن.");return;}
+    const requestId=++routeRequestSequence.current;
+    if(!validateRoutePoints([routeStart,...routeStops,routeEnd])){setRouteError("مختصات مبدأ، مقصد یا توقفگاه‌ها معتبر نیست؛ نقاط مسیر را دوباره انتخاب کن.");return;}
     if(routeMode==="marine"){setRouteError("مسیریابی دریایی هنوز فعال نیست؛ برای مسیر امن دریایی به شبکه مسیرهای کشتیرانی، محدودیت‌های بندری و داده‌های هیدروگرافی معتبر نیاز داریم. مسیر مستقیم ساختگی نمایش داده نمی‌شود.");return;}
      if(routeMode==="transit"){
        if(routeStops.length){setRouteError("مسیریابی حمل‌ونقل عمومی در این نسخه برای مسیر مستقیم مبدأ تا مقصد است؛ توقفگاه‌های میانی را حذف کن.");return;}
-       setRouteLoading(true);setRouteError("");setRouteInfo(null);setRouteAlternatives([]);
+       setRouteLoading(true);setRouteError("");
        try{
          const transit=await planTehranTransitRoute(routeStart,routeEnd);
+         if(requestId!==routeRequestSequence.current)return;
          transitStopMarkers.current.forEach(marker=>marker.remove());transitStopMarkers.current=[];
          const transitMap=mapRef.current;const transitLib=mapLibrary.current;
          if(transitMap&&transitLib){
@@ -966,23 +970,25 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
          routeMap?.fitBounds(bounds,{padding:70,duration:650});
          setRouteInfo({distance:transit.distance,time:transit.time,steps:transit.steps,maneuvers:transit.maneuvers});
          setNotice("حمل‌ونقل عمومی تهران: "+transit.transitSummary+" · زمان تخمینی؛ خط روی نقشه شماتیک است و داده حرکت زنده ندارد.");
-       }catch(error){setRouteError(error instanceof Error?error.message:"محاسبه مسیر حمل‌ونقل عمومی ناموفق بود.");}
-       finally{setRouteLoading(false);}
+       }catch(error){if(requestId===routeRequestSequence.current)setRouteError(error instanceof Error?error.message:"محاسبه مسیر حمل‌ونقل عمومی ناموفق بود.");}
+       finally{if(requestId===routeRequestSequence.current)setRouteLoading(false);}
        return;
      }
     if(routeMode!=="transit"){transitStopMarkers.current.forEach(marker=>marker.remove());transitStopMarkers.current=[];}
-    setRouteLoading(true);setRouteError("");setRouteInfo(null);setRouteAlternatives([]);setSelectedRouteAlternative(0);
+    setRouteLoading(true);setRouteError("");
     try{
       const mode=modes.find(item=>item.id===routeMode);
       if(!world&&(routeMode==="auto"||routeMode==="motorcycle"||routeMode==="pedestrian")&&supabase){
         try{
           const sessionResult=await supabase.auth.getSession();
+          if(requestId!==routeRequestSequence.current)return;
           if(sessionResult.data.session){
             const neshan=await supabase.functions.invoke("kojachee-neshan-services",{body:{
               action:routeMode==="pedestrian"?"pedestrian_directions":routeMode==="auto"&&routeTrafficStrategy==="no_traffic"?"direction_no_traffic":routeMode==="auto"&&routeTrafficStrategy==="typical"?"direction_typical":"directions",origin:routeStart,destination:routeEnd,waypoints:routeStops.slice(0,4),
               travelMode:routeMode==="motorcycle"?"motorcycle":"car",
               alternatives:routeStops.length===0,avoidTrafficZone,avoidOddEvenZone
             }});
+            if(requestId!==routeRequestSequence.current)return;
             const neshanRoutes=neshan.data?.ok?(neshan.data?.data?.routes||[]):[];
             const parsed=neshanRoutes.map((route:any)=>parseNeshanRoute(route)).filter((route:any)=>route&&route.coordinates.length>1) as RouteAlternative[];
             if(parsed.length){
@@ -1005,8 +1011,10 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         method:"POST",headers:{"Content-Type":"application/json","X-Client-Id":"kojachee.app"},
         body:JSON.stringify({locations:[routeStart,...routeStops,routeEnd].map(point=>({lat:point.lat,lon:point.lon,type:"break"})),alternates:routeStops.length===0?2:0,costing:mode?.costing||"auto",...(routeMode==="auto"||routeMode==="truck"?{costing_options:{[mode?.costing||"auto"]:{...(avoidTolls?{use_tolls:0}:{}),...(avoidHighways?{use_highways:0}:{}),...(routeMode==="truck"&&truckHeight.trim()&&Number.isFinite(Number(truckHeight))&&Number(truckHeight)>0?{height:Number(truckHeight)}:{}),...(routeMode==="truck"&&truckWidth.trim()&&Number.isFinite(Number(truckWidth))&&Number(truckWidth)>0?{width:Number(truckWidth)}:{}),...(routeMode==="truck"&&truckLength.trim()&&Number.isFinite(Number(truckLength))&&Number(truckLength)>0?{length:Number(truckLength)}:{}),...(routeMode==="truck"&&truckWeight.trim()&&Number.isFinite(Number(truckWeight))&&Number(truckWeight)>0?{weight:Number(truckWeight)}:{})}}}:{}),units:"kilometers",shape_format:"polyline6",directions_options:{units:"kilometers",language:"fa-IR"}})
       });
+      if(requestId!==routeRequestSequence.current)return;
       if(!response.ok)throw new Error(response.status===429?"سرویس مسیریابی موقتاً محدود شده؛ کمی بعد تلاش کن.":"سرویس مسیریابی پاسخ معتبر نداد.");
       const result=await response.json();
+      if(requestId!==routeRequestSequence.current)return;
        const primary=parseValhallaTrip(result.trip);
        if(!primary)throw new Error("برای این مبدأ و مقصد مسیر قابل محاسبه‌ای پیدا نشد.");
        const alternatives=(Array.isArray(result.alternates)?result.alternates:[]).map((item:any)=>parseValhallaTrip(item.trip||item)).filter((item:any)=>item&&item.coordinates.length>1) as RouteAlternative[];
@@ -1022,21 +1030,25 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
        map?.fitBounds(bounds,{padding:70,duration:650});
        setRouteInfo({distance:primary.distance,time:primary.time,steps:primary.steps,maneuvers:primary.maneuvers});
        if(!world&&(routeMode==="auto"||routeMode==="motorcycle"||routeMode==="pedestrian"))setNotice("مسیر از سرویس عمومی Valhalla محاسبه شد؛ این مسیر ترافیک زنده نشان را لحاظ نمی‌کند.");
-    }catch(error){setRouteError(error instanceof Error?error.message:"محاسبه مسیر ناموفق بود.");}
-    finally{setRouteLoading(false);}
+    }catch(error){if(requestId===routeRequestSequence.current)setRouteError(error instanceof Error?error.message:"محاسبه مسیر ناموفق بود.");}
+    finally{if(requestId===routeRequestSequence.current)setRouteLoading(false);}
   };
 
   const optimizeRouteStops=async()=>{
     if(!routeStart||!routeEnd||routeStops.length<2){setRouteError("برای بهینه‌سازی ترتیب توقفگاه‌ها، مبدأ، مقصد و دست‌کم دو توقفگاه لازم است.");return;}
     if(world||!supabase){setRouteError("بهینه‌سازی چندمقصدی نشان فقط برای نقشه ایران و با نشست معتبر فعال است.");return;}
+    const requestId=++routeRequestSequence.current;
+    if(!validateRoutePoints([routeStart,...routeStops,routeEnd])){setRouteError("مختصات توقفگاه‌ها معتبر نیست؛ ترتیب مسیر تغییر نکرد.");return;}
     setRouteLoading(true);setRouteError("");
     try{
       const session=await supabase.auth.getSession();
+      if(requestId!==routeRequestSequence.current)return;
       if(!session.data.session)throw new Error("برای استفاده از بهینه‌سازی مسیر نشان، ابتدا وارد حساب کاربری شو.");
       const points=[routeStart,...routeStops,routeEnd];
       const response=await supabase.functions.invoke("kojachee-neshan-services",{body:{
         action:"optimize_stops",points,roundTrip:false,sourceIsAnyPoint:false,lastIsAnyPoint:false
       }});
+      if(requestId!==routeRequestSequence.current)return;
       if(response.error)throw response.error;
       if(!response.data?.ok)throw new Error(response.data?.error||"سرویس بهینه‌سازی مسیر پاسخ معتبر نداد.");
       const optimized=Array.isArray(response.data?.data?.points)?response.data.data.points:[];
@@ -1050,25 +1062,29 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       const source=mapRef.current?.getSource("kojachee-route");
       source?.setData({type:"FeatureCollection",features:[]});
       setNotice("ترتیب توقفگاه‌ها با الگوریتم بهینه‌سازی نشان مرتب شد؛ اکنون مسیر را دوباره محاسبه کن.");
-    }catch(error){setRouteError(error instanceof Error?error.message:"بهینه‌سازی ترتیب توقفگاه‌ها ناموفق بود.");}
-    finally{setRouteLoading(false);}
+    }catch(error){if(requestId===routeRequestSequence.current)setRouteError(error instanceof Error?error.message:"بهینه‌سازی ترتیب توقفگاه‌ها ناموفق بود.");}
+    finally{if(requestId===routeRequestSequence.current)setRouteLoading(false);}
   };
 
   const calculateScheduledRoute=async()=>{
     if(!routeStart||!routeEnd){setRouteError("ابتدا مبدأ و مقصد را مشخص کن.");return;}
     if(routeStops.length>0){setRouteError("پیش‌بینی ترافیک آینده در این نسخه برای مسیر بدون توقفگاه میانی فعال است.");return;}
     if(world||!supabase||routeMode!=="auto"){setRouteError("پیش‌بینی ترافیک نشان در این نسخه برای خودرو و نقشه ایران فعال است.");return;}
+    const requestId=++routeRequestSequence.current;
+    if(!validateRoutePoints([routeStart,routeEnd])){setRouteError("مختصات مبدأ یا مقصد معتبر نیست.");return;}
     const localDate=new Date(routeScheduleDateTime);
     if(!routeScheduleDateTime||!Number.isFinite(localDate.getTime())){setRouteError("زمان حرکت یا رسیدن را انتخاب کن.");return;}
     const utcDateTime=localDate.toISOString().slice(0,16);
-    setRouteLoading(true);setRouteError("");setRouteInfo(null);setRouteAlternatives([]);
+    setRouteLoading(true);setRouteError("");
     try{
       const session=await supabase.auth.getSession();
+      if(requestId!==routeRequestSequence.current)return;
       if(!session.data.session)throw new Error("برای استفاده از پیش‌بینی ترافیک نشان باید وارد حساب کاربری شوی.");
       const result=await supabase.functions.invoke("kojachee-neshan-services",{body:{
         action:"direction_historical",origin:routeStart,destination:routeEnd,
         routingType:routeScheduleType,dateTime:utcDateTime,avoidTrafficZone,alternatives:true
       }});
+      if(requestId!==routeRequestSequence.current)return;
       if(result.error)throw result.error;
       const routes=result.data?.ok?(result.data?.data?.routes||[]):[];
       const parsed=routes.map((route:any)=>parseNeshanHistoricalRoute(route)).filter((route:any)=>route&&route.coordinates.length>1) as RouteAlternative[];
