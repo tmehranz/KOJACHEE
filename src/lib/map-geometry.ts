@@ -55,3 +55,36 @@ export function haversineDistanceMeters(a: { lat: number; lon: number }, b: { la
   const term = Math.sin(deltaLat / 2) ** 2 + Math.cos(radians(a.lat)) * Math.cos(radians(b.lat)) * Math.sin(deltaLon / 2) ** 2;
   return 6_371_000 * 2 * Math.atan2(Math.sqrt(term), Math.sqrt(Math.max(0, 1 - term)));
 }
+
+
+/** Approximate the shortest distance in metres from a GPS point to a [lon, lat] route polyline. */
+export function distanceToRouteMeters(point: { lat: number; lon: number }, route: unknown): number {
+  if (!isValidCoordinate(point) || !Array.isArray(route) || route.length === 0) return Number.NaN;
+  const valid: Array<[number, number]> = [];
+  for (const raw of route) {
+    if (!Array.isArray(raw) || raw.length < 2) continue;
+    const lon = Number(raw[0]);
+    const lat = Number(raw[1]);
+    if (Number.isFinite(lon) && Number.isFinite(lat) && lon >= -180 && lon <= 180 && lat >= -90 && lat <= 90) valid.push([lon, lat]);
+  }
+  if (valid.length === 0) return Number.NaN;
+  if (valid.length === 1) return haversineDistanceMeters(point, { lat: valid[0][1], lon: valid[0][0] });
+  let nearest = Number.POSITIVE_INFINITY;
+  for (let index = 1; index < valid.length; index += 1) {
+    const start = valid[index - 1];
+    const end = valid[index];
+    const meanLat = ((start[1] + end[1] + point.lat) / 3) * Math.PI / 180;
+    const metresPerLon = 111_320 * Math.max(0.01, Math.cos(meanLat));
+    const metresPerLat = 110_540;
+    const ax = (start[0] - point.lon) * metresPerLon;
+    const ay = (start[1] - point.lat) * metresPerLat;
+    const bx = (end[0] - point.lon) * metresPerLon;
+    const by = (end[1] - point.lat) * metresPerLat;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const lengthSquared = dx * dx + dy * dy;
+    const fraction = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / lengthSquared));
+    nearest = Math.min(nearest, Math.hypot(ax + fraction * dx, ay + fraction * dy));
+  }
+  return nearest;
+}
