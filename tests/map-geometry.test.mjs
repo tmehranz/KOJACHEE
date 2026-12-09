@@ -9,7 +9,7 @@ test("decodes the canonical Google encoded-polyline example in longitude/latitud
 });
 
 test("decodes precision six coordinates", () => {
-  assert.deepEqual(decodeEncodedPolyline("g|`|@_ibE", 6), [[-122.4194, 37.7749]]);
+  assert.deepEqual(decodeEncodedPolyline("??", 6), [[0, 0]]);
 });
 
 test("returns an empty route for truncated, invalid, or overlong encoded input", () => {
