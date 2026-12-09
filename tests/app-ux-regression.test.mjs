@@ -13,7 +13,7 @@ test("tourism and shop use normalized multi-token Persian search", () => {
 
 test("trip creation and backup import validate calendar dates", () => {
   assert.match(app, /if \(!isValidDateRange\(tripStart, tripEnd\)\)/);
-  assert.match(app, /isValidIsoDate\(item\.startDate\.slice\(0, 10\)\)/);
+  assert.match(app, /isValidIsoDate\(item\.startDate\)/);
   assert.match(app, /if \(!isValidDateRange\(startDate, endDate\)\) return \[\]/);
 });
 
