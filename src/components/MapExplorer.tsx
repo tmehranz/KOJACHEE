@@ -6,7 +6,7 @@ import {
   Navigation, X, Save, Trash2, Pencil, Globe2, Map as MapIcon, Fuel,
   Tent, Mountain, Store, Utensils, Wrench, Hotel, ParkingCircle, Cross,
   ShieldAlert, Ship, Compass, Clock3, Ruler, AlertCircle, CheckCircle2, Flag, RefreshCw, ShieldCheck,
-  Mic, Heart, Share2, Volume2, VolumeX, Wind, Navigation2
+  Mic, Heart, Share2, Volume2, VolumeX, Wind, Navigation2, Home
 } from "lucide-react";
 
 type MapPlace = {
@@ -246,7 +246,7 @@ function applyKojacheeCartography(map:any,palette:any){
   }
 }
 
-export default function MapExplorer({ adminMode = false }: { adminMode?: boolean }) {
+export default function MapExplorer({ adminMode = false, onExit }: { adminMode?: boolean; onExit?: () => void }) {
   const mapElement=useRef<HTMLDivElement>(null);
   const mapRef=useRef<MapApi>(null);
   const mapLibrary=useRef<MapApi>(null);
@@ -1210,6 +1210,7 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
         <button type="button" className={categoryPanelOpen?"active":""} onClick={()=>setCategoryPanelOpen(value=>!value)}><Compass size={19}/><span>دسته‌ها</span></button>
         <button type="button" className={favoritesOnly?"active":""} onClick={()=>{setFavoritesOnly(value=>!value);setCategoryFilter([]);}}><Heart size={19}/><span>ذخیره‌ها</span></button>
         <button type="button" onClick={locateMe}><LocateFixed size={19}/><span>موقعیت من</span></button>
+        <button type="button" className="kojachee-map-return-site" onClick={()=>onExit?.()} aria-label="بازگشت به سایت اصلی کجاچی"><Home size={19}/><span>سایت اصلی</span></button>
       </nav>}
     </div>
     {notice&&<p className="kojachee-map-notice" role="status">{notice}</p>}
