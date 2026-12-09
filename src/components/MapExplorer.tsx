@@ -6,7 +6,7 @@ import { validateRouteAlternative, validateRoutePoints } from "../lib/map-routin
 import { geolocationFailureMessage, isFreshCachedGps, isValidGpsCoordinates } from "../lib/map-geolocation";
 import { scoreMapSearchMatch } from "../lib/map-search";
 import { readOfflineMapPackages, saveOfflineMapPackage, removeOfflineMapPackage, type OfflineMapPackage } from "../lib/map-offline";
-import { invokeNeshanService } from "../lib/map-service-health";
+import { invokeNeshanService, resetNeshanServiceCooldown } from "../lib/map-service-health";
 import {
   LocateFixed, Plus, Minus, Search, Route as RouteIcon, MapPin, Layers3,
   Navigation, X, Save, Trash2, Pencil, Globe2, Map as MapIcon, Fuel,
@@ -635,7 +635,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       if(!session.data.session)throw new Error("برای آزمایش سرویس نشان باید با حساب کاربری وارد شده باشی.");
       const result=await supabase.functions.invoke("kojachee-neshan-services",{body:{action:"reverse",point:{lat:35.6892,lon:51.3890}}});
       if(result.error)throw result.error;
-      if(result.data?.ok&&result.data?.data)setNeshanServiceStatus("اتصال سرویس نشان فعال است؛ Reverse Geocoding پاسخ معتبر داد.");
+      if(result.data?.ok&&result.data?.data){resetNeshanServiceCooldown();setNeshanServiceStatus("اتصال سرویس نشان فعال است؛ Reverse Geocoding پاسخ معتبر داد.");}
       else if(result.data?.code==="NESHAN_SERVICE_KEY_MISSING")setNeshanServiceStatus("کلید سرویس نشان هنوز روی سرور ثبت نشده است. در Supabase → Edge Functions → Secrets متغیر NESHAN_SERVICE_KEY را اضافه کن.");
       else setNeshanServiceStatus("سرویس نشان پاسخ موفق نداد: "+String(result.data?.error||result.data?.data?.message||"خطای نامشخص"));
     }catch(error){setNeshanServiceStatus(error instanceof Error?error.message:"آزمایش اتصال سرویس نشان ناموفق بود.");}
