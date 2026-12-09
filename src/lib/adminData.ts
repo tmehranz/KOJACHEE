@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { normalizeUserTripPlannerState, type UserTripPlannerState } from "./planner-sync";
 
 export type HomeSectionKey = "hero" | "search" | "destinations" | "features" | "store" | "planner";
 export type NavItemKey = "home" | "tourism" | "map" | "store" | "trips";
@@ -367,4 +368,32 @@ export async function listInventoryProducts() {
     .eq("is_demo", false).neq("status", "archived").order("name");
   if (error) throw error;
   return data ?? [];
+}
+
+/** Read the signed-in user's private trip planner snapshot. */
+export async function getUserTripPlannerState(): Promise<UserTripPlannerState | null> {
+  const db = client();
+  const { data: { user }, error: authError } = await db.auth.getUser();
+  if (authError) throw authError;
+  if (!user) return null;
+  const { data, error } = await db.from("user_trip_planner_state")
+    .select("state").eq("user_id", user.id).maybeSingle();
+  if (error) throw error;
+  return data?.state ? normalizeUserTripPlannerState(data.state) : normalizeUserTripPlannerState({});
+}
+
+/** Save a bounded, whitelisted snapshot; RLS restricts it to the current account. */
+export async function saveUserTripPlannerState(value: unknown): Promise<void> {
+  const db = client();
+  const { data: { user }, error: authError } = await db.auth.getUser();
+  if (authError) throw authError;
+  if (!user) throw new Error("برای همگام‌سازی برنامه سفر باید وارد حساب کاربری شوی.");
+  const state = normalizeUserTripPlannerState(value);
+  const serialized = JSON.stringify(state);
+  if (new TextEncoder().encode(serialized).byteLength > 240 * 1024) {
+    throw new Error("حجم اطلاعات برنامه سفر بیش از حد مجاز است؛ موارد قدیمی یا اضافی را حذف کن.");
+  }
+  const { error } = await db.from("user_trip_planner_state")
+    .upsert({ user_id: user.id, state, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+  if (error) throw error;
 }
