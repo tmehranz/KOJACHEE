@@ -133,7 +133,6 @@ export async function downloadOfflineTilePack(options: {
         const existing = await cache.match(request);
         if (existing) {
           progress.cached++;
-          progress.completed++;
           options.onProgress?.({ ...progress });
           continue;
         }
