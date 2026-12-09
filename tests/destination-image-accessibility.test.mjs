@@ -7,7 +7,7 @@ const styles = await readFile(new URL("../src/styles.css", import.meta.url), "ut
 const data = await readFile(new URL("../src/data.ts", import.meta.url), "utf8");
 
 test("destination cards use lazy-loaded semantic images with meaningful alternative text", () => {
-  assert.match(app, /<img src=\{destination\.image\} alt=\{"تصویر " \+ destination\.name\} loading="lazy" decoding="async"/);
+  assert.match(app, /<img src=\{destination\.image\} alt=\{\(destination\.imageStatus === "provided" \? "تصویر " : "تصویر نمونه برای "\) \+ destination\.name\} loading="lazy" decoding="async"/);
   assert.match(app, /تصویر ثبت نشده/);
   assert.match(app, /تصویر نمونه/);
 });
