@@ -99,6 +99,6 @@ export function normalizeCloudTripSnapshot(value: unknown): CloudTripSnapshot | 
 
 export function mergeCloudTrips(current: CloudTripSnapshot[], incoming: CloudTripSnapshot[]): CloudTripSnapshot[] {
   const merged = new Map<string, CloudTripSnapshot>();
-  for (const trip of [...incoming, ...current]) merged.set(trip.bundle.id, trip);
+  for (const trip of [...current, ...incoming]) merged.set(trip.bundle.id, trip);
   return [...merged.values()].slice(0, 50);
 }
