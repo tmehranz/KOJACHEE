@@ -6,6 +6,7 @@ import { validateRouteAlternative, validateRoutePoints } from "../lib/map-routin
 import { geolocationFailureMessage, isFreshCachedGps, isValidGpsCoordinates } from "../lib/map-geolocation";
 import { scoreMapSearchMatch } from "../lib/map-search";
 import { readOfflineMapPackages, saveOfflineMapPackage, removeOfflineMapPackage, type OfflineMapPackage } from "../lib/map-offline";
+import { invokeNeshanService } from "../lib/map-service-health";
 import {
   LocateFixed, Plus, Minus, Search, Route as RouteIcon, MapPin, Layers3,
   Navigation, X, Save, Trash2, Pencil, Globe2, Map as MapIcon, Fuel,
@@ -583,7 +584,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       try{
         const sessionResult=await supabase.auth.getSession();
         if(sessionResult.data.session){
-          const reverse=await supabase.functions.invoke("kojachee-neshan-services",{body:{action:"reverse",point}});
+          const reverse=await invokeNeshanService(supabase,{body:{action:"reverse",point}});
           const data=reverse.data?.ok?reverse.data?.data:null;
           const address=String(data?.formatted_address||data?.route_name||data?.place||"").trim();
           if(address)return {...point,label:address};
@@ -900,7 +901,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
           const sessionResult=await supabase.auth.getSession();
           if(requestId!==mapSearchSequence.current)return;
           if(sessionResult.data.session){
-            const neshan=await supabase.functions.invoke("kojachee-neshan-services",{body:{action:"search",term:queryText,center:{lat:center?.lat??iranCenter[1],lon:center?.lng??iranCenter[0]}}});
+            const neshan=await invokeNeshanService(supabase,{body:{action:"search",term:queryText,center:{lat:center?.lat??iranCenter[1],lon:center?.lng??iranCenter[0]}}});
             if(requestId!==mapSearchSequence.current)return;
             const items=neshan.data?.ok?neshan.data?.data?.items||[]:[];
             remote=items.map((item:any)=>({lat:Number(item.location?.y),lon:Number(item.location?.x),label:[item.title,item.address,item.region,item.neighbourhood].filter(Boolean).join("، ")||queryText,type:item.type,address:item.address})).filter((item:SearchResult)=>Number.isFinite(item.lat)&&Number.isFinite(item.lon)&&Math.abs(item.lat)<=90&&Math.abs(item.lon)<=180);
@@ -1008,7 +1009,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
           const sessionResult=await supabase.auth.getSession();
           if(requestId!==routeRequestSequence.current)return;
           if(sessionResult.data.session){
-            const neshan=await supabase.functions.invoke("kojachee-neshan-services",{body:{
+            const neshan=await invokeNeshanService(supabase,{body:{
               action:routeMode==="pedestrian"?"pedestrian_directions":routeMode==="auto"&&routeTrafficStrategy==="no_traffic"?"direction_no_traffic":routeMode==="auto"&&routeTrafficStrategy==="typical"?"direction_typical":"directions",origin:routeStart,destination:routeEnd,waypoints:routeStops.slice(0,4),
               travelMode:routeMode==="motorcycle"?"motorcycle":"car",
               alternatives:routeStops.length===0,avoidTrafficZone,avoidOddEvenZone
@@ -1076,7 +1077,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       if(requestId!==routeRequestSequence.current)return;
       if(!session.data.session)throw new Error("برای استفاده از بهینه‌سازی مسیر نشان، ابتدا وارد حساب کاربری شو.");
       const points=[routeStart,...routeStops,routeEnd];
-      const response=await supabase.functions.invoke("kojachee-neshan-services",{body:{
+      const response=await invokeNeshanService(supabase,{body:{
         action:"optimize_stops",points,roundTrip:false,sourceIsAnyPoint:false,lastIsAnyPoint:false
       }});
       if(requestId!==routeRequestSequence.current)return;
@@ -1114,7 +1115,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       const session=await supabase.auth.getSession();
       if(requestId!==routeRequestSequence.current)return;
       if(!session.data.session)throw new Error("برای استفاده از پیش‌بینی ترافیک نشان باید وارد حساب کاربری شوی.");
-      const result=await supabase.functions.invoke("kojachee-neshan-services",{body:{
+      const result=await invokeNeshanService(supabase,{body:{
         action:"direction_historical",origin:routeStart,destination:routeEnd,
         routingType:routeScheduleType,dateTime:utcDateTime,avoidTrafficZone,alternatives:true
       }});
@@ -1155,7 +1156,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     try{
       const session=await database.auth.getSession();
       if(!session.data.session)throw new Error("برای تطبیق مسیر با نقشه نشان باید وارد حساب کاربری شوی.");
-      const result=await database.functions.invoke("kojachee-neshan-services",{body:{action:"map_matching",points}});
+      const result=await invokeNeshanService(database,{body:{action:"map_matching",points}});
       if(result.error)throw result.error;
       const geometry=result.data?.ok?String(result.data?.data?.geometry||""):"";
       const coordinates=decodePolyline5(geometry);
@@ -1181,7 +1182,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     try{
       const session=await database.auth.getSession();
       if(!session.data.session)throw new Error("برای مقایسه زمان سفر نشان باید وارد حساب کاربری شوی.");
-      const result=await database.functions.invoke("kojachee-neshan-services",{body:{
+      const result=await invokeNeshanService(database,{body:{
         action:"distance_matrix",origins:[originPoint],destinations:candidates.map(place=>({lat:Number(place.latitude),lon:Number(place.longitude)})),
         travelMode:routeMode==="motorcycle"?"motorcycle":"car",traffic:true
       }});
@@ -1208,7 +1209,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     try{
       const session=await supabase.auth.getSession();
       if(!session.data.session)throw new Error("برای استفاده از محدوده دسترسی نشان باید وارد حساب کاربری شوی.");
-      const result=await supabase.functions.invoke("kojachee-neshan-services",{body:{
+      const result=await invokeNeshanService(supabase,{body:{
         action:"isochrone",point:center,polygon:true,denoise:0.35,
         ...(isochroneMetric==="time"?{timeMinutes:value}:{distanceKm:value})
       }});
@@ -1323,7 +1324,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         const layers=[...new Set(selectedCategories.map(id=>neshanLayerByCategory[id]).filter(Boolean))].slice(0,4);
         const responses=await Promise.all(layers.map(async layer=>{
           try{
-            const response=await database.functions.invoke("kojachee-neshan-services",{body:{action:"nearby",point:{lat:center.lat,lon:center.lng},layer,searchRadius:10000}});
+            const response=await invokeNeshanService(database,{body:{action:"nearby",point:{lat:center.lat,lon:center.lng},layer,searchRadius:10000}});
             return response.data?.ok?{layer,items:response.data?.data?.layerPoints?.nearestPoints||[]}:null;
           }catch{return null;}
         }));
