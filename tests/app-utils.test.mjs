@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isValidDateRange, isValidIsoDate, matchesSearch, normalizePackingTitle } from "../src/lib/app-utils.ts";
+import { buildMainAppTabUrl, isValidDateRange, isValidIsoDate, matchesSearch, normalizePackingTitle, resolveMainAppTab } from "../src/lib/app-utils.ts";
 
 test("validates real ISO calendar dates and rejects impossible dates", () => {
   assert.equal(isValidIsoDate("2026-12-09"), true);
@@ -28,4 +28,12 @@ test("search matches reordered words and Persian/Arabic spelling variants", () =
   assert.equal(matchesSearch("شارژر ۱۲v", ["شارژر خودرو", "12V"]), true);
   assert.equal(matchesSearch("جنگل شمال", ["کویر مرکزی"]), false);
   assert.equal(matchesSearch("   ", ["هر متنی"]), true);
+});
+
+test("app sections support direct links and browser history URL state", () => {
+  assert.equal(resolveMainAppTab("https://example.test/KOJACHEE/?tab=map"), "map");
+  assert.equal(resolveMainAppTab("https://example.test/KOJACHEE/?page=about"), "content");
+  assert.equal(resolveMainAppTab("https://example.test/KOJACHEE/?tab=invalid"), "home");
+  assert.equal(buildMainAppTabUrl("https://example.test/KOJACHEE/?page=about", "map"), "/KOJACHEE/?tab=map");
+  assert.equal(buildMainAppTabUrl("https://example.test/KOJACHEE/?tab=map", "content", "about"), "/KOJACHEE/?page=about&tab=content");
 });
