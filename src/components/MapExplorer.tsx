@@ -678,7 +678,12 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     if(world)return;
     visiblePlaces.forEach(place=>{
       const element=document.createElement("button");
-      element.type="button";element.className="kojachee-map-marker";element.textContent=getCategoryMeta(place.category)[2];element.style.width=mapSettings.markerSize+"px";element.style.height=(mapSettings.markerSize+4)+"px";element.style.background=mapSettings.markerColor;
+      element.type="button";element.className="kojachee-map-marker"+(place.category==="metro_entrance"?" kojachee-map-metro-marker":"");
+      element.textContent=place.category==="metro_entrance"?(place.tags.find(tag=>tag.startsWith("line_ref="))?.split("=").slice(1).join("=")||"M"):getCategoryMeta(place.category)[2];
+      element.style.width=mapSettings.markerSize+"px";element.style.height=(mapSettings.markerSize+4)+"px";
+      const metroColour=place.tags.find(tag=>tag.startsWith("line_colour="))?.split("=").slice(1).join("=")||"";
+      element.style.background=place.category==="metro_entrance"&&/^#[0-9a-f]{6}$/i.test(metroColour)?metroColour:place.category==="metro_entrance"?"#3976c8":mapSettings.markerColor;
+      element.title=place.category==="metro_entrance"?[place.name,place.tags.find(tag=>tag.startsWith("line_name="))?.split("=").slice(1).join("="),place.tags.find(tag=>tag.startsWith("line_ref="))?.split("=").slice(1).join("=")].filter(Boolean).join(" · "):place.name;
       element.setAttribute("aria-label",place.name);
       element.addEventListener("click",event=>{event.stopPropagation();setSelected(place);setMapPanelOpen(true);setMapSearchOpen(false);map.flyTo({center:[Number(place.longitude),Number(place.latitude)],zoom:Math.max(map.getZoom(),13),duration:500});});
       const marker=new lib.Marker({element,anchor:"bottom"}).setLngLat([Number(place.longitude),Number(place.latitude)]).addTo(map);
@@ -704,22 +709,26 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const locateMe=async()=>{
     if(!window.isSecureContext){setGpsStatus("error");setNotice("برای مکان‌یابی دقیق، نقشه باید از نشانی امن HTTPS باز شود.");return;}
     if(!navigator.geolocation){setGpsStatus("error");setNotice("این مرورگر قابلیت مکان‌یابی را ارائه نمی‌کند. از مرورگر به‌روز استفاده کن.");return;}
-    setGpsStatus("locating");setNotice("در حال اتصال به GPS و دریافت موقعیت دقیق…");
+    setGpsStatus("locating");
     try{
-      try{
-        const permission=await navigator.permissions?.query({name:"geolocation" as PermissionName});
-        if(permission?.state==="denied")throw Object.assign(new Error("مجوز مکان‌یابی در تنظیمات مرورگر مسدود شده است."),{code:1});
-      }catch(permissionError:any){if(permissionError?.code===1)throw permissionError;}
+      const cached=(()=>{try{return JSON.parse(localStorage.getItem("kojachee-map-last-position")||"null");}catch{return null;}})();
+      if(cached&&Number.isFinite(cached.lat)&&Number.isFinite(cached.lon)&&Date.now()-Number(cached.savedAt)<86400000){
+        const cachedPoint={lat:Number(cached.lat),lon:Number(cached.lon),label:"آخرین موقعیت ذخیره‌شده"};
+        setGpsPoint(cachedPoint);setGpsAccuracy(Number(cached.accuracy)||null);setRouteStart(cachedPoint);
+        mapRef.current?.easeTo({center:[cachedPoint.lon,cachedPoint.lat],zoom:Math.max(mapRef.current.getZoom(),15),duration:250});
+        setNotice("موقعیت قبلی فوراً نمایش داده شد؛ در حال به‌روزرسانی GPS…");
+      }else setNotice("در حال دریافت موقعیت مکانی…");
       const requestPosition=(options:PositionOptions)=>new Promise<GeolocationPosition>((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,options));
       let position:GeolocationPosition;
       try{
-        position=await requestPosition({enableHighAccuracy:false,timeout:5500,maximumAge:120000});
+        position=await requestPosition({enableHighAccuracy:false,timeout:2600,maximumAge:300000});
       }catch(firstError:any){
         if(firstError?.code===1)throw firstError;
         setNotice("در حال دریافت موقعیت دقیق‌تر از GPS…");
-        position=await requestPosition({enableHighAccuracy:true,timeout:9000,maximumAge:30000});
+        position=await requestPosition({enableHighAccuracy:true,timeout:6500,maximumAge:60000});
       }
       const point={lat:position.coords.latitude,lon:position.coords.longitude,label:"موقعیت فعلی من"};
+      try{localStorage.setItem("kojachee-map-last-position",JSON.stringify({lat:point.lat,lon:point.lon,accuracy:position.coords.accuracy,savedAt:Date.now()}));}catch{}
       setGpsPoint(point);setGpsAccuracy(position.coords.accuracy);setRouteStart(point);setGpsStatus("located");setGpsLive(true);
       if(gpsWatchId.current!==null)navigator.geolocation.clearWatch(gpsWatchId.current);
       gpsWatchId.current=navigator.geolocation.watchPosition(update=>{
@@ -734,6 +743,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
             return next;
           });
         }
+         try{localStorage.setItem("kojachee-map-last-position",JSON.stringify({lat:livePoint.lat,lon:livePoint.lon,accuracy:update.coords.accuracy,savedAt:Date.now()}));}catch{}
          if(followLocationRef.current)mapRef.current?.easeTo({center:[livePoint.lon,livePoint.lat],zoom:Math.max(mapRef.current.getZoom(),15),duration:450});
          if(navigationActiveRef.current){
            const now=Date.now();
@@ -1209,7 +1219,8 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         const preferredCategory=Object.entries(tags).flatMap(([key,value])=>categoryPriority[key+"="+String(value)]||[]).find(id=>matchingCategories.includes(id));
         const category=preferredCategory||matchingCategories[0]||"other";
         const address=[tags["addr:street"],tags["addr:housenumber"],tags["addr:suburb"]].filter(Boolean).join("، ");
-        return {id:"osm:"+item.type+":"+item.id,name:String(tags.name||tags.brand||tags.operator||""),category,province:tags["addr:province"]||null,city:tags["addr:city"]||tags["addr:town"]||null,address:address||null,description:tags.description||null,latitude:Number(coords.lat),longitude:Number(coords.lon),phone:tags.phone||tags["contact:phone"]||null,website:tags.website||tags["contact:website"]||null,opening_hours:tags.opening_hours||null,travel_modes:["auto","pedestrian"],tags:Object.entries(tags).filter(([key])=>!key.startsWith("addr:")).map(([key,value])=>key+"="+String(value)).slice(0,20),access_notes:null,safety_notes:null,official_source_url:"https://www.openstreetmap.org/"+item.type+"/"+item.id,verification_status:"unverified",status:"external",created_at:"",source_kind:"osm"};
+        const transitTags=category==="metro_entrance"?["line_name="+String(tags.line||tags["line:name"]||tags.network||tags.operator||"نامشخص"),"line_ref="+String(tags.ref||tags["line:ref"]||""),"line_colour="+String(tags.colour||tags.color||"")]:[];
+        return {id:"osm:"+item.type+":"+item.id,name:String(tags.name||tags.brand||tags.operator||""),category,province:tags["addr:province"]||null,city:tags["addr:city"]||tags["addr:town"]||null,address:address||null,description:tags.description||null,latitude:Number(coords.lat),longitude:Number(coords.lon),phone:tags.phone||tags["contact:phone"]||null,website:tags.website||tags["contact:website"]||null,opening_hours:tags.opening_hours||null,travel_modes:["auto","pedestrian"],tags:[...Object.entries(tags).filter(([key])=>!key.startsWith("addr:")).map(([key,value])=>key+"="+String(value)).slice(0,17),...transitTags],access_notes:null,safety_notes:null,official_source_url:"https://www.openstreetmap.org/"+item.type+"/"+item.id,verification_status:"unverified",status:"external",created_at:"",source_kind:"osm"};
       }).filter((item:any)=>item.name&&Number.isFinite(item.latitude)&&Number.isFinite(item.longitude)) as MapPlace[];
       const neshanPlaces=await neshanNearbyPromise;
       const merged=[...neshanPlaces,...found].filter((place,index,array)=>array.findIndex(other=>other.id===place.id||(Math.abs(Number(other.latitude)-Number(place.latitude))<0.0007&&Math.abs(Number(other.longitude)-Number(place.longitude))<0.0007))===index);
