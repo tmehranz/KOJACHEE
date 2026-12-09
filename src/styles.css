@@ -1536,3 +1536,24 @@ footer{padding-bottom:112px}
 .kojachee-map-source-note{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:9px 0;padding:9px 11px;border:1px solid #e8dfc9;border-radius:11px;background:#faf6eb;color:#756743;font-size:10px;line-height:1.8}
 .kojachee-map-source-note a{flex:none;color:#466d50;font-weight:800;text-decoration:underline;text-underline-offset:3px}
 .kojachee-map-source-note.verified{justify-content:flex-start;border-color:#d6e5d4;background:#eff6ed;color:#3e6c49}
+
+
+/* Distinct map thematic layers and transit symbology */
+.kojachee-map-app .kojachee-map-marker.kojachee-map-metro-marker{
+  min-width:27px!important;width:auto!important;height:27px!important;min-height:27px!important;
+  padding:0 6px!important;border:2px solid #fff!important;border-radius:9px!important;
+  color:#fff!important;font-size:10px!important;font-weight:950!important;
+  box-shadow:0 2px 8px rgba(20,35,28,.38),0 0 0 2px rgba(255,255,255,.55)!important;
+  transform:translateY(-2px);display:grid;place-items:center
+}
+.kojachee-map-transit-info{
+  display:grid;gap:5px;margin:10px 0;padding:11px 12px;border:1px solid #dce5ef;
+  border-radius:13px;background:linear-gradient(135deg,#f1f6fc,#fff);
+  color:#40566c;font-size:11px;line-height:1.7
+}
+.kojachee-map-transit-info b{color:#254968;font-size:12px}
+.kojachee-map-transit-info span{display:flex;justify-content:space-between;gap:8px}
+.kojachee-map-app .kojachee-map-layer-grid button:active{transform:scale(.97)}
+.kojachee-map-app .kojachee-map-layer-grid button.selected{box-shadow:inset 0 0 0 1px #8eaf91,0 5px 15px rgba(37,76,51,.1)}
+.kojachee-map-app .kojachee-map-layer-grid button.featured{background:linear-gradient(145deg,#f8f2e3,#eaf2e7)}
+.kojachee-map-app .kojachee-map-layer-note{border:1px solid #e8ebdf;background:#f7f8f2}
