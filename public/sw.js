@@ -74,6 +74,9 @@ self.addEventListener("fetch", event => {
   // routing, reports and other live APIs remain network-only.
   if (url.origin !== self.location.origin && isMapRuntimeResource(url)) {
     event.respondWith((async () => {
+      const offlineCache = await caches.open("kojachee-offline-map-tiles-v1");
+      const offlineTile = await offlineCache.match(request);
+      if (offlineTile) return offlineTile;
       const cache = await caches.open(MAP_CACHE_NAME);
       const cached = await cache.match(request);
       const refresh = fetch(request).then(async response => {
