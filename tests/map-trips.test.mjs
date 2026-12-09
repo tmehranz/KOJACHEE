@@ -54,3 +54,11 @@ test("cloud trip snapshots preserve safe routing preferences", () => {
   assert.ok(result);
   assert.equal("ignoredAdminField" in result.routePreferences, false);
 });
+
+test("cloud trip list sorts newest plans first", () => {
+  const older = normalizeCloudTripSnapshot({bundle:{...bundle,id:"trip-old",createdAt:"2026-12-01T10:00:00.000Z"},routeStops:[],routeMode:"auto"});
+  const newer = normalizeCloudTripSnapshot({bundle:{...bundle,id:"trip-new",createdAt:"2026-12-08T10:00:00.000Z"},routeStops:[],routeMode:"auto"});
+  assert.ok(older && newer);
+  const merged = mergeCloudTrips([older],[newer]);
+  assert.deepEqual(merged.map(item=>item.bundle.id),["trip-new","trip-old"]);
+});
