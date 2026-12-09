@@ -329,7 +329,7 @@ async function loadTerrainElevationPoints(map:any){
 }
 async function loadVegetationPolygons(map:any){
   if(!map?.getBounds||!map.isStyleLoaded?.())return;
-  if(map.getZoom()<8){const center=map.getCenter();map.once("moveend",()=>void loadVegetationPolygons(map));map.flyTo({center:[center.lng,center.lat],zoom:8,duration:650});return;}
+  if(map.getZoom()<8){if(map.__kojacheeVegetationZooming)return;map.__kojacheeVegetationZooming=true;const center=map.getCenter();map.once("moveend",()=>{map.__kojacheeVegetationZooming=false;void loadVegetationPolygons(map);});map.flyTo({center:[center.lng,center.lat],zoom:8,duration:650});return;}
   const bounds=map.getBounds();const bbox=[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map((value:number)=>value.toFixed(5)).join(",");
   const query='[out:json][timeout:20];(way["natural"~"^(wood|scrub|heath|grassland|wetland)$"]('+bbox+');way["landuse"~"^(forest|grass|meadow|orchard|vineyard|recreation_ground)$"]('+bbox+');way["leisure"~"^(park|garden|nature_reserve)$"]('+bbox+'););out geom 1200;';
   const cacheKey="vegetation:"+bbox;const cached=thematicGeojsonCache.get(cacheKey);
