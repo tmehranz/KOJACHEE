@@ -383,6 +383,7 @@ function applyKojacheeCartography(map:any,palette:any){
 export default function MapExplorer({ adminMode = false, onExit }: { adminMode?: boolean; onExit?: () => void }) {
   const mapElement=useRef<HTMLDivElement>(null);
   const routeRequestSequence=useRef(0);
+  const routeRequestController=useRef<AbortController|null>(null);
   const mapRef=useRef<MapApi>(null);
   const mapLibrary=useRef<MapApi>(null);
   const markers=useRef<MarkerApi[]>([]);
@@ -942,6 +943,9 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const calculateRoute=async()=>{
     if(!routeStart||!routeEnd){setRouteError("ابتدا مبدأ و مقصد را با جست‌وجو، GPS یا انتخاب روی نقشه مشخص کن.");return;}
     const requestId=++routeRequestSequence.current;
+    routeRequestController.current?.abort();
+    const requestController=new AbortController();
+    routeRequestController.current=requestController;
     if(!validateRoutePoints([routeStart,...routeStops,routeEnd])){setRouteError("مختصات مبدأ، مقصد یا توقفگاه‌ها معتبر نیست؛ نقاط مسیر را دوباره انتخاب کن.");return;}
     if(routeMode==="marine"){setRouteError("مسیریابی دریایی هنوز فعال نیست؛ برای مسیر امن دریایی به شبکه مسیرهای کشتیرانی، محدودیت‌های بندری و داده‌های هیدروگرافی معتبر نیاز داریم. مسیر مستقیم ساختگی نمایش داده نمی‌شود.");return;}
      if(routeMode==="transit"){
@@ -1007,10 +1011,13 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
           }
         }catch{/* Neshan needs its server key and active routing permission; fall back without fake traffic data. */}
       }
-      const response=await fetch("https://valhalla1.openstreetmap.de/route",{
+      const routeTimeout=window.setTimeout(()=>requestController.abort(),25000);
+      let response:Response;
+      try{response=await fetch("https://valhalla1.openstreetmap.de/route",{
         method:"POST",headers:{"Content-Type":"application/json","X-Client-Id":"kojachee.app"},
+        signal:requestController.signal,
         body:JSON.stringify({locations:[routeStart,...routeStops,routeEnd].map(point=>({lat:point.lat,lon:point.lon,type:"break"})),alternates:routeStops.length===0?2:0,costing:mode?.costing||"auto",...(routeMode==="auto"||routeMode==="truck"?{costing_options:{[mode?.costing||"auto"]:{...(avoidTolls?{use_tolls:0}:{}),...(avoidHighways?{use_highways:0}:{}),...(routeMode==="truck"&&truckHeight.trim()&&Number.isFinite(Number(truckHeight))&&Number(truckHeight)>0?{height:Number(truckHeight)}:{}),...(routeMode==="truck"&&truckWidth.trim()&&Number.isFinite(Number(truckWidth))&&Number(truckWidth)>0?{width:Number(truckWidth)}:{}),...(routeMode==="truck"&&truckLength.trim()&&Number.isFinite(Number(truckLength))&&Number(truckLength)>0?{length:Number(truckLength)}:{}),...(routeMode==="truck"&&truckWeight.trim()&&Number.isFinite(Number(truckWeight))&&Number(truckWeight)>0?{weight:Number(truckWeight)}:{})}}}:{}),units:"kilometers",shape_format:"polyline6",directions_options:{units:"kilometers",language:"fa-IR"}})
-      });
+      });}finally{window.clearTimeout(routeTimeout);}
       if(requestId!==routeRequestSequence.current)return;
       if(!response.ok)throw new Error(response.status===429?"سرویس مسیریابی موقتاً محدود شده؛ کمی بعد تلاش کن.":"سرویس مسیریابی پاسخ معتبر نداد.");
       const result=await response.json();
@@ -1030,7 +1037,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
        map?.fitBounds(bounds,{padding:70,duration:650});
        setRouteInfo({distance:primary.distance,time:primary.time,steps:primary.steps,maneuvers:primary.maneuvers});
        if(!world&&(routeMode==="auto"||routeMode==="motorcycle"||routeMode==="pedestrian"))setNotice("مسیر از سرویس عمومی Valhalla محاسبه شد؛ این مسیر ترافیک زنده نشان را لحاظ نمی‌کند.");
-    }catch(error){if(requestId===routeRequestSequence.current)setRouteError(error instanceof Error?error.message:"محاسبه مسیر ناموفق بود.");}
+    }catch(error){if(requestId===routeRequestSequence.current)setRouteError(error instanceof Error&&error.name==="AbortError"?"درخواست مسیر لغو شد یا بیش از ۲۵ ثانیه طول کشید؛ دوباره تلاش کن.":error instanceof Error?error.message:"محاسبه مسیر ناموفق بود.");}
     finally{if(requestId===routeRequestSequence.current)setRouteLoading(false);}
   };
 
@@ -1038,6 +1045,9 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     if(!routeStart||!routeEnd||routeStops.length<2){setRouteError("برای بهینه‌سازی ترتیب توقفگاه‌ها، مبدأ، مقصد و دست‌کم دو توقفگاه لازم است.");return;}
     if(world||!supabase){setRouteError("بهینه‌سازی چندمقصدی نشان فقط برای نقشه ایران و با نشست معتبر فعال است.");return;}
     const requestId=++routeRequestSequence.current;
+    routeRequestController.current?.abort();
+    const requestController=new AbortController();
+    routeRequestController.current=requestController;
     if(!validateRoutePoints([routeStart,...routeStops,routeEnd])){setRouteError("مختصات توقفگاه‌ها معتبر نیست؛ ترتیب مسیر تغییر نکرد.");return;}
     setRouteLoading(true);setRouteError("");
     try{
@@ -1071,6 +1081,9 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     if(routeStops.length>0){setRouteError("پیش‌بینی ترافیک آینده در این نسخه برای مسیر بدون توقفگاه میانی فعال است.");return;}
     if(world||!supabase||routeMode!=="auto"){setRouteError("پیش‌بینی ترافیک نشان در این نسخه برای خودرو و نقشه ایران فعال است.");return;}
     const requestId=++routeRequestSequence.current;
+    routeRequestController.current?.abort();
+    const requestController=new AbortController();
+    routeRequestController.current=requestController;
     if(!validateRoutePoints([routeStart,routeEnd])){setRouteError("مختصات مبدأ یا مقصد معتبر نیست.");return;}
     const localDate=new Date(routeScheduleDateTime);
     if(!routeScheduleDateTime||!Number.isFinite(localDate.getTime())){setRouteError("زمان حرکت یا رسیدن را انتخاب کن.");return;}
