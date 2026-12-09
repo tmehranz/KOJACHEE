@@ -974,8 +974,9 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const visiblePlacesRef=useRef<MapPlace[]>([]);
   visiblePlacesRef.current=visiblePlaces;
   useEffect(()=>{
-    const map=mapRef.current;if(!map||!mapReady||!map.isStyleLoaded?.())return;
+    const map=mapRef.current;if(!map||!mapReady)return;
     const sourceId="kojachee-place-points",clusterLayer="kojachee-place-clusters",countLayer="kojachee-place-cluster-count",pointLayer="kojachee-place-points-circle",iconLayer="kojachee-place-points-icon";
+    const applyPlaceLayers=()=>{if(!map.isStyleLoaded?.())return;
     const features=world?[]:visiblePlaces.map(place=>({type:"Feature",id:place.id,properties:{placeId:place.id,name:place.name,category:place.category,color:place.category==="metro_entrance"?(place.tags.find(tag=>tag.startsWith("line_colour="))?.split("=").slice(1).join("=")||mapCategoryColors.metro):mapCategoryColors[place.category]||mapSettings.markerColor,icon:place.category==="metro_entrance"?(place.tags.find(tag=>tag.startsWith("line_ref="))?.split("=").slice(1).join("=")||"M"):String(getCategoryMeta(place.category)[2]||"📍")},geometry:{type:"Point",coordinates:[Number(place.longitude),Number(place.latitude)]}})).filter((feature:any)=>Number.isFinite(feature.geometry.coordinates[0])&&Number.isFinite(feature.geometry.coordinates[1]));
     const data={type:"FeatureCollection",features};
     if(!map.getSource(sourceId))map.addSource(sourceId,{type:"geojson",data,cluster:true,clusterMaxZoom:13,clusterRadius:48});else map.getSource(sourceId).setData(data);
@@ -988,7 +989,11 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     const setPointer=()=>{map.getCanvas().style.cursor="pointer";},clearPointer=()=>{map.getCanvas().style.cursor="";};
     map.on("click",clusterLayer,onCluster);map.on("click",pointLayer,onPlace);map.on("click",iconLayer,onPlace);
     map.on("mouseenter",clusterLayer,setPointer);map.on("mouseleave",clusterLayer,clearPointer);map.on("mouseenter",pointLayer,setPointer);map.on("mouseleave",pointLayer,clearPointer);map.on("mouseenter",iconLayer,setPointer);map.on("mouseleave",iconLayer,clearPointer);
-    return()=>{map.off("click",clusterLayer,onCluster);map.off("click",pointLayer,onPlace);map.off("click",iconLayer,onPlace);map.off("mouseenter",clusterLayer,setPointer);map.off("mouseleave",clusterLayer,clearPointer);map.off("mouseenter",pointLayer,setPointer);map.off("mouseleave",pointLayer,clearPointer);map.off("mouseenter",iconLayer,setPointer);map.off("mouseleave",iconLayer,clearPointer);if(map.getCanvas())map.getCanvas().style.cursor="";};
+    map.on("click",clusterLayer,onCluster);map.on("click",pointLayer,onPlace);map.on("click",iconLayer,onPlace);
+    map.on("mouseenter",clusterLayer,setPointer);map.on("mouseleave",clusterLayer,clearPointer);map.on("mouseenter",pointLayer,setPointer);map.on("mouseleave",pointLayer,clearPointer);map.on("mouseenter",iconLayer,setPointer);map.on("mouseleave",iconLayer,clearPointer);
+    };
+    if(map.isStyleLoaded?.())applyPlaceLayers();else map.once("style.load",applyPlaceLayers);
+    return()=>{map.off("style.load",applyPlaceLayers);map.off("click",clusterLayer,onCluster);map.off("click",pointLayer,onPlace);map.off("click",iconLayer,onPlace);map.off("mouseenter",clusterLayer,setPointer);map.off("mouseleave",clusterLayer,clearPointer);map.off("mouseenter",pointLayer,setPointer);map.off("mouseleave",pointLayer,clearPointer);map.off("mouseenter",iconLayer,setPointer);map.off("mouseleave",iconLayer,clearPointer);if(map.getCanvas())map.getCanvas().style.cursor="";};
   },[visiblePlaces,mapReady,activeMapStyle,world,mapSettings.markerColor,customCategories]);
 
   useEffect(()=>{
