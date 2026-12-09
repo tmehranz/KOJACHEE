@@ -1160,7 +1160,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
 
   const findNearbyOSM=async(selectedCategoriesOverride:string[]=categoryFilter)=>{
     const requestId=++nearbySearchSequence;
-    activeNearbySearchController?.abort();activeNearbySearchController=null;
+    activeNearbySearchController?.abort();activeNearbySearchController=null;setSearching(false);
     const selectedCategories=selectedCategoriesOverride;
     if(selectedCategories.length===0){setNotice("ابتدا دسته‌های موردنظر را انتخاب کن.");setShowLayers(true);return;}
     if(selectedCategories.length>12){setNotice("برای حفظ سرعت، حداکثر ۱۲ گروه موضوعی را هم‌زمان انتخاب کن.");return;}
