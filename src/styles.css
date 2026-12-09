@@ -1627,3 +1627,39 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .kojachee-map-provenance-float small{font-size:8px;color:#78877a}
 .kojachee-map-search-overlay .kojachee-map-search-clear{flex:none;width:30px;min-width:30px;height:30px}
 @media(max-width:420px){.kojachee-map-provenance-float{max-width:calc(100vw - 24px);padding:6px 9px}.kojachee-map-provenance-float small{font-size:8px}.kojachee-map-search-overlay .kojachee-map-search-clear{width:28px;min-width:28px}}
+
+/* Navigation-inspired route workflow controls and polished discovery surfaces. */
+.kojachee-map-recent-searches{display:flex;align-items:center;gap:6px;max-width:min(100%,720px);margin-top:7px;overflow-x:auto;padding:2px 1px 5px;scrollbar-width:none;pointer-events:auto}
+.kojachee-map-recent-searches::-webkit-scrollbar{display:none}
+.kojachee-map-recent-searches>span{flex:0 0 auto;color:#758477;font-size:9px;font-weight:800}
+.kojachee-map-recent-searches button{flex:0 0 auto;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 10px;border:1px solid rgba(220,230,216,.9);border-radius:30px;background:rgba(255,255,251,.92);color:#4b6552;font-size:9px;font-weight:700;box-shadow:0 3px 10px rgba(20,48,31,.06)}
+.kojachee-map-recent-searches button:last-child{color:#8b6a54;background:#fff9f3}
+.kojachee-map-route-quick-actions,.kojachee-map-route-export-actions{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0}
+.kojachee-map-route-quick-actions button,.kojachee-map-route-export-actions button{min-height:36px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 11px;border:1px solid #e1e9de;border-radius:10px;background:#f6f9f3;color:#45634d;font-size:10px;font-weight:800}
+.kojachee-map-route-quick-actions button:disabled,.kojachee-map-route-export-actions button:disabled{opacity:.42;cursor:not-allowed}
+.kojachee-map-route-export-actions{margin-top:10px}
+.kojachee-map-route-export-actions button{background:#fffefa}
+.kojachee-map-route-panel>h3{display:flex;align-items:center;gap:8px}
+.kojachee-map-route-result{scroll-margin:20px}
+.kojachee-map-route-result details{padding:10px 12px;border:1px solid #e7ece4;border-radius:12px;background:#fbfcf8}
+.kojachee-map-route-result details summary{cursor:pointer;color:#45614b;font-weight:800}
+.kojachee-map-route-result details ol{padding-right:22px;color:#627267;font-size:11px;line-height:2.1}
+.kojachee-map-search-overlay{box-shadow:0 12px 32px rgba(24,49,32,.16)!important}
+.kojachee-map-search-overlay input{min-width:0}
+.kojachee-map-float-ui button,.kojachee-map-route-panel button{touch-action:manipulation}
+.destination,.product{content-visibility:auto;contain-intrinsic-size:320px}
+.destination .destphoto img,.product .product-card-image{background:#e8ede4}
+.destination .destbody,.product .productbody{min-width:0}
+@media(min-width:1100px){
+  .kojachee-map-route-panel{scrollbar-gutter:stable}
+  .kojachee-map-recent-searches{max-width:640px}
+}
+@media(max-width:620px){
+  .kojachee-map-route-quick-actions button,.kojachee-map-route-export-actions button{flex:1 1 calc(50% - 7px);min-height:42px}
+  .kojachee-map-recent-searches{max-width:calc(100vw - 30px)}
+  .kojachee-map-recent-searches button{min-height:34px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .kojachee-map-route-quick-actions button,.kojachee-map-route-export-actions button,.kojachee-map-recent-searches button{transition:transform .16s ease,background .16s ease,border-color .16s ease}
+  .kojachee-map-route-quick-actions button:hover,.kojachee-map-route-export-actions button:hover,.kojachee-map-recent-searches button:hover{transform:translateY(-1px);border-color:#b9cbb8;background:#edf4e9}
+}
