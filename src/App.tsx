@@ -705,8 +705,12 @@ function DestinationModal({ destination, live, close, save, saved, plan }: { des
     {destination.image
       ? <img src={destination.image} alt={(destination.imageStatus === "provided" ? "چشم‌انداز " : "تصویر نمونه برای ") + destination.name}/>
       : <div className="destination-modal-image-placeholder"><Mountain size={38}/><span>تصویر این مقصد هنوز ثبت نشده است</span></div>}
-    <div className="modalcontent"><span className="eyebrow">{destination.tag} · {destination.province} · {live ? "اطلاعات منتشرشده" : "نمونه اولیه"}</span><h2>{destination.name}</h2><p>{destination.description}</p>
+    <div className="modalcontent"><span className="eyebrow">{destination.tag} · {destination.province} · {live && destination.verificationStatus === "verified" ? "منبع بررسی‌شده" : live ? "اطلاعات منتشرشده" : "نمونه اولیه"}</span><h2>{destination.name}</h2><p>{destination.description}</p>
       <div className="destination-facts"><div><CalendarDays/><span><small>بهترین فصل پیشنهادی</small><b>{destination.bestSeason || "نیازمند بررسی"}</b></span></div><div><Route/><span><small>مدت بازدید پیشنهادی</small><b>{destination.duration || "وابسته به برنامه سفر"}</b></span></div><div><Mountain/><span><small>سطح فعالیت</small><b>{destination.difficulty || "نیازمند بررسی مسیر"}</b></span></div></div>
+      {destination.verificationStatus === "verified" && <div className="destination-verification"><ShieldCheck size={16}/><span>اطلاعات این مقصد توسط کجاچی بررسی شده است.</span>{destination.sourceVerifiedAt && <small>آخرین بررسی: {new Date(destination.sourceVerifiedAt).toLocaleDateString("fa-IR")}</small>}</div>}
+      {destination.officialSourceUrl && <a className="destination-source-link" href={destination.officialSourceUrl} target="_blank" rel="noopener noreferrer">مشاهده منبع رسمی اطلاعات <ArrowLeft size={14}/></a>}
+      {destination.accessNotes && <div className="destination-note-card"><b>مسیر و دسترسی</b><p>{destination.accessNotes}</p></div>}
+      {destination.safetyNotes && <div className="destination-note-card safety"><b>نکات ایمنی</b><p>{destination.safetyNotes}</p></div>}
       <div className="modal-actions"><button className="primary" onClick={plan}>افزودن به برنامه سفر <ArrowLeft size={16}/></button><button className="secondary-action" onClick={save}><Heart size={16} fill={saved ? "currentColor" : "none"}/>{saved ? "ذخیره شده" : "ذخیره مقصد"}</button></div>
       <small className="notice">{live ? "اطلاعات از کاتالوگ منتشرشده کجاچی دریافت شده است؛ پیش از سفر، وضعیت مسیر، دسترسی، شرایط جوی و محدودیت‌های محلی را بررسی کن." : "این مقصد از فهرست نمونه اولیه نمایش داده می‌شود و اطلاعات آن برای برنامه‌ریزی قطعی سفر تأیید نشده است."}</small>
     </div>
