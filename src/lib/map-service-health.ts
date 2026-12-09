@@ -26,8 +26,7 @@ export async function invokeNeshanService(
   const result = await client.functions.invoke("kojachee-neshan-services", options);
   if (result.data?.code === "NESHAN_SERVICE_KEY_MISSING") {
     missingKeyUntil = Date.now() + MISSING_KEY_COOLDOWN_MS;
-  } else if (result.data?.ok === true) {
-    missingKeyUntil = 0;
+  }
   }
   return result;
 }
