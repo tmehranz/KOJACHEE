@@ -6,7 +6,7 @@ import {
 } from "../src/lib/map-offline.ts";
 
 function memoryStorage() {
-  const values = new Map<string, string>();
+  const values = new Map();
   return {
     getItem: key => values.get(key) ?? null,
     setItem: (key, value) => { values.set(key, String(value)); },
@@ -17,7 +17,7 @@ function memoryStorage() {
   };
 }
 
-const makePackage = (id: string) => ({
+const makePackage = id => ({
   id, title: "سفر تست", createdAt: "2026-12-09T10:00:00.000Z",
   center: { lat: 35.7, lon: 51.4, zoom: 11 },
   categories: ["tourism", "nature"],
