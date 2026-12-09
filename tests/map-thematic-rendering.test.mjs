@@ -29,7 +29,7 @@ test("metro view loads mapped subway lines and entrance points as a focused laye
   assert.ok(map.includes('way["railway"="subway"]'));
   assert.ok(map.includes('id:"kojachee-metro-line"'));
   assert.ok(map.includes('setCategoryFilter(["metro_entrance"])'));
-  assert.ok(map.includes('metro_entrance:[["railway","subway_entrance"],["station","subway"],["railway","station"]]'));
+  assert.ok(map.includes('metro_entrance:[["railway","subway_entrance"],["station","subway"]]'));
   assert.ok(map.includes("line_colour="));
   assert.ok(map.includes("line_name="));
   assert.ok(css.includes(".kojachee-map-marker.kojachee-map-metro-marker"));
@@ -169,4 +169,16 @@ test("public transport overlays load route relations and expose route labels", (
   assert.ok(map.includes('relation["route"~"^(bus|trolleybus|tram|train|subway|light_rail|railway)$"]'));
   assert.ok(map.includes('kojachee-transit-route-label'));
   assert.ok(map.includes('setVisible("kojachee-transit-route-label",layer==="transit")'));
+});
+
+test("tourism and transit POI markers reveal place names at useful zoom levels", () => {
+  assert.ok(map.includes('map.getZoom()>=(mapVisualLayer==="kojachee"?11:13)'));
+  assert.ok(map.includes('label.className="kojachee-map-marker-label"'));
+  assert.ok(map.includes('label.textContent=place.name'));
+  assert.ok(css.includes(".kojachee-map-marker-label"));
+});
+
+test("metro station discovery does not misclassify ordinary railway stations as metro", () => {
+  assert.ok(map.includes('metro_entrance:[["railway","subway_entrance"],["station","subway"]]'));
+  assert.ok(!map.includes('metro_entrance:[["railway","subway_entrance"],["station","subway"],["railway","station"]]'));
 });
