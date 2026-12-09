@@ -703,7 +703,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     if(mapVisualLayer==="kojachee"&&map.getZoom()>=7)void findNearbyOSM(categoryFilter);
     if(mapVisualLayer==="metro"&&map.getZoom()>=10){void findNearbyOSM(["metro_entrance"]);void loadMetroLineGeometry(map);}
   },[mapReady]);
-  const visiblePlaces=useMemo(()=>[...places,...externalPlaces].filter(place=>customCategories.some(category=>category.id===place.category)&&(categoryFilter.length===0||categoryFilter.includes(place.category))&&(!favoritesOnly||favoriteIds.includes(place.id))),[places,externalPlaces,categoryFilter,customCategories,favoritesOnly,favoriteIds]);
+  const visiblePlaces=useMemo(()=>[...places,...externalPlaces].filter(place=>(mapVisualLayer==="kojachee"||mapVisualLayer==="metro")&&customCategories.some(category=>category.id===place.category)&&(categoryFilter.length===0||categoryFilter.includes(place.category))&&(!favoritesOnly||favoriteIds.includes(place.id))),[places,externalPlaces,categoryFilter,customCategories,favoritesOnly,favoriteIds,mapVisualLayer]);
 
   useEffect(()=>{
     const map=mapRef.current,lib=mapLibrary.current;if(!map||!mapReady||!lib)return;
