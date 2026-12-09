@@ -77,3 +77,14 @@ test("stale nearby searches are aborted and cannot overwrite the currently selec
   assert.ok(map.includes("setExternalPlaces(merged)"));
   assert.ok(map.includes("setSearching(false)"));
 });
+
+test("satellite and topographic raster layers are independently switchable with attribution", () => {
+  assert.ok(map.includes('ensureRaster("kojachee-satellite"'));
+  assert.ok(map.includes('World_Imagery/MapServer/tile/{z}/{y}/{x}'));
+  assert.ok(map.includes('ensureRaster("kojachee-topographic"'));
+  assert.ok(map.includes('tile.opentopomap.org/{z}/{x}/{y}.png'));
+  assert.ok(map.includes('mapVisualLayer==="satellite"'));
+  assert.ok(map.includes('mapVisualLayer==="topographic"'));
+  assert.ok(map.includes('Imagery © Esri'));
+  assert.ok(map.includes('Map style © OpenTopoMap'));
+});
