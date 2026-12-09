@@ -172,7 +172,7 @@ test("public transport overlays load route relations and expose route labels", (
 });
 
 test("tourism and transit POI markers reveal place names at useful zoom levels", () => {
-  assert.ok(map.includes('map.getZoom()>=(mapVisualLayer==="kojachee"?11:13)'));
+  assert.ok(map.includes('zoom>=(mapVisualLayer==="kojachee"?11:13)'));
   assert.ok(map.includes('label.className="kojachee-map-marker-label"'));
   assert.ok(map.includes('label.textContent=place.name'));
   assert.ok(css.includes(".kojachee-map-marker-label"));
