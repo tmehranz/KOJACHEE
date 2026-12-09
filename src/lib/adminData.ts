@@ -83,8 +83,8 @@ export async function listPublishedProducts() {
 
 export async function listPublishedDestinations() {
   const { data, error } = await client().from("destinations")
-    .select("id,name,slug,province,region,summary,description,latitude,longitude,best_seasons,cover_image_url,status,is_demo,difficulty,visit_duration_minutes,tags")
-    .eq("status", "published").eq("is_demo", false).order("name");
+    .select("id,name,slug,province,region,summary,description,latitude,longitude,best_seasons,cover_image_url,status,is_demo,difficulty,visit_duration_minutes,tags,verification_status,official_source_url,source_verified_at,access_notes,safety_notes")
+    .eq("status", "published").eq("is_demo", false).eq("verification_status", "verified").order("name");
   if (error) throw error;
   return data ?? [];
 }
