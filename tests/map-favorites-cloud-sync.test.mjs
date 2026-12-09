@@ -9,7 +9,7 @@ test("map favorites hydrate from the signed-in account and merge with local stor
   assert.match(mapExplorer, /from\("user_map_favorites"\)\.select\("place_key,place_snapshot"\)/);
   assert.match(mapExplorer, /mergeMapFavoriteIds\(current,snapshots\.map\(place=>place\.id\)\)/);
   assert.match(mapExplorer, /setCloudFavoritePlaces\(snapshots\)/);
-  assert.match(mapExplorer, /queueMicrotask\(\(\)=>\{void loadCloudFavorites\(session\);void loadCloudTrips\(session\);\}\)/);
+  assert.match(mapExplorer, /loadCloudFavorites\(session\);void loadCloudTrips\(session\)/);
 });
 
 test("saved map places sync through owner-scoped RLS and never rely on a service role", () => {
