@@ -1783,3 +1783,6 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
  .kojachee-map-point-menu{left:8px;right:8px;bottom:10px}
  .kojachee-map-point-menu>div{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+.kojachee-map-aqi-scale{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.kojachee-map-aqi-scale span{padding:6px 5px;border:1px solid #e4e9df;border-radius:8px;background:#f7f8f2;color:#647365;font-size:8px;text-align:center;line-height:1.5}
