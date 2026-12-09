@@ -12,10 +12,11 @@ test("Neshan proxy only accepts the configured application origins and POST requ
   assert.match(proxy, /"Access-Control-Allow-Methods": "POST, OPTIONS"/);
 });
 
-test("Neshan proxy authenticates a registered Supabase user before using the service key", () => {
+test("Neshan proxy validates signed-in sessions and keeps advanced services account-only", () => {
   assert.match(proxy, /\/auth\/v1\/user/);
-  assert.match(proxy, /if \(!authorization\?\.startsWith\("Bearer "\)\)/);
-  assert.match(proxy, /user\?\.is_anonymous === true/);
+  assert.match(proxy, /if \(authorization\?\.startsWith\("Bearer "\)\)/);
+  assert.match(proxy, /user\?\.id && user\?\.is_anonymous !== true/);
+  assert.match(proxy, /if \(!authenticatedUserId && !publicActions\.has\(action\)\)/);
   assert.match(proxy, /const neshanKey = Deno\.env\.get\("NESHAN_SERVICE_KEY"\)/);
   assert.match(proxy, /if \(!neshanKey\)/);
 });
