@@ -36,3 +36,12 @@ test("map route utilities expose GPX export, recent search and endpoint swap con
   assert.match(mapExplorer, /buildRouteGpx/);
   assert.match(mapExplorer, /swapRouteEndpoints/);
 });
+
+test("GPS route deviation offers explicit recalculation from the live point", () => {
+  assert.match(mapExplorer, /const calculateRoute=async\(originOverride\?:Coordinate\)=>/);
+  assert.match(mapExplorer, /const origin=originOverride\|\|routeStart/);
+  assert.match(mapExplorer, /setOffRoutePoint\(livePoint\)/);
+  assert.match(mapExplorer, /const recalculateFromOffRoute=/);
+  assert.match(mapExplorer, /calculateRoute\(currentPoint\)/);
+  assert.match(mapExplorer, /محاسبه مجدد از موقعیت فعلی/);
+});
