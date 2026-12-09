@@ -302,7 +302,7 @@ function applyMapVisualLayer(map:any,layer:string){
       map.setPaintProperty(item.id,"line-opacity",streetMode?1:0.88);
     }
     if(type==="fill-extrusion"&&/(building)/.test(id))map.setPaintProperty(item.id,"fill-extrusion-opacity",streetMode?0.12:0.72);
-    if(type==="fill"&&/(park|landcover|landuse|grass|wood|forest|green)/.test(id)){map.setPaintProperty(item.id,"fill-color",vegetationMode?"#1b6b35":"#d7e5c8");if(vegetationMode)map.setPaintProperty(item.id,"fill-opacity",0.86);}
+
   }catch{/* Style layers can expose different paint properties. */}}
 }
 function ensureTerrainRelief(map:any){
@@ -344,7 +344,7 @@ async function loadVegetationPolygons(map:any){
   if(!map?.getBounds||!map.isStyleLoaded?.())return;
   if(map.getZoom()<8){if(map.__kojacheeVegetationZooming)return;map.__kojacheeVegetationZooming=true;const center=map.getCenter();map.once("moveend",()=>{map.__kojacheeVegetationZooming=false;void loadVegetationPolygons(map);});map.flyTo({center:[center.lng,center.lat],zoom:8,duration:650});return;}
   const bounds=map.getBounds();const bbox=[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map((value:number)=>value.toFixed(5)).join(",");
-  const query='[out:json][timeout:20];(way["natural"~"^(wood|scrub|heath|grassland|wetland)$"]('+bbox+');way["landuse"~"^(forest|grass|meadow|orchard|vineyard|recreation_ground)$"]('+bbox+');way["leisure"~"^(park|garden|nature_reserve)$"]('+bbox+'););out geom 1200;';
+  const query='[out:json][timeout:20];(way["natural"="wood"]('+bbox+');way["landuse"="forest"]('+bbox+'););out geom 1200;'
   const cacheKey="vegetation:"+bbox;const cached=thematicGeojsonCache.get(cacheKey);
   let data:any=cached&&Date.now()-cached.savedAt<THEMATIC_CACHE_TTL?cached.data:null;
   if(!data)for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){
@@ -358,14 +358,14 @@ async function loadVegetationPolygons(map:any){
     const points=Array.isArray(element.geometry)?element.geometry:[];if(points.length<4)return [];
     const ring=points.map((point:any)=>[Number(point.lon),Number(point.lat)]).filter((point:number[])=>Number.isFinite(point[0])&&Number.isFinite(point[1]));
     if(ring.length<4)return [];if(ring[0][0]!==ring[ring.length-1][0]||ring[0][1]!==ring[ring.length-1][1])ring.push(ring[0]);
-    const tags=element.tags||{};const kind=tags.natural||tags.landuse||tags.leisure||"green";
+    const tags=element.tags||{};const kind=tags.natural==="wood"?"wood":tags.landuse==="forest"?"forest":"";if(!kind)return [];
     return [{type:"Feature",properties:{kind,name:tags.name||""},geometry:{type:"Polygon",coordinates:[ring]}}];
   });
   const geojson={type:"FeatureCollection",features};const source=map.getSource("kojachee-vegetation");
   if(source)source.setData(geojson);else{
     map.addSource("kojachee-vegetation",{type:"geojson",data:geojson});
     const firstSymbol=map.getStyle()?.layers?.find((layer:any)=>layer.type==="symbol")?.id;
-    map.addLayer({id:"kojachee-vegetation-fill",type:"fill",source:"kojachee-vegetation",layout:{visibility:map.__kojacheeVisualLayer==="vegetation"?"visible":"none"},paint:{"fill-color":["match",["get","kind"],"forest","#124b2b","wood","#176534","scrub","#2f7d32","heath","#4d852d","grassland","#568b32","meadow","#3f8b3c","orchard","#26733b","vineyard","#347c3e","wetland","#287c70","park","#23823c","garden","#369447","#176b35"],"fill-opacity":0.9}},firstSymbol);
+    map.addLayer({id:"kojachee-vegetation-fill",type:"fill",source:"kojachee-vegetation",layout:{visibility:map.__kojacheeVisualLayer==="vegetation"?"visible":"none"},paint:{"fill-color":["match",["get","kind"],"forest","#124b2b","wood","#176534","#176b35"],"fill-opacity":0.9}},firstSymbol);
     map.addLayer({id:"kojachee-vegetation-outline",type:"line",source:"kojachee-vegetation",layout:{visibility:map.__kojacheeVisualLayer==="vegetation"?"visible":"none"},paint:{"line-color":"#0d4f2b","line-width":1.4,"line-opacity":0.95}},firstSymbol);
   }
 }
