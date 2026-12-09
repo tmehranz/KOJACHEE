@@ -344,6 +344,7 @@ async function loadHikingTrails(map:any){
   }
   if(!data)return;
   thematicGeojsonCache.set(cacheKey,{savedAt:Date.now(),data});
+  if(thematicGeojsonCache.size>50)thematicGeojsonCache.delete(thematicGeojsonCache.keys().next().value!);
   const features=(data.elements||[]).flatMap((element:any)=>{
     const points=Array.isArray(element.geometry)?element.geometry:[];const coordinates=points.map((point:any)=>[Number(point.lon),Number(point.lat)]).filter((point:number[])=>Number.isFinite(point[0])&&Number.isFinite(point[1]));
     if(coordinates.length<2)return [];const tags=element.tags||{};
@@ -368,6 +369,7 @@ async function loadMetroLineGeometry(map:any){
   }
   if(!data)return;
   thematicGeojsonCache.set(cacheKey,{savedAt:Date.now(),data});
+  if(thematicGeojsonCache.size>50)thematicGeojsonCache.delete(thematicGeojsonCache.keys().next().value!);
   if(thematicGeojsonCache.size>50)thematicGeojsonCache.delete(thematicGeojsonCache.keys().next().value!);
   const features=(data.elements||[]).flatMap((element:any)=>{
     const points=Array.isArray(element.geometry)?element.geometry:[];const coordinates=points.map((point:any)=>[Number(point.lon),Number(point.lat)]).filter((point:number[])=>Number.isFinite(point[0])&&Number.isFinite(point[1]));
