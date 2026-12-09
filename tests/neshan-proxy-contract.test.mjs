@@ -3,6 +3,13 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const proxy = await readFile(new URL("../supabase/functions/kojachee-neshan-services/index.ts", import.meta.url), "utf8");
+const config = await readFile(new URL("../supabase/config.toml", import.meta.url), "utf8");
+
+test("Neshan Edge Function disables gateway JWT checks only because the handler validates apikey and user sessions", () => {
+  assert.match(config, /\[functions\.kojachee-neshan-services\]\s*verify_jwt = false/);
+  assert.ok(proxy.includes("allowedApiKeys.has(requestApiKey)"));
+  assert.ok(proxy.includes('/auth/v1/user'));
+});
 
 test("Neshan proxy validates the public application key inside the handler", () => {
   assert.ok(proxy.includes('req.headers.get("apikey")'));
