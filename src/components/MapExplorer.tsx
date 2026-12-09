@@ -50,6 +50,7 @@ const modes = [
   { id:"marine", label:"دریایی", costing:null, icon:"🚢" }
 ] as const;
 
+const mapCategoryColors:Record<string,string>={tourism:"#b78a42",nature:"#36845a",camping:"#a36b38",accommodation:"#6e719e",fuel:"#df7d35",repair:"#66717c",market:"#8d7a45",shop:"#6b8c75",restaurant:"#bd704d",parking:"#647f9a",health:"#c65b61",emergency:"#bb4444",services:"#8a765a",viewpoint:"#4d947f",water:"#398eaa",transport:"#597e9f",ferry:"#4b91a7",atm:"#607f9b",bank:"#657b8c",toilet:"#6e8d92",ev_charging:"#4d9d82",police:"#426d9c",airport:"#5d789e",railway:"#6f7d8c",bus_stop:"#6a8b9b",metro:"#4673bd",metro_entrance:"#3976c8",taxi:"#b79a3d",picnic_site:"#77a45d",cafe:"#a97854",historical:"#a88754",hotel:"#8b719a",park:"#4e9a61",entertainment:"#bd6d83",garden:"#68a36b",shopping_mall:"#9b7aa3",water_park:"#459fb1",lodging:"#8a769b",bus_station:"#6b8295",train_station:"#687a8b",helal_ahmar:"#c74e56"};
 const nearbyPlacesCache=new Map<string,{savedAt:number;places:MapPlace[]}>();
 const NEARBY_CACHE_TTL=10*60*1000;
 
@@ -682,7 +683,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       element.textContent=place.category==="metro_entrance"?(place.tags.find(tag=>tag.startsWith("line_ref="))?.split("=").slice(1).join("=")||"M"):getCategoryMeta(place.category)[2];
       element.style.width=mapSettings.markerSize+"px";element.style.height=(mapSettings.markerSize+4)+"px";
       const metroColour=place.tags.find(tag=>tag.startsWith("line_colour="))?.split("=").slice(1).join("=")||"";
-      element.style.background=place.category==="metro_entrance"&&/^#[0-9a-f]{6}$/i.test(metroColour)?metroColour:place.category==="metro_entrance"?"#3976c8":mapSettings.markerColor;
+      element.style.background=place.category==="metro_entrance"&&/^#[0-9a-f]{6}$/i.test(metroColour)?metroColour:(mapCategoryColors[place.category]||mapSettings.markerColor);
       element.title=place.category==="metro_entrance"?[place.name,place.tags.find(tag=>tag.startsWith("line_name="))?.split("=").slice(1).join("="),place.tags.find(tag=>tag.startsWith("line_ref="))?.split("=").slice(1).join("=")].filter(Boolean).join(" · "):place.name;
       element.setAttribute("aria-label",place.name);
       element.addEventListener("click",event=>{event.stopPropagation();setSelected(place);setMapPanelOpen(true);setMapSearchOpen(false);map.flyTo({center:[Number(place.longitude),Number(place.latitude)],zoom:Math.max(map.getZoom(),13),duration:500});});
