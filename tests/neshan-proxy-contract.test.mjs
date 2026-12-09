@@ -46,7 +46,7 @@ test("signed-in Neshan requests use an atomic per-user quota", () => {
 
 test("signed-out map discovery uses a stricter hashed-IP quota", () => {
   assert.ok(proxy.includes("const publicActions = new Set(["));
-  for (const action of ["search", "reverse", "geocode", "nearby", "directions", "pedestrian_directions", "direction_no_traffic", "direction_typical"]) {
+  for (const action of ["search", "reverse", "geocode", "nearby", "directions", "pedestrian_directions", "direction_no_traffic", "direction_typical", "optimize_stops", "distance_matrix"]) {
     assert.ok(proxy.includes('"'+action+'"'), "missing public action: " + action);
   }
   assert.ok(proxy.includes('"consume_public_map_neshan_quota"'));
@@ -58,7 +58,7 @@ test("signed-out map discovery uses a stricter hashed-IP quota", () => {
 
 test("expensive Neshan analysis remains account-only", () => {
   assert.ok(proxy.includes("publicActions.has(action)"));
-  for (const action of ["optimize_stops", "distance_matrix", "isochrone", "map_matching", "direction_historical"]) {
+  for (const action of ["isochrone", "map_matching", "direction_historical"]) {
     assert.ok(proxy.includes('"'+action+'"'), "missing account-only action: " + action);
   }
 });
