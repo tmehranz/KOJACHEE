@@ -20,7 +20,7 @@ test("cloud trip snapshots reject invalid center and malformed objects", () => {
 
 test("cloud trip snapshot strips unsafe fields and invalid route points", () => {
   const result = normalizeCloudTripSnapshot({bundle:{...bundle,secret:"discard",route:{...bundle.route,coordinates:[[51,36],[999,999],[52,37]]}},routeStops:[{lat:200,lon:0},{lat:36,lon:51}],routeMode:"admin"});
-  assert.equal("secret" in (result?.bundle as any || {}),false);
+  assert.equal("secret" in (result?.bundle || {}),false);
   assert.equal(result?.bundle.route?.coordinates.length,2);
   assert.equal(result?.routeStops.length,1);
   assert.equal(result?.routeMode,"auto");
