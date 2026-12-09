@@ -261,7 +261,7 @@ function ensureTerrainRelief(map:any){
   }catch{return false;}
 }
 async function loadVegetationPolygons(map:any){
-  if(!map?.getBounds||!map.isStyleLoaded?.())return;
+  if(!map?.getBounds||!map.isStyleLoaded?.()||map.getZoom()<9)return;
   const bounds=map.getBounds();const bbox=[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map((value:number)=>value.toFixed(5)).join(",");
   const query='[out:json][timeout:12];(way["natural"~"^(wood|scrub|heath|grassland|wetland)$"]('+bbox+');way["landuse"~"^(forest|grass|meadow|orchard|vineyard)$"]('+bbox+');way["leisure"~"^(park|garden|nature_reserve)$"]('+bbox+'););out geom;';
   const cacheKey="vegetation:"+bbox;const cached=thematicGeojsonCache.get(cacheKey);
@@ -289,7 +289,7 @@ async function loadVegetationPolygons(map:any){
   }
 }
 async function loadMetroLineGeometry(map:any){
-  if(!map?.getBounds||!map.isStyleLoaded?.())return;
+  if(!map?.getBounds||!map.isStyleLoaded?.()||map.getZoom()<10)return;
   const bounds=map.getBounds();const bbox=[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map((value:number)=>value.toFixed(5)).join(",");
   const query='[out:json][timeout:12];way["railway"="subway"]('+bbox+');out geom tags;';
   const cacheKey="metro:"+bbox;const cached=thematicGeojsonCache.get(cacheKey);
