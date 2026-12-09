@@ -31,7 +31,7 @@ test("public destination RLS requires editorial verification and keeps editor ac
 test("database constraints enforce verified sources, publication, coordinates, and visit duration", () => {
   assert.match(integrity, /official_source_url is not null/);
   assert.match(integrity, /source_verified_at is not null/);
-  assert.match(integrity, /status <> 'published'[\\s\\S]*verification_status = 'verified'/);
+  assert.match(integrity, /is_demo = true[\s\S]*status <> 'published'[\s\S]*verification_status = 'verified'/);
   assert.match(integrity, /latitude between -90 and 90/);
   assert.match(integrity, /longitude between -180 and 180/);
   assert.match(integrity, /visit_duration_minutes between 1 and 10080/);
