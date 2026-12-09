@@ -280,6 +280,7 @@ img{max-width:100%}
 .productmodal-meta b{margin-top:5px;color:#355640;font-size:11px}
 .productmodal-content{padding:40px 30px 30px;align-self:center}
 .productmodal-content .eyebrow{color:#a18452}
+.productmodal-identifiers{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.productmodal-identifiers>span{padding:8px 10px;border:1px solid #e6e9df;border-radius:10px;background:#f8f8f1}.productmodal-identifiers small,.productmodal-identifiers b{display:block}.productmodal-identifiers small{color:#7d8b7f;font-size:9px}.productmodal-identifiers b{margin-top:4px;color:#355640;font-size:10px}.productmodal-prices{display:flex;align-items:center;gap:12px;margin:18px 0}.productmodal-prices del{color:#8b958c;font-size:13px}.productmodal-content .product-price{margin:0}
 .productmodal-content .product-price{display:block;margin:18px 0;color:#294b35;font-size:21px;font-weight:900}
 .productmodal-content .primary{margin-top:10px}
 .cartmodal{width:min(650px,100%);padding:24px}
