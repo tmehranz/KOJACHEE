@@ -2,6 +2,7 @@ export type Destination = {
   id: number; name: string; province: string; region: string; tag: string;
   description: string; image: string; bestSeason?: string; duration?: string;
   difficulty?: string; featured?: boolean;
+  imageStatus?: "sample" | "provided" | "missing";
 };
 
 export const destinations: Destination[] = [
