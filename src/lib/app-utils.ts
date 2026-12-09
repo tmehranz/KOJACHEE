@@ -7,17 +7,17 @@ const digitMap: Record<string, string> = {
 export function normalizeMapSearchText(value: unknown): string {
   if (typeof value !== "string") return "";
   return value.toLocaleLowerCase("fa")
-    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, "")
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
     .replace(/[يى]/g, "ی").replace(/[ك]/g, "ک")
     .replace(/[۰-۹٠-٩]/g, digit => digitMap[digit] ?? digit)
-    .replace(/[\\u200c\\s]+/g, " ")
-    .replace(/[،؛,:|/\\\\-]+/g, " ")
-    .replace(/[^\\p{L}\\p{N} ]/gu, " ")
-    .replace(/\\s+/g, " ").trim();
+    .replace(/[\u200c\s]+/g, " ")
+    .replace(/[،؛,:|/\\-]+/g, " ")
+    .replace(/[^\p{L}\p{N} ]/gu, " ")
+    .replace(/\s+/g, " ").trim();
 }
 
 export function isValidIsoDate(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
