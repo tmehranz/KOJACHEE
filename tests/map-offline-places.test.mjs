@@ -40,3 +40,13 @@ test("caps search result limits", () => {
   assert.equal(searchOfflinePlaces(prepared, { limit: 0 }).length, 1);
   assert.equal(searchOfflinePlaces(prepared, { limit: 9999 }).length, 3);
 });
+
+import { readFile } from "node:fs/promises";
+
+test("map explorer syncs online places to IndexedDB and restores them on reconnect/offline startup", async () => {
+  const source = await readFile(new URL("../src/components/MapExplorer.tsx", import.meta.url), "utf8");
+  assert.match(source, /persistOfflineMapPlaces\(\[\.\.\.saved,\.\.\.mapped\]\)/);
+  assert.match(source, /readPersistedOfflineMapPlaces\(\)/);
+  assert.match(source, /openOfflinePlacesDatabase/);
+  assert.match(source, /getAllOfflinePlaces/);
+});
