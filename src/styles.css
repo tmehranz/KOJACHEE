@@ -252,6 +252,7 @@ img{max-width:100%}
 .module-copy b{color:#3b5542;font-size:12px}
 .module-copy small{color:#8a968c;font-size:10px}
 .destination-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:20px 0}
+.destination-verification{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;padding:10px 12px;border:1px solid #d6e5d7;border-radius:12px;background:#f0f7ef;color:#315b3c;font-size:11px;font-weight:750}.destination-verification small{margin-right:auto;color:#6b7d6d;font-size:9px;font-weight:600}.destination-source-link{display:inline-flex;align-items:center;gap:7px;margin:3px 0 12px;padding:8px 11px;border:1px solid #dbe5d8;border-radius:10px;color:#315b3c;font-size:11px;font-weight:750;text-decoration:none}.destination-note-card{margin:10px 0;padding:12px 14px;border:1px solid #e6e9df;border-radius:13px;background:#f8f8f1}.destination-note-card b{display:block;margin-bottom:5px;color:#345a40;font-size:11px}.destination-note-card p{margin:0;color:#58665b;font-size:11px;line-height:1.9}.destination-note-card.safety{border-color:#eadfc9;background:#fbf6ec}.destination-note-card.safety b{color:#8a6330}
 .destination-facts>div{display:flex;align-items:center;gap:8px;padding:11px;border-radius:12px;background:#f1f3eb;color:#5b775f}
 .destination-facts svg{width:19px;flex-shrink:0}
 .destination-facts small,.destination-facts b{display:block}
