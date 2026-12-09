@@ -199,7 +199,9 @@ test("public navigation map uses persistent search, category chips and a sliding
   const styles = await read("../src/styles.css");
   assert.match(mapExplorer, /kojachee-map-float-ui/);
   assert.match(mapExplorer, /kojachee-map-search-overlay/);
-  assert.match(mapExplorer, /kojachee-map-top-categories/);
+  assert.match(mapExplorer, /kojachee-map-layer-chips/);
+  assert.match(mapExplorer, /kojachee-map-layer-drawer/);
+  assert.match(mapExplorer, /ابزارهای اصلی نقشه/);
   assert.match(mapExplorer, /setMapPanelOpen/);
   assert.match(mapExplorer, /kojachee-map-sheet-handle/);
   assert.match(mapExplorer, /className="kojachee-map-bottom-dock"/);
