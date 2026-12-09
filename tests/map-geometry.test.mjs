@@ -33,3 +33,15 @@ test("haversine distance is symmetric and approximately correct for one degree a
   assert.ok(Math.abs(distance - 111_195) < 100);
   assert.equal(haversineDistanceMeters(a, b), haversineDistanceMeters(b, a));
 });
+
+
+import { distanceToRouteMeters } from "../src/lib/map-geometry.ts";
+
+test("measures GPS distance to a route segment, not only its vertices", () => {
+  const route = [[0, 0], [0.02, 0]];
+  assert.ok(distanceToRouteMeters({ lat: 0, lon: 0.01 }, route) < 0.1);
+  const offset = distanceToRouteMeters({ lat: 0.001, lon: 0.01 }, route);
+  assert.ok(offset > 100 && offset < 112);
+  assert.ok(distanceToRouteMeters({ lat: 0.01, lon: 0.01 }, route) > 1000);
+  assert.ok(Number.isNaN(distanceToRouteMeters({ lat: 91, lon: 0 }, route)));
+});
