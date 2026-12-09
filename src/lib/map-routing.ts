@@ -40,3 +40,19 @@ export function validateRouteAlternative(value: unknown): ValidatedRoute | null 
     : [];
   return { distance, time, steps, maneuvers, coordinates };
 }
+
+
+/** Validate route waypoints before sending them to any routing provider. */
+export function validateRoutePoints(value: unknown): Array<{ lat: number; lon: number; label: string }> | null {
+  if (!Array.isArray(value) || value.length < 2 || value.length > 20) return null;
+  const points: Array<{ lat: number; lon: number; label: string }> = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") return null;
+    const point = item as Record<string, unknown>;
+    const lat = Number(point.lat);
+    const lon = Number(point.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
+    points.push({ lat, lon, label: typeof point.label === "string" ? point.label.slice(0, 180) : "" });
+  }
+  return points;
+}
