@@ -6,6 +6,7 @@ import { validateRouteAlternative, validateRoutePoints } from "../lib/map-routin
 import { geolocationFailureMessage, isFreshCachedGps, isValidGpsCoordinates } from "../lib/map-geolocation";
 import { scoreMapSearchMatch } from "../lib/map-search";
 import { readOfflineMapPackages, saveOfflineMapPackage, removeOfflineMapPackage, type OfflineMapPackage } from "../lib/map-offline";
+import { openOfflinePlacesDatabase, upsertOfflinePlaces, getAllOfflinePlaces, type OfflinePlace } from "../lib/map-offline-places";
 import { buildOfflineTilePlan, clearOfflineTilePacks, downloadOfflineTilePack, readOfflineTilePacks, resolveOpenFreeMapTileTemplate, resolveOpenFreeMapOfflineAssets, OFFLINE_RELIEF_TILE_URL, OFFLINE_TILE_MAX_PER_PACK, IRAN_OFFLINE_BOUNDS, type OfflineTilePack, type TileDownloadProgress } from "../lib/map-offline-tiles";
 import { invokeNeshanService, resetNeshanServiceCooldown } from "../lib/map-service-health";
 import { normalizeMapFavoriteSnapshot, mergeMapFavoriteIds } from "../lib/map-favorites";
@@ -28,6 +29,24 @@ type MapPlace = {
   created_at: string; image_url?: string | null; source_kind?: "saved" | "destination" | "osm" | "neshan";
 };
 type Coordinate = { lat: number; lon: number; label: string };
+
+function toOfflinePlace(place:MapPlace):OfflinePlace{
+  return {id:place.id,name:place.name,category:place.category,province:place.province||undefined,city:place.city||undefined,lat:place.latitude,lon:place.longitude,description:place.description||undefined,source:place.source_kind||"kojachee",sourceUpdatedAt:place.created_at||undefined};
+}
+function fromOfflinePlace(place:OfflinePlace):MapPlace{
+  return {id:place.id,name:place.name,category:place.category,province:place.province||null,city:place.city||null,address:null,description:place.description||null,latitude:place.lat,longitude:place.lon,phone:null,website:null,opening_hours:null,travel_modes:["auto","pedestrian"],tags:[],access_notes:null,safety_notes:null,official_source_url:null,verification_status:"unverified",status:"offline",created_at:place.sourceUpdatedAt||place.savedAt||"",source_kind:"saved"};
+}
+async function persistOfflineMapPlaces(places:MapPlace[]):Promise<void>{
+  if(typeof indexedDB==="undefined"||!places.length)return;
+  const database=await openOfflinePlacesDatabase();
+  try{await upsertOfflinePlaces(database,places.map(toOfflinePlace));}finally{database.close();}
+}
+async function readPersistedOfflineMapPlaces():Promise<MapPlace[]>{
+  if(typeof indexedDB==="undefined")return [];
+  const database=await openOfflinePlacesDatabase();
+  try{return (await getAllOfflinePlaces(database)).map(fromOfflinePlace);}finally{database.close();}
+}
+
 type SearchResult = Coordinate & { type?: string; address?: Record<string, string> };
 type MapApi = any;
 type MarkerApi = any;
@@ -575,7 +594,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     return()=>{active=false;subscription.unsubscribe();};
   },[]);
 
-  useEffect(()=>{const online=()=>{setIsOnline(true);setOfflinePlaces([]);};const offline=()=>{setIsOnline(false);const latest=readOfflineMapPackages<MapPlace>(window.localStorage)[0];if(latest)setOfflinePlaces(latest.places||[]);};window.addEventListener("online",online);window.addEventListener("offline",offline);return()=>{window.removeEventListener("online",online);window.removeEventListener("offline",offline);};},[]);
+  useEffect(()=>{let alive=true;const loadSaved=async()=>{try{const saved=await readPersistedOfflineMapPlaces();if(alive&&saved.length)setOfflinePlaces(current=>Array.from(new Map([...saved,...current].map(place=>[place.id,place])).values()));}catch{/* IndexedDB may be unavailable in private browsing or restricted contexts. */}};void loadSaved();const online=()=>{setIsOnline(true);void loadSaved();};const offline=()=>{setIsOnline(false);void loadSaved();const latest=readOfflineMapPackages<MapPlace>(window.localStorage)[0];if(latest)setOfflinePlaces(current=>Array.from(new Map([...(latest.places||[]),...current].map(place=>[place.id,place])).values()));};window.addEventListener("online",online);window.addEventListener("offline",offline);return()=>{alive=false;window.removeEventListener("online",online);window.removeEventListener("offline",offline);};},[]);
 
   const speakPersian=(text:string)=>{
     if(!text.trim()||navigationMutedRef.current)return;
@@ -689,7 +708,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         access_notes:item.access_notes,safety_notes:item.safety_notes,official_source_url:item.official_source_url,
         verification_status:item.verification_status||"unverified",status:item.status,created_at:"",image_url:item.cover_image_url,source_kind:"destination"
       })) as MapPlace[];
-      setPlaces([...saved,...mapped]);setMapDataUpdatedAt(new Date().toISOString());setNotice(destinationError?"بخشی از اطلاعات مقصدهای گردشگری بارگذاری نشد: "+destinationError.message:"");
+      setPlaces([...saved,...mapped]);void persistOfflineMapPlaces([...saved,...mapped]).catch(()=>setNotice("ذخیره خودکار مکان‌ها برای استفاده آفلاین انجام نشد؛ فضای ذخیره‌سازی مرورگر را بررسی کن."));setMapDataUpdatedAt(new Date().toISOString());setNotice(destinationError?"بخشی از اطلاعات مقصدهای گردشگری بارگذاری نشد: "+destinationError.message:"");
     }
     setLoadingPlaces(false);
   },[adminMode]);
