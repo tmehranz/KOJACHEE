@@ -1200,10 +1200,12 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       if(remote.length<3){
         const params=new URLSearchParams({format:"jsonv2",q:queryText,limit:"8","accept-language":"fa","addressdetails":"1"});
         if(!world)params.set("countrycodes","ir");
-        const response=await fetch("https://nominatim.openstreetmap.org/search?"+params.toString(),{headers:{"Accept":"application/json","Accept-Language":"fa"},signal:controller.signal});
-        if(requestId!==mapSearchSequence.current)return;
-        if(response.ok){const data=await response.json() as Array<Record<string,any>>;remote=[...remote,...data.map(item=>({lat:Number(item.lat),lon:Number(item.lon),label:String(item.display_name||item.name||queryText),type:item.type})).filter(item=>Number.isFinite(item.lat)&&Number.isFinite(item.lon)&&Math.abs(item.lat)<=90&&Math.abs(item.lon)<=180)];}
-        else if(remote.length===0)throw new Error(response.status===429?"سرویس جست‌وجو موقتاً محدود شده؛ کمی بعد دوباره امتحان کن.":"سرویس جست‌وجوی مکان پاسخ نداد.");
+        try{
+          const response=await fetch("https://nominatim.openstreetmap.org/search?"+params.toString(),{headers:{"Accept":"application/json","Accept-Language":"fa"},signal:controller.signal});
+          if(requestId!==mapSearchSequence.current)return;
+          if(response.ok){const data=await response.json() as Array<Record<string,any>>;remote=[...remote,...data.map(item=>({lat:Number(item.lat),lon:Number(item.lon),label:String(item.display_name||item.name||queryText),type:item.type})).filter(item=>Number.isFinite(item.lat)&&Number.isFinite(item.lon)&&Math.abs(item.lat)<=90&&Math.abs(item.lon)<=180)];}
+          else if(remote.length===0&&localMatches.length===0)setNotice(response.status===429?"سرویس جست‌وجوی عمومی موقتاً محدود شده؛ نتایج محلی همچنان نمایش داده می‌شوند.":"سرویس جست‌وجوی عمومی پاسخ نداد؛ نتایج محلی بررسی می‌شوند.");
+        }catch(error){if(controller.signal.aborted)throw new Error("زمان جست‌وجو تمام شد؛ اتصال اینترنت را بررسی و دوباره تلاش کن.");}
       }
       if(requestId!==mapSearchSequence.current)return;
       const seen=new Set<string>();const combined=[...localMatches,...remote].filter(item=>{
