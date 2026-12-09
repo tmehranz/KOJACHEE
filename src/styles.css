@@ -1619,3 +1619,11 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
   html{scroll-behavior:auto}
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Full-screen map source disclosure stays visible after the compact map layout hides the page heading. */
+.kojachee-map-provenance-float{display:grid;gap:2px;align-self:start;width:fit-content;max-width:min(100%,460px);padding:7px 11px;border:1px solid rgba(220,230,216,.9);border-radius:12px;background:rgba(255,255,249,.9);box-shadow:0 4px 14px rgba(25,49,32,.1);color:#4c6551;font-size:9px;line-height:1.6;backdrop-filter:blur(12px);pointer-events:none}
+.kojachee-map-provenance-float b{font-size:10px;color:#294c35}
+.kojachee-map-provenance-float span{font-weight:700}
+.kojachee-map-provenance-float small{font-size:8px;color:#78877a}
+.kojachee-map-search-overlay .kojachee-map-search-clear{flex:none;width:30px;min-width:30px;height:30px}
+@media(max-width:420px){.kojachee-map-provenance-float{max-width:calc(100vw - 24px);padding:6px 9px}.kojachee-map-provenance-float small{font-size:8px}.kojachee-map-search-overlay .kojachee-map-search-clear{width:28px;min-width:28px}}
