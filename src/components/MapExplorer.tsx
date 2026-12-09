@@ -253,7 +253,7 @@ function ensureTerrainRelief(map:any){
     if(!map.getLayer("kojachee-hillshade")){
       const firstSymbol=map.getStyle()?.layers?.find((layer:any)=>layer.type==="symbol")?.id;
       map.addLayer({id:"kojachee-hillshade",type:"hillshade",source:"kojachee-dem",paint:{"hillshade-exaggeration":0.72,"hillshade-shadow-color":"#675d51","hillshade-highlight-color":"#fff7e6","hillshade-accent-color":"#8a745d"}},firstSymbol);
-    }
+    }else map.setLayoutProperty("kojachee-hillshade","visibility","visible");
     map.setTerrain({source:"kojachee-dem",exaggeration:1.25});return true;
   }catch{return false;}
 }
