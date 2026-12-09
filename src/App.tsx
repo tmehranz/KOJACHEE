@@ -986,6 +986,15 @@ function AdminConsole({ settings, onChange, products: catalog, onProductsChange,
   const [draftDestination, setDraftDestination] = useState({ name: "", province: "", region: "مرکز", tag: "", description: "", image: "", bestSeason: "", duration: "", difficulty: "", featured: false });
   const update = (key: keyof SiteSettings, value: string) => onChange({ ...settings, [key]: value });
   useEffect(() => {
+    const onAdminPopState = () => {
+      const requested = new URLSearchParams(window.location.search).get("adminSection");
+      const allowed = ["overview","brand","appearance","home","server","map","operations","seo","backup"];
+      if (requested && allowed.includes(requested)) setSection(requested);
+    };
+    window.addEventListener("popstate", onAdminPopState);
+    return () => window.removeEventListener("popstate", onAdminPopState);
+  }, []);
+  useEffect(() => {
     try { localStorage.setItem("kojachee:adminSection", JSON.stringify(section)); } catch { /* Keep current tab in memory. */ }
     const url = new URL(window.location.href);
     url.searchParams.set("tab","management");
