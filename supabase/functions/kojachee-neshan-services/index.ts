@@ -55,6 +55,16 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Supabase server configuration is incomplete.", code: "SUPABASE_CONFIG_MISSING" }, 503, origin);
     }
 
+    // Publishable keys are not JWTs. The function therefore validates the project's
+    // public apikey itself; authenticated user JWTs are verified separately below.
+    const requestApiKey = req.headers.get("apikey") || "";
+    const configuredPublishableKey = Deno.env.get("SUPABASE_PUBLISHABLE_KEY")
+      || "sb_publishable_Xk-kFY_E5SAj3MxRHLYc5Q_Fl_OrZIu";
+    const allowedApiKeys = new Set([anonKey, configuredPublishableKey]);
+    if (!requestApiKey || !allowedApiKeys.has(requestApiKey)) {
+      return json({ error: "Invalid KOJACHEE application API key.", code: "INVALID_API_KEY" }, 401, origin);
+    }
+
     const requestBody = await req.json();
     const action = String(requestBody?.action || "");
     // Low-cost discovery and ordinary routing are available without registration.
@@ -65,7 +75,7 @@ Deno.serve(async (req: Request) => {
     ]);
 
     let authenticatedUserId: string | null = null;
-    if (authorization?.startsWith("Bearer ")) {
+    if (authorization?.startsWith("Bearer ") && !authorization.slice(7).startsWith("sb_publishable_")) {
       const userResponse = await fetch(supabaseUrl + "/auth/v1/user", {
         headers: { apikey: anonKey, Authorization: authorization },
         signal: AbortSignal.timeout(10000),
