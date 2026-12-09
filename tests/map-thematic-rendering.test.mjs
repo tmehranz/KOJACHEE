@@ -270,3 +270,14 @@ test("car routing has a second real road-network provider when the primary servi
   assert.ok(map.includes("parseOsrmRoute(route)"));
   assert.ok(map.includes("ترافیک زنده و محدودیت‌های اختصاصی نشان را لحاظ نمی‌کند"));
 });
+
+
+test("local map search results survive failures of remote geocoding providers", () => {
+  const searchStart = map.indexOf("const searchMap=async");
+  const searchEnd = map.indexOf("const setRoutePoint=", searchStart);
+  const search = map.slice(searchStart, searchEnd);
+  assert.ok(search.includes("const localMatches="));
+  assert.ok(search.includes("try{\n          const response=await fetch(\"https://nominatim.openstreetmap.org/search?"));
+  assert.ok(search.includes("localMatches.length===0"));
+  assert.ok(search.includes("setSearchResults(combined)"));
+});
