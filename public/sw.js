@@ -3,7 +3,7 @@ const MAP_CACHE_NAME = "kojachee-map-runtime-v1";
 const MAP_CACHE_LIMIT = 650;
 
 function isMapRuntimeResource(url) {
-  return (url.origin === self.location.origin && url.pathname.includes("/data/transit/")) || url.hostname === "tiles.openfreemap.org" ||
+  return (url.origin === self.location.origin && url.pathname.includes("/data/transit/")) || ["tiles.openfreemap.org","server.arcgisonline.com","tile.opentopomap.org","tiles.mapterhorn.com","static.neshan.org"].includes(url.hostname) ||
     (url.hostname === "unpkg.com" && (url.pathname.includes("/maplibre-gl@6.21.0/dist/") || url.pathname.includes("/@neshan-maps-platform/maplibre-sdk@6.16.0/dist/")));
 }
 
@@ -56,7 +56,7 @@ self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(
-      keys.filter(key => key.startsWith("kojachee-") && key !== CACHE_NAME)
+      keys.filter(key => key.startsWith("kojachee-") && key !== CACHE_NAME && key !== MAP_CACHE_NAME)
         .map(key => caches.delete(key))
     );
     await self.clients.claim();
