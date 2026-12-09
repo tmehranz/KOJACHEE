@@ -18,7 +18,7 @@ const demoReadPolicy = await readFile(new URL("../supabase/migrations/2026120816
 const authRls = await readFile(new URL("../supabase/migrations/20261208140446_optimize_auth_rls_policy_evaluation.sql", import.meta.url), "utf8");
 const splitPolicies = await readFile(new URL("../supabase/migrations/20261208140530_split_rls_write_policies.sql", import.meta.url), "utf8");
 const profileUpdate = await readFile(new URL("../supabase/migrations/20261208140542_combine_profile_update_policy.sql", import.meta.url), "utf8");
-const publicMapQuota = await readFile(new URL("../supabase/migrations/20261209090000_public_map_api_quota.sql", import.meta.url), "utf8");
+const publicMapQuota = await readFile(new URL("../supabase/migrations/20261209034029_public_map_api_quota.sql", import.meta.url), "utf8");
 const required = [
   "create table if not exists public.content_pages",
   "create table if not exists public.media_assets",
