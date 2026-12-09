@@ -37,7 +37,7 @@ function normalizeTripPlace(value: unknown): MapFavoriteSnapshot | null {
   };
 }
 
-const validPoint = (value: any): value is { lat: number; lon: number } =>
+const validPoint = (value: any): boolean =>
   !!value && Number.isFinite(value.lat) && Number.isFinite(value.lon)
   && value.lat >= -90 && value.lat <= 90 && value.lon >= -180 && value.lon <= 180;
 
@@ -88,7 +88,7 @@ export function normalizeCloudTripSnapshot(value: unknown): CloudTripSnapshot | 
       title: source.title.trim().slice(0, 100),
       createdAt: source.createdAt.slice(0, 60),
       center: { lat: source.center.lat, lon: source.center.lon, zoom: Math.max(0, Math.min(24, source.center.zoom)) },
-      categories: [...new Set(source.categories.filter((item: unknown) => typeof item === "string").slice(0, 50))],
+      categories: [...new Set(source.categories.filter((item: unknown): item is string => typeof item === "string").slice(0, 50))],
       places,
       route,
     },
