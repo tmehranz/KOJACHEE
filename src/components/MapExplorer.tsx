@@ -51,6 +51,8 @@ const modes = [
 ] as const;
 
 const mapCategoryColors:Record<string,string>={tourism:"#b78a42",nature:"#36845a",camping:"#a36b38",accommodation:"#6e719e",fuel:"#df7d35",repair:"#66717c",market:"#8d7a45",shop:"#6b8c75",restaurant:"#bd704d",parking:"#647f9a",health:"#c65b61",emergency:"#bb4444",services:"#8a765a",viewpoint:"#4d947f",water:"#398eaa",transport:"#597e9f",ferry:"#4b91a7",atm:"#607f9b",bank:"#657b8c",toilet:"#6e8d92",ev_charging:"#4d9d82",police:"#426d9c",airport:"#5d789e",railway:"#6f7d8c",bus_stop:"#6a8b9b",metro:"#4673bd",metro_entrance:"#3976c8",taxi:"#b79a3d",picnic_site:"#77a45d",cafe:"#a97854",historical:"#a88754",hotel:"#8b719a",park:"#4e9a61",entertainment:"#bd6d83",garden:"#68a36b",shopping_mall:"#9b7aa3",water_park:"#459fb1",lodging:"#8a769b",bus_station:"#6b8295",train_station:"#687a8b",helal_ahmar:"#c74e56"};
+const thematicGeojsonCache=new Map<string,{savedAt:number;data:any}>();
+const THEMATIC_CACHE_TTL=5*60*1000;
 const nearbyPlacesCache=new Map<string,{savedAt:number;places:MapPlace[]}>();
 const NEARBY_CACHE_TTL=10*60*1000;
 
@@ -262,12 +264,15 @@ async function loadVegetationPolygons(map:any){
   if(!map?.getBounds||!map.isStyleLoaded?.())return;
   const bounds=map.getBounds();const bbox=[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map((value:number)=>value.toFixed(5)).join(",");
   const query='[out:json][timeout:12];(way["natural"~"^(wood|scrub|heath|grassland|wetland)$"]('+bbox+');way["landuse"~"^(forest|grass|meadow|orchard|vineyard)$"]('+bbox+');way["leisure"~"^(park|garden|nature_reserve)$"]('+bbox+'););out geom;';
-  let data:any=null;
-  for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){
+  const cacheKey="vegetation:"+bbox;const cached=thematicGeojsonCache.get(cacheKey);
+  let data:any=cached&&Date.now()-cached.savedAt<THEMATIC_CACHE_TTL?cached.data:null;
+  if(!data)for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){
     const controller=new AbortController();const timeout=window.setTimeout(()=>controller.abort(),9000);
     try{const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query),signal:controller.signal});if(!response.ok)throw new Error("Vegetation source unavailable");data=await response.json();break;}catch{}finally{window.clearTimeout(timeout);}
   }
   if(!data)return;
+  thematicGeojsonCache.set(cacheKey,{savedAt:Date.now(),data});
+  if(thematicGeojsonCache.size>50)thematicGeojsonCache.delete(thematicGeojsonCache.keys().next().value!);
   const features=(data.elements||[]).flatMap((element:any)=>{
     const points=Array.isArray(element.geometry)?element.geometry:[];if(points.length<4)return [];
     const ring=points.map((point:any)=>[Number(point.lon),Number(point.lat)]).filter((point:number[])=>Number.isFinite(point[0])&&Number.isFinite(point[1]));
@@ -287,12 +292,15 @@ async function loadMetroLineGeometry(map:any){
   if(!map?.getBounds||!map.isStyleLoaded?.())return;
   const bounds=map.getBounds();const bbox=[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map((value:number)=>value.toFixed(5)).join(",");
   const query='[out:json][timeout:12];way["railway"="subway"]('+bbox+');out geom tags;';
-  let data:any=null;
-  for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){
+  const cacheKey="metro:"+bbox;const cached=thematicGeojsonCache.get(cacheKey);
+  let data:any=cached&&Date.now()-cached.savedAt<THEMATIC_CACHE_TTL?cached.data:null;
+  if(!data)for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){
     const controller=new AbortController();const timeout=window.setTimeout(()=>controller.abort(),9000);
     try{const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query),signal:controller.signal});if(!response.ok)throw new Error("Metro source unavailable");data=await response.json();break;}catch{}finally{window.clearTimeout(timeout);}
   }
   if(!data)return;
+  thematicGeojsonCache.set(cacheKey,{savedAt:Date.now(),data});
+  if(thematicGeojsonCache.size>50)thematicGeojsonCache.delete(thematicGeojsonCache.keys().next().value!);
   const features=(data.elements||[]).flatMap((element:any)=>{
     const points=Array.isArray(element.geometry)?element.geometry:[];const coordinates=points.map((point:any)=>[Number(point.lon),Number(point.lat)]).filter((point:number[])=>Number.isFinite(point[0])&&Number.isFinite(point[1]));
     if(coordinates.length<2)return [];
