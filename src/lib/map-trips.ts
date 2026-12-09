@@ -5,6 +5,12 @@ export type CloudTripSnapshot = {
   bundle: OfflineMapPackage<MapFavoriteSnapshot>;
   routeStops: Array<{ lat: number; lon: number; label: string }>;
   routeMode: "auto" | "pedestrian" | "bicycle" | "motorcycle" | "truck" | "transit";
+  routePreferences: {
+    trafficStrategy: "live" | "no_traffic" | "typical";
+    avoidTolls: boolean; avoidHighways: boolean; avoidTrafficZone: boolean; avoidOddEvenZone: boolean;
+    truckHeight: string; truckWidth: string; truckLength: string; truckWeight: string;
+    scheduleDateTime: string; scheduleType: "DepartAt" | "ArriveAt";
+  };
 };
 
 const safeText = (value: unknown, max = 500): string | null =>
@@ -82,6 +88,23 @@ export function normalizeCloudTripSnapshot(value: unknown): CloudTripSnapshot | 
     : [];
   const allowedModes = ["auto", "pedestrian", "bicycle", "motorcycle", "truck", "transit"];
   const routeMode = allowedModes.includes(input.routeMode) ? input.routeMode : "auto";
+  const preferences = input.routePreferences && typeof input.routePreferences === "object" ? input.routePreferences : {};
+  const dimension = (value: unknown) => typeof value === "string" && /^\\d{0,3}(?:\\.\\d{0,2})?$/.test(value) ? value : "";
+  const trafficStrategy = ["live", "no_traffic", "typical"].includes(preferences.trafficStrategy) ? preferences.trafficStrategy : "live";
+  const scheduleType = preferences.scheduleType === "ArriveAt" ? "ArriveAt" : "DepartAt";
+  const routePreferences = {
+    trafficStrategy,
+    avoidTolls: preferences.avoidTolls === true,
+    avoidHighways: preferences.avoidHighways === true,
+    avoidTrafficZone: preferences.avoidTrafficZone === true,
+    avoidOddEvenZone: preferences.avoidOddEvenZone === true,
+    truckHeight: dimension(preferences.truckHeight),
+    truckWidth: dimension(preferences.truckWidth),
+    truckLength: dimension(preferences.truckLength),
+    truckWeight: dimension(preferences.truckWeight),
+    scheduleDateTime: safeText(preferences.scheduleDateTime, 32) || "",
+    scheduleType,
+  };
   const categories = (source.categories as unknown[]).filter((item): item is string => typeof item === "string").slice(0, 50);
   return {
     bundle: {
@@ -95,6 +118,7 @@ export function normalizeCloudTripSnapshot(value: unknown): CloudTripSnapshot | 
     },
     routeStops,
     routeMode,
+    routePreferences,
   };
 }
 
