@@ -976,7 +976,8 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       markers.current.forEach(marker=>marker.remove());markers.current=[];
       if(world)return;
       const bounds=map.getBounds();const center=map.getCenter();const zoom=map.getZoom();
-      const maxMarkers=zoom<8?80:zoom<11?160:280;
+      const deviceMemoryGb=Number((navigator as any).deviceMemory||4);const deviceMarkerCap=deviceMemoryGb<=2?120:deviceMemoryGb<=4?200:280;
+      const maxMarkers=Math.min(deviceMarkerCap,zoom<8?80:zoom<11?160:280);
       const candidates=visiblePlaces.filter(place=>Number.isFinite(Number(place.latitude))&&Number.isFinite(Number(place.longitude))&&bounds.contains([Number(place.longitude),Number(place.latitude)]));
       candidates.sort((a,b)=>{
         const score=(place:MapPlace)=>((selected?.id===place.id)?-1000000:0)+(favoriteIds.includes(place.id)?-10000:0)+distanceMeters({lat:center.lat,lon:center.lng},{lat:Number(place.latitude),lon:Number(place.longitude)});
