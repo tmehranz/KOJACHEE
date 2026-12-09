@@ -1602,11 +1602,13 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       <div className="kojachee-map-canvas-wrap" style={{height:mapSettings.mapHeight}}>
         <div ref={mapElement} className="kojachee-map-canvas" aria-label="نقشه تعاملی کجاچی"/>
         {!adminMode&&<div className="kojachee-map-float-ui" dir="rtl">
-          <form className="kojachee-map-search kojachee-map-search-overlay" onSubmit={searchMap}>
-            <Search size={19}/><input value={searchText} onChange={event=>setSearchText(event.target.value)} placeholder={world?"جست‌وجوی شهر یا مکان در جهان":"کجا می‌خوای بری؟ جست‌وجوی شهر، مکان یا نشانی"}/>
+          <form className="kojachee-map-search kojachee-map-search-overlay" onSubmit={searchMap} aria-busy={searching}>
+            <Search size={19}/><input aria-label="جست‌وجوی شهر، مکان یا نشانی" value={searchText} onChange={event=>setSearchText(event.target.value)} placeholder={world?"جست‌وجوی شهر یا مکان در جهان":"کجا می‌خوای بری؟ جست‌وجوی شهر، مکان یا نشانی"}/>
+            {searchText&&<button type="button" className="kojachee-map-search-clear" aria-label="پاک‌کردن جست‌وجو" onClick={()=>{setSearchText("");setSearchResults([]);}}><X size={15}/></button>}
             <button type="button" className={"kojachee-map-search-mic "+(voiceSearchListening?"listening":"")} aria-label="جست‌وجوی صوتی فارسی" onClick={startVoiceSearch}><Mic size={18}/></button>
             <button type="submit" disabled={searching}>{searching?"…":"جست‌وجو"}</button>
           </form>
+          <div className="kojachee-map-provenance-float" role="note"><b>پوسته: {useNeshanMap?"نشان":"OpenFreeMap"}</b><span>مکان‌ها: بانک کجاچی + OpenStreetMap</span><small>پوشش نقاط و ترافیک زنده به اتصال و منبع داده وابسته است.</small></div>
           <div className="kojachee-map-float-top" aria-label="محدوده نقشه">
             <div className="kojachee-map-world-switch"><button type="button" className={!world?"active":""} onClick={()=>setWorld(false)}>ایران</button><button type="button" className={world?"active":""} onClick={()=>setWorld(true)}>جهان</button></div>
           </div>
