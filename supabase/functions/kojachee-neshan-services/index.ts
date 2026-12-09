@@ -72,6 +72,7 @@ Deno.serve(async (req: Request) => {
     const publicActions = new Set([
       "search", "reverse", "geocode", "nearby", "directions",
       "pedestrian_directions", "direction_no_traffic", "direction_typical",
+      "optimize_stops", "distance_matrix",
     ]);
 
     let authenticatedUserId: string | null = null;
