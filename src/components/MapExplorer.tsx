@@ -327,7 +327,6 @@ async function loadProtectedAreas(map:any){
   const geojson={type:"FeatureCollection",features};const source=map.getSource("kojachee-protected");
   if(source)source.setData(geojson);else{
     map.addSource("kojachee-protected",{type:"geojson",data:geojson});
-    const firstSymbol=map.getStyle()?.layers?.find((layer:any)=>layer.type==="symbol")?.id;
     map.addLayer({id:"kojachee-protected-fill",type:"fill",source:"kojachee-protected",layout:{visibility:"visible"},paint:{"fill-color":"#2e8050","fill-opacity":0.26}});
     map.addLayer({id:"kojachee-protected-outline",type:"line",source:"kojachee-protected",layout:{visibility:"visible"},paint:{"line-color":"#1c7042","line-width":2,"line-dasharray":[2,1]}});
   }
