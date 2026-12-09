@@ -13,8 +13,7 @@ const AdminServerCatalog = lazy(() => import("./components/AdminServerCatalog"))
 const AdminOperations = lazy(() => import("./components/AdminOperations"));
 const MapExplorer = lazy(() => import("./components/MapExplorer"));
 import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, listPublishedContentPages, getPublishedContentPage, getMyOrders, cancelPendingOrder, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
-import { normalizeMapSearchText } from "./lib/map-search";
-import { isValidDateRange, isValidIsoDate, normalizePackingTitle } from "./lib/app-utils";
+import { isValidDateRange, isValidIsoDate, matchesSearch, normalizePackingTitle } from "./lib/app-utils";
 
 type Tab = "home" | "tourism" | "map" | "store" | "trips" | "content" | "management";
 type TripPlan = {
@@ -329,16 +328,14 @@ export default function App() {
     return () => window.removeEventListener("keydown", onEscape);
   }, []);
 
-  const normalizedQuery = normalizeMapSearchText(query);
   const provinceOptions = ["همه استان‌ها", ...Array.from(new Set(publicDestinations.map(d => d.province))).sort((a, b) => a.localeCompare(b, "fa"))];
   const tagOptions = ["همه موضوع‌ها", ...Array.from(new Set(publicDestinations.map(d => d.tag))).sort((a, b) => a.localeCompare(b, "fa"))];
   const filteredDestinations = useMemo(() => publicDestinations.filter(d => {
-    const text = normalizeMapSearchText(d.name + " " + d.province + " " + d.tag + " " + d.description);
-    return (!normalizedQuery || text.includes(normalizedQuery)) &&
+    return matchesSearch(query, [d.name, d.province, d.tag, d.description]) &&
       (provinceFilter === "همه استان‌ها" || d.province === provinceFilter) &&
       (tagFilter === "همه موضوع‌ها" || d.tag === tagFilter) &&
       (!regionFilter || d.region === regionFilter);
-  }), [normalizedQuery, provinceFilter, tagFilter, regionFilter]);
+  }), [query, provinceFilter, tagFilter, regionFilter]);
   const count = Object.values(cart).reduce((sum, quantity) => sum + quantity, 0);
   const total = publicProducts.reduce((sum, product) => sum + product.price * (cart[product.id] || 0), 0);
   const shippingTotal = publicProducts.reduce((sum, product) => {
@@ -350,7 +347,7 @@ export default function App() {
   const filteredProducts = useMemo(() => {
     const result = publicProducts.filter(product =>
       (productCategory === "همه" || product.category === productCategory) &&
-      normalizeMapSearchText(product.name + " " + product.category + " " + product.tag).includes(normalizeMapSearchText(productQuery))
+      matchesSearch(productQuery, [product.name, product.category, product.tag])
     );
     if (sortProducts === "price-low") return [...result].sort((a, b) => a.price - b.price);
     if (sortProducts === "price-high") return [...result].sort((a, b) => b.price - a.price);
