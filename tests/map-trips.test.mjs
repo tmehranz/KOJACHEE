@@ -27,8 +27,9 @@ test("cloud trip snapshot strips unsafe fields and invalid route points", () => 
 });
 
 test("cloud trip merge is unique and keeps most recent incoming copy", () => {
-  const first = normalizeCloudTripSnapshot({bundle,routeStops:[],routeMode:"auto"})!;
-  const newer = normalizeCloudTripSnapshot({bundle:{...bundle,title:"سفر ویرایش‌شده"},routeStops:[],routeMode:"auto"})!;
+  const first = normalizeCloudTripSnapshot({bundle,routeStops:[],routeMode:"auto"});
+  const newer = normalizeCloudTripSnapshot({bundle:{...bundle,title:"سفر ویرایش‌شده"},routeStops:[],routeMode:"auto"});
+  assert.ok(first && newer);
   assert.equal(mergeCloudTrips([first],[newer]).length,1);
   assert.equal(mergeCloudTrips([first],[newer])[0].bundle.title,"سفر ویرایش‌شده");
 });
