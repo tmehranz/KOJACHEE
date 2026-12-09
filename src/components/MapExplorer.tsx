@@ -844,16 +844,49 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
           else if(routePickRef.current==="end"){setRouteEnd(point);setRoutePick(null);void enrichMapPoint(point).then(enriched=>setRouteEnd(enriched));}
           else if(routePickRef.current==="stop"){setRouteStops(current=>[...current,point]);setRoutePick(null);void enrichMapPoint(point).then(enriched=>setRouteStops(current=>current.map(stop=>stop.lat===point.lat&&stop.lon===point.lon?enriched:stop)));} 
         });
+        let suppressNextMapClick=false;
+        const handleLongPress=(point:Coordinate)=>{
+          if(reportModeRef.current){setReportPoint(point);setReportMode(false);setReportOpen(true);setNotice("نقطه گزارش روی نقشه انتخاب شد.");return;}
+          if(adminMode&&editModeRef.current){setDraft(current=>({...current,latitude:point.lat.toFixed(6),longitude:point.lon.toFixed(6)}));setFormOpen(true);setSelected(null);return;}
+          if(routePickRef.current==="start"){setRouteStart(point);setRoutePick(null);setMapPanelOpen(true);void enrichMapPoint(point).then(enriched=>setRouteStart(enriched));setNotice("مبدأ با لمس طولانی انتخاب شد.");}
+          else if(routePickRef.current==="end"){setRouteEnd(point);setRoutePick(null);setMapPanelOpen(true);void enrichMapPoint(point).then(enriched=>setRouteEnd(enriched));setNotice("مقصد با لمس طولانی انتخاب شد.");}
+          else if(routePickRef.current==="stop"){setRouteStops(current=>[...current,point]);setRoutePick(null);setMapPanelOpen(true);void enrichMapPoint(point).then(enriched=>setRouteStops(current=>current.map(stop=>stop.lat===point.lat&&stop.lon===point.lon?enriched:stop)));setNotice("توقفگاه با لمس طولانی افزوده شد.");}
+          else {setMapPointMenu(point);void enrichMapPoint(point).then(setMapPointMenu);}
+        };
+        const canvasContainer=map.getCanvasContainer();
+        let pressTimer:number|undefined;
+        let pressOrigin:{x:number;y:number;pointerId:number}|null=null;
+        const clearPress=()=>{if(pressTimer!==undefined){window.clearTimeout(pressTimer);pressTimer=undefined;}pressOrigin=null;};
+        const onPointerDown=(event:PointerEvent)=>{
+          if(event.pointerType!=="touch"||event.button!==0)return;
+          clearPress();pressOrigin={x:event.clientX,y:event.clientY,pointerId:event.pointerId};
+          const origin=pressOrigin;
+          pressTimer=window.setTimeout(()=>{
+            if(!pressOrigin||pressOrigin.pointerId!==origin.pointerId)return;
+            const rect=map.getCanvas().getBoundingClientRect();
+            const lngLat=map.unproject([origin.x-rect.left,origin.y-rect.top]);
+            suppressNextMapClick=true;
+            handleLongPress({lat:lngLat.lat,lon:lngLat.lng,label:"نقطه انتخاب‌شده با لمس طولانی"});
+            window.setTimeout(()=>{suppressNextMapClick=false;},1200);
+            pressTimer=undefined;
+          },560);
+        };
+        const onPointerMove=(event:PointerEvent)=>{
+          if(!pressOrigin||pressOrigin.pointerId!==event.pointerId)return;
+          if(Math.hypot(event.clientX-pressOrigin.x,event.clientY-pressOrigin.y)>12)clearPress();
+        };
+        const onPointerEnd=(event:PointerEvent)=>{if(pressOrigin?.pointerId===event.pointerId)clearPress();};
+        canvasContainer.addEventListener("pointerdown",onPointerDown,{passive:true});
+        canvasContainer.addEventListener("pointermove",onPointerMove,{passive:true});
+        canvasContainer.addEventListener("pointerup",onPointerEnd,{passive:true});
+        canvasContainer.addEventListener("pointercancel",onPointerEnd,{passive:true});
         map.on("contextmenu",(event:any)=>{
           event.preventDefault?.();
-          const point={lat:event.lngLat.lat,lon:event.lngLat.lng,label:"نقطه انتخاب‌شده با نگه‌داشتن انگشت"};
-          if(reportModeRef.current){setReportPoint(point);setReportMode(false);setReportOpen(true);setNotice("نقطه گزارش با نگه‌داشتن انگشت انتخاب شد.");return;}
-          if(adminMode&&editModeRef.current){setDraft(current=>({...current,latitude:point.lat.toFixed(6),longitude:point.lon.toFixed(6)}));setFormOpen(true);setSelected(null);return;}
-          if(routePickRef.current==="start"){setRouteStart(point);setRoutePick(null);setMapPanelOpen(true);void enrichMapPoint(point).then(enriched=>setRouteStart(enriched));setNotice("مبدأ با نگه‌داشتن انگشت انتخاب شد.");}
-          else if(routePickRef.current==="end"){setRouteEnd(point);setRoutePick(null);setMapPanelOpen(true);void enrichMapPoint(point).then(enriched=>setRouteEnd(enriched));setNotice("مقصد با نگه‌داشتن انگشت انتخاب شد.");}
-          else if(routePickRef.current==="stop"){setRouteStops(current=>[...current,point]);setRoutePick(null);setMapPanelOpen(true);void enrichMapPoint(point).then(enriched=>setRouteStops(current=>current.map(stop=>stop.lat===point.lat&&stop.lon===point.lon?enriched:stop)));setNotice("توقفگاه با نگه‌داشتن انگشت افزوده شد.");}
-          else {setMapPointMenu(point);void enrichMapPoint(point).then(setMapPointMenu);}
+          if(suppressNextMapClick)return;
+          handleLongPress({lat:event.lngLat.lat,lon:event.lngLat.lng,label:"نقطه انتخاب‌شده با نگه‌داشتن انگشت"});
         });
+        map.on("click",(event:any)=>{if(suppressNextMapClick){suppressNextMapClick=false;return;}});
+        map.once("remove",()=>{clearPress();canvasContainer.removeEventListener("pointerdown",onPointerDown);canvasContainer.removeEventListener("pointermove",onPointerMove);canvasContainer.removeEventListener("pointerup",onPointerEnd);canvasContainer.removeEventListener("pointercancel",onPointerEnd);});
         map.on("error",(event:any)=>{if(event?.error&&!map.isStyleLoaded())setMapError("بارگذاری نقشه پایه با مشکل روبه‌رو شد؛ اتصال اینترنت را بررسی کن.");});
       }catch(error){if(!cancelled)setMapError("بارگذاری موتور نقشه انجام نشد. اتصال اینترنت را بررسی و صفحه را دوباره باز کن.");}
     };
@@ -939,24 +972,36 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
 
   useEffect(()=>{
     const map=mapRef.current,lib=mapLibrary.current;if(!map||!mapReady||!lib)return;
-    markers.current.forEach(marker=>marker.remove());markers.current=[];
-    if(world)return;
-    visiblePlaces.forEach(place=>{
-      const element=document.createElement("button");
-      element.type="button";element.className="kojachee-map-marker"+(place.category==="metro_entrance"?" kojachee-map-metro-marker":"");
-      element.textContent=place.category==="metro_entrance"?(place.tags.find(tag=>tag.startsWith("line_ref="))?.split("=").slice(1).join("=")||"M"):getCategoryMeta(place.category)[2];
-      element.style.position="relative";
-      if(map.getZoom()>=(mapVisualLayer==="kojachee"?11:13)){const label=document.createElement("span");label.className="kojachee-map-marker-label";label.textContent=place.name;element.appendChild(label);}
-      element.style.width=mapSettings.markerSize+"px";element.style.height=(mapSettings.markerSize+4)+"px";
-      const metroColour=place.tags.find(tag=>tag.startsWith("line_colour="))?.split("=").slice(1).join("=")||"";
-      element.style.background=place.category==="metro_entrance"&&/^#[0-9a-f]{6}$/i.test(metroColour)?metroColour:(mapCategoryColors[place.category]||mapSettings.markerColor);
-      element.title=place.category==="metro_entrance"?[place.name,place.tags.find(tag=>tag.startsWith("line_name="))?.split("=").slice(1).join("="),place.tags.find(tag=>tag.startsWith("line_ref="))?.split("=").slice(1).join("=")].filter(Boolean).join(" · "):place.name;
-      element.setAttribute("aria-label",place.name);
-      element.addEventListener("click",event=>{event.stopPropagation();setSelected(place);setMapPanelOpen(true);setShowLayers(false);setCategoryPanelOpen(false);setMapSearchOpen(false);map.flyTo({center:[Number(place.longitude),Number(place.latitude)],zoom:Math.max(map.getZoom(),13),duration:500});});
-      const marker=new lib.Marker({element,anchor:"bottom"}).setLngLat([Number(place.longitude),Number(place.latitude)]).addTo(map);
-      markers.current.push(marker);
-    });
-  },[visiblePlaces,mapReady,world,mapSettings.markerSize,mapSettings.markerColor,customCategories]);
+    const renderMarkers=()=>{
+      markers.current.forEach(marker=>marker.remove());markers.current=[];
+      if(world)return;
+      const bounds=map.getBounds();const center=map.getCenter();const zoom=map.getZoom();
+      const maxMarkers=zoom<8?80:zoom<11?160:280;
+      const candidates=visiblePlaces.filter(place=>Number.isFinite(Number(place.latitude))&&Number.isFinite(Number(place.longitude))&&bounds.contains([Number(place.longitude),Number(place.latitude)]));
+      candidates.sort((a,b)=>{
+        const score=(place:MapPlace)=>((selected?.id===place.id)?-1000000:0)+(favoriteIds.includes(place.id)?-10000:0)+distanceMeters(center,{lat:Number(place.latitude),lon:Number(place.longitude)});
+        return score(a)-score(b);
+      });
+      candidates.slice(0,maxMarkers).forEach(place=>{
+        const element=document.createElement("button");
+        element.type="button";element.className="kojachee-map-marker"+(place.category==="metro_entrance"?" kojachee-map-metro-marker":"");
+        element.textContent=place.category==="metro_entrance"?(place.tags.find(tag=>tag.startsWith("line_ref="))?.split("=").slice(1).join("=")||"M"):getCategoryMeta(place.category)[2];
+        element.style.position="relative";
+        if(zoom>=(mapVisualLayer==="kojachee"?11:13)){const label=document.createElement("span");label.className="kojachee-map-marker-label";label.textContent=place.name;element.appendChild(label);}
+        element.style.width=mapSettings.markerSize+"px";element.style.height=(mapSettings.markerSize+4)+"px";
+        const metroColour=place.tags.find(tag=>tag.startsWith("line_colour="))?.split("=").slice(1).join("=")||"";
+        element.style.background=place.category==="metro_entrance"&&/^#[0-9a-f]{6}$/i.test(metroColour)?metroColour:(mapCategoryColors[place.category]||mapSettings.markerColor);
+        element.title=place.category==="metro_entrance"?[place.name,place.tags.find(tag=>tag.startsWith("line_name="))?.split("=").slice(1).join("="),place.tags.find(tag=>tag.startsWith("line_ref="))?.split("=").slice(1).join("=")].filter(Boolean).join(" · "):place.name;
+        element.setAttribute("aria-label",place.name);
+        element.addEventListener("click",event=>{event.stopPropagation();setSelected(place);setMapPanelOpen(true);setShowLayers(false);setCategoryPanelOpen(false);setMapSearchOpen(false);map.flyTo({center:[Number(place.longitude),Number(place.latitude)],zoom:Math.max(map.getZoom(),13),duration:500});});
+        const marker=new lib.Marker({element,anchor:"bottom"}).setLngLat([Number(place.longitude),Number(place.latitude)]).addTo(map);
+        markers.current.push(marker);
+      });
+    };
+    renderMarkers();
+    map.on("moveend",renderMarkers);map.on("zoomend",renderMarkers);
+    return()=>{map.off("moveend",renderMarkers);map.off("zoomend",renderMarkers);markers.current.forEach(marker=>marker.remove());markers.current=[];};
+  },[visiblePlaces,mapReady,world,mapSettings.markerSize,mapSettings.markerColor,customCategories,mapVisualLayer,favoriteIds,selected]);
 
   useEffect(()=>{
     const map=mapRef.current,lib=mapLibrary.current;if(!map||!mapReady||!lib)return;
