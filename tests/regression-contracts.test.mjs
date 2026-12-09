@@ -160,7 +160,10 @@ test("KOJACHEE map uses resilient GPS fallback and actionable permission diagnos
   assert.match(mapExplorer, /gpsStatus/);
   assert.match(mapExplorer, /gpsAccuracy/);
   assert.match(mapExplorer, /تلاش مجدد مکان‌یابی/);
-  assert.match(mapExplorer, /سرویس Location گوشی/);
+  const gpsHelpers = await read("../src/lib/map-geolocation.ts");
+  assert.match(gpsHelpers, /سرویس Location گوشی/);
+  assert.match(mapExplorer, /isValidGpsCoordinates\(update\.coords\)/);
+  assert.match(mapExplorer, /isFreshCachedGps\(cached\)/);
 });
 
 test("KOJACHEE map search combines local curated places with two geocoding providers", () => {
