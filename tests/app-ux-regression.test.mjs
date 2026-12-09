@@ -35,7 +35,7 @@ test("map source provenance distinguishes map style from POI data", () => {
 test("map search can be cleared accessibly without submitting", () => {
   assert.match(map, /aria-label="جست‌وجوی شهر، مکان یا نشانی"/);
   assert.match(map, /aria-label="پاک‌کردن جست‌وجو"/);
-  assert.match(map, /setSearchText\("");setSearchResults\(\[\]\)/);
+  assert.ok(map.includes('setSearchText("");setSearchResults([])'));
 });
 
 test("map refresh prevents concurrent requests and reports failures", () => {
