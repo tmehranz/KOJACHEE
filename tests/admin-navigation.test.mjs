@@ -6,6 +6,8 @@ const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
 const server = await readFile(new URL("../src/components/AdminServerCatalog.tsx", import.meta.url), "utf8");
 const operations = await readFile(new URL("../src/components/AdminOperations.tsx", import.meta.url), "utf8");
 const map = await readFile(new URL("../src/components/MapExplorer.tsx", import.meta.url), "utf8");
+const server = await readFile(new URL("../src/components/AdminServerCatalog.tsx", import.meta.url), "utf8");
+const operations = await readFile(new URL("../src/components/AdminOperations.tsx", import.meta.url), "utf8");
 
 test("every primary admin tab has a matching rendered section", () => {
   const tabsBlock = app.match(/const tabs = \[([\s\S]*?)\];/)?.[1] || "";
@@ -31,14 +33,18 @@ test("operations workspace exposes all eleven declared business sub-tabs", () =>
   }
 });
 
-test("map controls are actionable, submit-based, or explicitly disabled", () => {
-  const buttons = [...map.matchAll(/<button\b[\s\S]*?>/g)].map(match => match[0]);
-  const inert = buttons.filter(button =>
-    !/\bonClick\s*=/.test(button) &&
-    !/\bonPointerDown\s*=/.test(button) &&
-    !/\bonSubmit\s*=/.test(button) &&
-    !/\btype="submit"/.test(button) &&
-    !/\bdisabled(?:\s|=|>)/.test(button)
-  );
-  assert.deepEqual(inert, [], "map contains buttons without an action or disabled state");
+test("all primary app, map and admin buttons have an action, submit behavior or disabled state", () => {
+  const sources = { app, map, server, operations };
+  for (const [name, source] of Object.entries(sources)) {
+    const buttons = [...source.matchAll(/<button\b[\s\S]*?>/g)].map(match => match[0]);
+    const inert = buttons.filter(button =>
+      !/\bonClick\s*=/.test(button) &&
+      !/\bonPointerDown\s*=/.test(button) &&
+      !/\bonPointerUp\s*=/.test(button) &&
+      !/\bonSubmit\s*=/.test(button) &&
+      !/\btype="submit"/.test(button) &&
+      !/\bdisabled(?:\s|=|>)/.test(button)
+    );
+    assert.deepEqual(inert, [], name + " contains buttons without an action or disabled state");
+  }
 });
