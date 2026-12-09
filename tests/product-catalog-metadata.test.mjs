@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const admin = await readFile(new URL("../src/components/AdminServerCatalog.tsx", import.meta.url), "utf8");
+const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
+const model = await readFile(new URL("../src/data.ts", import.meta.url), "utf8");
+const styles = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
+
+test("product administration captures SKU, brand, barcode, unit, compare price, and low-stock threshold", () => {
+  for (const field of ["sku", "brand", "barcode", "unit", "compare_at_price_toman", "low_stock_threshold"]) {
+    assert.ok(admin.includes(field), "missing product field: " + field);
+  }
+  assert.ok(admin.includes("compareAtPrice < price"));
+  assert.ok(admin.includes("lowStockThreshold < 0"));
+});
+
+test("product details receive commercial identifiers and discount metadata", () => {
+  assert.match(app, /brand: row\.brand \|\| ""/);
+  assert.match(app, /sku: row\.sku \|\| ""/);
+  assert.match(app, /barcode: row\.barcode \|\| ""/);
+  assert.match(app, /compareAtPrice: row\.compare_at_price_toman/);
+  assert.match(app, /product\.compareAtPrice && product\.compareAtPrice > product\.price/);
+  assert.match(model, /compareAtPrice\?: number \| null/);
+});
+
+test("product detail view shows identifiers and per-product shipping costs", () => {
+  assert.match(app, /productmodal-identifiers/);
+  assert.match(app, /productmodal-meta/);
+  assert.match(app, /product\.shippingFeeToman/);
+  assert.match(app, /product\.shippingAdditionalUnitToman/);
+  assert.match(styles, /\.productmodal-identifiers/);
+  assert.match(styles, /\.productmodal-prices del/);
+});
