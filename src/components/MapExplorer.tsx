@@ -159,6 +159,19 @@ function parseNeshanRoute(route:any):RouteAlternative|null{
   const durationSeconds=routeDuration||legDuration;
   return validateRouteAlternative({distance:distanceMeters/1000,time:durationSeconds,steps:steps.slice(0,40),maneuvers,coordinates});
 }
+function parseOsrmRoute(route:any):RouteAlternative|null{
+  const coordinates=Array.isArray(route?.geometry?.coordinates)?route.geometry.coordinates.map((point:any)=>[Number(point[0]),Number(point[1])] as [number,number]):[];
+  if(coordinates.length<2)return null;
+  const steps:string[]=[];const maneuvers:Array<{lat:number;lon:number;instruction:string}>=[];
+  const direction:Record<string,string>={left:"به چپ بپیچ",right:"به راست بپیچ",straight:"مستقیم ادامه بده",uturn:"دور بزن","slight left":"کمی به چپ متمایل شو","slight right":"کمی به راست متمایل شو"};
+  for(const leg of (Array.isArray(route.legs)?route.legs:[]))for(const step of (Array.isArray(leg.steps)?leg.steps:[])){
+    const maneuver=step.maneuver||{};const road=String(step.name||"").trim();
+    const instruction=maneuver.type==="depart"?"حرکت را آغاز کن":maneuver.type==="arrive"?"به مقصد می‌رسی":(direction[String(maneuver.modifier||"")]||"به مسیر ادامه بده")+(road?" و وارد "+road+" شو":"");
+    steps.push(instruction);const location=maneuver.location;
+    if(Array.isArray(location)&&location.length>=2&&Number.isFinite(Number(location[0]))&&Number.isFinite(Number(location[1])))maneuvers.push({lon:Number(location[0]),lat:Number(location[1]),instruction});
+  }
+  return validateRouteAlternative({distance:Number(route.distance)/1000,time:Number(route.duration),steps:steps.slice(0,100),maneuvers,coordinates});
+}
 function parseValhallaTrip(trip:any):RouteAlternative|null{
   if(!trip?.legs?.length)return null;
   const legs=trip.legs as any[];
@@ -1291,21 +1304,37 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
           }
         }catch{/* Neshan needs its server key and active routing permission; fall back without fake traffic data. */}
       }
+      let primary:RouteAlternative|null=null;let alternatives:RouteAlternative[]=[];
       const routeTimeout=window.setTimeout(()=>requestController.abort(),25000);
-      let response:Response;
-      try{response=await fetch("https://valhalla1.openstreetmap.de/route",{
-        method:"POST",headers:{"Content-Type":"application/json","X-Client-Id":"kojachee.app"},
-        signal:requestController.signal,
-        body:JSON.stringify({locations:[origin,...routeStops,routeEnd].map(point=>({lat:point.lat,lon:point.lon,type:"break"})),alternates:routeStops.length===0?2:0,costing:mode?.costing||"auto",...(routeMode==="auto"||routeMode==="truck"?{costing_options:{[mode?.costing||"auto"]:{...(avoidTolls?{use_tolls:0}:{}),...(avoidHighways?{use_highways:0}:{}),...(routeMode==="truck"&&truckHeight.trim()&&Number.isFinite(Number(truckHeight))&&Number(truckHeight)>0?{height:Number(truckHeight)}:{}),...(routeMode==="truck"&&truckWidth.trim()&&Number.isFinite(Number(truckWidth))&&Number(truckWidth)>0?{width:Number(truckWidth)}:{}),...(routeMode==="truck"&&truckLength.trim()&&Number.isFinite(Number(truckLength))&&Number(truckLength)>0?{length:Number(truckLength)}:{}),...(routeMode==="truck"&&truckWeight.trim()&&Number.isFinite(Number(truckWeight))&&Number(truckWeight)>0?{weight:Number(truckWeight)}:{})}}}:{}),units:"kilometers",shape_format:"polyline6",directions_options:{units:"kilometers",language:"fa-IR"}})
-      });}finally{window.clearTimeout(routeTimeout);}
+      try{
+        const response=await fetch("https://valhalla1.openstreetmap.de/route",{
+          method:"POST",headers:{"Content-Type":"application/json","X-Client-Id":"kojachee.app"},signal:requestController.signal,
+          body:JSON.stringify({locations:[origin,...routeStops,routeEnd].map(point=>({lat:point.lat,lon:point.lon,type:"break"})),alternates:routeStops.length===0?2:0,costing:mode?.costing||"auto",...(routeMode==="auto"||routeMode==="truck"?{costing_options:{[mode?.costing||"auto"]:{...(avoidTolls?{use_tolls:0}:{}),...(avoidHighways?{use_highways:0}:{}),...(routeMode==="truck"&&truckHeight.trim()&&Number.isFinite(Number(truckHeight))&&Number(truckHeight)>0?{height:Number(truckHeight)}:{}),...(routeMode==="truck"&&truckWidth.trim()&&Number.isFinite(Number(truckWidth))&&Number(truckWidth)>0?{width:Number(truckWidth)}:{}),...(routeMode==="truck"&&truckLength.trim()&&Number.isFinite(Number(truckLength))&&Number(truckLength)>0?{length:Number(truckLength)}:{}),...(routeMode==="truck"&&truckWeight.trim()&&Number.isFinite(Number(truckWeight))&&Number(truckWeight)>0?{weight:Number(truckWeight)}:{})}}}:{}),units:"kilometers",shape_format:"polyline6",directions_options:{units:"kilometers",language:"fa-IR"}})
+        });
+        if(!response.ok)throw new Error("Valhalla HTTP "+response.status);
+        const result=await response.json();if(requestId!==routeRequestSequence.current)return;
+        primary=parseValhallaTrip(result.trip);
+        alternatives=(Array.isArray(result.alternates)?result.alternates:[]).map((item:any)=>parseValhallaTrip(item.trip||item)).filter((item:any)=>item&&item.coordinates.length>1) as RouteAlternative[];
+        if(!primary)throw new Error("Valhalla route geometry unavailable");
+      }catch(valhallaError){
+        const canUseOsrm=routeMode==="auto"&&routeStops.length===0&&!avoidTolls&&!avoidHighways&&!avoidTrafficZone&&!avoidOddEvenZone&&!requestController.signal.aborted;
+        if(!canUseOsrm)throw valhallaError;
+        const path=[origin,routeEnd].map(point=>point.lon+","+point.lat).join(";");
+        const params=new URLSearchParams({overview:"full",geometries:"geojson",steps:"true",alternatives:"true"});
+        const fallbackTimeout=window.setTimeout(()=>requestController.abort(),12000);
+        try{
+          const fallback=await fetch("https://router.project-osrm.org/route/v1/driving/"+path+"?"+params.toString(),{headers:{Accept:"application/json"},signal:requestController.signal});
+          if(!fallback.ok)throw new Error("سرویس پشتیبان مسیریابی پاسخ نداد.");
+          const payload=await fallback.json();if(requestId!==routeRequestSequence.current)return;
+          const parsed=(Array.isArray(payload.routes)?payload.routes:[]).map((route:any)=>parseOsrmRoute(route)).filter((route:any)=>route&&route.coordinates.length>1) as RouteAlternative[];
+          if(!parsed.length)throw new Error("سرویس‌های مسیریابی مسیر معتبری برای این دو نقطه پیدا نکردند.");
+          primary=parsed[0];alternatives=parsed.slice(1);
+          setNotice("مسیر پایه از سرویس پشتیبان OSRM دریافت شد؛ این مسیر ترافیک زنده و محدودیت‌های اختصاصی نشان را لحاظ نمی‌کند.");
+        }finally{window.clearTimeout(fallbackTimeout);}
+      }finally{window.clearTimeout(routeTimeout);}
       if(requestId!==routeRequestSequence.current)return;
-      if(!response.ok)throw new Error(response.status===429?"سرویس مسیریابی موقتاً محدود شده؛ کمی بعد تلاش کن.":"سرویس مسیریابی پاسخ معتبر نداد.");
-      const result=await response.json();
-      if(requestId!==routeRequestSequence.current)return;
-       const primary=parseValhallaTrip(result.trip);
-       if(!primary)throw new Error("برای این مبدأ و مقصد مسیر قابل محاسبه‌ای پیدا نشد.");
-       const alternatives=(Array.isArray(result.alternates)?result.alternates:[]).map((item:any)=>parseValhallaTrip(item.trip||item)).filter((item:any)=>item&&item.coordinates.length>1) as RouteAlternative[];
-       const routes=[primary,...alternatives].filter((route,index,array)=>index===0||array.findIndex(candidate=>candidate.coordinates.length===route.coordinates.length&&candidate.distance===route.distance)===index);
+      if(!primary)throw new Error("برای این مبدأ و مقصد مسیر قابل محاسبه‌ای پیدا نشد.");
+      const routes=[primary,...alternatives].filter((route,index,array)=>index===0||array.findIndex(candidate=>candidate.coordinates.length===route.coordinates.length&&candidate.distance===route.distance)===index);
        setRouteAlternatives(routes);setSelectedRouteAlternative(0);
        const coordinates=primary.coordinates;
        setRouteCoordinates(coordinates);
