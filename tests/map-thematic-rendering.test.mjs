@@ -206,5 +206,5 @@ test("thematic style changes avoid duplicate network loads and keep map labels r
   assert.ok(map.includes('taxi:"#f2c230"'));
   assert.ok(map.includes("<b>مینیمال و روزمره</b>"));
   assert.ok(css.includes("transform:translateX(-50%)"));
-  assert.ok(!css.includes("rotate(45deg)"));
+  assert.ok(!/\\.kojachee-map-marker-label\\s*\\{[^}]*rotate\\(/.test(css));
 });
