@@ -36,7 +36,8 @@ test("signed-out map discovery uses a stricter hashed-IP quota", () => {
   }
   assert.ok(proxy.includes('"consume_public_map_neshan_quota"'));
   assert.ok(proxy.includes("p_client_hash: clientHash, p_limit: 20"));
-  assert.ok(proxy.includes('crypto.subtle.digest("SHA-256"'));
+  assert.ok(proxy.includes('crypto.subtle.importKey('));
+  assert.ok(proxy.includes('crypto.subtle.sign("HMAC", hmacKey'));
   assert.ok(proxy.includes('req.headers.get("cf-connecting-ip")'));
 });
 
