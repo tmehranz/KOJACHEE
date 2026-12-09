@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 import { planTehranTransitRoute } from "../lib/tehran-transit";
-import { decodeEncodedPolyline } from "../lib/map-geometry";
+import { decodeEncodedPolyline, distanceToRouteMeters } from "../lib/map-geometry";
 import { validateRouteAlternative, validateRoutePoints } from "../lib/map-routing";
 import { geolocationFailureMessage, isFreshCachedGps, isValidGpsCoordinates } from "../lib/map-geolocation";
 import { scoreMapSearchMatch } from "../lib/map-search";
@@ -461,6 +461,10 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const [routePick,setRoutePick]=useState<"start"|"end"|"stop"|null>(null);
   const [routeStops,setRouteStops]=useState<Coordinate[]>([]);
   const [routeCoordinates,setRouteCoordinates]=useState<[number,number][]>([]);
+  const routeCoordinatesRef=useRef<[number,number][]>([]);
+  routeCoordinatesRef.current=routeCoordinates;
+  const routeDeviationCountRef=useRef(0);
+  const lastRouteDeviationAlertRef=useRef(0);
   const [truckHeight,setTruckHeight]=useState("");
   const [truckWidth,setTruckWidth]=useState("");
   const [truckLength,setTruckLength]=useState("");
@@ -507,6 +511,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const [voiceSearchListening,setVoiceSearchListening]=useState(false);
   const [gpsStatus,setGpsStatus]=useState<"idle"|"locating"|"located"|"error">("idle");
   const [gpsAccuracy,setGpsAccuracy]=useState<number|null>(null);
+  const [gpsSpeed,setGpsSpeed]=useState<number|null>(null);
   const [gpsLive,setGpsLive]=useState(false);
   const gpsWatchId=useRef<number|null>(null);
   const liveGpsMarker=useRef<any>(null);
@@ -561,6 +566,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     if(!gpsPoint){setNotice("برای شروع راهنمای زنده، ابتدا موقعیت من را فعال کن و پس از دریافت GPS دوباره شروع را بزن.");void locateMe();return;}
     if(routeInfo.maneuvers.length===0){setNotice("این مسیر راهنمای مرحله‌ای ندارد؛ نقشه و خط مسیر در دسترس‌اند.");return;}
     navigationManeuversRef.current=routeInfo.maneuvers;navigationIndexRef.current=0;navigationAnnouncedRef.current=0;
+    routeDeviationCountRef.current=0;lastRouteDeviationAlertRef.current=0;
     alertedMapReportIdsRef.current.clear();
     navigationDestinationRef.current=routeEnd;navigationActiveRef.current=true;setNavigationActive(true);
     followLocationRef.current=true;setFollowLocation(true);setMapPanelOpen(false);
@@ -569,7 +575,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   };
   const stopVoiceNavigation=()=>{
     navigationActiveRef.current=false;setNavigationActive(false);followLocationRef.current=false;setFollowLocation(false);
-    navigationManeuversRef.current=[];navigationDestinationRef.current=null;
+    navigationManeuversRef.current=[];navigationDestinationRef.current=null;routeDeviationCountRef.current=0;
     if("speechSynthesis" in window)window.speechSynthesis.cancel();setNotice("راهنمای مسیر متوقف شد.");
   };
   const enrichMapPoint=async(point:Coordinate)=>{
@@ -812,12 +818,12 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       if(!isValidGpsCoordinates(position.coords))throw new Error("دستگاه مختصات GPS معتبر ارسال نکرد.");
       const point={lat:position.coords.latitude,lon:position.coords.longitude,label:"موقعیت فعلی من"};
       try{localStorage.setItem("kojachee-map-last-position",JSON.stringify({lat:point.lat,lon:point.lon,accuracy:position.coords.accuracy,savedAt:Date.now()}));}catch{}
-      setGpsPoint(point);setGpsAccuracy(position.coords.accuracy);setRouteStart(point);setGpsStatus("located");setGpsLive(true);
+      setGpsPoint(point);setGpsAccuracy(position.coords.accuracy);setGpsSpeed(typeof position.coords.speed==="number"&&Number.isFinite(position.coords.speed)&&position.coords.speed>=0?position.coords.speed*3.6:null);setRouteStart(point);setGpsStatus("located");setGpsLive(true);
       if(gpsWatchId.current!==null)navigator.geolocation.clearWatch(gpsWatchId.current);
       gpsWatchId.current=navigator.geolocation.watchPosition(update=>{
         if(!isValidGpsCoordinates(update.coords))return;
         const livePoint={lat:update.coords.latitude,lon:update.coords.longitude,label:"موقعیت زنده من"};
-        setGpsPoint(livePoint);setGpsAccuracy(update.coords.accuracy);setGpsStatus("located");setGpsLive(true);
+        setGpsPoint(livePoint);setGpsAccuracy(update.coords.accuracy);setGpsSpeed(typeof update.coords.speed==="number"&&Number.isFinite(update.coords.speed)&&update.coords.speed>=0?update.coords.speed*3.6:null);setGpsStatus("located");setGpsLive(true);
         if(trackRecordingRef.current){
           setRecordedTrackPoints(previous=>{
             const last=previous[previous.length-1];
@@ -831,6 +837,16 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
          if(followLocationRef.current)mapRef.current?.easeTo({center:[livePoint.lon,livePoint.lat],zoom:Math.max(mapRef.current.getZoom(),15),duration:450});
          if(navigationActiveRef.current){
            const now=Date.now();
+           const deviation=distanceToRouteMeters(livePoint,routeCoordinatesRef.current);
+           const deviationThreshold=Math.max(100,Number.isFinite(update.coords.accuracy)?update.coords.accuracy*1.5:100);
+           if(Number.isFinite(deviation)&&routeCoordinatesRef.current.length>1&&deviation>deviationThreshold){
+             routeDeviationCountRef.current+=1;
+             if(routeDeviationCountRef.current>=3&&now-lastRouteDeviationAlertRef.current>45000){
+               lastRouteDeviationAlertRef.current=now;routeDeviationCountRef.current=0;
+               const message="هشدار انحراف از مسیر: حدود "+Math.round(deviation).toLocaleString("fa-IR")+" متر از مسیر برنامه‌ریزی‌شده فاصله گرفته‌ای؛ مسیر را دوباره بررسی کن.";
+               setNotice(message);setNavigationCurrent(message);if(!navigationMutedRef.current)speakPersian(message);
+             }
+           }else routeDeviationCountRef.current=0;
            const warning=mapReportsRef.current
              .filter(report=>report.status==="verified"&&["traffic","accident","police","speed_camera","speed_bump","road_closure","hazard"].includes(report.report_type))
              .filter(report=>!report.expires_at||new Date(report.expires_at).getTime()>now)
@@ -845,7 +861,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
              if(!navigationMutedRef.current)speakPersian(message);
            }
            const destination=navigationDestinationRef.current;
-           if(destination&&distanceMeters(livePoint,destination)<35){navigationActiveRef.current=false;setNavigationActive(false);setNavigationCurrent("به مقصد رسیدی.");if("speechSynthesis" in window&&!navigationMutedRef.current){window.speechSynthesis.cancel();const done=new SpeechSynthesisUtterance("به مقصد رسیدید.");done.lang="fa-IR";window.speechSynthesis.speak(done);}return;}
+           if(destination&&distanceMeters(livePoint,destination)<35){navigationActiveRef.current=false;setNavigationActive(false);followLocationRef.current=false;setFollowLocation(false);setNavigationCurrent("به مقصد رسیدی.");if("speechSynthesis" in window&&!navigationMutedRef.current){window.speechSynthesis.cancel();const done=new SpeechSynthesisUtterance("به مقصد رسیدید.");done.lang="fa-IR";window.speechSynthesis.speak(done);}return;}
            const maneuvers=navigationManeuversRef.current;let index=navigationIndexRef.current;const next=maneuvers[index];
            if(next){const distance=distanceMeters(livePoint,next);
              if(distance<45&&index<maneuvers.length-1){index+=1;navigationIndexRef.current=index;const step=maneuvers[index];setNavigationCurrent(step.instruction);navigationAnnouncedRef.current=index;speakPersian(step.instruction);}
@@ -1485,7 +1501,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         {mapError&&<div className="kojachee-map-error"><AlertCircle/>{mapError}</div>}
         <div className="kojachee-map-zoom"><button type="button" onClick={()=>mapRef.current?.zoomIn()} aria-label="بزرگ‌نمایی"><Plus/></button><button type="button" onClick={()=>mapRef.current?.zoomOut()} aria-label="کوچک‌نمایی"><Minus/></button></div>
         {adminMode&&<button className="kojachee-map-add-floating" type="button" onClick={openNewPlace}><Plus size={17}/> افزودن مکان</button>}
-        {gpsPoint&&<div className="kojachee-map-gps-chip"><span className="kojachee-live-status-dot"/> {gpsLive?"موقعیت زنده فعال":"آخرین موقعیت ثبت‌شده"} · دقت {gpsAccuracy?Math.round(gpsAccuracy).toLocaleString("fa-IR")+" متر":"نامشخص"}</div>}{gpsStatus==="error"&&<button type="button" className="kojachee-map-gps-retry" onClick={()=>void locateMe()}>تلاش مجدد مکان‌یابی</button>}
+        {gpsPoint&&<div className="kojachee-map-gps-chip"><span className="kojachee-live-status-dot"/> {gpsLive?"موقعیت زنده فعال":"آخرین موقعیت ثبت‌شده"} · دقت {gpsAccuracy?Math.round(gpsAccuracy).toLocaleString("fa-IR")+" متر":"نامشخص"}{gpsSpeed!==null?" · سرعت GPS "+Math.round(gpsSpeed).toLocaleString("fa-IR")+" کیلومتر/ساعت":""}</div>}{gpsStatus==="error"&&<button type="button" className="kojachee-map-gps-retry" onClick={()=>void locateMe()}>تلاش مجدد مکان‌یابی</button>}
          {navigationActive&&<div className="kojachee-map-voice-navigation-banner" dir="rtl"><div className="kojachee-map-navigation-symbol"><Navigation size={20}/></div><div className="kojachee-map-navigation-copy"><small>راهنمای زنده مسیر · {modeName}</small><b>{navigationCurrent||"در مسیر حرکت کن"}</b></div><button type="button" aria-label={navigationMuted?"فعال‌کردن صدا":"بی‌صدا کردن"} onClick={()=>{const next=!navigationMuted;setNavigationMuted(next);navigationMutedRef.current=next;if(next&&"speechSynthesis" in window)window.speechSynthesis.cancel();else speakPersian(navigationCurrent);}}>{navigationMuted?<VolumeX size={19}/>:<Volume2 size={19}/>}</button><button type="button" className="end" onClick={stopVoiceNavigation}>پایان</button></div>}
          {airQualityOpen&&<div className="kojachee-map-air-quality" dir="rtl"><div className="kojachee-map-air-head"><b><Wind size={17}/> کیفیت هوای محدوده</b><button type="button" aria-label="بستن کیفیت هوا" onClick={()=>setAirQualityOpen(false)}><X size={17}/></button></div>{airQualityLoading?<p>در حال دریافت برآورد کیفیت هوا…</p>:airQuality?<><div className="kojachee-map-aqi"><strong>{airQuality.aqi??"—"}</strong><span>شاخص کیفیت هوای آمریکا (AQI)</span><b>{airQuality.aqi===null?"نامشخص":airQuality.aqi<=50?"مطلوب":airQuality.aqi<=100?"متوسط":airQuality.aqi<=150?"ناسالم برای گروه‌های حساس":airQuality.aqi<=200?"ناسالم":airQuality.aqi<=300?"بسیار ناسالم":"خطرناک"}</b></div><div className="kojachee-map-pollutants"><span>PM2.5 <b>{airQuality.pm25??"—"} µg/m³</b></span><span>PM10 <b>{airQuality.pm10??"—"} µg/m³</b></span><span>اوزون <b>{airQuality.ozone??"—"} µg/m³</b></span><span>NO₂ <b>{airQuality.no2??"—"} µg/m³</b></span></div><small>برآورد مدل CAMS/Open-Meteo · {new Date(airQuality.time).toLocaleString("fa-IR")} · نه اندازه‌گیری مستقیم ایستگاه</small></>:<p>داده فعلاً در دسترس نیست.</p>}</div>}
       </div>
