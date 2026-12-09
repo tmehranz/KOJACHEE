@@ -210,3 +210,21 @@ test("thematic style changes avoid duplicate network loads and keep map labels r
   assert.ok(markerLabelRule.includes("transform:translateX(-50%)"));
   assert.ok(!markerLabelRule.includes("rotate("));
 });
+
+test("touch long press selects a geographic point with movement cancellation and click suppression", () => {
+  assert.ok(map.includes('event.pointerType!=="touch"'));
+  assert.ok(map.includes('Math.hypot(event.clientX-pressOrigin.x,event.clientY-pressOrigin.y)>12'));
+  assert.ok(map.includes('},560);'));
+  assert.ok(map.includes('map.unproject([origin.x-rect.left,origin.y-rect.top])'));
+  assert.ok(map.includes('if(suppressNextMapClick){suppressNextMapClick=false;return;}'));
+  assert.ok(map.includes('handleLongPress({lat:lngLat.lat,lon:lngLat.lng'));
+  assert.ok(map.includes('canvasContainer.removeEventListener("pointercancel",onPointerEnd)'));
+});
+
+test("map POI markers are viewport-bounded and capped to protect pan and zoom performance", () => {
+  assert.ok(map.includes('const bounds=map.getBounds();const center=map.getCenter();const zoom=map.getZoom()'));
+  assert.ok(map.includes('const maxMarkers=zoom<8?80:zoom<11?160:280'));
+  assert.ok(map.includes('candidates.filter(place=>Number.isFinite(Number(place.latitude))'));
+  assert.ok(map.includes('candidates.slice(0,maxMarkers)'));
+  assert.ok(map.includes('map.on("moveend",renderMarkers);map.on("zoomend",renderMarkers)'));
+});
