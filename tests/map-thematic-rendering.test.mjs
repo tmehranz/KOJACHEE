@@ -104,3 +104,52 @@ test("hiking trails render as a separate line network with zoom-aware loading", 
   assert.ok(map.includes('mapVisualLayer==="trails"'));
   assert.ok(map.includes('map.getZoom()<12'));
 });
+
+test("all thematic layer controls are actionable and expose selected state", () => {
+  for (const layer of ["kojachee","streets","terrain","vegetation","metro","satellite","topographic","dark","protected","trails"]) {
+    assert.ok(map.includes('mapVisualLayer==="'+layer+'"'), "missing selected state: "+layer);
+    assert.ok(map.includes('setMapVisualLayer("'+layer+'")'), "missing action: "+layer);
+  }
+});
+
+test("data-backed thematic layers have dedicated loaders, sources and zoom guards", () => {
+  const contracts = [
+    ["vegetation","loadVegetationPolygons","kojachee-vegetation","map.getZoom()<9"],
+    ["metro","loadMetroLineGeometry","kojachee-metro-lines","map.getZoom()<10"],
+    ["protected","loadProtectedAreas","kojachee-protected","map.getZoom()<8"],
+    ["trails","loadHikingTrails","kojachee-hiking-trails","map.getZoom()<12"]
+  ];
+  for (const [layer, loader, source, guard] of contracts) {
+    assert.ok(map.includes("async function "+loader), "missing loader: "+layer);
+    assert.ok(map.includes('"'+source+'"'), "missing source: "+layer);
+    assert.ok(map.includes(guard), "missing zoom guard: "+layer);
+    assert.ok(map.includes('mapVisualLayer==="'+layer+'"'), "missing dispatch: "+layer);
+  }
+});
+
+test("all thematic caches are bounded and have finite TTLs", () => {
+  assert.ok(map.includes("const THEMATIC_CACHE_TTL=5*60*1000"));
+  assert.ok(map.includes("if(thematicGeojsonCache.size>50)"));
+  assert.ok(map.includes("const NEARBY_CACHE_TTL=10*60*1000"));
+});
+
+test("viewport refresh dispatches the active data-backed layer", () => {
+  const start = map.indexOf('const refresh=()=>{');
+  assert.notEqual(start,-1);
+  const refresh = map.slice(start,map.indexOf('map.on("moveend",refresh)',start));
+  for (const layer of ["vegetation","metro","protected","trails","kojachee"]) assert.ok(refresh.includes('mapVisualLayer==="'+layer+'"'),"refresh missing "+layer);
+});
+
+test("POI markers are semantic buttons and selecting one opens its details", () => {
+  assert.ok(map.includes('element.type="button"'));
+  assert.ok(map.includes('element.setAttribute("aria-label",place.name)'));
+  assert.ok(map.includes('setSelected(place);setMapPanelOpen(true)'));
+  assert.ok(map.includes('map.flyTo({center:[Number(place.longitude),Number(place.latitude)]'));
+});
+
+test("nearby search prevents stale responses and bounds request volume", () => {
+  assert.ok(map.includes("let nearbySearchSequence=0"));
+  assert.ok(map.includes("activeNearbySearchController?.abort()"));
+  assert.ok(map.includes("selectedCategories.length>12"));
+  assert.ok(map.includes("if(requestId!==nearbySearchSequence)return"));
+});
