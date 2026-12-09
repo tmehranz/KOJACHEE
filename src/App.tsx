@@ -13,6 +13,8 @@ const AdminServerCatalog = lazy(() => import("./components/AdminServerCatalog"))
 const AdminOperations = lazy(() => import("./components/AdminOperations"));
 const MapExplorer = lazy(() => import("./components/MapExplorer"));
 import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, listPublishedContentPages, getPublishedContentPage, getMyOrders, cancelPendingOrder, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
+import { normalizeMapSearchText } from "./lib/map-search";
+import { isValidDateRange, isValidIsoDate, normalizePackingTitle } from "./lib/app-utils";
 
 type Tab = "home" | "tourism" | "map" | "store" | "trips" | "content" | "management";
 type TripPlan = {
@@ -327,11 +329,11 @@ export default function App() {
     return () => window.removeEventListener("keydown", onEscape);
   }, []);
 
-  const normalizedQuery = query.trim().toLocaleLowerCase("fa");
+  const normalizedQuery = normalizeMapSearchText(query);
   const provinceOptions = ["همه استان‌ها", ...Array.from(new Set(publicDestinations.map(d => d.province))).sort((a, b) => a.localeCompare(b, "fa"))];
   const tagOptions = ["همه موضوع‌ها", ...Array.from(new Set(publicDestinations.map(d => d.tag))).sort((a, b) => a.localeCompare(b, "fa"))];
   const filteredDestinations = useMemo(() => publicDestinations.filter(d => {
-    const text = (d.name + " " + d.province + " " + d.tag + " " + d.description).toLocaleLowerCase("fa");
+    const text = normalizeMapSearchText(d.name + " " + d.province + " " + d.tag + " " + d.description);
     return (!normalizedQuery || text.includes(normalizedQuery)) &&
       (provinceFilter === "همه استان‌ها" || d.province === provinceFilter) &&
       (tagFilter === "همه موضوع‌ها" || d.tag === tagFilter) &&
@@ -348,7 +350,7 @@ export default function App() {
   const filteredProducts = useMemo(() => {
     const result = publicProducts.filter(product =>
       (productCategory === "همه" || product.category === productCategory) &&
-      (product.name + " " + product.category + " " + product.tag).toLocaleLowerCase("fa").includes(productQuery.trim().toLocaleLowerCase("fa"))
+      normalizeMapSearchText(product.name + " " + product.category + " " + product.tag).includes(normalizeMapSearchText(productQuery))
     );
     if (sortProducts === "price-low") return [...result].sort((a, b) => a.price - b.price);
     if (sortProducts === "price-high") return [...result].sort((a, b) => b.price - a.price);
@@ -386,7 +388,7 @@ export default function App() {
   const createTrip = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!tripTitle.trim()) { setToast("برای سفر یک عنوان بنویس."); return; }
-    if (tripStart && tripEnd && tripEnd < tripStart) { setToast("تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد."); return; }
+    if (!isValidDateRange(tripStart, tripEnd)) { setToast("تاریخ‌ها معتبر نیستند یا تاریخ پایان قبل از شروع است."); return; }
     const plan: TripPlan = {
       id: String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8),
       title: tripTitle.trim(), destinationId: tripDestination ? Number(tripDestination) : null,
@@ -415,7 +417,7 @@ export default function App() {
     event.preventDefault();
     const title = packingTitle.trim();
     if (!title) return;
-    if (packingItems.some(item => item.title.toLocaleLowerCase("fa") === title.toLocaleLowerCase("fa"))) {
+    if (packingItems.some(item => normalizePackingTitle(item.title) === normalizePackingTitle(title))) {
       setToast("این مورد در چک‌لیست وجود دارد.");
       return;
     }
@@ -451,11 +453,14 @@ export default function App() {
           const item = raw as Record<string, unknown>;
           if (typeof item.title !== "string" || !item.title.trim() || item.title.length > 80) return [];
           const destinationId = typeof item.destinationId === "number" && allowedDestinations.has(item.destinationId) ? item.destinationId : null;
+          const startDate = typeof item.startDate === "string" && isValidIsoDate(item.startDate.slice(0, 10)) ? item.startDate.slice(0, 10) : "";
+          const endDate = typeof item.endDate === "string" && isValidIsoDate(item.endDate.slice(0, 10)) ? item.endDate.slice(0, 10) : "";
+          if (!isValidDateRange(startDate, endDate)) return [];
           return [{
             id: typeof item.id === "string" && item.id ? item.id.slice(0, 100) : "import-" + Math.random().toString(36).slice(2),
             title: item.title.trim(), destinationId,
-            startDate: typeof item.startDate === "string" ? item.startDate.slice(0, 10) : "",
-            endDate: typeof item.endDate === "string" ? item.endDate.slice(0, 10) : "",
+            startDate,
+            endDate,
             notes: typeof item.notes === "string" ? item.notes.slice(0, 600) : "",
             status: item.status === "completed" ? "completed" : "planning",
             createdAt: typeof item.createdAt === "string" ? item.createdAt : new Date().toISOString()
@@ -589,7 +594,7 @@ export default function App() {
         <section className="packing-panel" aria-label="چک‌لیست آماده سفر">
           <div className="packing-header">
             <div><span className="eyebrow">قبل از حرکت</span><h2>چک‌لیست سفر</h2><p>وسایل و کارهای مهم را علامت بزن و موردهای مخصوص سفر خودت را اضافه کن.</p></div>
-            <div className="packing-progress"><b>{packingItems.filter(item => item.checked).length} / {packingItems.length}</b><small>مورد آماده</small><div className="progress-track"><span style={{ width: (packingItems.length ? Math.round(packingItems.filter(item => item.checked).length / packingItems.length * 100) : 0) + "%" }}/></div></div>
+            <div className="packing-progress"><b>{packingItems.filter(item => item.checked).length} / {packingItems.length}</b><small>{packingItems.length ? Math.round(packingItems.filter(item => item.checked).length / packingItems.length * 100) + "٪ آماده سفر" : "هنوز موردی ثبت نشده"}</small><div className="progress-track" role="progressbar" aria-label="پیشرفت آماده‌سازی سفر" aria-valuemin={0} aria-valuemax={100} aria-valuenow={packingItems.length ? Math.round(packingItems.filter(item => item.checked).length / packingItems.length * 100) : 0}><span style={{ width: (packingItems.length ? Math.round(packingItems.filter(item => item.checked).length / packingItems.length * 100) : 0) + "%" }}/></div></div>
           </div>
           <form className="packing-add" onSubmit={addPackingItem}>
             <input aria-label="مورد جدید چک‌لیست" value={packingTitle} onChange={event => setPackingTitle(event.target.value)} maxLength={80} placeholder="یک وسیله یا کار جدید بنویس..." required/>
