@@ -20,14 +20,15 @@ test("map provides 2D and 3D view controls with camera pitch", () => {
 });
 
 test("map includes dedicated Kojachee travel, street, terrain, vegetation and minimal styles", () => {
-  for (const layer of ['گردشگری کجاچی','خیابان‌ها','عوارض و طبیعت','پوشش طبیعی','مینیمال','شب']) assert.ok(map.includes(layer));
-  assert.ok(map.includes('const layerCategories=["tourism","nature","camping","viewpoint"]'));
+  for (const layer of ['گردشگری کجاچی','خیابان‌ها','عوارض زمین','پوشش گیاهی','مترو و خطوط','مینیمال و روز','شب']) assert.ok(map.includes(layer));
+  assert.ok(map.includes('const layerCategories=["tourism","nature","camping","viewpoint","accommodation","picnic_site","historical","park","entertainment","garden","services"]'));
   assert.ok(map.includes("void findNearbyOSM(layerCategories)"));
 });
 
 test("location lookup uses a fast cached network fix before requesting high accuracy GPS", () => {
-  assert.ok(map.includes('enableHighAccuracy:false,timeout:5500,maximumAge:120000'));
-  assert.ok(map.includes('enableHighAccuracy:true,timeout:9000,maximumAge:30000'));
+  assert.ok(map.includes('localStorage.getItem("kojachee-map-last-position")'));
+  assert.ok(map.includes('enableHighAccuracy:false,timeout:2600,maximumAge:300000'));
+  assert.ok(map.includes('enableHighAccuracy:true,timeout:6500,maximumAge:60000'));
 });
 
 test("premium layer drawer and controls adapt to mobile screens", () => {
