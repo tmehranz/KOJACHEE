@@ -3,6 +3,13 @@ export type Destination = {
   description: string; image: string; bestSeason?: string; duration?: string;
   difficulty?: string; featured?: boolean;
   imageStatus?: "sample" | "provided" | "missing";
+  verificationStatus?: string;
+  officialSourceUrl?: string;
+  sourceVerifiedAt?: string;
+  accessNotes?: string;
+  safetyNotes?: string;
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 export const destinations: Destination[] = [
