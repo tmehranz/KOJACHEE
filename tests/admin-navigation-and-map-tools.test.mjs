@@ -48,3 +48,22 @@ test("map persists recent searches and provides selectable recent chips", () => 
   assert.match(map, /addRecentSearch\(queryText/);
   assert.match(map, /جست‌وجوهای اخیر/);
 });
+
+test("trip planner sync is account-scoped and the UI explains local/cloud state", async () => {
+  assert.match(app, /getUserTripPlannerState/);
+  assert.match(app, /saveUserTripPlannerState/);
+  assert.match(app, /plannerCloudUserId/);
+  assert.match(app, /planner-sync-status/);
+  const adminData = await readFile(new URL("../src/lib/adminData.ts", import.meta.url), "utf8");
+  assert.match(adminData, /user_trip_planner_state/);
+  assert.match(adminData, /auth\.getUser\(\)/);
+  assert.match(adminData, /TextEncoder/);
+});
+
+test("trip planner cloud table is owner-only and size-bounded", async () => {
+  const migration = await readFile(new URL("../supabase/migrations/20261209160000_user_trip_planner_cloud_sync.sql", import.meta.url), "utf8");
+  assert.match(migration, /enable row level security/i);
+  assert.match(migration, /\(select auth\.uid\(\)\) = user_id/);
+  assert.match(migration, /pg_column_size\(state\) <= 262144/);
+  assert.doesNotMatch(migration, /to anon/i);
+});
