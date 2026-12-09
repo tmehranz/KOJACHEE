@@ -14,6 +14,33 @@ export const OFFLINE_TILE_CACHE = "kojachee-offline-map-tiles-v1";
 export const OFFLINE_TILE_PACKS_KEY = "kojachee-offline-map-packs-v1";
 export const OFFLINE_TILE_URL = "https://tiles.openfreemap.org/planet/latest/{z}/{x}/{y}.pbf";
 export const OFFLINE_RELIEF_TILE_URL = "https://tiles.openfreemap.org/natural_earth/ne2sr/{z}/{x}/{y}.png";
+export async function resolveOpenFreeMapOfflineAssets(styleUrl: string, fetcher: typeof fetch = fetch): Promise<string[]> {
+  const response = await fetcher(styleUrl, { cache: "no-cache" });
+  if (!response.ok) throw new Error("دریافت سبک نقشه آفلاین ناموفق بود.");
+  const style = await response.json() as {
+    glyphs?: string; sprite?: string;
+    sources?: Record<string, { url?: string }>;
+    layers?: Array<{ layout?: Record<string, unknown> }>;
+  };
+  const assets = new Set<string>([styleUrl, "https://tiles.openfreemap.org/planet"]);
+  for (const source of Object.values(style.sources || {})) if (source.url?.startsWith("https://tiles.openfreemap.org/")) assets.add(source.url);
+  if (style.sprite) {
+    for (const suffix of [".json", ".png", "@2x.json", "@2x.png"]) assets.add(style.sprite + suffix);
+  }
+  if (style.glyphs) {
+    const stacks = new Set<string>();
+    for (const layer of style.layers || []) {
+      const fonts = layer.layout?.["text-font"];
+      const values = Array.isArray(fonts) ? fonts : typeof fonts === "string" ? [fonts] : [];
+      for (const font of values) if (typeof font === "string" && font.trim()) stacks.add(font.trim());
+    }
+    const ranges = ["0-255", "1536-1791", "1792-2047"];
+    for (const stack of stacks) for (const range of ranges) {
+      assets.add(style.glyphs.replace("{fontstack}", encodeURIComponent(stack)).replace("{range}", range));
+    }
+  }
+  return [...assets];
+}
 export async function resolveOpenFreeMapTileTemplate(fetcher: typeof fetch = fetch): Promise<string> {
   const response = await fetcher("https://tiles.openfreemap.org/planet", { cache: "no-cache" });
   if (!response.ok) throw new Error("دریافت نشانی نسخه جاری نقشه ناموفق بود.");
