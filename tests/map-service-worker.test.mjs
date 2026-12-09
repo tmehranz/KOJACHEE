@@ -16,5 +16,6 @@ test("service worker caches visited satellite, terrain and Neshan style resource
 });
 
 test("service worker keeps live search, GPS and routing APIs network-only", () => {
-  assert.match(worker, /Search, GPS, routing, reports and other live APIs remain network-only/);
+  assert.match(worker, /if \(url\.origin !== self\.location\.origin && isMapRuntimeResource\(url\)\)/);
+  assert.match(worker, /if \(url\.origin !== self\.location\.origin \|\| !url\.href\.startsWith\(scope\)\) return;/);
 });
