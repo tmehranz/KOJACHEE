@@ -28,3 +28,11 @@ test("map discovers road-safety POIs from tagged OpenStreetMap features", async 
   assert.match(source, /traffic_signals:\[\["highway","traffic_signals"\]\]/);
   assert.match(source, /دوربین کنترل سرعت/);
 });
+
+test("map route utilities expose GPX export, recent search and endpoint swap controls", () => {
+  assert.match(mapExplorer, /kojachee-map-route-quick-actions/);
+  assert.match(mapExplorer, /kojachee-map-route-export-actions/);
+  assert.match(mapExplorer, /kojachee-map-recent-searches/);
+  assert.match(mapExplorer, /buildRouteGpx/);
+  assert.match(mapExplorer, /swapRouteEndpoints/);
+});
