@@ -6,7 +6,7 @@ import {
   Navigation, X, Save, Trash2, Pencil, Globe2, Map as MapIcon, Fuel,
   Tent, Mountain, Trees, Store, Utensils, Wrench, Hotel, ParkingCircle, Cross,
   ShieldAlert, Ship, Compass, Clock3, Ruler, AlertCircle, CheckCircle2, Flag, RefreshCw, ShieldCheck,
-  Mic, Heart, Share2, Volume2, VolumeX, Wind, Navigation2, Home
+  Mic, Heart, Share2, Volume2, VolumeX, Wind, Navigation2, Home, Satellite
 } from "lucide-react";
 
 type MapPlace = {
@@ -246,6 +246,14 @@ function applyMapVisualLayer(map:any,layer:string){
   setVisible("kojachee-vegetation-outline",layer==="vegetation");
   setVisible("kojachee-metro-line",layer==="metro");
   setVisible("kojachee-metro-line-casing",layer==="metro");
+  const ensureRaster=(id:string,url:string,attribution:string,visible:boolean,opacity:number)=>{
+    const sourceId=id+"-source";
+    if(!map.getSource(sourceId))map.addSource(sourceId,{type:"raster",tiles:[url],tileSize:256,attribution});
+    if(!map.getLayer(id)){const firstSymbol=map.getStyle?.()?.layers?.find((entry:any)=>entry.type==="symbol")?.id;map.addLayer({id,type:"raster",source:sourceId,layout:{visibility:visible?"visible":"none"},paint:{"raster-opacity":opacity}},firstSymbol);}
+    else map.setLayoutProperty(id,"visibility",visible?"visible":"none");
+  };
+  ensureRaster("kojachee-satellite","https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}","Imagery © Esri, Maxar, Earthstar Geographics",layer==="satellite",1);
+  ensureRaster("kojachee-topographic","https://tile.opentopomap.org/{z}/{x}/{y}.png","Map data © OpenStreetMap contributors, SRTM | Map style © OpenTopoMap (CC-BY-SA)",layer==="topographic",0.9);
   for(const item of layers){const id=String(item.id).toLowerCase();const type=item.type;try{
     if(type==="line"&&/(transportation|road|street|highway)/.test(id)){
       const major=/(motorway|trunk|primary)/.test(id);
@@ -1303,6 +1311,8 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         <button type="button" className={mapVisualLayer==="vegetation"?"selected":""} onClick={()=>{setMapVisualLayer("vegetation");setBaseStyle("fiord");setCategoryFilter([]);setFavoritesOnly(false);setShowLayers(false);setNotice("پوشش گیاهی واقعی محدوده در حال دریافت است.");}}><Trees size={19}/><b>پوشش گیاهی</b><small>پهنه‌های سبز تفکیک‌شده</small></button>
         <button type="button" className={mapVisualLayer==="metro"?"selected":""} onClick={()=>{setMapVisualLayer("metro");setBaseStyle("positron");setCategoryFilter(["metro_entrance"]);setFavoritesOnly(false);setShowLayers(false);void findNearbyOSM(["metro_entrance"]);setNotice("ورودی‌ها و خطوط مترو در محدوده نقشه در حال بارگذاری هستند.");}}><Navigation size={19}/><b>مترو و خطوط</b><small>ورودی، ایستگاه و رنگ خطوط</small></button>
         <button type="button" className={mapVisualLayer==="minimal"?"selected":""} onClick={()=>{setMapVisualLayer("minimal");setBaseStyle("positron");setCategoryFilter([]);setShowLayers(false);setMapView3D(false);mapRef.current?.easeTo({pitch:0,bearing:0,duration:400});}}><Layers3 size={19}/><b>مینیمال و روز</b><small>روشن و خلوت</small></button>
+        <button type="button" className={mapVisualLayer==="satellite"?"selected":""} onClick={()=>{setMapVisualLayer("satellite");setBaseStyle("liberty");setCategoryFilter([]);setShowLayers(false);setMapView3D(false);mapRef.current?.easeTo({pitch:0,duration:350});setNotice("تصویر ماهواره‌ای در حال بارگذاری است.");}}><Satellite size={19}/><b>ماهواره‌ای</b><small>تصویر واقعی سطح زمین</small></button>
+        <button type="button" className={mapVisualLayer==="topographic"?"selected":""} onClick={()=>{setMapVisualLayer("topographic");setBaseStyle("positron");setCategoryFilter([]);setShowLayers(false);setMapView3D(false);mapRef.current?.easeTo({pitch:0,duration:350});setNotice("نقشه توپوگرافی و خطوط پستی‌وبلندی در حال بارگذاری است.");}}><Mountain size={19}/><b>توپوگرافی</b><small>پستی‌وبلندی و شبکه طبیعی</small></button>
         <button type="button" className={mapVisualLayer==="dark"?"selected":""} onClick={()=>{setMapVisualLayer("dark");setBaseStyle("dark");setCategoryFilter([]);setShowLayers(false);}}><Globe2 size={19}/><b>شب</b><small>تیره و کم‌نور</small></button>
       </div>
       {useNeshanMap&&<div className="kojachee-map-neshan-live-toggles"><b>اطلاعات زنده نشان</b><label><input type="checkbox" checked={neshanTrafficEnabled} onChange={event=>setNeshanTrafficEnabled(event.target.checked)}/> ترافیک زنده</label><label><input type="checkbox" checked={neshanPoiEnabled} onChange={event=>setNeshanPoiEnabled(event.target.checked)}/> مکان‌های مهم</label></div>}
