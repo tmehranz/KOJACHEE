@@ -543,7 +543,10 @@ export default function App() {
         </section>
         <p className="result-count">{filteredProducts.length} محصول در فهرست {publicProductsLive ? "منتشرشده کجاچی" : "نمونه اولیه"}{publicCatalogLoading ? " · در حال همگام‌سازی…" : ""}</p>
         <div className="productgrid">{filteredProducts.map(product => <article className="product" key={product.id}>
-          <button type="button" className="productvisual" style={{ backgroundImage: "url(" + product.image + ")" }} onClick={() => setSelectedProduct(product.id)} aria-label={"مشاهده " + product.name}>
+          <button type="button" className="productvisual" onClick={() => setSelectedProduct(product.id)} aria-label={"مشاهده " + product.name}>
+            {product.image
+              ? <img className="product-card-image" src={product.image} alt={"تصویر " + product.name} loading="lazy" decoding="async" onError={event => { event.currentTarget.style.display = "none"; }}/>
+              : <span className="product-image-placeholder">تصویر محصول ثبت نشده</span>}
             <span className="product-badge">{product.tag}</span>{!publicProductsLive && <small className="sample-badge">تصویر نمونه مشابه</small>}<span className="product-open">مشاهده محصول <ArrowLeft size={15}/></span>
           </button>
           <div className="productbody"><small>{product.category}</small><h3><button type="button" className="product-title" onClick={() => setSelectedProduct(product.id)}>{product.name}</button></h3><b>{toman(product.price)}</b>
