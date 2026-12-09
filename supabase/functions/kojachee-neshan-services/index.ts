@@ -54,19 +54,30 @@ Deno.serve(async (req: Request) => {
     if (!supabaseUrl || !anonKey || !serviceRoleKey) {
       return json({ error: "Supabase server configuration is incomplete.", code: "SUPABASE_CONFIG_MISSING" }, 503, origin);
     }
-    if (!authorization?.startsWith("Bearer ")) {
-      return json({ error: "Sign in to use Neshan map services.", code: "AUTH_REQUIRED" }, 401, origin);
+
+    const requestBody = await req.json();
+    const action = String(requestBody?.action || "");
+    // Low-cost discovery and ordinary routing are available without registration.
+    // Expensive analysis endpoints remain account-only to protect the provider quota.
+    const publicActions = new Set([
+      "search", "reverse", "geocode", "nearby", "directions",
+      "pedestrian_directions", "direction_no_traffic", "direction_typical",
+    ]);
+
+    let authenticatedUserId: string | null = null;
+    if (authorization?.startsWith("Bearer ")) {
+      const userResponse = await fetch(supabaseUrl + "/auth/v1/user", {
+        headers: { apikey: anonKey, Authorization: authorization },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (userResponse.ok) {
+        const user = await userResponse.json();
+        if (user?.id && user?.is_anonymous !== true) authenticatedUserId = String(user.id);
+      }
     }
 
-    // Validate the caller's actual Supabase user. The public anon JWT alone is not sufficient.
-    const userResponse = await fetch(supabaseUrl + "/auth/v1/user", {
-      headers: { apikey: anonKey, Authorization: authorization },
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!userResponse.ok) return json({ error: "A valid signed-in session is required.", code: "AUTH_REQUIRED" }, 401, origin);
-    const user = await userResponse.json();
-    if (!user?.id || user?.is_anonymous === true) {
-      return json({ error: "Sign in with a registered account to use Neshan services.", code: "AUTH_REQUIRED" }, 401, origin);
+    if (!authenticatedUserId && !publicActions.has(action)) {
+      return json({ error: "Sign in to use this advanced map analysis service.", code: "AUTH_REQUIRED" }, 401, origin);
     }
 
     if (!neshanKey) {
@@ -77,8 +88,6 @@ Deno.serve(async (req: Request) => {
       }, 503, origin);
     }
 
-    const requestBody = await req.json();
-    const action = String(requestBody?.action || "");
     let neshanUrl: URL;
     let upstreamMethod = "GET";
     let upstreamBody: string | null = null;
@@ -222,22 +231,38 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Unsupported Neshan action.", code: "ACTION_NOT_SUPPORTED" }, 400, origin);
     }
 
-    // Atomic per-user rate limit: 50 requests per minute.
-    const quotaResponse = await fetch(supabaseUrl + "/rest/v1/rpc/consume_map_neshan_quota", {
+    // Signed-in users receive a per-account quota; public visitors receive a stricter
+    // per-network quota keyed by a one-way hash of the gateway-provided client IP.
+    const quotaRpc = authenticatedUserId
+      ? "consume_map_neshan_quota"
+      : "consume_public_map_neshan_quota";
+    let quotaArgs: Record<string, unknown>;
+    if (authenticatedUserId) {
+      quotaArgs = { p_user_id: authenticatedUserId, p_limit: 50 };
+    } else {
+      const forwarded = req.headers.get("cf-connecting-ip")
+        || req.headers.get("x-real-ip")
+        || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+        || "shared-anonymous";
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(forwarded));
+      const clientHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+      quotaArgs = { p_client_hash: clientHash, p_limit: 20 };
+    }
+    const quotaResponse = await fetch(supabaseUrl + "/rest/v1/rpc/" + quotaRpc, {
       method: "POST",
       headers: {
         apikey: serviceRoleKey,
         Authorization: "Bearer " + serviceRoleKey,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ p_user_id: user.id, p_limit: 50 }),
+      body: JSON.stringify(quotaArgs),
       signal: AbortSignal.timeout(10000),
     });
     if (!quotaResponse.ok) {
       return json({ error: "Neshan request quota could not be checked.", code: "QUOTA_SERVICE_ERROR" }, 503, origin);
     }
     const allowed = await quotaResponse.json();
-    if (allowed !== true) return json({ error: "Too many map requests. Please retry in the next minute.", code: "RATE_LIMITED" }, 429, origin);
+    if (allowed !== true) return json({ error: "Map request limit reached. Please retry in the next minute.", code: "RATE_LIMITED" }, 429, origin);
 
     const upstream = await fetch(neshanUrl, {
       method: upstreamMethod,
