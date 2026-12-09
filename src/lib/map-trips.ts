@@ -90,8 +90,8 @@ export function normalizeCloudTripSnapshot(value: unknown): CloudTripSnapshot | 
   const routeMode = allowedModes.includes(input.routeMode) ? input.routeMode : "auto";
   const preferences = input.routePreferences && typeof input.routePreferences === "object" ? input.routePreferences : {};
     const dimension = (value: unknown) => typeof value === "string" && /^\d{0,3}(?:\.\d{0,2})?$/.test(value) ? value : "";
-  const trafficStrategy = ["live", "no_traffic", "typical"].includes(preferences.trafficStrategy) ? preferences.trafficStrategy : "live";
-  const scheduleType = preferences.scheduleType === "ArriveAt" ? "ArriveAt" : "DepartAt";
+  const trafficStrategy: "live" | "no_traffic" | "typical" = ["live", "no_traffic", "typical"].includes(preferences.trafficStrategy) ? preferences.trafficStrategy : "live";
+  const scheduleType: "DepartAt" | "ArriveAt" = preferences.scheduleType === "ArriveAt" ? "ArriveAt" : "DepartAt";
   const routePreferences = {
     trafficStrategy,
     avoidTolls: preferences.avoidTolls === true,
