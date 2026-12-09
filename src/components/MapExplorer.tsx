@@ -1420,10 +1420,11 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     setFavoritesOnly(false);
     setRouteStart(bundle.route?.start?{...bundle.route.start,label:bundle.route.start.label||"مبدأ ذخیره‌شده"}:null);
     setRouteEnd(bundle.route?.end?{...bundle.route.end,label:bundle.route.end.label||"مقصد ذخیره‌شده"}:null);
-    if(bundle.route?.coordinates?.length>1){
-      setRouteCoordinates(bundle.route.coordinates);
-      setRouteInfo({distance:bundle.route.distance||0,time:bundle.route.time||0,steps:bundle.route.steps||[],maneuvers:bundle.route.maneuvers||[]});
-      mapRef.current?.getSource("kojachee-route")?.setData({type:"FeatureCollection",features:[{type:"Feature",properties:{offline:true},geometry:{type:"LineString",coordinates:bundle.route.coordinates}}]});
+    const savedRoute=bundle.route;
+    if(savedRoute&&Array.isArray(savedRoute.coordinates)&&savedRoute.coordinates.length>1){
+      setRouteCoordinates(savedRoute.coordinates);
+      setRouteInfo({distance:savedRoute.distance||0,time:savedRoute.time||0,steps:savedRoute.steps||[],maneuvers:savedRoute.maneuvers||[]});
+      mapRef.current?.getSource("kojachee-route")?.setData({type:"FeatureCollection",features:[{type:"Feature",properties:{offline:true},geometry:{type:"LineString",coordinates:savedRoute.coordinates}}]});
     }
     mapRef.current?.flyTo({center:[bundle.center.lon,bundle.center.lat],zoom:bundle.center.zoom,duration:550});
     setNotice("بسته سفر بازیابی شد؛ "+bundle.places.length.toLocaleString("fa-IR")+" مکان ذخیره‌شده در دسترس است. برای راهنمای صوتی زنده به GPS و اتصال سرویس مسیریابی نیاز داری.");
