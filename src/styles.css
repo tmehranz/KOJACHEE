@@ -260,6 +260,7 @@ img{max-width:100%}
 .modalback{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow-y:auto;padding:20px;background:rgba(14,32,22,.58);backdrop-filter:blur(7px)}
 .destinationmodal,.cartmodal,.modulemodal,.productmodal{width:min(760px,100%);max-height:min(90vh,900px);overflow-y:auto;position:relative;border:1px solid rgba(255,255,255,.45);border-radius:24px;background:#fffefa;box-shadow:0 28px 90px rgba(10,25,17,.32)}
 .destinationmodal>img{width:100%;height:290px;display:block;object-fit:cover}
+.destination-modal-image-placeholder{width:100%;height:290px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(145deg,#dce7d9,#b7c8b7 55%,#e8dfc9);color:#57735c;font-size:12px;font-weight:700}
 .modalclose{position:absolute;top:14px;left:14px;z-index:3;width:38px;height:38px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.6);border-radius:50%;background:rgba(255,255,255,.91);color:#34513c;box-shadow:0 3px 10px rgba(12,35,22,.12)}
 .modalcontent{padding:23px 25px 28px}
 .modalcontent h2,.productmodal h2{margin:8px 0;color:#284735;font-size:27px;font-weight:900}
@@ -475,7 +476,7 @@ footer p{margin:0}
   .adminmodules{grid-template-columns:1fr}
   .modalback{padding:10px}
   .destinationmodal,.cartmodal,.modulemodal,.productmodal{max-height:94vh;border-radius:19px}
-  .destinationmodal>img{height:205px}
+  .destinationmodal>img{height:205px}.destination-modal-image-placeholder{height:205px}
   .modalcontent{padding:18px}
   .modalcontent h2,.productmodal h2{font-size:22px}
   .destination-facts{grid-template-columns:1fr}
