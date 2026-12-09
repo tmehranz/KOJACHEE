@@ -47,7 +47,11 @@ function validPlace(value: unknown): value is OfflinePlace {
     && typeof place.category === "string" && place.category.trim().length > 0
     && typeof place.lat === "number" && Number.isFinite(place.lat) && place.lat >= -90 && place.lat <= 90
     && typeof place.lon === "number" && Number.isFinite(place.lon) && place.lon >= -180 && place.lon <= 180
-    && typeof place.source === "string" && place.source.trim().length > 0\n    && (place.province === undefined || typeof place.province === "string")\n    && (place.city === undefined || typeof place.city === "string")\n    && (place.description === undefined || typeof place.description === "string")\n    && (place.sourceUpdatedAt === undefined || typeof place.sourceUpdatedAt === "string");
+    && typeof place.source === "string" && place.source.trim().length > 0
+    && (place.province === undefined || typeof place.province === "string")
+    && (place.city === undefined || typeof place.city === "string")
+    && (place.description === undefined || typeof place.description === "string")
+    && (place.sourceUpdatedAt === undefined || typeof place.sourceUpdatedAt === "string");
 }
 
 export function prepareOfflinePlaces(values: unknown): OfflinePlace[] {
