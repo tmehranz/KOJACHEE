@@ -7,6 +7,7 @@ import { geolocationFailureMessage, isFreshCachedGps, isValidGpsCoordinates } fr
 import { scoreMapSearchMatch } from "../lib/map-search";
 import { readOfflineMapPackages, saveOfflineMapPackage, removeOfflineMapPackage, type OfflineMapPackage } from "../lib/map-offline";
 import { invokeNeshanService, resetNeshanServiceCooldown } from "../lib/map-service-health";
+import { normalizeMapFavoriteSnapshot, mergeMapFavoriteIds } from "../lib/map-favorites";
 import {
   LocateFixed, Plus, Minus, Search, Route as RouteIcon, MapPin, Layers3,
   Navigation, X, Save, Trash2, Pencil, Globe2, Map as MapIcon, Fuel,
@@ -442,6 +443,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const [selected,setSelected]=useState<MapPlace|null>(null);
   const [categoryFilter,setCategoryFilter]=useState<string[]>(["tourism","nature","camping","viewpoint","accommodation","picnic_site","historical","park","entertainment","garden","services"]);
   const [favoriteIds,setFavoriteIds]=useState<string[]>(()=>{try{const saved=JSON.parse(localStorage.getItem("kojachee-map-favorites-v1")||"[]");return Array.isArray(saved)?saved.filter((id:any)=>typeof id==="string"):[];}catch{return [];}});
+  const [cloudFavoritePlaces,setCloudFavoritePlaces]=useState<MapPlace[]>([]);
   const [favoritesOnly,setFavoritesOnly]=useState(false);
   const [offlinePackages,setOfflinePackages]=useState<OfflineMapPackage<MapPlace>[]>(()=>readOfflineMapPackages<MapPlace>(window.localStorage));
   const [offlinePlaces,setOfflinePlaces]=useState<MapPlace[]>(()=>navigator.onLine?[]:(readOfflineMapPackages<MapPlace>(window.localStorage)[0]?.places||[]));
@@ -524,6 +526,27 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   followLocationRef.current=followLocation;
 
   useEffect(()=>{try{localStorage.setItem("kojachee-map-favorites-v1",JSON.stringify(favoriteIds));}catch{/* Favorites remain usable for this session when storage is unavailable. */}},[favoriteIds]);
+  useEffect(()=>{
+    if(!supabase)return;
+    let active=true;
+    const loadCloudFavorites=async(session:any)=>{
+      if(!session?.user?.id){if(active)setCloudFavoritePlaces([]);return;}
+      try{
+        const {data,error}=await supabase.from("user_map_favorites").select("place_key,place_snapshot").eq("user_id",session.user.id).order("updated_at",{ascending:false}).limit(1000);
+        if(error)throw error;
+        if(!active)return;
+        const snapshots=(Array.isArray(data)?data:[]).map((row:any)=>normalizeMapFavoriteSnapshot(row.place_snapshot)).filter(Boolean) as MapPlace[];
+        setCloudFavoritePlaces(snapshots);
+        setFavoriteIds(current=>mergeMapFavoriteIds(current,snapshots.map(place=>place.id)));
+      }catch{
+        if(active)setNotice("همگام‌سازی ذخیره‌های نقشه در دسترس نیست؛ ذخیره محلی همچنان فعال است.");
+      }
+    };
+    void supabase.auth.getSession().then(({data}:any)=>loadCloudFavorites(data.session));
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{void loadCloudFavorites(session);});
+    return()=>{active=false;subscription.unsubscribe();};
+  },[]);
+
   useEffect(()=>{const online=()=>{setIsOnline(true);setOfflinePlaces([]);};const offline=()=>{setIsOnline(false);const latest=readOfflineMapPackages<MapPlace>(window.localStorage)[0];if(latest)setOfflinePlaces(latest.places||[]);};window.addEventListener("online",online);window.addEventListener("offline",offline);return()=>{window.removeEventListener("online",online);window.removeEventListener("offline",offline);};},[]);
 
   const speakPersian=(text:string)=>{
@@ -541,7 +564,30 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     recognition.onend=()=>setVoiceSearchListening(false);
     try{recognition.start();}catch{setVoiceSearchListening(false);setNotice("میکروفون در حال استفاده است یا اجازه دسترسی ندارد.");}
   };
-  const toggleFavorite=(place:MapPlace)=>setFavoriteIds(current=>current.includes(place.id)?current.filter(id=>id!==place.id):[...current,place.id]);
+  const toggleFavorite=async(place:MapPlace)=>{
+    const removing=favoriteIds.includes(place.id);
+    setFavoriteIds(current=>removing?current.filter(id=>id!==place.id):mergeMapFavoriteIds(current,[place.id]));
+    if(!supabase)return;
+    try{
+      const session=await supabase.auth.getSession();
+      const userId=session.data.session?.user?.id;
+      if(!userId){setNotice("مکان روی همین دستگاه ذخیره شد؛ برای همگام‌سازی بین دستگاه‌ها وارد حساب کاربری شو.");return;}
+      if(removing){
+        const {error}=await supabase.from("user_map_favorites").delete().eq("user_id",userId).eq("place_key",place.id);
+        if(error)throw error;
+        setCloudFavoritePlaces(current=>current.filter(item=>item.id!==place.id));
+      }else{
+        const snapshot=normalizeMapFavoriteSnapshot(place);
+        if(!snapshot)throw new Error("اطلاعات مکان برای ذخیره ابری معتبر نیست.");
+        const {error}=await supabase.from("user_map_favorites").upsert({user_id:userId,place_key:place.id,place_snapshot:snapshot,updated_at:new Date().toISOString()},{onConflict:"user_id,place_key"});
+        if(error)throw error;
+        setCloudFavoritePlaces(current=>[...current.filter(item=>item.id!==place.id),snapshot as MapPlace]);
+      }
+      setNotice(removing?"مکان از ذخیره‌های همگام‌شده حذف شد.":"مکان در حساب کاربری ذخیره و بین دستگاه‌ها همگام شد.");
+    }catch{
+      setNotice("ذخیره محلی انجام شد، اما همگام‌سازی ابری ناموفق بود. اتصال حساب را بررسی کن.");
+    }
+  };
   const sharePlace=async(place:MapPlace)=>{
     const text=[place.name,place.address,place.city,place.province,"مختصات: "+place.latitude+", "+place.longitude].filter(Boolean).join(" · ");
     const url=window.location.origin+window.location.pathname+"#map="+place.latitude+","+place.longitude;
@@ -759,7 +805,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     if(mapVisualLayer==="kojachee"&&map.getZoom()>=7)void findNearbyOSM(categoryFilter);
     if(mapVisualLayer==="metro"&&map.getZoom()>=10){void findNearbyOSM(["metro_entrance"]);void loadMetroLineGeometry(map);}
   },[mapReady]);
-  const visiblePlaces=useMemo(()=>Array.from(new Map([...places,...externalPlaces,...offlinePlaces].map(place=>[place.id,place])).values()).filter(place=>(mapVisualLayer==="kojachee"||mapVisualLayer==="metro")&&customCategories.some(category=>category.id===place.category)&&(categoryFilter.length===0||categoryFilter.includes(place.category))&&(!favoritesOnly||favoriteIds.includes(place.id))),[places,externalPlaces,offlinePlaces,categoryFilter,customCategories,favoritesOnly,favoriteIds,mapVisualLayer]);
+  const visiblePlaces=useMemo(()=>Array.from(new Map([...places,...externalPlaces,...offlinePlaces,...cloudFavoritePlaces].map(place=>[place.id,place])).values()).filter(place=>(mapVisualLayer==="kojachee"||mapVisualLayer==="metro")&&customCategories.some(category=>category.id===place.category)&&(categoryFilter.length===0||categoryFilter.includes(place.category))&&(!favoritesOnly||favoriteIds.includes(place.id))),[places,externalPlaces,offlinePlaces,cloudFavoritePlaces,categoryFilter,customCategories,favoritesOnly,favoriteIds,mapVisualLayer]);
 
   useEffect(()=>{
     const map=mapRef.current,lib=mapLibrary.current;if(!map||!mapReady||!lib)return;
