@@ -87,7 +87,8 @@ function mapServerDestination(row: PublishedDestinationRow) {
       ? (minutes >= 60 ? "حدود " + Math.round(minutes / 60) + " ساعت" : "حدود " + minutes + " دقیقه")
       : "وابسته به برنامه سفر",
     difficulty: row.difficulty ? (difficultyLabels[row.difficulty] || row.difficulty) : "نیازمند بررسی مسیر",
-    featured: false
+    featured: false,
+    imageStatus: row.cover_image_url ? "provided" : "missing"
   };
 }
 
@@ -675,9 +676,13 @@ function PageTitle({ eyebrow, title, desc }: { eyebrow: string; title: string; d
 }
 function DestinationGrid({ items, saved, toggle, open }: { items: typeof destinations; saved: number[]; toggle: (id: number) => void; open: (id: number) => void }) {
   return <div className="destgrid">{items.map(destination => <article className="destination" key={destination.id}>
-    <div className="destphoto" style={{ backgroundImage: "url(" + destination.image + ")" }}>
+    <div className="destphoto">
+      {destination.image
+        ? <img src={destination.image} alt={"تصویر " + destination.name} loading="lazy" decoding="async" onError={event => { event.currentTarget.style.display = "none"; }}/>
+        : <div className="destphoto-placeholder" aria-hidden="true"><Mountain size={34}/><span>تصویر این مقصد به‌زودی</span></div>}
       <button className={"heart " + (saved.includes(destination.id) ? "chosen" : "")} onClick={() => toggle(destination.id)} aria-label={saved.includes(destination.id) ? "حذف از مقصدهای ذخیره‌شده" : "ذخیره مقصد"} aria-pressed={saved.includes(destination.id)}><Heart size={18} fill={saved.includes(destination.id) ? "currentColor" : "none"}/></button>
-      <span>{destination.tag}</span>
+      <span className="dest-tag">{destination.tag}</span>
+      {destination.imageStatus !== "provided" && <span className="dest-image-status">{destination.imageStatus === "missing" ? "تصویر ثبت نشده" : "تصویر نمونه"}</span>}
     </div>
     <div className="destbody"><small><MapPin size={13}/>{destination.province}</small><h3>{destination.name}</h3><p>{destination.description}</p><button className="textbtn" onClick={() => open(destination.id)}>جزئیات و برنامه سفر <ArrowLeft size={15}/></button></div>
   </article>)}</div>;
