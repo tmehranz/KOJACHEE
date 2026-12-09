@@ -28,3 +28,16 @@ test("rejects excessively large route payloads", () => {
   const coordinates = Array.from({ length: 100001 }, (_, index) => [index % 180, index % 90]);
   assert.equal(validateRouteAlternative({ ...valid, coordinates }), null);
 });
+
+
+import { validateRoutePoints } from "../src/lib/map-routing.ts";
+
+test("validates route input coordinates and waypoint count", () => {
+  assert.deepEqual(validateRoutePoints([{ lat: 35.7, lon: 51.4, label: "مبدأ" }, { lat: 36, lon: 52, label: "مقصد" }]), [
+    { lat: 35.7, lon: 51.4, label: "مبدأ" }, { lat: 36, lon: 52, label: "مقصد" }
+  ]);
+  assert.equal(validateRoutePoints([{ lat: 91, lon: 0 }, { lat: 0, lon: 0 }]), null);
+  assert.equal(validateRoutePoints([{ lat: 0, lon: 181 }, { lat: 0, lon: 0 }]), null);
+  assert.equal(validateRoutePoints([{ lat: 0, lon: 0 }]), null);
+  assert.equal(validateRoutePoints(Array.from({ length: 21 }, () => ({ lat: 0, lon: 0 }))), null);
+});
