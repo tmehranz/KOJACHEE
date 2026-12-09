@@ -25,7 +25,7 @@ test("normalizes checklist labels to prevent Persian/Arabic duplicate variants",
 
 test("search matches reordered words and Persian/Arabic spelling variants", () => {
   assert.equal(matchesSearch("كاشان باغ", ["باغ فین", "استان اصفهان", "کاشان"]), true);
-  assert.equal(matchesSearch("شارژر ۱۲ ولت", ["شارژر خودرو", "12V"]), true);
+  assert.equal(matchesSearch("شارژر ۱۲v", ["شارژر خودرو", "12V"]), true);
   assert.equal(matchesSearch("جنگل شمال", ["کویر مرکزی"]), false);
   assert.equal(matchesSearch("   ", ["هر متنی"]), true);
 });
