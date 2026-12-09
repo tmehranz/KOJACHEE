@@ -1756,3 +1756,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 
 .kojachee-map-reroute-button{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;margin:9px 0;padding:10px 13px;border:1px solid #d5e4d4;border-radius:12px;background:linear-gradient(110deg,#eaf4e8,#f7faf4);color:#315d3d;font-size:11px;font-weight:900;box-shadow:0 6px 16px rgba(37,82,47,.08)}
 .kojachee-map-reroute-button:active{transform:scale(.985)}
+
+
+/* Offline map download manager */
+.kojachee-map-offline-tile-panel{display:grid;gap:10px;padding:14px;border:1px solid rgba(47,104,75,.22);border-radius:16px;background:linear-gradient(145deg,rgba(230,241,226,.88),rgba(248,246,236,.96));margin:12px 0}.kojachee-map-offline-tile-panel>small{color:var(--muted,#64756b);line-height:1.8}.kojachee-map-offline-progress{display:grid;gap:6px}.kojachee-map-offline-progress progress{width:100%;height:9px;accent-color:#2f8059}.kojachee-map-offline-tile-panel .kojachee-map-trip-save-actions{display:flex;flex-wrap:wrap;gap:8px}.kojachee-map-offline-tile-panel button:disabled{opacity:.55;cursor:not-allowed}
