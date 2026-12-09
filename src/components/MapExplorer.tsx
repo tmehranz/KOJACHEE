@@ -1487,7 +1487,10 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     const userId=session.data.session?.user?.id;
     if(!userId){setNotice("برای ذخیره و همگام‌سازی برنامه سفر، ابتدا وارد حساب کاربری شو.");return;}
     const bundle=createTripBundle();if(!bundle)return;
-    const snapshot=normalizeCloudTripSnapshot({bundle,routeStops,routeMode});
+    const snapshot=normalizeCloudTripSnapshot({bundle,routeStops,routeMode,routePreferences:{
+      trafficStrategy:routeTrafficStrategy,avoidTolls,avoidHighways,avoidTrafficZone,avoidOddEvenZone,
+      truckHeight,truckWidth,truckLength,truckWeight,scheduleDateTime:routeScheduleDateTime,scheduleType:routeScheduleType
+    }});
     if(!snapshot){setNotice("اطلاعات برنامه سفر معتبر نیست و ذخیره نشد.");return;}
     setCloudTripsLoading(true);
     try{
@@ -1505,7 +1508,18 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     restoreOfflineTrip(trip.bundle as OfflineMapPackage<MapPlace>);
     setRouteStops(trip.routeStops.map(stop=>({...stop})));
     setRouteMode(trip.routeMode);
-    setNotice("برنامه سفر از حساب کاربری بازیابی شد؛ مبدأ، مقصد، توقفگاه‌ها و مسیر ذخیره‌شده بارگذاری شدند.");
+    setRouteTrafficStrategy(trip.routePreferences.trafficStrategy);
+    setAvoidTolls(trip.routePreferences.avoidTolls);
+    setAvoidHighways(trip.routePreferences.avoidHighways);
+    setAvoidTrafficZone(trip.routePreferences.avoidTrafficZone);
+    setAvoidOddEvenZone(trip.routePreferences.avoidOddEvenZone);
+    setTruckHeight(trip.routePreferences.truckHeight);
+    setTruckWidth(trip.routePreferences.truckWidth);
+    setTruckLength(trip.routePreferences.truckLength);
+    setTruckWeight(trip.routePreferences.truckWeight);
+    setRouteScheduleDateTime(trip.routePreferences.scheduleDateTime);
+    setRouteScheduleType(trip.routePreferences.scheduleType);
+    setNotice("برنامه سفر از حساب کاربری بازیابی شد؛ مسیر، توقفگاه‌ها و ترجیحات سفر بارگذاری شدند.");
   };
   const deleteCloudTrip=async(trip:CloudTripSnapshot)=>{
     if(!supabase)return;
