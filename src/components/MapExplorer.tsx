@@ -254,6 +254,7 @@ function applyNeshanLiveLayers(map:any,trafficEnabled:boolean,poiEnabled:boolean
 }
 
 function applyMapVisualLayer(map:any,layer:string){
+  map.__kojacheeVisualLayer=layer;
   const layers=map.getStyle?.()?.layers||[];const streetMode=layer==="streets";
   const setVisible=(id:string,visible:boolean)=>{if(map.getLayer(id))try{map.setLayoutProperty(id,"visibility",visible?"visible":"none");}catch{}};
   setVisible("kojachee-vegetation-fill",layer==="vegetation");
@@ -318,7 +319,7 @@ async function loadTerrainElevationPoints(map:any){
   const geojson={type:"FeatureCollection",features};const source=map.getSource("kojachee-elevation-points");
   if(source)source.setData(geojson);else{
     map.addSource("kojachee-elevation-points",{type:"geojson",data:geojson});
-    map.addLayer({id:"kojachee-elevation-labels",type:"symbol",source:"kojachee-elevation-points",layout:{"text-field":["concat",["get","name"]," · ",["to-string",["get","elevation"]]," m"],"text-size":["interpolate",["linear"],["zoom"],8,9,14,12],"text-offset":[0,1.1],"text-anchor":"top","text-font":["Noto Sans Regular"]},paint:{"text-color":"#5c5140","text-halo-color":"#fff8e8","text-halo-width":1.5}});
+    map.addLayer({id:"kojachee-elevation-labels",type:"symbol",source:"kojachee-elevation-points",layout:{visibility:map.__kojacheeVisualLayer==="terrain"?"visible":"none","text-field":["concat",["get","name"]," · ",["to-string",["get","elevation"]]," m"],"text-size":["interpolate",["linear"],["zoom"],8,9,14,12],"text-offset":[0,1.1],"text-anchor":"top","text-font":["Noto Sans Regular"]},paint:{"text-color":"#5c5140","text-halo-color":"#fff8e8","text-halo-width":1.5}});
   }
 }
 async function loadVegetationPolygons(map:any){
@@ -345,8 +346,8 @@ async function loadVegetationPolygons(map:any){
   if(source)source.setData(geojson);else{
     map.addSource("kojachee-vegetation",{type:"geojson",data:geojson});
     const firstSymbol=map.getStyle()?.layers?.find((layer:any)=>layer.type==="symbol")?.id;
-    map.addLayer({id:"kojachee-vegetation-fill",type:"fill",source:"kojachee-vegetation",layout:{visibility:"visible"},paint:{"fill-color":["match",["get","kind"],"forest","#247a45","wood","#2f8a4c","scrub","#83ad59","heath","#a5bd65","grassland","#b4c979","meadow","#9fc56b","orchard","#75a95b","vineyard","#80a95f","wetland","#69a99b","park","#69ad67","garden","#8dbd70","#80b77b"],"fill-opacity":0.64}},firstSymbol);
-    map.addLayer({id:"kojachee-vegetation-outline",type:"line",source:"kojachee-vegetation",layout:{visibility:"visible"},paint:{"line-color":"#397c4b","line-width":1,"line-opacity":0.72}},firstSymbol);
+    map.addLayer({id:"kojachee-vegetation-fill",type:"fill",source:"kojachee-vegetation",layout:{visibility:map.__kojacheeVisualLayer==="vegetation"?"visible":"none"},paint:{"fill-color":["match",["get","kind"],"forest","#247a45","wood","#2f8a4c","scrub","#83ad59","heath","#a5bd65","grassland","#b4c979","meadow","#9fc56b","orchard","#75a95b","vineyard","#80a95f","wetland","#69a99b","park","#69ad67","garden","#8dbd70","#80b77b"],"fill-opacity":0.64}},firstSymbol);
+    map.addLayer({id:"kojachee-vegetation-outline",type:"line",source:"kojachee-vegetation",layout:{visibility:map.__kojacheeVisualLayer==="vegetation"?"visible":"none"},paint:{"line-color":"#397c4b","line-width":1,"line-opacity":0.72}},firstSymbol);
   }
 }
 async function loadProtectedAreas(map:any){
@@ -371,8 +372,8 @@ async function loadProtectedAreas(map:any){
   if(source)source.setData(geojson);else{
     map.addSource("kojachee-protected",{type:"geojson",data:geojson});
     const firstSymbol=map.getStyle()?.layers?.find((layer:any)=>layer.type==="symbol")?.id;
-    map.addLayer({id:"kojachee-protected-fill",type:"fill",source:"kojachee-protected",layout:{visibility:"visible"},paint:{"fill-color":"#2e8050","fill-opacity":0.26}},firstSymbol);
-    map.addLayer({id:"kojachee-protected-outline",type:"line",source:"kojachee-protected",layout:{visibility:"visible"},paint:{"line-color":"#1c7042","line-width":2,"line-dasharray":[2,1]}},firstSymbol);
+    map.addLayer({id:"kojachee-protected-fill",type:"fill",source:"kojachee-protected",layout:{visibility:map.__kojacheeVisualLayer==="protected"?"visible":"none"},paint:{"fill-color":"#2e8050","fill-opacity":0.26}},firstSymbol);
+    map.addLayer({id:"kojachee-protected-outline",type:"line",source:"kojachee-protected",layout:{visibility:map.__kojacheeVisualLayer==="protected"?"visible":"none"},paint:{"line-color":"#1c7042","line-width":2,"line-dasharray":[2,1]}},firstSymbol);
   }
 }
 async function loadHikingTrails(map:any){
@@ -397,7 +398,7 @@ async function loadHikingTrails(map:any){
   if(source)source.setData(geojson);else{
     map.addSource("kojachee-hiking-trails",{type:"geojson",data:geojson});
     const firstSymbol=map.getStyle()?.layers?.find((layer:any)=>layer.type==="symbol")?.id;
-    map.addLayer({id:"kojachee-hiking-trails-line",type:"line",source:"kojachee-hiking-trails",layout:{visibility:"visible","line-join":"round","line-cap":"round"},paint:{"line-color":["match",["get","kind"],"track","#b87b42","bridleway","#a56c38","#2d8a69"],"line-width":["interpolate",["linear"],["zoom"],12,1.8,16,4.2],"line-dasharray":[2,1]}},firstSymbol);
+    map.addLayer({id:"kojachee-hiking-trails-line",type:"line",source:"kojachee-hiking-trails",layout:{visibility:map.__kojacheeVisualLayer==="trails"?"visible":"none","line-join":"round","line-cap":"round"},paint:{"line-color":["match",["get","kind"],"track","#b87b42","bridleway","#a56c38","#2d8a69"],"line-width":["interpolate",["linear"],["zoom"],12,1.8,16,4.2],"line-dasharray":[2,1]}},firstSymbol);
   }
 }
 async function loadTransitRoutes(map:any){
@@ -423,9 +424,9 @@ async function loadTransitRoutes(map:any){
   const geojson={type:"FeatureCollection",features};const source=map.getSource("kojachee-transit-routes");
   if(source)source.setData(geojson);else{
     map.addSource("kojachee-transit-routes",{type:"geojson",data:geojson});
-    map.addLayer({id:"kojachee-transit-route-casing",type:"line",source:"kojachee-transit-routes",layout:{visibility:"visible","line-join":"round","line-cap":"round"},paint:{"line-color":"#fff","line-width":["interpolate",["linear"],["zoom"],11,4,16,9]}});
-    map.addLayer({id:"kojachee-transit-route-line",type:"line",source:"kojachee-transit-routes",layout:{visibility:"visible","line-join":"round","line-cap":"round"},paint:{"line-color":["coalesce",["get","colour"],"#d4a12d"],"line-width":["interpolate",["linear"],["zoom"],11,2,16,5],"line-opacity":0.92}});
-    map.addLayer({id:"kojachee-transit-route-label",type:"symbol",source:"kojachee-transit-routes",layout:{visibility:"visible","symbol-placement":"line","text-field":["coalesce",["get","ref"],["get","name"]],"text-size":["interpolate",["linear"],["zoom"],11,9,16,12],"text-font":["Noto Sans Regular"]},paint:{"text-color":"#344a36","text-halo-color":"#fffdf4","text-halo-width":1.5}});
+    map.addLayer({id:"kojachee-transit-route-casing",type:"line",source:"kojachee-transit-routes",layout:{visibility:map.__kojacheeVisualLayer==="transit"?"visible":"none","line-join":"round","line-cap":"round"},paint:{"line-color":"#fff","line-width":["interpolate",["linear"],["zoom"],11,4,16,9]}});
+    map.addLayer({id:"kojachee-transit-route-line",type:"line",source:"kojachee-transit-routes",layout:{visibility:map.__kojacheeVisualLayer==="transit"?"visible":"none","line-join":"round","line-cap":"round"},paint:{"line-color":["coalesce",["get","colour"],"#d4a12d"],"line-width":["interpolate",["linear"],["zoom"],11,2,16,5],"line-opacity":0.92}});
+    map.addLayer({id:"kojachee-transit-route-label",type:"symbol",source:"kojachee-transit-routes",layout:{visibility:map.__kojacheeVisualLayer==="transit"?"visible":"none","symbol-placement":"line","text-field":["coalesce",["get","ref"],["get","name"]],"text-size":["interpolate",["linear"],["zoom"],11,9,16,12],"text-font":["Noto Sans Regular"]},paint:{"text-color":"#344a36","text-halo-color":"#fffdf4","text-halo-width":1.5}});
   }
 }
 async function loadMetroLineGeometry(map:any){
@@ -450,8 +451,8 @@ async function loadMetroLineGeometry(map:any){
   const geojson={type:"FeatureCollection",features};const source=map.getSource("kojachee-metro-lines");
   if(source)source.setData(geojson);else{
     map.addSource("kojachee-metro-lines",{type:"geojson",data:geojson});
-    map.addLayer({id:"kojachee-metro-line-casing",type:"line",source:"kojachee-metro-lines",layout:{"line-join":"round","line-cap":"round",visibility:"visible"},paint:{"line-color":"#fff","line-width":["interpolate",["linear"],["zoom"],10,4,15,9]}});
-    map.addLayer({id:"kojachee-metro-line",type:"line",source:"kojachee-metro-lines",layout:{"line-join":"round","line-cap":"round",visibility:"visible"},paint:{"line-color":["coalesce",["get","colour"],"#3976c8"],"line-width":["interpolate",["linear"],["zoom"],10,2.4,15,5.5]}});
+    map.addLayer({id:"kojachee-metro-line-casing",type:"line",source:"kojachee-metro-lines",layout:{"line-join":"round","line-cap":"round",visibility:map.__kojacheeVisualLayer==="metro"?"visible":"none"},paint:{"line-color":"#fff","line-width":["interpolate",["linear"],["zoom"],10,4,15,9]}});
+    map.addLayer({id:"kojachee-metro-line",type:"line",source:"kojachee-metro-lines",layout:{"line-join":"round","line-cap":"round",visibility:map.__kojacheeVisualLayer==="metro"?"visible":"none"},paint:{"line-color":["coalesce",["get","colour"],"#3976c8"],"line-width":["interpolate",["linear"],["zoom"],10,2.4,15,5.5]}});
   }
 }
 
