@@ -1,11 +1,41 @@
 import type { OfflineMapPackage, OfflineMapRoute } from "./map-offline";
-import { normalizeMapFavoriteSnapshot, type MapFavoriteSnapshot } from "./map-favorites";
+import type { MapFavoriteSnapshot } from "./map-favorites";
 
 export type CloudTripSnapshot = {
   bundle: OfflineMapPackage<MapFavoriteSnapshot>;
   routeStops: Array<{ lat: number; lon: number; label: string }>;
   routeMode: "auto" | "pedestrian" | "bicycle" | "motorcycle" | "truck" | "transit";
 };
+
+const safeText = (value: unknown, max = 500): string | null =>
+  typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
+
+function normalizeTripPlace(value: unknown): MapFavoriteSnapshot | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const item = value as Record<string, any>;
+  const id = safeText(item.id, 200);
+  const name = safeText(item.name, 180);
+  const category = safeText(item.category, 60);
+  const latitude = Number(item.latitude);
+  const longitude = Number(item.longitude);
+  if (!id || !name || !category || !Number.isFinite(latitude) || !Number.isFinite(longitude)
+    || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null;
+  const strings = (input: unknown, count: number, length: number) => Array.isArray(input)
+    ? input.filter((entry): entry is string => typeof entry === "string").slice(0, count).map(entry => entry.slice(0, length)) : [];
+  const source = item.source_kind;
+  return {
+    id, name, category, latitude, longitude,
+    province: safeText(item.province, 100), city: safeText(item.city, 100), address: safeText(item.address, 300),
+    description: safeText(item.description, 1000), phone: safeText(item.phone, 80), website: safeText(item.website, 500),
+    opening_hours: safeText(item.opening_hours, 200), travel_modes: strings(item.travel_modes, 8, 30),
+    tags: strings(item.tags, 40, 100), access_notes: safeText(item.access_notes, 500),
+    safety_notes: safeText(item.safety_notes, 500), official_source_url: safeText(item.official_source_url, 500),
+    verification_status: safeText(item.verification_status, 40) || "unverified",
+    status: safeText(item.status, 40) || "saved", created_at: safeText(item.created_at, 60) || "",
+    image_url: safeText(item.image_url, 1000),
+    source_kind: source === "destination" || source === "osm" || source === "neshan" ? source : "saved",
+  };
+}
 
 const validPoint = (value: any): value is { lat: number; lon: number } =>
   !!value && Number.isFinite(value.lat) && Number.isFinite(value.lon)
@@ -43,7 +73,7 @@ export function normalizeCloudTripSnapshot(value: unknown): CloudTripSnapshot | 
     || typeof source.createdAt !== "string" || !source.center
     || !validPoint(source.center) || !Number.isFinite(source.center.zoom)
     || !Array.isArray(source.categories) || !Array.isArray(source.places)) return null;
-  const places = source.places.slice(0, 300).map(normalizeMapFavoriteSnapshot).filter(Boolean) as MapFavoriteSnapshot[];
+  const places = source.places.slice(0, 300).map(normalizeTripPlace).filter(Boolean) as MapFavoriteSnapshot[];
   const route = normalizeRoute(source.route);
   const routeStops = Array.isArray(input.routeStops)
     ? input.routeStops.filter((stop: any) => validPoint(stop)).slice(0, 25).map((stop: any) => ({
