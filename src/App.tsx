@@ -545,7 +545,7 @@ export default function App() {
         <div className="productgrid">{filteredProducts.map(product => <article className="product" key={product.id}>
           <button type="button" className="productvisual" onClick={() => setSelectedProduct(product.id)} aria-label={"مشاهده " + product.name}>
             {product.image
-              ? <img className="product-card-image" src={product.image} alt={"تصویر " + product.name} loading="lazy" decoding="async" onError={event => { event.currentTarget.style.display = "none"; }}/>
+              ? <img className="product-card-image" src={product.image} alt={"تصویر " + product.name} loading="lazy" decoding="async" onError={event => { event.currentTarget.style.display = "none"; event.currentTarget.parentElement?.classList.add("image-unavailable"); }}/>
               : <span className="product-image-placeholder">تصویر محصول ثبت نشده</span>}
             <span className="product-badge">{product.tag}</span>{!publicProductsLive && <small className="sample-badge">تصویر نمونه مشابه</small>}<span className="product-open">مشاهده محصول <ArrowLeft size={15}/></span>
           </button>
@@ -681,7 +681,7 @@ function DestinationGrid({ items, saved, toggle, open }: { items: typeof destina
   return <div className="destgrid">{items.map(destination => <article className="destination" key={destination.id}>
     <div className="destphoto">
       {destination.image
-        ? <img src={destination.image} alt={"تصویر " + destination.name} loading="lazy" decoding="async" onError={event => { event.currentTarget.style.display = "none"; }}/>
+        ? <img src={destination.image} alt={"تصویر " + destination.name} loading="lazy" decoding="async" onError={event => { event.currentTarget.style.display = "none"; event.currentTarget.parentElement?.classList.add("image-unavailable"); }}/>
         : <div className="destphoto-placeholder" aria-hidden="true"><Mountain size={34}/><span>تصویر این مقصد به‌زودی</span></div>}
       <button className={"heart " + (saved.includes(destination.id) ? "chosen" : "")} onClick={() => toggle(destination.id)} aria-label={saved.includes(destination.id) ? "حذف از مقصدهای ذخیره‌شده" : "ذخیره مقصد"} aria-pressed={saved.includes(destination.id)}><Heart size={18} fill={saved.includes(destination.id) ? "currentColor" : "none"}/></button>
       <span className="dest-tag">{destination.tag}</span>
