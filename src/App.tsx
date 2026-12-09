@@ -181,6 +181,7 @@ export default function App() {
   const [packingItems, setPackingItems] = useState<PackingItem[]>(() => readStore("packingItems", defaultPackingItems));
   const [plannerCloudUserId, setPlannerCloudUserId] = useState<string | null>(null);
   const [plannerCloudReady, setPlannerCloudReady] = useState(false);
+  const [plannerSyncAttempt, setPlannerSyncAttempt] = useState(0);
   const [plannerSyncBusy, setPlannerSyncBusy] = useState(false);
   const [plannerSyncNotice, setPlannerSyncNotice] = useState("برنامه‌ها و چک‌لیست در این دستگاه ذخیره می‌شوند.");
   const [packingTitle, setPackingTitle] = useState("");
@@ -249,13 +250,13 @@ export default function App() {
         }
         setPlannerCloudUserId(session.user.id);setPlannerCloudReady(true);setPlannerSyncNotice("برنامه‌های سفر و چک‌لیست به حساب کاربری متصل شدند.");
       } catch {
-        if (active) { setPlannerCloudUserId(null);setPlannerCloudReady(false);setPlannerSyncNotice("همگام‌سازی ابری در دسترس نیست؛ اطلاعات محلی حفظ شده‌اند."); }
+        if (active) { setPlannerCloudUserId(session.user.id);setPlannerCloudReady(false);setPlannerSyncNotice("همگام‌سازی ابری در دسترس نیست؛ اطلاعات محلی حفظ شده‌اند. برای تلاش مجدد بزن."); }
       }
     };
     void supabase.auth.getSession().then(({data})=>syncSession(data.session)).catch(()=>{if(active)setPlannerSyncNotice("دریافت وضعیت حساب ناموفق بود؛ اطلاعات محلی حفظ شده‌اند.");});
     const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{queueMicrotask(()=>{void syncSession(session);});});
     return ()=>{active=false;subscription.unsubscribe();};
-  }, []);
+  }, [plannerSyncAttempt]);
 
   useEffect(() => {
     if (!plannerCloudReady || !plannerCloudUserId) return;
@@ -642,7 +643,7 @@ export default function App() {
 
       {tab === "trips" && <>
         <PageTitle eyebrow="برنامه‌ریز شخصی" title="سفرهای من" desc="ایده‌های سفرت را ثبت کن، مقصد انتخاب کن و تاریخ و یادداشت‌ها را کنار هم نگه دار."/>
-        <div className="planner-sync-status" role="status"><span className={plannerCloudUserId?"connected":""}>{plannerSyncBusy?"در حال همگام‌سازی…":plannerSyncNotice}</span>{!plannerCloudUserId&&<button type="button" className="textbtn" onClick={()=>setAccountOpen(true)}>ورود برای همگام‌سازی <ArrowLeft size={14}/></button>}</div>
+        <div className="planner-sync-status" role="status"><span className={plannerCloudUserId&&plannerCloudReady?"connected":""}>{plannerSyncBusy?"در حال همگام‌سازی…":plannerSyncNotice}</span>{!plannerCloudUserId&&<button type="button" className="textbtn" onClick={()=>setAccountOpen(true)}>ورود برای همگام‌سازی <ArrowLeft size={14}/></button>}{plannerCloudUserId&&!plannerCloudReady&&<button type="button" className="textbtn" onClick={()=>setPlannerSyncAttempt(value=>value+1)}>تلاش مجدد <ArrowLeft size={14}/></button>}</div>
         <section className="backup-tools" aria-label="پشتیبان اطلاعات سفر">
           <div><b>پشتیبان اطلاعات شخصی</b><small>سفرها و مقصدهای ذخیره‌شده را برای انتقال به دستگاه دیگر نگه دار.</small></div>
           <div className="backup-actions">
