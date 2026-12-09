@@ -135,13 +135,13 @@ test("all thematic caches are bounded and have finite TTLs", () => {
 test("viewport refresh dispatches the active data-backed layer", () => {
   const start = map.indexOf('const refresh=()=>{');
   assert.notEqual(start,-1);
-  const refresh = map.slice(start,map.indexOf('map.on("moveend",refresh)',start));
+  const refresh = map.slice(start,map.indexOf('let refreshTimer:number|undefined',start));
   for (const layer of ["vegetation","metro","protected","trails","kojachee"]) assert.ok(refresh.includes('mapVisualLayer==="'+layer+'"'),"refresh missing "+layer);
 });
 
-test("POI markers are semantic buttons and selecting one opens its details", () => {
-  assert.ok(map.includes('element.type="button"'));
-  assert.ok(map.includes('element.setAttribute("aria-label",place.name)'));
+test("clustered POI features remain selectable and open their details", () => {
+  assert.ok(map.includes('cluster:true,clusterMaxZoom:13,clusterRadius:48'));
+  assert.ok(map.includes('visiblePlacesRef.current.find(item=>item.id===id)'));
   assert.ok(map.includes('setSelected(place);setMapPanelOpen(true)'));
   assert.ok(map.includes('map.flyTo({center:[Number(place.longitude),Number(place.latitude)]'));
 });
@@ -171,11 +171,10 @@ test("public transport overlays load route relations and expose route labels", (
   assert.ok(map.includes('setVisible("kojachee-transit-route-label",layer==="transit")'));
 });
 
-test("tourism and transit POI markers reveal place names at useful zoom levels", () => {
-  assert.ok(map.includes('zoom>=(mapVisualLayer==="kojachee"?11:13)'));
-  assert.ok(map.includes('label.className="kojachee-map-marker-label"'));
-  assert.ok(map.includes('label.textContent=place.name'));
-  assert.ok(css.includes(".kojachee-map-marker-label"));
+test("tourism and transit clustered POIs reveal names at city zoom", () => {
+  assert.ok(map.includes('nameLayer="kojachee-place-points-label"'));
+  assert.ok(map.includes('minzoom:11,layout:{"text-field":["get","name"]'));
+  assert.ok(map.includes('text-halo-color":"#ffffff"'));
 });
 
 test("metro station discovery does not misclassify ordinary railway stations as metro", () => {
