@@ -56,6 +56,8 @@ type PublishedDestinationRow = {
   id: string; name: string; province: string; region: string | null; summary: string | null;
   description: string | null; best_seasons: string[] | null; cover_image_url: string | null;
   difficulty: string | null; visit_duration_minutes: number | null; tags: string[] | null;
+  verification_status: string | null; official_source_url: string | null; source_verified_at: string | null;
+  access_notes: string | null; safety_notes: string | null; latitude: number | string | null; longitude: number | string | null;
 };
 function stableCatalogId(uuid: string): number {
   return Number.parseInt(uuid.replace(/-/g, "").slice(0, 12), 16);
@@ -88,7 +90,14 @@ function mapServerDestination(row: PublishedDestinationRow) {
       : "وابسته به برنامه سفر",
     difficulty: row.difficulty ? (difficultyLabels[row.difficulty] || row.difficulty) : "نیازمند بررسی مسیر",
     featured: false,
-    imageStatus: row.cover_image_url ? ("provided" as const) : ("missing" as const)
+    imageStatus: row.cover_image_url ? ("provided" as const) : ("missing" as const),
+    verificationStatus: row.verification_status || "unverified",
+    officialSourceUrl: safePageUrl(row.official_source_url) || "",
+    sourceVerifiedAt: row.source_verified_at || "",
+    accessNotes: row.access_notes || "",
+    safetyNotes: row.safety_notes || "",
+    latitude: row.latitude === null ? null : Number(row.latitude),
+    longitude: row.longitude === null ? null : Number(row.longitude)
   };
 }
 
