@@ -82,13 +82,14 @@ export function normalizeCloudTripSnapshot(value: unknown): CloudTripSnapshot | 
     : [];
   const allowedModes = ["auto", "pedestrian", "bicycle", "motorcycle", "truck", "transit"];
   const routeMode = allowedModes.includes(input.routeMode) ? input.routeMode : "auto";
+  const categories = (source.categories as unknown[]).filter((item): item is string => typeof item === "string").slice(0, 50);
   return {
     bundle: {
       id: source.id.slice(0, 120),
       title: source.title.trim().slice(0, 100),
       createdAt: source.createdAt.slice(0, 60),
       center: { lat: source.center.lat, lon: source.center.lon, zoom: Math.max(0, Math.min(24, source.center.zoom)) },
-      categories: [...new Set(source.categories.filter((item: unknown): item is string => typeof item === "string").slice(0, 50))],
+      categories: [...new Set(categories)],
       places,
       route,
     },
