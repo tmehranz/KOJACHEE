@@ -269,8 +269,15 @@ img{max-width:100%}
 .modal-actions{display:flex;gap:10px;flex-wrap:wrap;margin:17px 0}
 .destinationmodal .notice{display:block;line-height:1.8}
 .productmodal{width:min(820px,100%);display:grid;grid-template-columns:.94fr 1.06fr;overflow:hidden}
-.productmodal-visual{min-height:430px;position:relative;background-size:cover;background-position:center}
-.productmodal-visual:after{content:"تصویر نمونه";position:absolute;top:18px;right:18px;padding:6px 10px;border-radius:30px;background:rgba(25,58,40,.65);color:#fff;font-size:10px}
+.productmodal-visual{min-height:430px;position:relative;overflow:hidden;background:linear-gradient(145deg,#dce7d9,#b7c8b7 55%,#e8dfc9)}
+.productmodal-visual>img{width:100%;height:100%;min-height:430px;display:block;object-fit:cover}
+.productmodal-image-placeholder{width:100%;min-height:430px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#57735c;font-size:12px;font-weight:700}
+.productmodal-image-status{position:absolute;top:18px;right:18px;padding:6px 10px;border:1px solid rgba(255,255,255,.25);border-radius:30px;background:rgba(25,58,40,.65);color:#fff;font-size:10px;backdrop-filter:blur(8px)}
+.productmodal-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.productmodal-meta>div{padding:10px;border:1px solid #e6e9df;border-radius:12px;background:#f8f8f1}
+.productmodal-meta small,.productmodal-meta b{display:block}
+.productmodal-meta small{color:#7d8b7f;font-size:9px}
+.productmodal-meta b{margin-top:5px;color:#355640;font-size:11px}
 .productmodal-content{padding:40px 30px 30px;align-self:center}
 .productmodal-content .eyebrow{color:#a18452}
 .productmodal-content .product-price{display:block;margin:18px 0;color:#294b35;font-size:21px;font-weight:900}
@@ -489,7 +496,7 @@ footer p{margin:0}
   .cartmodalfoot{align-items:flex-start;flex-direction:column}
   .cartmodalfoot .secondary-action{width:100%}
   .productmodal{grid-template-columns:1fr}
-  .productmodal-visual{min-height:230px}
+  .productmodal-visual{min-height:230px}.productmodal-visual>img,.productmodal-image-placeholder{min-height:230px}.productmodal-meta{gap:5px}.productmodal-meta>div{padding:7px}.productmodal-meta b{font-size:9px}
   .productmodal-content{padding:22px}
   .toast{bottom:87px}
   footer{width:calc(100% - 28px);align-items:flex-start;flex-direction:column;padding-bottom:80px}
