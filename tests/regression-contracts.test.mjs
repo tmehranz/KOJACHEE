@@ -195,15 +195,18 @@ test("KOJACHEE live location marker has a green center and animated gold pulse",
 });
 
 
-test("public navigation map is full-screen with only floating, toggle-open controls", async () => {
+test("public navigation map uses persistent search, category chips and a sliding access sheet", async () => {
   const styles = await read("../src/styles.css");
   assert.match(mapExplorer, /kojachee-map-float-ui/);
-  assert.match(mapExplorer, /setMapSearchOpen/);
+  assert.match(mapExplorer, /kojachee-map-search-overlay/);
+  assert.match(mapExplorer, /kojachee-map-top-categories/);
   assert.match(mapExplorer, /setMapPanelOpen/);
-  assert.match(mapExplorer, /categoryPanelOpen&&<nav className="kojachee-map-bottom-dock"/);
-  assert.match(styles, /position:fixed!important;inset:0!important/);
+  assert.match(mapExplorer, /kojachee-map-sheet-handle/);
+  assert.match(mapExplorer, /className="kojachee-map-bottom-dock"/);
+  assert.match(styles, /height:calc\(100dvh - 118px\)/);
   assert.match(styles, /is-closed/);
   assert.match(styles, /is-open/);
+  assert.match(styles, /kojachee-map-side\.is-closed[\s\S]*?height:98px!important/);
 });
 
 
