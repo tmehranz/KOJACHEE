@@ -71,7 +71,7 @@ function writeOfflineTilePack(storage: Pick<Storage, "getItem" | "setItem">, pac
   storage.setItem(OFFLINE_TILE_PACKS_KEY, JSON.stringify(next));
 }
 export async function downloadOfflineTilePack(options: {
-  id: string; title: string; urls: string[];
+  id: string; title: string; urls: string[]; minZoom: number; maxZoom: number;
   onProgress?: (progress: TileDownloadProgress) => void;
   fetcher?: typeof fetch;
   cacheStorage?: CacheStorage;
@@ -131,7 +131,7 @@ export async function downloadOfflineTilePack(options: {
   }
   if (progress.bytes === 0 && progress.cached === 0) throw new Error("دانلود کاشی‌های نقشه انجام نشد؛ اتصال اینترنت یا دسترسی سرویس نقشه را بررسی کن.");
   const pack: OfflineTilePack = {
-    id: options.id, title: options.title, minZoom: 0, maxZoom: 0,
+    id: options.id, title: options.title, minZoom: options.minZoom, maxZoom: options.maxZoom,
     tileCount: urls.length, downloadedAt: new Date().toISOString(), bytes: progress.bytes
   };
   writeOfflineTilePack(storage, pack);
