@@ -12,7 +12,7 @@ const AdminAuthGate = lazy(() => import("./components/AdminAuthGate"));
 const AdminServerCatalog = lazy(() => import("./components/AdminServerCatalog"));
 const AdminOperations = lazy(() => import("./components/AdminOperations"));
 const MapExplorer = lazy(() => import("./components/MapExplorer"));
-import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, listPublishedContentPages, getPublishedContentPage, getMyOrders, cancelPendingOrder, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
+import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, listPublishedContentPages, getPublishedContentPage, getMyOrders, cancelPendingOrder, savePublicSiteSettings, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
 import { buildMainAppTabUrl, isValidDateRange, isValidIsoDate, matchesSearch, normalizePackingTitle, resolveMainAppTab } from "./lib/app-utils";
 
 type Tab = "home" | "tourism" | "map" | "store" | "trips" | "content" | "management";
@@ -929,15 +929,31 @@ function Stat({ icon: Icon, label, value }: { icon: typeof Package; label: strin
 }
 
 function AdminConsole({ settings, onChange, products: catalog, onProductsChange, destinations: destinationCatalog, onDestinationsChange }: { settings: SiteSettings; onChange: (value: SiteSettings) => void; products: typeof products; onProductsChange: (value: typeof products) => void; destinations: typeof destinations; onDestinationsChange: (value: typeof destinations) => void }) {
-  const [section, setSection] = useState("overview");
+  const [section, setSection] = useState(() => { const requested = new URLSearchParams(window.location.search).get("adminSection"); const allowed = ["overview","brand","appearance","home","server","map","operations","seo","backup"]; const stored = readStore<string>("adminSection","overview"); return allowed.includes(requested || "") ? requested! : allowed.includes(stored) ? stored : "overview"; });
   const [notice, setNotice] = useState("");
+  const [savingSettings, setSavingSettings] = useState(false);
   const [editingProductId, setEditingProductId] = useState<number | null>(null);
   const [draftProduct, setDraftProduct] = useState({ name: "", category: "تجهیزات سفر", price: "0", tag: "جدید", image: "" });
   const [editingDestinationId, setEditingDestinationId] = useState<number | null>(null);
   const [draftDestination, setDraftDestination] = useState({ name: "", province: "", region: "مرکز", tag: "", description: "", image: "", bestSeason: "", duration: "", difficulty: "", featured: false });
   const update = (key: keyof SiteSettings, value: string) => onChange({ ...settings, [key]: value });
+  useEffect(() => {
+    try { localStorage.setItem("kojachee:adminSection", JSON.stringify(section)); } catch { /* Keep current tab in memory. */ }
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab","management");
+    url.searchParams.set("adminSection",section);
+    window.history.replaceState({ ...(window.history.state || {}), tab:"management", adminSection:section }, "", url.pathname + url.search + url.hash);
+  }, [section]);
+  const saveCentralSettings = async () => {
+    if (savingSettings) return;
+    setSavingSettings(true);setNotice("");
+    try { const savedSettings = await savePublicSiteSettings(settings);onChange({ ...defaultSiteSettings, ...savedSettings });setNotice("تنظیمات مرکزی سایت با موفقیت در Supabase ذخیره شد و برای کاربران قابل دریافت است."); }
+    catch (error) { setNotice("ذخیره تنظیمات مرکزی انجام نشد: " + (error instanceof Error ? error.message : "خطای نامشخص")); }
+    finally { setSavingSettings(false); }
+  };
   const tabs = [
-    ["overview", "نمای کلی"], ["server", "داده‌های سرور"], ["map", "نقشه و مکان‌ها"], ["operations", "عملیات و محتوا"], ["backup", "پشتیبان‌گیری"]
+    ["overview", "نمای کلی"], ["brand", "هویت برند"], ["appearance", "رنگ و ظاهر"], ["home", "صفحه اصلی"],
+    ["server", "محصولات و مقصدها"], ["map", "نقشه و مکان‌ها"], ["operations", "عملیات و محتوا"], ["seo", "سئو و اطلاعات"], ["backup", "پشتیبان‌گیری"]
   ];
   const exportSettings = () => {
     const blob = new Blob([JSON.stringify({ format: "kojachee-admin-backup", version: 2, exportedAt: new Date().toISOString(), settings, products: catalog, destinations: destinationCatalog }, null, 2)], { type: "application/json" });
@@ -965,7 +981,7 @@ function AdminConsole({ settings, onChange, products: catalog, onProductsChange,
   type StringSettingKey = { [K in keyof SiteSettings]: SiteSettings[K] extends string ? K : never }[keyof SiteSettings];
   const field = (label: string, key: StringSettingKey, multiline = false, hint = "") => <label className="admin-field"><span>{label}</span>{multiline ? <textarea value={settings[key]} onChange={e => update(key, e.target.value)} rows={3}/> : <input value={settings[key]} onChange={e => update(key, e.target.value)}/ >}{hint && <small>{hint}</small>}</label>;
   return <section className="admin-console">
-    <div className="admin-console-head"><div><span className="eyebrow">مدیریت قابل ویرایش</span><h2>تنظیمات و کنترل سایت</h2><p>ورود مدیر با Supabase تأیید می‌شود. تنظیمات مرکزی اپ، کاتالوگ، رسانه و عملیات در پایگاه داده مدیریت می‌شوند.</p></div><span className="admin-demo-badge">ADMIN AUTHENTICATED</span></div>
+    <div className="admin-console-head"><div><span className="eyebrow">مدیریت قابل ویرایش</span><h2>مرکز فرمان کجاچی</h2><p>کنترل هویت برند، ظاهر، صفحه اصلی، محصولات، مقصدها، نقشه، رسانه، عملیات و تنظیمات مرکزی.</p></div><div className="admin-console-head-actions"><span className="admin-demo-badge">ADMIN AUTHENTICATED</span><button className="admin-action" type="button" onClick={()=>void saveCentralSettings()} disabled={savingSettings}>{savingSettings?"در حال ذخیره…":"ذخیره تنظیمات مرکزی"}</button></div></div>
     <div className="admin-warning"><ShieldCheck size={18}/><span><b>مدیریت مرکزی:</b> تنظیمات عمومی اپ را در «عملیات و محتوا ← تنظیمات اپ» و کاتالوگ واقعی را در «داده‌های سرور» مدیریت کن. اطلاعات حساس، کلیدهای خصوصی و رمزها نباید در تنظیمات عمومی ذخیره شوند.</span></div>
     <div className="admin-tabs" role="tablist">{tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={section === id} className={section === id ? "active" : ""} onClick={() => setSection(id)}>{label}</button>)}</div>
     {section === "overview" && <div className="admin-overview"><div className="admin-overview-card"><b>هویت برند</b><strong>{settings.brandName}</strong><small>نام و لوگوی سربرگ</small></div><div className="admin-overview-card"><b>رنگ اصلی</b><strong className="color-preview"><i style={{ background: settings.primaryColor }}/>{settings.primaryColor}</strong><small>رنگ دکمه‌ها و اجزای اصلی</small></div><div className="admin-overview-card"><b>کالاهای قابل مدیریت</b><strong>{catalog.length} کالا</strong><small>فهرست محلی فروشگاه</small></div><div className="admin-overview-card"><b>مقصدهای گردشگری</b><strong>{destinationCatalog.length} مقصد</strong><small>فهرست محلی گردشگری</small></div><div className="admin-overview-card"><b>محتوای خانه</b><strong>{settings.heroButton}</strong><small>عنوان و پیام صفحه نخست</small></div><div className="admin-overview-card"><b>تنظیمات</b><strong>پایگاه داده مرکزی</strong><small>تنظیمات قابل انتشار برای همه کاربران</small></div><button className="admin-action" onClick={() => setSection("operations")}>ویرایش هویت برند</button><button className="admin-action" onClick={() => setSection("operations")}>تغییر رنگ و ظاهر</button><button className="admin-action" onClick={() => setSection("operations")}>ویرایش صفحه اصلی</button><button className="admin-action" onClick={() => setSection("server")}>مدیریت مقصدها</button></div>}
@@ -1009,6 +1025,6 @@ function AdminConsole({ settings, onChange, products: catalog, onProductsChange,
     {section === "seo" && <div className="admin-form-grid">{field("عنوان صفحه و تب مرورگر", "seoTitle")}{field("توضیحات متا", "seoDescription", true, "این مقدار فعلاً عنوان مرورگر را به‌روزرسانی می‌کند؛ متای ایندکس‌شده باید در نسخه سروری/استاتیک هم تنظیم شود.")}</div>}
     {section === "backup" && <div className="admin-backup"><h3>پشتیبان تنظیمات ظاهری و محتوایی</h3><p>از هویت برند، رنگ‌ها، متن‌ها، کاتالوگ محصولات و مقصدهای گردشگری یک فایل پشتیبان کامل JSON بساز یا آن را بازیابی کن.</p><div><button className="admin-action" onClick={exportSettings}>خروجی گرفتن از تنظیمات</button><button className="admin-secondary" onClick={importSettings}>بازیابی تنظیمات از فایل</button><button className="admin-secondary danger" onClick={() => { onChange(defaultSiteSettings); setNotice("تنظیمات به حالت اولیه برگشت."); }}>بازنشانی همه تنظیمات</button></div></div>}
     {notice && <p className="admin-inline-notice" role="status">{notice}</p>}
-    <div className="admin-save-note">✓ ذخیره خودکار فعال است · این نسخه تنظیمات را فقط در حافظه محلی مرورگر نگه می‌دارد.</div>
+    <div className="admin-save-note">تغییرات فرم‌ها ابتدا پیش‌نمایش می‌شوند؛ برای انتشار تنظیمات ظاهری و محتوایی برای همه کاربران، «ذخیره تنظیمات مرکزی» را بزن.</div>
   </section>;
 }
