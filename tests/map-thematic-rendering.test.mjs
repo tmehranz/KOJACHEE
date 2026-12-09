@@ -20,7 +20,7 @@ test("street layer emphasizes major and minor roads with different widths and co
 
 test("vegetation layer paints actual mapped vegetation polygons green", () => {
   assert.ok(map.includes('way["natural"~"^(wood|scrub|heath|grassland|wetland)$"]'));
-  assert.ok(map.includes('way["landuse"~"^(forest|grass|meadow|orchard|vineyard)$"]'));
+  assert.ok(map.includes('way["landuse"~"^(forest|grass|meadow|orchard|vineyard|recreation_ground)$"]'));
   assert.ok(map.includes('id:"kojachee-vegetation-fill"'));
   assert.ok(map.includes('"fill-opacity":0.9'));
 });
