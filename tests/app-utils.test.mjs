@@ -35,5 +35,5 @@ test("app sections support direct links and browser history URL state", () => {
   assert.equal(resolveMainAppTab("https://example.test/KOJACHEE/?page=about"), "content");
   assert.equal(resolveMainAppTab("https://example.test/KOJACHEE/?tab=invalid"), "home");
   assert.equal(buildMainAppTabUrl("https://example.test/KOJACHEE/?page=about", "map"), "/KOJACHEE/?tab=map");
-  assert.equal(buildMainAppTabUrl("https://example.test/KOJACHEE/?tab=map", "content", "about"), "/KOJACHEE/?page=about&tab=content");
+  assert.equal(buildMainAppTabUrl("https://example.test/KOJACHEE/?tab=map", "content", "about"), "/KOJACHEE/?tab=content&page=about");
 });
