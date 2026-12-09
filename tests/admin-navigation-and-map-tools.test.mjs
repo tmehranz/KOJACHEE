@@ -1,0 +1,50 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
+const operations = await readFile(new URL("../src/components/AdminOperations.tsx", import.meta.url), "utf8");
+const map = await readFile(new URL("../src/components/MapExplorer.tsx", import.meta.url), "utf8");
+
+test("all primary admin control sections are reachable from visible navigation", () => {
+  for (const section of ["overview","brand","appearance","home","server","map","operations","seo","backup"]) {
+    assert.ok(app.includes('["' + section + '"'), "missing visible admin tab: " + section);
+  }
+  assert.match(app, /section === "map".*MapExplorer adminMode/s);
+  assert.match(app, /section === "server".*AdminServerCatalog/s);
+  assert.match(app, /section === "operations".*AdminOperations/s);
+});
+
+test("admin settings can be persisted centrally rather than only in local storage", () => {
+  assert.match(app, /savePublicSiteSettings\(settings\)/);
+  assert.match(app, /ذخیره تنظیمات مرکزی/);
+  assert.match(app, /تنظیمات مرکزی سایت با موفقیت در Supabase ذخیره شد/);
+});
+
+test("admin operations tabs persist and restore through URL state", () => {
+  assert.match(operations, /adminOperationsTab/);
+  assert.match(operations, /searchParams\.set\("adminTab",tab\)/);
+  assert.match(operations, /addEventListener\("popstate",onPopState\)/);
+});
+
+test("admin distinguishes failed data requests from truly empty datasets", () => {
+  assert.match(operations, /setLoadFailures\(failedSections\)/);
+  assert.match(operations, /داده خالی به معنی نبود رکورد نیست/);
+  assert.match(operations, /admin-load-warning/);
+});
+
+test("map offers route swapping, clearing, GPX export and share actions", () => {
+  assert.match(map, /const swapRoute=/);
+  assert.match(map, /const clearRoute=/);
+  assert.match(map, /buildRouteGpx\(/);
+  assert.match(map, /navigator\.share/);
+  assert.match(map, /جابه‌جایی مبدأ و مقصد/);
+  assert.match(map, /دریافت فایل GPX/);
+  assert.match(map, /اشتراک‌گذاری مسیر/);
+});
+
+test("map persists recent searches and provides selectable recent chips", () => {
+  assert.match(map, /kojachee-map-recent-searches-v1/);
+  assert.match(map, /addRecentSearch\(queryText/);
+  assert.match(map, /جست‌وجوهای اخیر/);
+});
