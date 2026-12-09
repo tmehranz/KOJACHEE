@@ -19,7 +19,8 @@ test("destination editor validates coordinate pairs and source URLs", () => {
   assert.ok(admin.includes("(latitude === null) !== (longitude === null)"));
   assert.ok(admin.includes("latitude < -90 || latitude > 90"));
   assert.ok(admin.includes("longitude! < -180 || longitude! > 180"));
-  assert.ok(admin.includes("/^https?:\\/\\//i.test(officialSourceUrl)"));
+  assert.ok(admin.includes("const sourceUrl = new URL(officialSourceUrl)"));
+  assert.ok(admin.includes('sourceUrl.protocol !== "https:" && sourceUrl.protocol !== "http:"'));
 });
 
 test("public destination query only returns published, non-demo, verified records", () => {
