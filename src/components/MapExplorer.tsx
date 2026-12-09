@@ -327,8 +327,9 @@ async function loadProtectedAreas(map:any){
   const geojson={type:"FeatureCollection",features};const source=map.getSource("kojachee-protected");
   if(source)source.setData(geojson);else{
     map.addSource("kojachee-protected",{type:"geojson",data:geojson});
-    map.addLayer({id:"kojachee-protected-fill",type:"fill",source:"kojachee-protected",layout:{visibility:"visible"},paint:{"fill-color":"#2e8050","fill-opacity":0.26}});
-    map.addLayer({id:"kojachee-protected-outline",type:"line",source:"kojachee-protected",layout:{visibility:"visible"},paint:{"line-color":"#1c7042","line-width":2,"line-dasharray":[2,1]}});
+    const firstSymbol=map.getStyle()?.layers?.find((layer:any)=>layer.type==="symbol")?.id;
+    map.addLayer({id:"kojachee-protected-fill",type:"fill",source:"kojachee-protected",layout:{visibility:"visible"},paint:{"fill-color":"#2e8050","fill-opacity":0.26}},firstSymbol);
+    map.addLayer({id:"kojachee-protected-outline",type:"line",source:"kojachee-protected",layout:{visibility:"visible"},paint:{"line-color":"#1c7042","line-width":2,"line-dasharray":[2,1]}},firstSymbol);
   }
 }
 async function loadHikingTrails(map:any){
@@ -351,7 +352,8 @@ async function loadHikingTrails(map:any){
   const geojson={type:"FeatureCollection",features};const source=map.getSource("kojachee-hiking-trails");
   if(source)source.setData(geojson);else{
     map.addSource("kojachee-hiking-trails",{type:"geojson",data:geojson});
-    map.addLayer({id:"kojachee-hiking-trails-line",type:"line",source:"kojachee-hiking-trails",layout:{visibility:"visible","line-join":"round","line-cap":"round"},paint:{"line-color":["match",["get","kind"],"track","#b87b42","bridleway","#a56c38","#2d8a69"],"line-width":["interpolate",["linear"],["zoom"],12,1.8,16,4.2],"line-dasharray":[2,1]}});
+    const firstSymbol=map.getStyle()?.layers?.find((layer:any)=>layer.type==="symbol")?.id;
+    map.addLayer({id:"kojachee-hiking-trails-line",type:"line",source:"kojachee-hiking-trails",layout:{visibility:"visible","line-join":"round","line-cap":"round"},paint:{"line-color":["match",["get","kind"],"track","#b87b42","bridleway","#a56c38","#2d8a69"],"line-width":["interpolate",["linear"],["zoom"],12,1.8,16,4.2],"line-dasharray":[2,1]}},firstSymbol);
   }
 }
 async function loadMetroLineGeometry(map:any){
