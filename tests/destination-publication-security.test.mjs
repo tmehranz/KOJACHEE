@@ -14,7 +14,7 @@ test("public destination catalog only requests verified non-demo records", () =>
 
 test("destination detail model carries source, access, and safety metadata", () => {
   assert.match(app, /verification_status: string \| null/);
-  assert.match(app, /officialSourceUrl: safePageUrl\(row\.official_source_url\)/);
+  assert.match(app, /officialSourceUrl: safePageUrl\(row\.official_source_url \|\| undefined\)/);
   assert.match(app, /accessNotes: row\.access_notes/);
   assert.match(app, /safetyNotes: row\.safety_notes/);
   assert.match(model, /verificationStatus\?: string/);
