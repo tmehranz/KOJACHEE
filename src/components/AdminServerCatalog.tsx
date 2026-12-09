@@ -108,8 +108,13 @@ export default function AdminServerCatalog() {
     if (visitDuration !== null && (!Number.isSafeInteger(visitDuration) || visitDuration < 1 || visitDuration > 10080)) {
       setNotice("مدت بازدید باید عدد صحیح بین ۱ تا ۱۰٬۰۸۰ دقیقه باشد."); return;
     }
-    if (officialSourceUrl && !/^https?:\\/\\//i.test(officialSourceUrl)) {
-      setNotice("نشانی منبع رسمی باید با http:// یا https:// شروع شود."); return;
+    if (officialSourceUrl) {
+      try {
+        const sourceUrl = new URL(officialSourceUrl);
+        if (sourceUrl.protocol !== "https:" && sourceUrl.protocol !== "http:") throw new Error("invalid source URL");
+      } catch {
+        setNotice("نشانی منبع رسمی باید یک نشانی کامل HTTP یا HTTPS باشد."); return;
+      }
     }
     if (destination.status === "published" && destination.verificationStatus !== "verified") {
       setNotice("برای انتشار عمومی، ابتدا منبع مقصد را بررسی و وضعیت بررسی را روی «تأییدشده» قرار بده."); return;
