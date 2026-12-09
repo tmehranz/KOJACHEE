@@ -3,6 +3,7 @@ import { supabase } from "../lib/supabase";
 import { planTehranTransitRoute } from "../lib/tehran-transit";
 import { decodeEncodedPolyline } from "../lib/map-geometry";
 import { geolocationFailureMessage, isFreshCachedGps, isValidGpsCoordinates } from "../lib/map-geolocation";
+import { scoreMapSearchMatch } from "../lib/map-search";
 import {
   LocateFixed, Plus, Minus, Search, Route as RouteIcon, MapPin, Layers3,
   Navigation, X, Save, Trash2, Pencil, Globe2, Map as MapIcon, Fuel,
@@ -444,6 +445,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const [busy,setBusy]=useState(false);
   const [searchText,setSearchText]=useState("");
   const lastNominatimSearch=useRef(0);
+  const mapSearchSequence=useRef(0);
   const [searchResults,setSearchResults]=useState<SearchResult[]>([]);
   const [searching,setSearching]=useState(false);
   const [routeMode,setRouteMode]=useState<string>("auto");
@@ -856,54 +858,67 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
 
   const searchMap=async(event:FormEvent)=>{
     event.preventDefault();const queryText=searchText.trim();if(!queryText)return;
-    setSearching(true);setSearchResults([]);setNotice("");
+    const requestId=++mapSearchSequence.current;
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),12000);
+    setSearching(true);setSearchResults([]);setNotice("در حال جست‌وجوی نام مکان و تطبیق نتایج…");
     try{
-      const normalize=(value:string)=>value.toLocaleLowerCase("fa").replace(/[\u064B-\u065F\u0670]/g,"").replace(/[ي]/g,"ی").replace(/[ك]/g,"ک").replace(/\s+/g," ").trim();
-      const needle=normalize(queryText);
-      const localMatches=[...places,...externalPlaces].filter(place=>{
-        if(world)return false;
-        return normalize([place.name,place.city,place.province,place.address,...(place.tags||[])].filter(Boolean).join(" ")).includes(needle);
-      }).slice(0,8).map(place=>({lat:Number(place.latitude),lon:Number(place.longitude),label:[place.name,place.city,place.province].filter(Boolean).join("، "),type:place.category}));
-      let remote:SearchResult[]=[];const center=mapRef.current?.getCenter();
+      const center=mapRef.current?.getCenter();
+      const localMatches=[...places,...externalPlaces]
+        .map(place=>({place,score:world?0:scoreMapSearchMatch(queryText,[place.name,place.city,place.province,place.address,...(place.tags||[])])}))
+        .filter(item=>item.score>0&&Number.isFinite(Number(item.place.latitude))&&Number.isFinite(Number(item.place.longitude)))
+        .sort((a,b)=>b.score-a.score)
+        .slice(0,8)
+        .map(({place})=>({lat:Number(place.latitude),lon:Number(place.longitude),label:[place.name,place.city,place.province].filter(Boolean).join("، "),type:place.category}));
+      let remote:SearchResult[]=[];
       if(!world&&supabase){
         try{
           const sessionResult=await supabase.auth.getSession();
+          if(requestId!==mapSearchSequence.current)return;
           if(sessionResult.data.session){
             const neshan=await supabase.functions.invoke("kojachee-neshan-services",{body:{action:"search",term:queryText,center:{lat:center?.lat??iranCenter[1],lon:center?.lng??iranCenter[0]}}});
+            if(requestId!==mapSearchSequence.current)return;
             const items=neshan.data?.ok?neshan.data?.data?.items||[]:[];
-            remote=items.map((item:any)=>({lat:Number(item.location?.y),lon:Number(item.location?.x),label:[item.title,item.address,item.region,item.neighbourhood].filter(Boolean).join("، ")||queryText,type:item.type,address:item.address})).filter((item:SearchResult)=>Number.isFinite(item.lat)&&Number.isFinite(item.lon));
+            remote=items.map((item:any)=>({lat:Number(item.location?.y),lon:Number(item.location?.x),label:[item.title,item.address,item.region,item.neighbourhood].filter(Boolean).join("، ")||queryText,type:item.type,address:item.address})).filter((item:SearchResult)=>Number.isFinite(item.lat)&&Number.isFinite(item.lon)&&Math.abs(item.lat)<=90&&Math.abs(item.lon)<=180);
             if(remote.length)setNotice("نتایج جست‌وجو از سرویس رسمی نشان دریافت شد.");
           }
         }catch{/* Neshan needs a service key; open geocoders remain the fallback. */}
       }
+      if(requestId!==mapSearchSequence.current)return;
       if(remote.length<3){
-        const waitMs=Math.max(0,900-(Date.now()-lastNominatimSearch.current));if(waitMs>0)await new Promise(resolve=>setTimeout(resolve,waitMs));
+        const waitMs=Math.max(0,900-(Date.now()-lastNominatimSearch.current));if(waitMs>0)await new Promise(resolve=>window.setTimeout(resolve,waitMs));
+        if(requestId!==mapSearchSequence.current)return;
         lastNominatimSearch.current=Date.now();
       }
       const photonParams=new URLSearchParams({q:queryText,lang:"fa",limit:"8"});
       if(center){photonParams.set("lat",String(center.lat));photonParams.set("lon",String(center.lng));}
       if(remote.length<3)try{
-        const response=await fetch("https://photon.komoot.io/api/?"+photonParams.toString(),{headers:{Accept:"application/json"}});
+        const response=await fetch("https://photon.komoot.io/api/?"+photonParams.toString(),{headers:{Accept:"application/json"},signal:controller.signal});
+        if(requestId!==mapSearchSequence.current)return;
         if(response.ok){const photon=await response.json();const photonResults=(photon.features||[]).filter((feature:any)=>world||String(feature.properties?.countrycode||"").toLowerCase()==="ir").map((feature:any)=>{
           const [lon,lat]=feature.geometry?.coordinates||[];const p=feature.properties||{};
           return {lat:Number(lat),lon:Number(lon),label:[p.name,p.street,p.housenumber,p.city||p.locality,p.state,p.country].filter(Boolean).join("، ")||queryText,type:p.type};
-        }).filter((item:SearchResult)=>Number.isFinite(item.lat)&&Number.isFinite(item.lon));
+        }).filter((item:SearchResult)=>Number.isFinite(item.lat)&&Number.isFinite(item.lon)&&Math.abs(item.lat)<=90&&Math.abs(item.lon)<=180);
         remote=[...remote,...photonResults];}
-      }catch{/* Independent geocoder fallback below. */}
+      }catch(error){if(controller.signal.aborted)throw new Error("زمان جست‌وجو تمام شد؛ اتصال اینترنت را بررسی و دوباره تلاش کن.");}
+      if(requestId!==mapSearchSequence.current)return;
       if(remote.length<3){
         const params=new URLSearchParams({format:"jsonv2",q:queryText,limit:"8","accept-language":"fa","addressdetails":"1"});
         if(!world)params.set("countrycodes","ir");
-        const response=await fetch("https://nominatim.openstreetmap.org/search?"+params.toString(),{headers:{"Accept":"application/json","Accept-Language":"fa"}});
-        if(response.ok){const data=await response.json() as Array<Record<string,any>>;remote=[...remote,...data.map(item=>({lat:Number(item.lat),lon:Number(item.lon),label:String(item.display_name||item.name||queryText),type:item.type}))];}
+        const response=await fetch("https://nominatim.openstreetmap.org/search?"+params.toString(),{headers:{"Accept":"application/json","Accept-Language":"fa"},signal:controller.signal});
+        if(requestId!==mapSearchSequence.current)return;
+        if(response.ok){const data=await response.json() as Array<Record<string,any>>;remote=[...remote,...data.map(item=>({lat:Number(item.lat),lon:Number(item.lon),label:String(item.display_name||item.name||queryText),type:item.type})).filter(item=>Number.isFinite(item.lat)&&Number.isFinite(item.lon)&&Math.abs(item.lat)<=90&&Math.abs(item.lon)<=180)];}
         else if(remote.length===0)throw new Error(response.status===429?"سرویس جست‌وجو موقتاً محدود شده؛ کمی بعد دوباره امتحان کن.":"سرویس جست‌وجوی مکان پاسخ نداد.");
       }
+      if(requestId!==mapSearchSequence.current)return;
       const seen=new Set<string>();const combined=[...localMatches,...remote].filter(item=>{
-        if(!Number.isFinite(item.lat)||!Number.isFinite(item.lon))return false;
+        if(!Number.isFinite(item.lat)||!Number.isFinite(item.lon)||Math.abs(item.lat)>90||Math.abs(item.lon)>180)return false;
         const key=item.lat.toFixed(4)+":"+item.lon.toFixed(4);if(seen.has(key))return false;seen.add(key);return true;
       }).slice(0,12);
-      setSearchResults(combined);if(combined.length===0)setNotice("نتیجه‌ای پیدا نشد. نام شهر یا جاذبه را کوتاه‌تر بنویس یا جست‌وجوی جهانی را امتحان کن.");
-    }catch(error){setNotice(error instanceof Error?error.message:"جست‌وجوی مکان ناموفق بود.");}
-    finally{setSearching(false);}
+      setSearchResults(combined);if(combined.length===0)setNotice("نتیجه‌ای پیدا نشد. نام شهر یا جاذبه را کوتاه‌تر بنوی یا جست‌وجوی جهانی را امتحان کن.");
+      else setNotice(combined.length.toLocaleString("fa-IR")+" نتیجه پیدا شد؛ نزدیک‌ترین تطبیق‌های محلی در ابتدای فهرست قرار گرفتند.");
+    }catch(error){if(requestId===mapSearchSequence.current)setNotice(error instanceof Error?error.message:"جست‌وجوی مکان ناموفق بود.");}
+    finally{window.clearTimeout(timeout);if(requestId===mapSearchSequence.current)setSearching(false);}
   };
 
   const setRoutePoint=(kind:"start"|"end",point:Coordinate)=>{
