@@ -21,6 +21,7 @@ const profileUpdate = await readFile(new URL("../supabase/migrations/20261208140
 const publicMapQuota = await readFile(new URL("../supabase/migrations/20261209034029_public_map_api_quota.sql", import.meta.url), "utf8");
 const mapReportPolicyFix = await readFile(new URL("../supabase/migrations/20261209034114_deduplicate_map_reports_read_policies.sql", import.meta.url), "utf8");
 const verifiedDestinations = await readFile(new URL("../supabase/migrations/20261209034941_require_verified_destinations_for_public.sql", import.meta.url), "utf8");
+const destinationIntegrity = await readFile(new URL("../supabase/migrations/20261209035541_destination_data_integrity_constraints.sql", import.meta.url), "utf8");
 const required = [
   "create table if not exists public.content_pages",
   "create table if not exists public.media_assets",
@@ -103,6 +104,11 @@ const verifiedDestinationChecks = [
   ["anonymous destination reads require published, non-demo, verified records", verifiedDestinations.includes("to anon") && verifiedDestinations.includes("verification_status = 'verified'") && verifiedDestinations.includes("is_demo = false")],
   ["authenticated destination readers retain editor access without overlapping public policies", verifiedDestinations.includes('create policy "destinations authenticated read"') && verifiedDestinations.includes("private.can_edit_content()") && !verifiedDestinations.includes("to public")],
 ];
+const destinationIntegrityChecks = [
+  ["verified destinations require a source and verification timestamp", destinationIntegrity.includes("official_source_url is not null") && destinationIntegrity.includes("source_verified_at is not null")],
+  ["published non-demo destinations must be verified", destinationIntegrity.includes("status <> 'published'") && destinationIntegrity.includes("verification_status = 'verified'")],
+  ["destination coordinates and visit duration are bounded", destinationIntegrity.includes("latitude between -90 and 90") && destinationIntegrity.includes("longitude between -180 and 180") && destinationIntegrity.includes("visit_duration_minutes between 1 and 10080")],
+];
 const failed = checks.filter(([, passed]) => !passed);
 const failedPrivate = privateChecks.filter(([, passed]) => !passed);
 const failedOperations = operationsChecks.filter(([, passed]) => !passed);
@@ -112,10 +118,11 @@ const failedSchema = schemaChecks.filter(([, passed]) => !passed);
 const failedPublicMapQuota = publicMapQuotaChecks.filter(([, passed]) => !passed);
 const failedMapReportPolicy = mapReportPolicyChecks.filter(([, passed]) => !passed);
 const failedVerifiedDestinations = verifiedDestinationChecks.filter(([, passed]) => !passed);
-if (missing.length || failed.length || failedSchema.length || failedSecurity.length || failedPrivate.length || failedOperations.length || failedLatestHardening.length || failedPublicMapQuota.length || failedMapReportPolicy.length || failedVerifiedDestinations.length) {
+const failedDestinationIntegrity = destinationIntegrityChecks.filter(([, passed]) => !passed);
+if (missing.length || failed.length || failedSchema.length || failedSecurity.length || failedPrivate.length || failedOperations.length || failedLatestHardening.length || failedPublicMapQuota.length || failedMapReportPolicy.length || failedVerifiedDestinations.length || failedDestinationIntegrity.length) {
   console.error("Supabase migration validation failed.");
   if (missing.length) console.error("Missing required SQL:", missing);
-  for (const [label] of [...failed, ...failedSchema, ...failedSecurity, ...failedPrivate, ...failedOperations, ...failedLatestHardening, ...failedPublicMapQuota, ...failedMapReportPolicy, ...failedVerifiedDestinations]) console.error("Failed:", label);
+  for (const [label] of [...failed, ...failedSchema, ...failedSecurity, ...failedPrivate, ...failedOperations, ...failedLatestHardening, ...failedPublicMapQuota, ...failedMapReportPolicy, ...failedVerifiedDestinations, ...failedDestinationIntegrity]) console.error("Failed:", label);
   process.exit(1);
 }
 const phase2DollarTags = [...phase2.matchAll(/\$[a-zA-Z_]*\$/g)].map((match) => match[0]);
@@ -125,4 +132,4 @@ if (phase2.includes("\\n") || ![...phase2TagCounts.values()].every((count) => co
   console.error("Phase 2 migration contains malformed newline escapes or unpaired dollar-quoted blocks.");
   process.exit(1);
 }
-console.log("Supabase migration structure validated (" + (required.length + checks.length + schemaChecks.length + securityChecks.length + privateChecks.length + operationsChecks.length + latestHardeningChecks.length + publicMapQuotaChecks.length + mapReportPolicyChecks.length + verifiedDestinationChecks.length + 2) + " checks).");
+console.log("Supabase migration structure validated (" + (required.length + checks.length + schemaChecks.length + securityChecks.length + privateChecks.length + operationsChecks.length + latestHardeningChecks.length + publicMapQuotaChecks.length + mapReportPolicyChecks.length + verifiedDestinationChecks.length + destinationIntegrityChecks.length + 2) + " checks).");
