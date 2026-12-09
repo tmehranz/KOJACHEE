@@ -233,6 +233,78 @@ function applyNeshanLiveLayers(map:any,trafficEnabled:boolean,poiEnabled:boolean
     }catch{/* Some vendor layers are not user-toggleable. */}
   }
 }
+
+function applyMapVisualLayer(map:any,layer:string){
+  const layers=map.getStyle?.()?.layers||[];const streetMode=layer==="streets";
+  for(const item of layers){const id=String(item.id).toLowerCase();const type=item.type;try{
+    if(type==="line"&&/(transportation|road|street|highway)/.test(id)){
+      const major=/(motorway|trunk|primary)/.test(id);
+      map.setPaintProperty(item.id,"line-color",streetMode?(major?"#d97732":"#f4b65d"):(major?"#d6a36a":"#e6cda7"));
+      map.setPaintProperty(item.id,"line-width",streetMode?["interpolate",["linear"],["zoom"],8,1.8,13,3.8,17,7.5]:["interpolate",["linear"],["zoom"],8,0.7,13,1.5,17,3.2]);
+      map.setPaintProperty(item.id,"line-opacity",streetMode?1:0.88);
+    }
+    if(type==="fill-extrusion"&&/(building)/.test(id))map.setPaintProperty(item.id,"fill-extrusion-opacity",streetMode?0.12:0.72);
+    if(type==="fill"&&/(park|landcover|landuse|grass|wood|forest|green)/.test(id))map.setPaintProperty(item.id,"fill-color",layer==="vegetation"?"#d8e9c5":"#d7e5c8");
+  }catch{/* Style layers can expose different paint properties. */}}
+}
+function ensureTerrainRelief(map:any){
+  try{
+    if(!map.getSource("kojachee-dem"))map.addSource("kojachee-dem",{type:"raster-dem",url:"https://tiles.mapterhorn.com/tilejson.json",tileSize:256});
+    if(!map.getLayer("kojachee-hillshade")){
+      const firstSymbol=map.getStyle()?.layers?.find((layer:any)=>layer.type==="symbol")?.id;
+      map.addLayer({id:"kojachee-hillshade",type:"hillshade",source:"kojachee-dem",paint:{"hillshade-exaggeration":0.72,"hillshade-shadow-color":"#675d51","hillshade-highlight-color":"#fff7e6","hillshade-accent-color":"#8a745d"}},firstSymbol);
+    }
+    map.setTerrain({source:"kojachee-dem",exaggeration:1.25});return true;
+  }catch{return false;}
+}
+async function loadVegetationPolygons(map:any){
+  if(!map?.getBounds||!map.isStyleLoaded?.())return;
+  const bounds=map.getBounds();const bbox=[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map((value:number)=>value.toFixed(5)).join(",");
+  const query='[out:json][timeout:12];(way["natural"~"^(wood|scrub|heath|grassland|wetland)$"]('+bbox+');way["landuse"~"^(forest|grass|meadow|orchard|vineyard)$"]('+bbox+');way["leisure"~"^(park|garden|nature_reserve)$"]('+bbox+'););out geom;';
+  let data:any=null;
+  for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){
+    const controller=new AbortController();const timeout=window.setTimeout(()=>controller.abort(),9000);
+    try{const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query),signal:controller.signal});if(!response.ok)throw new Error("Vegetation source unavailable");data=await response.json();break;}catch{}finally{window.clearTimeout(timeout);}
+  }
+  if(!data)return;
+  const features=(data.elements||[]).flatMap((element:any)=>{
+    const points=Array.isArray(element.geometry)?element.geometry:[];if(points.length<4)return [];
+    const ring=points.map((point:any)=>[Number(point.lon),Number(point.lat)]).filter((point:number[])=>Number.isFinite(point[0])&&Number.isFinite(point[1]));
+    if(ring.length<4)return [];if(ring[0][0]!==ring[ring.length-1][0]||ring[0][1]!==ring[ring.length-1][1])ring.push(ring[0]);
+    const tags=element.tags||{};const kind=tags.natural||tags.landuse||tags.leisure||"green";
+    return [{type:"Feature",properties:{kind,name:tags.name||""},geometry:{type:"Polygon",coordinates:[ring]}}];
+  });
+  const geojson={type:"FeatureCollection",features};const source=map.getSource("kojachee-vegetation");
+  if(source)source.setData(geojson);else{
+    map.addSource("kojachee-vegetation",{type:"geojson",data:geojson});
+    const firstSymbol=map.getStyle()?.layers?.find((layer:any)=>layer.type==="symbol")?.id;
+    map.addLayer({id:"kojachee-vegetation-fill",type:"fill",source:"kojachee-vegetation",paint:{"fill-color":["match",["get","kind"],"forest","#247a45","wood","#2f8a4c","scrub","#83ad59","heath","#a5bd65","grassland","#b4c979","meadow","#9fc56b","orchard","#75a95b","vineyard","#80a95f","wetland","#69a99b","park","#69ad67","garden","#8dbd70","#80b77b"],"fill-opacity":0.64}},firstSymbol);
+    map.addLayer({id:"kojachee-vegetation-outline",type:"line",source:"kojachee-vegetation",paint:{"line-color":"#397c4b","line-width":1,"line-opacity":0.72}},firstSymbol);
+  }
+}
+async function loadMetroLineGeometry(map:any){
+  if(!map?.getBounds||!map.isStyleLoaded?.())return;
+  const bounds=map.getBounds();const bbox=[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map((value:number)=>value.toFixed(5)).join(",");
+  const query='[out:json][timeout:12];way["railway"="subway"]('+bbox+');out geom tags;';
+  let data:any=null;
+  for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){
+    const controller=new AbortController();const timeout=window.setTimeout(()=>controller.abort(),9000);
+    try{const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query),signal:controller.signal});if(!response.ok)throw new Error("Metro source unavailable");data=await response.json();break;}catch{}finally{window.clearTimeout(timeout);}
+  }
+  if(!data)return;
+  const features=(data.elements||[]).flatMap((element:any)=>{
+    const points=Array.isArray(element.geometry)?element.geometry:[];const coordinates=points.map((point:any)=>[Number(point.lon),Number(point.lat)]).filter((point:number[])=>Number.isFinite(point[0])&&Number.isFinite(point[1]));
+    if(coordinates.length<2)return [];
+    const tags=element.tags||{};return [{type:"Feature",properties:{name:tags.name||tags.ref||"خط مترو",ref:tags.ref||"",colour:tags.colour||tags.color||"#3976c8"},geometry:{type:"LineString",coordinates}}];
+  });
+  const geojson={type:"FeatureCollection",features};const source=map.getSource("kojachee-metro-lines");
+  if(source)source.setData(geojson);else{
+    map.addSource("kojachee-metro-lines",{type:"geojson",data:geojson});
+    map.addLayer({id:"kojachee-metro-line-casing",type:"line",source:"kojachee-metro-lines",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#fff","line-width":["interpolate",["linear"],["zoom"],10,4,15,9]}});
+    map.addLayer({id:"kojachee-metro-line",type:"line",source:"kojachee-metro-lines",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":["coalesce",["get","colour"],"#3976c8"],"line-width":["interpolate",["linear"],["zoom"],10,2.4,15,5.5]}});
+  }
+}
+
 function applyKojacheeCartography(map:any,palette:any){
   const layers=map.getStyle?.()?.layers||[];
   for(const layer of layers){
