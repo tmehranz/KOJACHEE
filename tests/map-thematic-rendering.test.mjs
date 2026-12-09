@@ -61,3 +61,19 @@ test("vegetation and metro overlays are cached to avoid repeated external reques
   assert.ok(map.includes('const cacheKey="vegetation:"+bbox'));
   assert.ok(map.includes('const cacheKey="metro:"+bbox'));
 });
+
+test("thematic overlays are hidden outside their selected layer and restored on selection", () => {
+  assert.ok(map.includes('setVisible("kojachee-vegetation-fill",layer==="vegetation")'));
+  assert.ok(map.includes('setVisible("kojachee-vegetation-outline",layer==="vegetation")'));
+  assert.ok(map.includes('setVisible("kojachee-metro-line",layer==="metro")'));
+  assert.ok(map.includes('setVisible("kojachee-metro-line-casing",layer==="metro")'));
+  assert.ok(map.includes('layout:{visibility:"visible"}'));
+});
+
+test("stale nearby searches are aborted and cannot overwrite the currently selected layer", () => {
+  assert.ok(map.includes("let nearbySearchSequence=0"));
+  assert.ok(map.includes("activeNearbySearchController?.abort()"));
+  assert.ok(map.includes("if(requestId!==nearbySearchSequence)return"));
+  assert.ok(map.includes("setExternalPlaces(merged)"));
+  assert.ok(map.includes("setSearching(false)"));
+});
