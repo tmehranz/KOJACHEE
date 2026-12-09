@@ -543,7 +543,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       }
     };
     void supabase.auth.getSession().then(({data}:any)=>loadCloudFavorites(data.session));
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{void loadCloudFavorites(session);});
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{queueMicrotask(()=>{void loadCloudFavorites(session);});});
     return()=>{active=false;subscription.unsubscribe();};
   },[]);
 
