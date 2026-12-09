@@ -35,5 +35,5 @@ test("product detail view shows identifiers and per-product shipping costs", () 
 });
 
 test("database enforces compare-at price to be at least the sale price", () => {
-  assert.match(migration, /compare_at_price_toman is null[\\s\\S]*compare_at_price_toman >= price_toman/);
+  assert.match(migration, /compare_at_price_toman is null[\s\S]*compare_at_price_toman >= price_toman/);
 });
