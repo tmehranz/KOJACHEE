@@ -1573,3 +1573,10 @@ footer{padding-bottom:112px}
 .kojachee-map-offline-list article button{padding:6px 8px;font-size:11px}
 .kojachee-map-offline-list article button:last-child{color:#a43d3d}
 @media(max-width:600px){.kojachee-map-offline-tools{padding:11px}.kojachee-map-offline-list article{grid-template-columns:minmax(0,1fr) auto auto}.kojachee-map-offline-list article button{padding:6px}}
+/* Cloud trip actions and synced itinerary list */
+.kojachee-map-trip-save-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kojachee-map-trip-save-actions button{border:1px solid var(--primary,#315d45);border-radius:10px;padding:9px 10px;background:var(--surface,#fff);color:var(--primary,#315d45);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.kojachee-map-trip-save-actions button:last-child{background:var(--primary,#315d45);color:#fff}
+.kojachee-map-trip-save-actions button:disabled{opacity:.55;cursor:wait}
+.kojachee-map-cloud-trip-list> b{padding:3px 2px;color:var(--text,#24352b)}
+@media(max-width:420px){.kojachee-map-trip-save-actions{grid-template-columns:1fr}}
