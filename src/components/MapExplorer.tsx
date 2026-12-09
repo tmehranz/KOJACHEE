@@ -4,7 +4,7 @@ import { planTehranTransitRoute } from "../lib/tehran-transit";
 import {
   LocateFixed, Plus, Minus, Search, Route as RouteIcon, MapPin, Layers3,
   Navigation, X, Save, Trash2, Pencil, Globe2, Map as MapIcon, Fuel,
-  Tent, Mountain, Store, Utensils, Wrench, Hotel, ParkingCircle, Cross,
+  Tent, Mountain, Trees, Store, Utensils, Wrench, Hotel, ParkingCircle, Cross,
   ShieldAlert, Ship, Compass, Clock3, Ruler, AlertCircle, CheckCircle2, Flag, RefreshCw, ShieldCheck,
   Mic, Heart, Share2, Volume2, VolumeX, Wind, Navigation2, Home
 } from "lucide-react";
