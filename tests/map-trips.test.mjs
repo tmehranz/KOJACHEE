@@ -33,3 +33,24 @@ test("cloud trip merge is unique and keeps most recent incoming copy", () => {
   assert.equal(mergeCloudTrips([first],[newer]).length,1);
   assert.equal(mergeCloudTrips([first],[newer])[0].bundle.title,"سفر ویرایش‌شده");
 });
+
+test("cloud trip snapshots preserve safe routing preferences", () => {
+  const result = normalizeCloudTripSnapshot({
+    bundle,
+    routeStops: [],
+    routeMode: "truck",
+    routePreferences: {
+      trafficStrategy: "typical", avoidTolls: true, avoidHighways: true,
+      avoidTrafficZone: true, avoidOddEvenZone: false,
+      truckHeight: "3.8", truckWidth: "2.4", truckLength: "8.5", truckWeight: "12",
+      scheduleDateTime: "2026-12-10T08:30", scheduleType: "ArriveAt",
+      ignoredAdminField: "must-not-be-saved"
+    }
+  });
+  assert.equal(result?.routePreferences.trafficStrategy, "typical");
+  assert.equal(result?.routePreferences.avoidTolls, true);
+  assert.equal(result?.routePreferences.truckHeight, "3.8");
+  assert.equal(result?.routePreferences.scheduleType, "ArriveAt");
+  assert.ok(result);
+  assert.equal("ignoredAdminField" in result.routePreferences, false);
+});
