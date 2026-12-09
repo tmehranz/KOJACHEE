@@ -29,7 +29,7 @@ test("Neshan proxy only accepts configured origins and POST requests", () => {
 
 test("Neshan proxy validates signed-in sessions and keeps advanced services account-only", () => {
   assert.ok(proxy.includes('/auth/v1/user'));
-  assert.ok(proxy.includes('if (authorization?.startsWith("Bearer "))'));
+  assert.ok(proxy.includes('if (authorization?.startsWith("Bearer ") && !authorization.slice(7).startsWith("sb_publishable_"))'));
   assert.ok(proxy.includes("user?.id && user?.is_anonymous !== true"));
   assert.ok(proxy.includes("if (!authenticatedUserId && !publicActions.has(action))"));
   assert.ok(proxy.includes('Deno.env.get("NESHAN_SERVICE_KEY")'));
