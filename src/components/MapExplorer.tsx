@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { supabase } from "../lib/supabase";
 import { planTehranTransitRoute } from "../lib/tehran-transit";
 import { decodeEncodedPolyline } from "../lib/map-geometry";
+import { validateRouteAlternative } from "../lib/map-routing";
 import { geolocationFailureMessage, isFreshCachedGps, isValidGpsCoordinates } from "../lib/map-geolocation";
 import { scoreMapSearchMatch } from "../lib/map-search";
 import {
@@ -131,7 +132,7 @@ function parseNeshanRoute(route:any):RouteAlternative|null{
   const legDuration=legs.reduce((sum:any,leg:any)=>sum+Number(leg.duration?.value??leg.duration??0),0);
   const distanceMeters=routeDistance||legDistance;
   const durationSeconds=routeDuration||legDuration;
-  return {distance:distanceMeters/1000,time:durationSeconds,steps:steps.slice(0,40),maneuvers,coordinates};
+  return validateRouteAlternative({distance:distanceMeters/1000,time:durationSeconds,steps:steps.slice(0,40),maneuvers,coordinates});
 }
 function parseValhallaTrip(trip:any):RouteAlternative|null{
   if(!trip?.legs?.length)return null;
@@ -151,7 +152,7 @@ function parseValhallaTrip(trip:any):RouteAlternative|null{
     offset+=leg.length;
   });
   const summary=trip.summary||{};
-  return {distance:Number(summary.length||0),time:Number(summary.time||0),steps:maneuvers.map(step=>step.instruction).slice(0,30),maneuvers,coordinates};
+  return validateRouteAlternative({distance:Number(summary.length||0),time:Number(summary.time||0),steps:maneuvers.map(step=>step.instruction).slice(0,30),maneuvers,coordinates});
 }
 const mapReportTypes=[
   {id:"traffic",label:"ترافیک سنگین",icon:"🚗",hours:3},
