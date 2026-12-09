@@ -53,6 +53,8 @@ const modes = [
 const mapCategoryColors:Record<string,string>={tourism:"#b78a42",nature:"#36845a",camping:"#a36b38",accommodation:"#6e719e",fuel:"#df7d35",repair:"#66717c",market:"#8d7a45",shop:"#6b8c75",restaurant:"#bd704d",parking:"#647f9a",health:"#c65b61",emergency:"#bb4444",services:"#8a765a",viewpoint:"#4d947f",water:"#398eaa",transport:"#597e9f",ferry:"#4b91a7",atm:"#607f9b",bank:"#657b8c",toilet:"#6e8d92",ev_charging:"#4d9d82",police:"#426d9c",airport:"#5d789e",railway:"#6f7d8c",bus_stop:"#6a8b9b",metro:"#4673bd",metro_entrance:"#3976c8",taxi:"#b79a3d",picnic_site:"#77a45d",cafe:"#a97854",historical:"#a88754",hotel:"#8b719a",park:"#4e9a61",entertainment:"#bd6d83",garden:"#68a36b",shopping_mall:"#9b7aa3",water_park:"#459fb1",lodging:"#8a769b",bus_station:"#6b8295",train_station:"#687a8b",helal_ahmar:"#c74e56"};
 const thematicGeojsonCache=new Map<string,{savedAt:number;data:any}>();
 const THEMATIC_CACHE_TTL=5*60*1000;
+let nearbySearchSequence=0;
+let activeNearbySearchController:AbortController|null=null;
 const nearbyPlacesCache=new Map<string,{savedAt:number;places:MapPlace[]}>();
 const NEARBY_CACHE_TTL=10*60*1000;
 
@@ -1157,6 +1159,8 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   };
 
   const findNearbyOSM=async(selectedCategoriesOverride:string[]=categoryFilter)=>{
+    const requestId=++nearbySearchSequence;
+    activeNearbySearchController?.abort();activeNearbySearchController=null;
     const selectedCategories=selectedCategoriesOverride;
     if(selectedCategories.length===0){setNotice("ابتدا دسته‌های موردنظر را انتخاب کن.");setShowLayers(true);return;}
     if(selectedCategories.length>12){setNotice("برای حفظ سرعت، حداکثر ۱۲ گروه موضوعی را هم‌زمان انتخاب کن.");return;}
@@ -1228,7 +1232,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     try{
       let result:any=null,lastError:unknown=null;
       for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){
-        const controller=new AbortController();const timeout=window.setTimeout(()=>controller.abort(),11000);
+        const controller=new AbortController();activeNearbySearchController=controller;const timeout=window.setTimeout(()=>controller.abort(),11000);
         try{
           const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(queryText),signal:controller.signal});
           if(!response.ok)throw new Error(response.status===429||response.status===504?"سرویس داده نقشه موقتاً شلوغ است.":"پاسخ سرویس داده نقشه معتبر نبود.");
@@ -1236,6 +1240,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         }catch(error){lastError=error;}
         finally{window.clearTimeout(timeout);}
       }
+      if(requestId!==nearbySearchSequence)return;
       if(!result)throw lastError instanceof Error?lastError:new Error("سرویس‌های داده نقشه در دسترس نیستند.");
       const found=(result.elements||[]).map((item:any)=>{
         const tags=item.tags||{};const coords=item.center||item;
@@ -1248,13 +1253,14 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         return {id:"osm:"+item.type+":"+item.id,name:String(tags.name||tags.brand||tags.operator||""),category,province:tags["addr:province"]||null,city:tags["addr:city"]||tags["addr:town"]||null,address:address||null,description:tags.description||null,latitude:Number(coords.lat),longitude:Number(coords.lon),phone:tags.phone||tags["contact:phone"]||null,website:tags.website||tags["contact:website"]||null,opening_hours:tags.opening_hours||null,travel_modes:["auto","pedestrian"],tags:[...Object.entries(tags).filter(([key])=>!key.startsWith("addr:")).map(([key,value])=>key+"="+String(value)).slice(0,17),...transitTags],access_notes:null,safety_notes:null,official_source_url:"https://www.openstreetmap.org/"+item.type+"/"+item.id,verification_status:"unverified",status:"external",created_at:"",source_kind:"osm"};
       }).filter((item:any)=>item.name&&Number.isFinite(item.latitude)&&Number.isFinite(item.longitude)) as MapPlace[];
       const neshanPlaces=await neshanNearbyPromise;
+      if(requestId!==nearbySearchSequence)return;
       const merged=[...neshanPlaces,...found].filter((place,index,array)=>array.findIndex(other=>other.id===place.id||(Math.abs(Number(other.latitude)-Number(place.latitude))<0.0007&&Math.abs(Number(other.longitude)-Number(place.longitude))<0.0007))===index);
       nearbyPlacesCache.set(cacheKey,{savedAt:Date.now(),places:merged});
       if(nearbyPlacesCache.size>40){const oldest=[...nearbyPlacesCache.entries()].sort((a,b)=>a[1].savedAt-b[1].savedAt)[0];if(oldest)nearbyPlacesCache.delete(oldest[0]);}
-      setExternalPlaces(current=>[...current,...merged].filter((place,index,array)=>array.findIndex(other=>other.id===place.id||(Math.abs(Number(other.latitude)-Number(place.latitude))<0.0007&&Math.abs(Number(other.longitude)-Number(place.longitude))<0.0007))===index));setMapDataUpdatedAt(new Date().toISOString());
+      setExternalPlaces(merged);setMapDataUpdatedAt(new Date().toISOString());
       setNotice(merged.length?merged.length.toLocaleString("fa-IR")+" مکان از منابع نقشه در محدوده فعلی پیدا شد. اطلاعات بیرونی تا بررسی کجاچی تأییدشده محسوب نمی‌شوند.":"در محدوده فعلی مکان نام‌دار سازگاری پیدا نشد.");
-    }catch(error){setNotice(error instanceof Error?error.message:"جست‌وجوی مکان‌های اطراف ناموفق بود.");}
-    finally{setSearching(false);}
+    }catch(error){if(requestId===nearbySearchSequence){setNotice(error instanceof Error?error.message:"جست‌وجوی مکان‌های اطراف ناموفق بود.");}}
+    finally{if(requestId===nearbySearchSequence){activeNearbySearchController=null;setSearching(false);}}
   };
   const toggleCategory=(id:string)=>{
     const next=categoryFilter.includes(id)?categoryFilter.filter(value=>value!==id):[...categoryFilter,id];
