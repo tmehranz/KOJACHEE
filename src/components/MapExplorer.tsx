@@ -188,7 +188,16 @@ const mapReportTypes=[
   {id:"road_closure",label:"انسداد یا محدودیت مسیر",icon:"⛔",hours:6},
   {id:"hazard",label:"خطر در مسیر",icon:"⚡",hours:6},
   {id:"map_error",label:"اشکال نقشه",icon:"🗺️",hours:24*30},
-  {id:"missing_place",label:"مکان ثبت‌نشده",icon:"📍",hours:24*30}
+  {id:"missing_place",label:"مکان ثبت‌نشده",icon:"📍",hours:24*30},
+  {id:"pothole",label:"چاله یا خرابی آسفالت",icon:"🕳️",hours:24},
+  {id:"roadworks",label:"عملیات عمرانی",icon:"🚧",hours:24},
+  {id:"flooding",label:"آب‌گرفتگی",icon:"🌊",hours:6},
+  {id:"landslide",label:"ریزش کوه یا سنگ",icon:"⛰️",hours:12},
+  {id:"ice",label:"یخ‌زدگی و لغزندگی",icon:"🧊",hours:8},
+  {id:"animal",label:"حضور حیوان در جاده",icon:"🦌",hours:3},
+  {id:"road_condition",label:"وضعیت نامناسب جاده",icon:"🛣️",hours:24},
+  {id:"wrong_direction",label:"اشتباه در مسیر یا جهت",icon:"↪️",hours:24},
+  {id:"new_road",label:"راه یا مسیر جدید",icon:"🆕",hours:24*30}
 ] as const;
 const defaultMapPalette={background:"#f3f1e7",water:"#b9d8d1",green:"#d7e5c8",road:"#e4c69a",majorRoad:"#c98e55",building:"#e8dfd0",text:"#385446",halo:"#f8f6ed"} as const;
 let neshanSdkPromise:Promise<any>|null=null;
@@ -986,7 +995,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     }
   };
 
-  const useMyLocationAsOrigin=async()=>{setMapPointMenu(null);setCategoryPanelOpen(false);setShowLayers(false);setMapPanelOpen(true);if(gpsPoint){setRouteStart(gpsPoint);setRoutePick("end");setNotice("موقعیت من به‌عنوان مبدأ ثبت شد؛ اکنون مقصد را انتخاب کن.");return;}await locateMe();setRoutePick("end");setNotice("موقعیت من به‌عنوان مبدأ ثبت شد؛ اکنون مقصد را انتخاب کن.");};
+  const useMyLocationAsOrigin=async()=>{setMapPointMenu(null);setCategoryPanelOpen(false);setShowLayers(false);setMapPanelOpen(true);if(gpsPoint){setRouteStart(gpsPoint);setRoutePick("end");setNotice("موقعیت من به‌عنوان مبدأ ثبت شد؛ اکنون مقصد را انتخاب کن.");return;}await locateMe();let cached:any=null;try{cached=JSON.parse(localStorage.getItem("kojachee-map-last-position")||"null");}catch{}if(cached&&isFreshCachedGps(cached)){const point={lat:Number(cached.lat),lon:Number(cached.lon),label:"موقعیت فعلی من"};setRouteStart(point);setRoutePick("end");setNotice("موقعیت من به‌عنوان مبدأ ثبت شد؛ اکنون مقصد را انتخاب کن.");}else{setRoutePick(null);setNotice("موقعیت GPS دریافت نشد؛ مبدأ ثبت نشد. مجوز مکان‌یابی و GPS را بررسی کن.");}};
   const swapRoute=()=>{
     const next=swapRouteEndpoints(routeStart,routeEnd);setRouteStart(next.start);setRouteEnd(next.end);setRouteInfo(null);setRouteAlternatives([]);setSelectedRouteAlternative(0);setRouteError("");setRouteStops([]);setNotice("مبدأ و مقصد جابه‌جا شدند؛ مسیر را دوباره محاسبه کن.");
   };
@@ -1672,6 +1681,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     <div className="kojachee-map-toolbar">
       <form className="kojachee-map-search" onSubmit={searchMap} aria-busy={searching}><Search size={17}/><input aria-label="جست‌وجوی شهر، مکان یا نشانی" value={searchText} onChange={event=>setSearchText(event.target.value)} placeholder={world?"جست‌وجوی شهر یا مکان در جهان":"جست‌وجوی شهر، جاذبه یا نشانی در ایران"}/>{searchText&&<button type="button" className="kojachee-map-search-clear" aria-label="پاک‌کردن جست‌وجو" onClick={()=>{setSearchText("");setSearchResults([]);}}> <X size={15}/> </button>}<button type="submit" disabled={searching}>{searching?"در حال جست‌وجو…":"جست‌وجو"}</button></form>
       <button type="button" className="kojachee-map-tool" onClick={locateMe}><LocateFixed size={17}/> موقعیت من</button>
+      {!adminMode&&<button type="button" className="kojachee-map-tool" onClick={()=>{setAirQualityOpen(true);void loadAirQuality();}} disabled={airQualityLoading}><Wind size={17}/> کیفیت هوای محدوده</button>}
       {adminMode&&<button type="button" className={"kojachee-map-tool "+(editMode?"active":"")} onClick={()=>{setEditMode(value=>!value);setFormOpen(false);}}><Pencil size={16}/> {editMode?"خروج از ویرایش":"حالت ویرایش نقشه"}</button>}
       <button type="button" className="kojachee-map-tool" onClick={()=>setShowLayers(value=>!value)}><Layers3 size={17}/> لایه‌ها</button>
       <button type="button" className="kojachee-map-tool" onClick={()=>{const center=mapRef.current?.getCenter();setReportPoint(gpsPoint|| (center?{lat:center.lat,lon:center.lng,label:"محدوده فعلی نقشه"}:null));setReportOpen(true);}}><Flag size={16}/> گزارش مسیر / اصلاح نقشه</button>
