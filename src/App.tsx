@@ -50,7 +50,9 @@ const defaultSiteSettings: SiteSettings = {
 
 type PublishedProductRow = {
   id: string; name: string; description: string | null; price_toman: number | string;
-  stock_quantity: number; gallery_urls: string[] | null; shipping_fee_toman: number | string; shipping_additional_unit_toman: number | string; categories?: { name?: string } | null;
+  stock_quantity: number; gallery_urls: string[] | null; shipping_fee_toman: number | string; shipping_additional_unit_toman: number | string;
+  brand: string | null; sku: string | null; barcode: string | null; unit: string | null; compare_at_price_toman: number | string | null; low_stock_threshold: number;
+  categories?: { name?: string } | null;
 };
 type PublishedDestinationRow = {
   id: string; name: string; province: string; region: string | null; summary: string | null;
@@ -68,6 +70,9 @@ function mapServerProduct(row: PublishedProductRow) {
     category: row.categories?.name || "تجهیزات سفر",
     price: Math.max(0, Number(row.price_toman) || 0),
     tag: "محصول کجاچی", image: row.gallery_urls?.[0] || "", description: row.description || "",
+    brand: row.brand || "", sku: row.sku || "", barcode: row.barcode || "", unit: row.unit || "عدد",
+    compareAtPrice: row.compare_at_price_toman === null ? null : Math.max(0, Number(row.compare_at_price_toman) || 0),
+    lowStockThreshold: Math.max(0, Number(row.low_stock_threshold) || 0),
     dbId: row.id, stockQuantity: Math.max(0, Number(row.stock_quantity) || 0),
     shippingFeeToman: Math.max(0, Number(row.shipping_fee_toman) || 0),
     shippingAdditionalUnitToman: Math.max(0, Number(row.shipping_additional_unit_toman) || 0)
@@ -727,8 +732,9 @@ function ProductModal({ product, live, available, close, add }: { product: typeo
       <span className="productmodal-image-status">{live ? (product.image ? "تصویر ثبت‌شده" : "بدون تصویر") : "تصویر نمونه مشابه"}</span>
     </div>
     <div className="productmodal-content"><span className="eyebrow">{product.category} · {live ? "اطلاعات منتشرشده" : "نمونه اولیه"}</span><h2>{product.name}</h2><p>{product.description?.trim() || (live ? "توضیحات تکمیلی این کالا هنوز ثبت نشده است؛ پیش از خرید مشخصات فنی را از فروشنده استعلام کن." : "این کالا و اطلاعات آن نمونه اولیه است و برای سفارش واقعی تأیید نشده است.")}</p>
+      {(product.brand || product.sku || product.barcode || product.unit) && <div className="productmodal-identifiers">{product.brand && <span><small>برند</small><b>{product.brand}</b></span>}{product.sku && <span><small>کد کالا</small><b>{product.sku}</b></span>}{product.barcode && <span><small>بارکد</small><b>{product.barcode}</b></span>}{product.unit && <span><small>واحد فروش</small><b>{product.unit}</b></span>}</div>}
       {live && <div className="productmodal-meta"><div><small>وضعیت موجودی</small><b>{available ? "موجود" : "ناموجود"}</b></div><div><small>هزینه پایه ارسال</small><b>{toman(product.shippingFeeToman ?? 0)}</b></div><div><small>هر واحد اضافه</small><b>{toman(product.shippingAdditionalUnitToman ?? 0)}</b></div></div>}
-      <strong className="product-price">{toman(product.price)}</strong><button className="primary" onClick={add} disabled={!live || !available}>{!live ? "نمونه · غیرقابل سفارش" : available ? "افزودن به سبد" : "ناموجود"} <ShoppingBag size={16}/></button><small className="notice">{!live ? "قیمت و تصویر این محصول نمونه‌اند و به معنی موجودی یا امکان ثبت سفارش واقعی نیستند." : available ? "ثبت سفارش به‌صورت پرداخت در محل انجام می‌شود؛ پرداخت آنلاین هنوز متصل نیست." : "موجودی این محصول در حال حاضر صفر است."}</small></div>
+      <div className="productmodal-prices">{product.compareAtPrice && product.compareAtPrice > product.price && <del>{toman(product.compareAtPrice)}</del>}<strong className="product-price">{toman(product.price)} <small>تومان</small></strong></div><button className="primary" onClick={add} disabled={!live || !available}>{!live ? "نمونه · غیرقابل سفارش" : available ? "افزودن به سبد" : "ناموجود"} <ShoppingBag size={16}/></button><small className="notice">{!live ? "قیمت و تصویر این محصول نمونه‌اند و به معنی موجودی یا امکان ثبت سفارش واقعی نیستند." : available ? "ثبت سفارش به‌صورت پرداخت در محل انجام می‌شود؛ پرداخت آنلاین هنوز متصل نیست." : "موجودی این محصول در حال حاضر صفر است."}</small></div>
   </section></div>;
 }
 
