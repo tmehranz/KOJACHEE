@@ -89,7 +89,7 @@ export function normalizeCloudTripSnapshot(value: unknown): CloudTripSnapshot | 
   const allowedModes = ["auto", "pedestrian", "bicycle", "motorcycle", "truck", "transit"];
   const routeMode = allowedModes.includes(input.routeMode) ? input.routeMode : "auto";
   const preferences = input.routePreferences && typeof input.routePreferences === "object" ? input.routePreferences : {};
-  const dimension = (value: unknown) => typeof value === "string" && /^\\d{0,3}(?:\\.\\d{0,2})?$/.test(value) ? value : "";
+    const dimension = (value: unknown) => typeof value === "string" && /^\d{0,3}(?:\.\d{0,2})?$/.test(value) ? value : "";
   const trafficStrategy = ["live", "no_traffic", "typical"].includes(preferences.trafficStrategy) ? preferences.trafficStrategy : "live";
   const scheduleType = preferences.scheduleType === "ArriveAt" ? "ArriveAt" : "DepartAt";
   const routePreferences = {
