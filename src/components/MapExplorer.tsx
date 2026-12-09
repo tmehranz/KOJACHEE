@@ -266,6 +266,7 @@ function applyMapVisualLayer(map:any,layer:string){
   setVisible("kojachee-transit-route-line",layer==="transit");
   setVisible("kojachee-transit-route-casing",layer==="transit");
   setVisible("kojachee-transit-route-label",layer==="transit");
+  setVisible("kojachee-elevation-labels",layer==="terrain");
   const ensureRaster=(id:string,url:string,attribution:string,visible:boolean,opacity:number)=>{
     const sourceId=id+"-source";
     if(!map.getSource(sourceId))map.addSource(sourceId,{type:"raster",tiles:[url],tileSize:256,attribution});
@@ -294,6 +295,31 @@ function ensureTerrainRelief(map:any){
     }else map.setLayoutProperty("kojachee-hillshade","visibility","visible");
     map.setTerrain({source:"kojachee-dem",exaggeration:1.25});return true;
   }catch{return false;}
+}
+async function loadTerrainElevationPoints(map:any){
+  if(!map?.getBounds||!map.isStyleLoaded?.()||map.getZoom()<8)return;
+  const bounds=map.getBounds();const bbox=[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map((value:number)=>value.toFixed(5)).join(",");
+  const query='[out:json][timeout:12];node["natural"="peak"]["ele"]('+bbox+');out center tags 250;';
+  const cacheKey="elevation:"+bbox;const cached=thematicGeojsonCache.get(cacheKey);
+  let data:any=cached&&Date.now()-cached.savedAt<THEMATIC_CACHE_TTL?cached.data:null;
+  if(!data)for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){
+    const controller=new AbortController();const timeout=window.setTimeout(()=>controller.abort(),9000);
+    try{const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query),signal:controller.signal});if(!response.ok)throw new Error("Elevation labels unavailable");data=await response.json();break;}catch{}finally{window.clearTimeout(timeout);}
+  }
+  if(!data)return;
+  thematicGeojsonCache.set(cacheKey,{savedAt:Date.now(),data});
+  if(thematicGeojsonCache.size>50)thematicGeojsonCache.delete(thematicGeojsonCache.keys().next().value!);
+  const features=(data.elements||[]).flatMap((item:any)=>{
+    const tags=item.tags||{};const elevation=Number(String(tags.ele||"").replace(",",".").replace(/\s*m$/i,""));
+    const lat=Number(item.lat??item.center?.lat),lon=Number(item.lon??item.center?.lon);
+    if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(elevation))return [];
+    return [{type:"Feature",properties:{name:String(tags.name||"قله"),elevation:Math.round(elevation)},geometry:{type:"Point",coordinates:[lon,lat]}}];
+  });
+  const geojson={type:"FeatureCollection",features};const source=map.getSource("kojachee-elevation-points");
+  if(source)source.setData(geojson);else{
+    map.addSource("kojachee-elevation-points",{type:"geojson",data:geojson});
+    map.addLayer({id:"kojachee-elevation-labels",type:"symbol",source:"kojachee-elevation-points",layout:{"text-field":["concat",["get","name"]," · ",["to-string",["get","elevation"]]," m"],"text-size":["interpolate",["linear"],["zoom"],8,9,14,12],"text-offset":[0,1.1],"text-anchor":"top","text-font":["Noto Sans Regular"]},paint:{"text-color":"#5c5140","text-halo-color":"#fff8e8","text-halo-width":1.5}});
+  }
 }
 async function loadVegetationPolygons(map:any){
   if(!map?.getBounds||!map.isStyleLoaded?.()||map.getZoom()<9)return;
@@ -841,8 +867,9 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     map.once("style.load",()=>{
       applyKojacheeCartography(map,mapPalette);
       applyMapVisualLayer(map,mapVisualLayer);
-      if(mapVisualLayer==="terrain"&&!ensureTerrainRelief(map))setVisualLayerNotice("منبع ارتفاعی در دسترس نیست؛ نمای پایه توپوگرافیک نمایش داده می‌شود.");
+      if(mapVisualLayer==="terrain"){if(!ensureTerrainRelief(map))setVisualLayerNotice("منبع ارتفاعی در دسترس نیست؛ نمای پایه توپوگرافیک نمایش داده می‌شود.");void loadTerrainElevationPoints(map);}
       if(mapVisualLayer==="vegetation")void loadVegetationPolygons(map);
+      if(mapVisualLayer==="terrain")void loadTerrainElevationPoints(map);
       if(mapVisualLayer==="metro")void loadMetroLineGeometry(map);
       if(mapVisualLayer==="protected")void loadProtectedAreas(map);
       if(mapVisualLayer==="trails")void loadHikingTrails(map);
@@ -883,6 +910,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     if(map.isStyleLoaded?.())apply();else map.once("style.load",apply);
     const refresh=()=>{
       if(mapVisualLayer==="vegetation"&&map.getZoom()>=9)void loadVegetationPolygons(map);
+      if(mapVisualLayer==="terrain"&&map.getZoom()>=8)void loadTerrainElevationPoints(map);
       if(mapVisualLayer==="metro"&&map.getZoom()>=10){void loadMetroLineGeometry(map);void findNearbyOSM(["metro_entrance"]);}
       if(mapVisualLayer==="protected"&&map.getZoom()>=8)void loadProtectedAreas(map);
       if(mapVisualLayer==="trails"&&map.getZoom()>=12)void loadHikingTrails(map);
