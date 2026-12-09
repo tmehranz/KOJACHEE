@@ -106,7 +106,7 @@ function parseNeshanHistoricalRoute(route:any):RouteAlternative|null{
   }
   const distanceMeters=Number(route?.distance||0);
   const durationMinutes=Number(route?.duration||0);
-  return {coordinates,distance:distanceMeters/1000,time:durationMinutes*60,steps,maneuvers};
+  return validateRouteAlternative({coordinates,distance:distanceMeters/1000,time:durationMinutes*60,steps,maneuvers});
 }
 function parseNeshanRoute(route:any):RouteAlternative|null{
   const coordinates=decodePolyline5(String(route?.overview_polyline?.points||""));
