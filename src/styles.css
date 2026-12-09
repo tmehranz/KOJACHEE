@@ -85,6 +85,7 @@ img{max-width:100%}
 .dest-image-status{position:absolute;top:14px;left:14px;padding:5px 8px;border:1px solid rgba(255,255,255,.18);border-radius:30px;background:rgba(22,45,33,.58);color:rgba(255,255,255,.92);font-size:9px;backdrop-filter:blur(8px)}
 .destphoto-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#57735c;background:radial-gradient(circle at 75% 20%,#f0e9d8,transparent 35%),linear-gradient(145deg,#dce7d9,#b7c8b7)}
 .destphoto-placeholder span{font-size:10px;font-weight:700}
+.destphoto.image-unavailable:after,.productvisual.image-unavailable:after{content:"تصویر در دسترس نیست";position:absolute;z-index:2;top:12px;left:12px;padding:5px 8px;border:1px solid rgba(255,255,255,.2);border-radius:30px;background:rgba(22,45,33,.62);color:#fff;font-size:9px;backdrop-filter:blur(8px)}
 .heart{position:absolute;top:13px;right:13px;z-index:2;width:38px;height:38px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.55);border-radius:50%;background:rgba(255,255,255,.89);color:#526a59;box-shadow:0 3px 12px rgba(18,44,29,.12);transition:transform .2s,background .2s}
 .heart:hover{transform:scale(1.08)}
 .heart.chosen{background:#fff0eb;color:#b85f50}
@@ -371,6 +372,7 @@ footer p{margin:0}
   .connection-state{display:none}
   .installbtn{padding:8px;font-size:0}
   .installbtn svg{width:17px;height:17px}
+  .accountbtn{min-height:36px;padding:0 8px;gap:4px;font-size:9px}.accountbtn svg{width:15px;height:15px}
   .menupanel{top:62px;right:10px}
   .app main{width:calc(100% - 28px);padding:18px 0 42px}
   .hero{border-radius:22px}
@@ -501,6 +503,7 @@ footer p{margin:0}
   .brand b{font-size:16px}
   .brandmark{width:34px;height:34px}
   .stafflink{font-size:8px;padding:7px 5px}
+  .stafflink{display:none}.accountbtn{width:35px;height:35px;min-height:35px;padding:0;justify-content:center;font-size:0}
   .iconbtn,.cartbtn{width:35px;height:35px}
   .productgrid{gap:8px}
   .productvisual{height:116px}
