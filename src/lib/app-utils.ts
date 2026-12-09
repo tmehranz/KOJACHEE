@@ -40,3 +40,26 @@ export function matchesSearch(query: unknown, fields: unknown[]): boolean {
   const haystack = normalizeMapSearchText(fields.filter((field) => typeof field === "string").join(" "));
   return needle.split(" ").filter(Boolean).every((word) => haystack.includes(word));
 }
+
+export type MainAppTab = "home" | "tourism" | "map" | "store" | "trips" | "content" | "management";
+const mainAppTabs = new Set<MainAppTab>(["home","tourism","map","store","trips","content","management"]);
+
+export function resolveMainAppTab(href: string): MainAppTab {
+  try {
+    const url = new URL(href);
+    if (url.searchParams.get("page")) return "content";
+    const requested = url.searchParams.get("tab") as MainAppTab | null;
+    return requested && mainAppTabs.has(requested) ? requested : "home";
+  } catch {
+    return "home";
+  }
+}
+
+export function buildMainAppTabUrl(href: string, tab: MainAppTab, pageSlug = ""): string {
+  const url = new URL(href);
+  if (tab === "content" && pageSlug.trim()) url.searchParams.set("page", pageSlug.trim());
+  else url.searchParams.delete("page");
+  if (tab === "home") url.searchParams.delete("tab");
+  else url.searchParams.set("tab", tab);
+  return url.pathname + url.search + url.hash;
+}
