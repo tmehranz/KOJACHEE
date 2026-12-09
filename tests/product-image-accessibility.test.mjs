@@ -8,6 +8,10 @@ const styles = await readFile(new URL("../src/styles.css", import.meta.url), "ut
 test("product cards render accessible lazy-loaded images or a clear missing-image state", () => {
   assert.match(app, /<img className="product-card-image" src=\{product\.image\} alt=\{\(publicProductsLive \? "تصویر " : "تصویر نمونه مشابه از "\) \+ product\.name\} loading="lazy" decoding="async"/);
   assert.match(app, /تصویر محصول ثبت نشده/);
+  assert.match(app, /alt=\{\(live \? "تصویر محصول " : "تصویر نمونه مشابه از "\) \+ product\.name\}/);
+  assert.match(app, /product\.description\?\.trim\(\)/);
+  assert.match(app, /product\.shippingFeeToman/);
+  assert.match(app, /product\.shippingAdditionalUnitToman/);
 });
 
 test("product image layering keeps the visual overlay and controls readable", () => {
