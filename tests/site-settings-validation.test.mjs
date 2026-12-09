@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const adminData = await readFile(new URL("../src/lib/adminData.ts", import.meta.url), "utf8");
+const adminUi = await readFile(new URL("../src/components/AdminOperations.tsx", import.meta.url), "utf8");
+
+test("global site settings are validated before persistence", () => {
+  assert.match(adminData, /export function validatePublicSiteSettings\(settings: SiteSettings\)/);
+  assert.match(adminData, /validatePublicSiteSettings\(settings\);[\s\S]*from\("site_settings"\)/);
+});
+
+test("global settings validation protects colors, links, contact data and layout permutations", () => {
+  assert.match(adminData, /\^#\[0-9a-fA-F\]\{6\}\$/);
+  assert.match(adminData, /url\.protocol !== "https:" && url\.protocol !== "http:"/);
+  assert.match(adminData, /ایمیل پشتیبانی معتبر نیست/);
+  assert.match(adminData, /ترتیب منوی اصلی ناقص یا تکراری است/);
+  assert.match(adminData, /ترتیب بخش‌های صفحه اصلی ناقص یا تکراری است/);
+});
+
+test("admin settings still provide save and discard controls", () => {
+  assert.match(adminUi, /ذخیره تنظیمات مرکزی اپ/);
+  assert.match(adminUi, /بازگردانی تغییرات ذخیره‌نشده/);
+});
