@@ -19,10 +19,13 @@ test("street layer emphasizes major and minor roads with different widths and co
 });
 
 test("vegetation layer paints actual mapped vegetation polygons green", () => {
-  assert.ok(map.includes('way["natural"~"^(wood|scrub|heath|grassland|wetland)$"]'));
-  assert.ok(map.includes('way["landuse"~"^(forest|grass|meadow|orchard|vineyard|recreation_ground)$"]'));
+  assert.ok(map.includes('way["natural"="wood"]'));
+  assert.ok(map.includes('way["landuse"="forest"]'));
   assert.ok(map.includes('id:"kojachee-vegetation-fill"'));
   assert.ok(map.includes('"fill-opacity":0.9'));
+  assert.ok(!map.includes('way["natural"~"^(wood|scrub|heath|grassland|wetland)$"]'));
+  assert.ok(!map.includes('way["landuse"~"^(forest|grass|meadow|orchard|vineyard|recreation_ground)$"]'));
+  assert.ok(!map.includes('way["leisure"~"^(park|garden|nature_reserve)$"]'));
 });
 
 test("metro view loads mapped subway lines and entrance points as a focused layer", () => {
@@ -257,6 +260,10 @@ test("vegetation view zooms to available mapped coverage and uses saturated soli
   assert.ok(map.includes('if(map.getZoom()<8){if(map.__kojacheeVegetationZooming)return;'));
   assert.ok(map.includes('"fill-opacity":0.9'));
   assert.ok(map.includes('"forest","#124b2b"'));
+  assert.ok(!map.includes('"scrub"'));
+  assert.ok(!map.includes('"grassland"'));
+  assert.ok(!map.includes('"orchard"'));
+  assert.ok(!map.includes('"park","#23823c"'));
   assert.ok(map.includes('"line-color":"#0d4f2b","line-width":1.4,"line-opacity":0.95'));
   const vegetation = map.slice(map.indexOf("async function loadVegetationPolygons"), map.indexOf("async function loadProtectedAreas"));
   assert.ok(!vegetation.includes('"line-dasharray"'));
