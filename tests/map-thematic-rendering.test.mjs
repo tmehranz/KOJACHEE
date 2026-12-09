@@ -1,0 +1,50 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const map = await readFile(new URL("../src/components/MapExplorer.tsx", import.meta.url), "utf8");
+const css = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
+
+test("terrain layer uses elevation tiles, hillshade and MapLibre terrain extrusion", () => {
+  assert.ok(map.includes('type:"raster-dem"'));
+  assert.ok(map.includes('type:"hillshade"'));
+  assert.ok(map.includes('map.setTerrain({source:"kojachee-dem",exaggeration:1.25})'));
+  assert.ok(map.includes('setMapVisualLayer("terrain")'));
+});
+
+test("street layer emphasizes major and minor roads with different widths and colors", () => {
+  assert.ok(map.includes('const streetMode=layer==="streets"'));
+  assert.ok(map.includes('map.setPaintProperty(item.id,"line-width"'));
+  assert.ok(map.includes('streetMode?(major?"#d97732":"#f4b65d")'));
+});
+
+test("vegetation layer paints actual mapped vegetation polygons green", () => {
+  assert.ok(map.includes('way["natural"~"^(wood|scrub|heath|grassland|wetland)$"]'));
+  assert.ok(map.includes('way["landuse"~"^(forest|grass|meadow|orchard|vineyard)$"]'));
+  assert.ok(map.includes('id:"kojachee-vegetation-fill"'));
+  assert.ok(map.includes('"fill-opacity":0.64'));
+});
+
+test("metro view loads mapped subway lines and entrance points as a focused layer", () => {
+  assert.ok(map.includes('way["railway"="subway"]'));
+  assert.ok(map.includes('id:"kojachee-metro-line"'));
+  assert.ok(map.includes('setCategoryFilter(["metro_entrance"])'));
+  assert.ok(map.includes('metro_entrance:[["railway","subway_entrance"],["station","subway"],["railway","station"]]'));
+  assert.ok(map.includes("line_colour="));
+  assert.ok(map.includes("line_name="));
+  assert.ok(css.includes(".kojachee-map-marker.kojachee-map-metro-marker"));
+  assert.ok(css.includes(".kojachee-map-transit-info"));
+});
+
+test("location button immediately recenters to cached fix before requesting a fresh fix", () => {
+  assert.ok(map.includes('localStorage.getItem("kojachee-map-last-position")'));
+  assert.ok(map.includes('maximumAge:300000'));
+  assert.ok(map.includes('timeout:2600'));
+  assert.ok(map.includes('maximumAge:60000'));
+});
+
+test("day and night controls select distinct light and dark base styles", () => {
+  assert.ok(map.includes('setBaseStyle("positron")'));
+  assert.ok(map.includes('setBaseStyle("dark")'));
+  assert.ok(map.includes('بسته به منبع ارتفاع'));
+});
