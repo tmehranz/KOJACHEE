@@ -88,3 +88,19 @@ test("satellite and topographic raster layers are independently switchable with 
   assert.ok(map.includes('Imagery © Esri'));
   assert.ok(map.includes('Map style © OpenTopoMap'));
 });
+
+test("protected nature areas render as distinct mapped polygons", () => {
+  assert.ok(map.includes('async function loadProtectedAreas'));
+  assert.ok(map.includes('way["boundary"="protected_area"]'));
+  assert.ok(map.includes('way["leisure"="nature_reserve"]'));
+  assert.ok(map.includes('kojachee-protected-fill'));
+  assert.ok(map.includes('mapVisualLayer==="protected"'));
+});
+
+test("hiking trails render as a separate line network with zoom-aware loading", () => {
+  assert.ok(map.includes('async function loadHikingTrails'));
+  assert.ok(map.includes('way["highway"~"^(path|footway|track|bridleway)$"]'));
+  assert.ok(map.includes('kojachee-hiking-trails-line'));
+  assert.ok(map.includes('mapVisualLayer==="trails"'));
+  assert.ok(map.includes('map.getZoom()<12'));
+});
