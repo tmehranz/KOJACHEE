@@ -26,6 +26,16 @@ export type SiteSettings = {
 };
 
 
+export function validatePublicSiteSettings(settings: SiteSettings): void {
+  const required = [["نام برند", settings.brandName, 60], ["شعار برند", settings.tagline, 120], ["عنوان صفحه اصلی", settings.heroTitle, 180], ["توضیح صفحه اصلی", settings.heroDescription, 600], ["عنوان سئو", settings.seoTitle, 180], ["توضیحات سئو", settings.seoDescription, 320], ["متن پایین سایت", settings.footerText, 240], ["پیام نگهداری", settings.maintenanceMessage, 500]] as const;
+  for (const [label, value, max] of required) { if (!value?.trim()) throw new Error(label + " نمی‌تواند خالی باشد."); if (value.length > max) throw new Error(label + " بیش از حد مجاز طولانی است."); }
+  for (const [label, value] of [["رنگ اصلی", settings.primaryColor], ["رنگ مکمل", settings.accentColor], ["پس‌زمینه", settings.pageBackground]] as const) if (!/^#[0-9a-fA-F]{6}$/.test(value)) throw new Error(label + " باید کد رنگ شش‌رقمی معتبر باشد.");
+  for (const [label, value] of [["لوگو", settings.logoUrl], ["تصویر اصلی", settings.heroImageUrl], ["تصویر فروشگاه", settings.homeShopImageUrl], ["اینستاگرام", settings.instagramUrl]] as const) { if (!value) continue; let url: URL; try { url = new URL(value); } catch { throw new Error("نشانی " + label + " معتبر نیست."); } if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("نشانی " + label + " باید http یا https باشد."); }
+  if (settings.supportEmail && !new RegExp("^[^\\\\s@]+@[^\\\\s@]+\\\\.[^\\\\s@]+$").test(settings.supportEmail)) throw new Error("ایمیل پشتیبانی معتبر نیست.");
+  const nav = ["home", "tourism", "map", "store", "trips"]; const sections = ["hero", "search", "destinations", "features", "store", "planner"];
+  if (!Array.isArray(settings.navOrder) || settings.navOrder.length !== nav.length || new Set(settings.navOrder).size !== nav.length || !nav.every(key => settings.navOrder.includes(key as NavItemKey))) throw new Error("ترتیب منوی اصلی ناقص یا تکراری است.");
+  if (!Array.isArray(settings.homeSectionOrder) || settings.homeSectionOrder.length !== sections.length || new Set(settings.homeSectionOrder).size !== sections.length || !sections.every(key => settings.homeSectionOrder.includes(key as HomeSectionKey))) throw new Error("ترتیب بخش‌های صفحه اصلی ناقص یا تکراری است.");
+}
 export async function getPublicSiteSettings(): Promise<Partial<SiteSettings> | null> {
   const { data, error } = await client().from("site_settings").select("settings").eq("id", "global").maybeSingle();
   if (error) throw error;
@@ -33,6 +43,7 @@ export async function getPublicSiteSettings(): Promise<Partial<SiteSettings> | n
 }
 
 export async function savePublicSiteSettings(settings: SiteSettings) {
+  validatePublicSiteSettings(settings);
   const { data, error } = await client().from("site_settings")
     .upsert({ id: "global", settings, updated_at: new Date().toISOString() }, { onConflict: "id" })
     .select("settings").single();
