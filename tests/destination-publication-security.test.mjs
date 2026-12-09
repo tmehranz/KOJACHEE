@@ -7,6 +7,7 @@ const data = await readFile(new URL("../src/lib/adminData.ts", import.meta.url),
 const model = await readFile(new URL("../src/data.ts", import.meta.url), "utf8");
 const migration = await readFile(new URL("../supabase/migrations/20261209034941_require_verified_destinations_for_public.sql", import.meta.url), "utf8");
 const integrity = await readFile(new URL("../supabase/migrations/20261209035541_destination_data_integrity_constraints.sql", import.meta.url), "utf8");
+const coordinateFix = await readFile(new URL("../supabase/migrations/20261209035604_fix_destination_coordinate_pair_constraint.sql", import.meta.url), "utf8");
 
 test("public destination catalog only requests verified non-demo records", () => {
   assert.match(data, /\.eq\("status", "published"\)\.eq\("is_demo", false\)\.eq\("verification_status", "verified"\)/);
@@ -34,4 +35,10 @@ test("database constraints enforce verified sources, publication, coordinates, a
   assert.match(integrity, /latitude between -90 and 90/);
   assert.match(integrity, /longitude between -180 and 180/);
   assert.match(integrity, /visit_duration_minutes between 1 and 10080/);
+});
+
+test("destination coordinates must be supplied as a valid pair", () => {
+  assert.match(coordinateFix, /\(latitude is null\) = \(longitude is null\)/);
+  assert.match(coordinateFix, /latitude between -90 and 90/);
+  assert.match(coordinateFix, /longitude between -180 and 180/);
 });
