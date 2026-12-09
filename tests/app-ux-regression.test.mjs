@@ -30,6 +30,7 @@ test("map source provenance distinguishes map style from POI data", () => {
   assert.match(map, /پوسته نقشه: \{useNeshanMap\?"نشان":"OpenFreeMap"\}/);
   assert.match(map, /داده مکان‌ها: بانک کجاچی \+ OpenStreetMap/);
   assert.match(map, /ترافیک زنده فقط پس از تأیید اتصال سرویس اعلام می‌شود/);
+  assert.match(map, /kojachee-map-provenance-float/);
 });
 
 test("map search can be cleared accessibly without submitting", () => {
