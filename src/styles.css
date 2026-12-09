@@ -1748,3 +1748,8 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .feature-strip{gap:8px}.bottomnav{bottom:max(7px,env(safe-area-inset-bottom));width:calc(100% - 18px);padding:6px}.bottomnav button{min-height:47px}
 .admin-console{padding:15px;border-radius:17px}.admin-tabs{padding-bottom:10px}.admin-tabs button{min-height:40px;padding:9px 12px;font-size:10px}
 }
+
+.planner-sync-status{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 15px;padding:12px 15px;border:1px solid #e1e9de;border-radius:14px;background:linear-gradient(110deg,#f8faf5,#fffefa);color:#6e7d70;font-size:10px;line-height:1.9}
+.planner-sync-status .connected{color:#3f6b4a;font-weight:800}
+.planner-sync-status .textbtn{min-height:32px;font-size:10px}
+@media(max-width:620px){.planner-sync-status{align-items:flex-start;flex-direction:column;gap:5px;padding:10px 12px}}
