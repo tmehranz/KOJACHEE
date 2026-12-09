@@ -805,6 +805,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       setGpsPoint(point);setGpsAccuracy(position.coords.accuracy);setRouteStart(point);setGpsStatus("located");setGpsLive(true);
       if(gpsWatchId.current!==null)navigator.geolocation.clearWatch(gpsWatchId.current);
       gpsWatchId.current=navigator.geolocation.watchPosition(update=>{
+        if(!isValidGpsCoordinates(update.coords))return;
         const livePoint={lat:update.coords.latitude,lon:update.coords.longitude,label:"موقعیت زنده من"};
         setGpsPoint(livePoint);setGpsAccuracy(update.coords.accuracy);setGpsStatus("located");setGpsLive(true);
         if(trackRecordingRef.current){
