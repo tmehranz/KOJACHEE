@@ -14,19 +14,16 @@ test("missing Neshan key triggers a cooldown and suppresses repeated upstream ca
   assert.equal(isNeshanServiceCoolingDown(), true);
 });
 
-test("successful service response clears the missing-key cooldown", async () => {
+test("an explicit admin diagnostic reset allows a fresh service request", async () => {
   resetNeshanServiceCooldown();
   const missing = { functions: { invoke: async () => ({ data: { code: "NESHAN_SERVICE_KEY_MISSING" }, error: null }) } };
   await invokeNeshanService(missing, { body: { action: "search" } });
-  const ready = { functions: { invoke: async () => ({ data: { ok: true, data: {} }, error: null }) } };
-  await invokeNeshanService(ready, { body: { action: "reverse" } });
-  assert.equal(isNeshanServiceCoolingDown(), false);
-});
-
-test("explicit reset allows a fresh diagnostic request", async () => {
-  resetNeshanServiceCooldown();
-  const missing = { functions: { invoke: async () => ({ data: { code: "NESHAN_SERVICE_KEY_MISSING" }, error: null }) } };
-  await invokeNeshanService(missing, { body: { action: "search" } });
+  assert.equal(isNeshanServiceCoolingDown(), true);
   resetNeshanServiceCooldown();
   assert.equal(isNeshanServiceCoolingDown(), false);
+  let calls = 0;
+  const ready = { functions: { invoke: async () => { calls++; return { data: { ok: true, data: {} }, error: null }; } } };
+  const result = await invokeNeshanService(ready, { body: { action: "reverse" } });
+  assert.equal(result.data.ok, true);
+  assert.equal(calls, 1);
 });
