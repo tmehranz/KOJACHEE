@@ -6,7 +6,7 @@ import { validateRouteAlternative, validateRoutePoints } from "../lib/map-routin
 import { geolocationFailureMessage, isFreshCachedGps, isValidGpsCoordinates } from "../lib/map-geolocation";
 import { scoreMapSearchMatch } from "../lib/map-search";
 import { readOfflineMapPackages, saveOfflineMapPackage, removeOfflineMapPackage, type OfflineMapPackage } from "../lib/map-offline";
-import { buildOfflineTilePlan, downloadOfflineTilePack, readOfflineTilePacks, resolveOpenFreeMapTileTemplate, OFFLINE_RELIEF_TILE_URL, OFFLINE_TILE_MAX_PER_PACK, IRAN_OFFLINE_BOUNDS, type OfflineTilePack, type TileDownloadProgress } from "../lib/map-offline-tiles";
+import { buildOfflineTilePlan, downloadOfflineTilePack, readOfflineTilePacks, resolveOpenFreeMapTileTemplate, resolveOpenFreeMapOfflineAssets, OFFLINE_RELIEF_TILE_URL, OFFLINE_TILE_MAX_PER_PACK, IRAN_OFFLINE_BOUNDS, type OfflineTilePack, type TileDownloadProgress } from "../lib/map-offline-tiles";
 import { invokeNeshanService, resetNeshanServiceCooldown } from "../lib/map-service-health";
 import { normalizeMapFavoriteSnapshot, mergeMapFavoriteIds } from "../lib/map-favorites";
 import { normalizeCloudTripSnapshot, mergeCloudTrips, type CloudTripSnapshot } from "../lib/map-trips";
@@ -1509,9 +1509,10 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     setOfflineTileBusy(true);setOfflineTileProgress({completed:0,total:0,bytes:0,cached:0,failed:0});
     try{
       const tileTemplate=await resolveOpenFreeMapTileTemplate();
+      const styleAssets=await resolveOpenFreeMapOfflineAssets("https://tiles.openfreemap.org/styles/"+baseStyle);
       const vectorUrls=buildOfflineTilePlan(IRAN_OFFLINE_BOUNDS,4,7,OFFLINE_TILE_MAX_PER_PACK,tileTemplate);
       const reliefUrls=buildOfflineTilePlan(IRAN_OFFLINE_BOUNDS,4,6,OFFLINE_TILE_MAX_PER_PACK,OFFLINE_RELIEF_TILE_URL);
-      const urls=[...new Set([...vectorUrls,...reliefUrls])];
+      const urls=[...new Set([...vectorUrls,...reliefUrls,...styleAssets])];
       if(urls.length>OFFLINE_TILE_MAX_PER_PACK)throw new Error("بسته پایه ایران از سقف ۳۰۰۰ کاشی بیشتر شد؛ سطح بزرگ‌نمایی را کاهش بده.");
       const pack=await downloadOfflineTilePack({id:"iran-overview-z4-7",title:"نقشه پایه کل ایران",urls,minZoom:4,maxZoom:7,onProgress:setOfflineTileProgress});
       setOfflineTilePacks(readOfflineTilePacks(window.localStorage));
@@ -1528,7 +1529,9 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     setOfflineTileBusy(true);setOfflineTileProgress({completed:0,total:0,bytes:0,cached:0,failed:0});
     try{
       const tileTemplate=await resolveOpenFreeMapTileTemplate();
-      const urls=buildOfflineTilePlan(area,9,12,OFFLINE_TILE_MAX_PER_PACK,tileTemplate);
+      const styleAssets=await resolveOpenFreeMapOfflineAssets("https://tiles.openfreemap.org/styles/"+baseStyle);
+      const areaUrls=buildOfflineTilePlan(area,9,12,OFFLINE_TILE_MAX_PER_PACK,tileTemplate);
+      const urls=[...new Set([...areaUrls,...styleAssets])];
       const id="area-"+Math.round(area.west*1000)+"-"+Math.round(area.south*1000)+"-"+Date.now();
       const pack=await downloadOfflineTilePack({id,title:"محدوده ذخیره‌شده نقشه",urls,minZoom:9,maxZoom:12,onProgress:setOfflineTileProgress});
       setOfflineTilePacks(readOfflineTilePacks(window.localStorage));
