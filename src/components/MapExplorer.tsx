@@ -443,7 +443,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const [favoriteIds,setFavoriteIds]=useState<string[]>(()=>{try{const saved=JSON.parse(localStorage.getItem("kojachee-map-favorites-v1")||"[]");return Array.isArray(saved)?saved.filter((id:any)=>typeof id==="string"):[];}catch{return [];}});
   const [favoritesOnly,setFavoritesOnly]=useState(false);
   const [offlinePackages,setOfflinePackages]=useState<OfflineMapPackage<MapPlace>[]>(()=>readOfflineMapPackages<MapPlace>(window.localStorage));
-  const [offlinePlaces,setOfflinePlaces]=useState<MapPlace[]>(()=>readOfflineMapPackages<MapPlace>(window.localStorage)[0]?.places||[]);
+  const [offlinePlaces,setOfflinePlaces]=useState<MapPlace[]>(()=>navigator.onLine?[]:(readOfflineMapPackages<MapPlace>(window.localStorage)[0]?.places||[]));
   const [isOnline,setIsOnline]=useState(()=>navigator.onLine);
   const [showLayers,setShowLayers]=useState(false);
   const [editMode,setEditMode]=useState(false);
@@ -523,7 +523,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   followLocationRef.current=followLocation;
 
   useEffect(()=>{try{localStorage.setItem("kojachee-map-favorites-v1",JSON.stringify(favoriteIds));}catch{/* Favorites remain usable for this session when storage is unavailable. */}},[favoriteIds]);
-  useEffect(()=>{const online=()=>setIsOnline(true);const offline=()=>setIsOnline(false);window.addEventListener("online",online);window.addEventListener("offline",offline);return()=>{window.removeEventListener("online",online);window.removeEventListener("offline",offline);};},[]);
+  useEffect(()=>{const online=()=>{setIsOnline(true);setOfflinePlaces([]);};const offline=()=>{setIsOnline(false);const latest=readOfflineMapPackages<MapPlace>(window.localStorage)[0];if(latest)setOfflinePlaces(latest.places||[]);};window.addEventListener("online",online);window.addEventListener("offline",offline);return()=>{window.removeEventListener("online",online);window.removeEventListener("offline",offline);};},[]);
 
   const speakPersian=(text:string)=>{
     if(!text.trim()||navigationMutedRef.current)return;
