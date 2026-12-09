@@ -239,6 +239,11 @@ function applyNeshanLiveLayers(map:any,trafficEnabled:boolean,poiEnabled:boolean
 
 function applyMapVisualLayer(map:any,layer:string){
   const layers=map.getStyle?.()?.layers||[];const streetMode=layer==="streets";
+  const setVisible=(id:string,visible:boolean)=>{if(map.getLayer(id))try{map.setLayoutProperty(id,"visibility",visible?"visible":"none");}catch{}};
+  setVisible("kojachee-vegetation-fill",layer==="vegetation");
+  setVisible("kojachee-vegetation-outline",layer==="vegetation");
+  setVisible("kojachee-metro-line",layer==="metro");
+  setVisible("kojachee-metro-line-casing",layer==="metro");
   for(const item of layers){const id=String(item.id).toLowerCase();const type=item.type;try{
     if(type==="line"&&/(transportation|road|street|highway)/.test(id)){
       const major=/(motorway|trunk|primary)/.test(id);
@@ -284,8 +289,8 @@ async function loadVegetationPolygons(map:any){
   if(source)source.setData(geojson);else{
     map.addSource("kojachee-vegetation",{type:"geojson",data:geojson});
     const firstSymbol=map.getStyle()?.layers?.find((layer:any)=>layer.type==="symbol")?.id;
-    map.addLayer({id:"kojachee-vegetation-fill",type:"fill",source:"kojachee-vegetation",paint:{"fill-color":["match",["get","kind"],"forest","#247a45","wood","#2f8a4c","scrub","#83ad59","heath","#a5bd65","grassland","#b4c979","meadow","#9fc56b","orchard","#75a95b","vineyard","#80a95f","wetland","#69a99b","park","#69ad67","garden","#8dbd70","#80b77b"],"fill-opacity":0.64}},firstSymbol);
-    map.addLayer({id:"kojachee-vegetation-outline",type:"line",source:"kojachee-vegetation",paint:{"line-color":"#397c4b","line-width":1,"line-opacity":0.72}},firstSymbol);
+    map.addLayer({id:"kojachee-vegetation-fill",type:"fill",source:"kojachee-vegetation",layout:{visibility:"visible"},paint:{"fill-color":["match",["get","kind"],"forest","#247a45","wood","#2f8a4c","scrub","#83ad59","heath","#a5bd65","grassland","#b4c979","meadow","#9fc56b","orchard","#75a95b","vineyard","#80a95f","wetland","#69a99b","park","#69ad67","garden","#8dbd70","#80b77b"],"fill-opacity":0.64}},firstSymbol);
+    map.addLayer({id:"kojachee-vegetation-outline",type:"line",source:"kojachee-vegetation",layout:{visibility:"visible"},paint:{"line-color":"#397c4b","line-width":1,"line-opacity":0.72}},firstSymbol);
   }
 }
 async function loadMetroLineGeometry(map:any){
@@ -309,8 +314,8 @@ async function loadMetroLineGeometry(map:any){
   const geojson={type:"FeatureCollection",features};const source=map.getSource("kojachee-metro-lines");
   if(source)source.setData(geojson);else{
     map.addSource("kojachee-metro-lines",{type:"geojson",data:geojson});
-    map.addLayer({id:"kojachee-metro-line-casing",type:"line",source:"kojachee-metro-lines",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#fff","line-width":["interpolate",["linear"],["zoom"],10,4,15,9]}});
-    map.addLayer({id:"kojachee-metro-line",type:"line",source:"kojachee-metro-lines",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":["coalesce",["get","colour"],"#3976c8"],"line-width":["interpolate",["linear"],["zoom"],10,2.4,15,5.5]}});
+    map.addLayer({id:"kojachee-metro-line-casing",type:"line",source:"kojachee-metro-lines",layout:{"line-join":"round","line-cap":"round",visibility:"visible"},paint:{"line-color":"#fff","line-width":["interpolate",["linear"],["zoom"],10,4,15,9]}});
+    map.addLayer({id:"kojachee-metro-line",type:"line",source:"kojachee-metro-lines",layout:{"line-join":"round","line-cap":"round",visibility:"visible"},paint:{"line-color":["coalesce",["get","colour"],"#3976c8"],"line-width":["interpolate",["linear"],["zoom"],10,2.4,15,5.5]}});
   }
 }
 
