@@ -717,6 +717,7 @@ footer p{margin:0}
 .kojachee-map-main{display:grid;grid-template-columns:minmax(0,1fr) 315px;gap:12px;align-items:stretch}
 .kojachee-map-canvas-wrap{position:relative;min-width:0;height:610px;overflow:hidden;border:1px solid #dfe6dc;border-radius:19px;background:#e8eee8;box-shadow:0 10px 32px #1c3c2b12}
 .kojachee-map-canvas{position:absolute;inset:0;width:100%;height:100%}
+.kojachee-map-canvas .maplibregl-canvas-container{cursor:grab;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}.kojachee-map-canvas .maplibregl-canvas-container:active{cursor:grabbing}.kojachee-map-canvas .maplibregl-canvas{outline:0}
 .kojachee-map-loading,.kojachee-map-error{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:9px;padding:20px;background:#f2f5ef;color:#526c59;text-align:center;font-size:13px}
 .kojachee-map-error{background:#fff7f4;color:#9b4b37}
 .kojachee-map-zoom{position:absolute;top:14px;right:14px;display:grid;gap:5px}
