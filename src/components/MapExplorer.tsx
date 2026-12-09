@@ -833,6 +833,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
           setMapReady(true);
         });
         map.on("click",(event:any)=>{
+          if(suppressNextMapClick){suppressNextMapClick=false;return;}
           const point={lat:event.lngLat.lat,lon:event.lngLat.lng,label:"نقطه انتخاب‌شده روی نقشه"};
           setMapPointMenu(null);
           if(reportModeRef.current){setReportPoint(point);setReportMode(false);setReportOpen(true);setNotice("نقطه گزارش روی نقشه انتخاب شد.");return;}
@@ -885,7 +886,6 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
           if(suppressNextMapClick)return;
           handleLongPress({lat:event.lngLat.lat,lon:event.lngLat.lng,label:"نقطه انتخاب‌شده با نگه‌داشتن انگشت"});
         });
-        map.on("click",(event:any)=>{if(suppressNextMapClick){suppressNextMapClick=false;return;}});
         map.once("remove",()=>{clearPress();canvasContainer.removeEventListener("pointerdown",onPointerDown);canvasContainer.removeEventListener("pointermove",onPointerMove);canvasContainer.removeEventListener("pointerup",onPointerEnd);canvasContainer.removeEventListener("pointercancel",onPointerEnd);});
         map.on("error",(event:any)=>{if(event?.error&&!map.isStyleLoaded())setMapError("بارگذاری نقشه پایه با مشکل روبه‌رو شد؛ اتصال اینترنت را بررسی کن.");});
       }catch(error){if(!cancelled)setMapError("بارگذاری موتور نقشه انجام نشد. اتصال اینترنت را بررسی و صفحه را دوباره باز کن.");}
