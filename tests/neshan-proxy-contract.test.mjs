@@ -4,6 +4,14 @@ import { readFile } from "node:fs/promises";
 
 const proxy = await readFile(new URL("../supabase/functions/kojachee-neshan-services/index.ts", import.meta.url), "utf8");
 
+test("Neshan proxy validates the public application key inside the handler", () => {
+  assert.ok(proxy.includes('req.headers.get("apikey")'));
+  assert.ok(proxy.includes("const allowedApiKeys = new Set([anonKey, configuredPublishableKey])"));
+  assert.ok(proxy.includes("allowedApiKeys.has(requestApiKey)"));
+  assert.ok(proxy.includes("INVALID_API_KEY"));
+  assert.ok(proxy.includes('"sb_publishable_Xk-kFY_E5SAj3MxRHLYc5Q_Fl_OrZIu"'));
+});
+
 test("Neshan proxy only accepts configured origins and POST requests", () => {
   assert.ok(proxy.includes('const allowedOrigins = new Set(['));
   assert.ok(proxy.includes('"https://tmehranz.github.io"'));
