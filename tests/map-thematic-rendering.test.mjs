@@ -198,3 +198,14 @@ test("asynchronous thematic loaders keep late overlays hidden when their view is
   assert.ok(map.includes('map.__kojacheeVisualLayer==="transit"?"visible":"none"'));
   assert.ok(map.includes('map.__kojacheeVisualLayer==="terrain"?"visible":"none"'));
 });
+
+test("thematic style changes avoid duplicate network loads and keep map labels readable", () => {
+  const styleEffectStart = map.indexOf("applyKojacheeCartography(map,mapPalette);applyMapVisualLayer(map,mapVisualLayer);");
+  const styleEffect = map.slice(styleEffectStart, styleEffectStart + 1800);
+  assert.equal((styleEffect.match(/mapVisualLayer==="terrain"\)void loadTerrainElevationPoints\(map\)/g) || []).length, 0);
+  assert.equal((styleEffect.match(/mapVisualLayer==="transit"\)void loadTransitRoutes\(map\)/g) || []).length, 1);
+  assert.ok(map.includes('taxi:"#f2c230"'));
+  assert.ok(map.includes("<b>مینیمال و روزمره</b>"));
+  assert.ok(css.includes("transform:translateX(-50%)"));
+  assert.ok(!css.includes("rotate(45deg)"));
+});
