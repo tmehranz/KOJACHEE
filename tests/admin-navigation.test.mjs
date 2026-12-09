@@ -32,7 +32,7 @@ test("operations workspace exposes all eleven declared business sub-tabs", () =>
 });
 
 test("map controls are actionable, submit-based, or explicitly disabled", () => {
-  const buttons = [...map.matchAll(/<button\b[\s\\S]*?>/g)].map(match => match[0]);
+  const buttons = [...map.matchAll(/<button\b[\s\S]*?>/g)].map(match => match[0]);
   const inert = buttons.filter(button =>
     !/\bonClick\s*=/.test(button) &&
     !/\bonPointerDown\s*=/.test(button) &&
