@@ -190,3 +190,11 @@ test("terrain view displays mapped summit elevations as Persian map labels", () 
   assert.ok(map.includes('["get","elevation"]'));
   assert.ok(map.includes('setVisible("kojachee-elevation-labels",layer==="terrain")'));
 });
+
+test("asynchronous thematic loaders keep late overlays hidden when their view is no longer active", () => {
+  assert.ok(map.includes("map.__kojacheeVisualLayer=layer"));
+  assert.ok(map.includes('map.__kojacheeVisualLayer==="vegetation"?"visible":"none"'));
+  assert.ok(map.includes('map.__kojacheeVisualLayer==="metro"?"visible":"none"'));
+  assert.ok(map.includes('map.__kojacheeVisualLayer==="transit"?"visible":"none"'));
+  assert.ok(map.includes('map.__kojacheeVisualLayer==="terrain"?"visible":"none"'));
+});
