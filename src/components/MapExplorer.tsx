@@ -263,6 +263,8 @@ function applyMapVisualLayer(map:any,layer:string){
   setVisible("kojachee-protected-fill",layer==="protected");
   setVisible("kojachee-protected-outline",layer==="protected");
   setVisible("kojachee-hiking-trails-line",layer==="trails");
+  setVisible("kojachee-transit-route-line",layer==="transit");
+  setVisible("kojachee-transit-route-casing",layer==="transit");
   const ensureRaster=(id:string,url:string,attribution:string,visible:boolean,opacity:number)=>{
     const sourceId=id+"-source";
     if(!map.getSource(sourceId))map.addSource(sourceId,{type:"raster",tiles:[url],tileSize:256,attribution});
@@ -369,6 +371,33 @@ async function loadHikingTrails(map:any){
     map.addSource("kojachee-hiking-trails",{type:"geojson",data:geojson});
     const firstSymbol=map.getStyle()?.layers?.find((layer:any)=>layer.type==="symbol")?.id;
     map.addLayer({id:"kojachee-hiking-trails-line",type:"line",source:"kojachee-hiking-trails",layout:{visibility:"visible","line-join":"round","line-cap":"round"},paint:{"line-color":["match",["get","kind"],"track","#b87b42","bridleway","#a56c38","#2d8a69"],"line-width":["interpolate",["linear"],["zoom"],12,1.8,16,4.2],"line-dasharray":[2,1]}},firstSymbol);
+  }
+}
+async function loadTransitRoutes(map:any){
+  if(!map?.getBounds||!map.isStyleLoaded?.()||map.getZoom()<11)return;
+  const bounds=map.getBounds();const bbox=[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map((value:number)=>value.toFixed(5)).join(",");
+  const query='[out:json][timeout:16];relation["route"~"^(bus|trolleybus|tram)$"]('+bbox+');out geom 80;';
+  const cacheKey="transit:"+bbox;const cached=thematicGeojsonCache.get(cacheKey);
+  let data:any=cached&&Date.now()-cached.savedAt<THEMATIC_CACHE_TTL?cached.data:null;
+  if(!data)for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){
+    const controller=new AbortController();const timeout=window.setTimeout(()=>controller.abort(),11000);
+    try{const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query),signal:controller.signal});if(!response.ok)throw new Error("Transit route source unavailable");data=await response.json();break;}catch{}finally{window.clearTimeout(timeout);}
+  }
+  if(!data)return;
+  thematicGeojsonCache.set(cacheKey,{savedAt:Date.now(),data});
+  if(thematicGeojsonCache.size>50)thematicGeojsonCache.delete(thematicGeojsonCache.keys().next().value!);
+  const features=(data.elements||[]).flatMap((relation:any)=>{
+    const tags=relation.tags||{};const members=Array.isArray(relation.members)?relation.members:[];
+    return members.filter((member:any)=>member.type==="way"&&Array.isArray(member.geometry)&&member.geometry.length>1).map((member:any)=>({
+      type:"Feature",properties:{name:tags.name||tags.ref||"خط حمل‌ونقل عمومی",ref:tags.ref||"",mode:tags.route||"bus",colour:/^#[0-9a-f]{6}$/i.test(String(tags.colour||tags.color||""))?String(tags.colour||tags.color):tags.route==="tram"?"#a65b9a":"#d4a12d"},
+      geometry:{type:"LineString",coordinates:member.geometry.map((point:any)=>[Number(point.lon),Number(point.lat)]).filter((point:number[])=>Number.isFinite(point[0])&&Number.isFinite(point[1]))}
+    })).filter((feature:any)=>feature.geometry.coordinates.length>1);
+  });
+  const geojson={type:"FeatureCollection",features};const source=map.getSource("kojachee-transit-routes");
+  if(source)source.setData(geojson);else{
+    map.addSource("kojachee-transit-routes",{type:"geojson",data:geojson});
+    map.addLayer({id:"kojachee-transit-route-casing",type:"line",source:"kojachee-transit-routes",layout:{visibility:"visible","line-join":"round","line-cap":"round"},paint:{"line-color":"#fff","line-width":["interpolate",["linear"],["zoom"],11,4,16,9]}});
+    map.addLayer({id:"kojachee-transit-route-line",type:"line",source:"kojachee-transit-routes",layout:{visibility:"visible","line-join":"round","line-cap":"round"},paint:{"line-color":["coalesce",["get","colour"],"#d4a12d"],"line-width":["interpolate",["linear"],["zoom"],11,2,16,5],"line-opacity":0.92}});
   }
 }
 async function loadMetroLineGeometry(map:any){
@@ -815,6 +844,8 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       if(mapVisualLayer==="metro")void loadMetroLineGeometry(map);
       if(mapVisualLayer==="protected")void loadProtectedAreas(map);
       if(mapVisualLayer==="trails")void loadHikingTrails(map);
+      if(mapVisualLayer==="transit")void loadTransitRoutes(map);
+      if(mapVisualLayer==="transit")void loadTransitRoutes(map);
       if(!map.getSource("kojachee-route")){
         map.addSource("kojachee-route",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
         map.addLayer({id:"kojachee-route-line",type:"line",source:"kojachee-route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":mapSettings.routeColor,"line-width":5,"line-opacity":0.92}});
@@ -853,6 +884,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       if(mapVisualLayer==="metro"&&map.getZoom()>=10){void loadMetroLineGeometry(map);void findNearbyOSM(["metro_entrance"]);}
       if(mapVisualLayer==="protected"&&map.getZoom()>=8)void loadProtectedAreas(map);
       if(mapVisualLayer==="trails"&&map.getZoom()>=12)void loadHikingTrails(map);
+      if(mapVisualLayer==="transit"&&map.getZoom()>=11)void loadTransitRoutes(map);
       if((mapVisualLayer==="kojachee"||mapVisualLayer==="transit")&&map.getZoom()>=7)void findNearbyOSM(categoryFilter);
     };
     map.on("moveend",refresh);return()=>{map.off("moveend",refresh);};
@@ -872,6 +904,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     const map=mapRef.current;if(!map||!mapReady||world)return;
     if(mapVisualLayer==="kojachee"&&map.getZoom()>=7)void findNearbyOSM(categoryFilter);
     if(mapVisualLayer==="metro"&&map.getZoom()>=10){void findNearbyOSM(["metro_entrance"]);void loadMetroLineGeometry(map);}
+    if(mapVisualLayer==="transit"&&map.getZoom()>=7)void findNearbyOSM(categoryFilter);
   },[mapReady]);
   const visiblePlaces=useMemo(()=>Array.from(new Map([...places,...externalPlaces,...offlinePlaces,...cloudFavoritePlaces].map(place=>[place.id,place])).values()).filter(place=>(mapVisualLayer==="kojachee"||mapVisualLayer==="metro"||mapVisualLayer==="transit")&&customCategories.some(category=>category.id===place.category)&&(categoryFilter.length===0||categoryFilter.includes(place.category))&&(!favoritesOnly||favoriteIds.includes(place.id))),[places,externalPlaces,offlinePlaces,cloudFavoritePlaces,categoryFilter,customCategories,favoritesOnly,favoriteIds,mapVisualLayer]);
 
