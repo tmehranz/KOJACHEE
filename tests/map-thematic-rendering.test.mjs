@@ -46,6 +46,18 @@ test("location button immediately recenters to cached fix before requesting a fr
 test("day and night controls select distinct light and dark base styles", () => {
   assert.ok(map.includes('setBaseStyle("positron")'));
   assert.ok(map.includes('setBaseStyle("dark")'));
-  assert.ok(map.includes('setBaseStyle("positron")'));
-  assert.ok(map.includes('setBaseStyle("dark")'));
+});
+
+test("each map category uses a distinct semantic marker color", () => {
+  assert.ok(map.includes("const mapCategoryColors"));
+  for (const category of ["tourism", "nature", "camping", "accommodation", "metro_entrance", "historical", "restaurant", "fuel"]) {
+    assert.ok(map.includes(category + ":\"#"), "missing color for " + category);
+  }
+});
+
+test("vegetation and metro overlays are cached to avoid repeated external requests", () => {
+  assert.ok(map.includes("const thematicGeojsonCache=new Map"));
+  assert.ok(map.includes("const THEMATIC_CACHE_TTL=5*60*1000"));
+  assert.ok(map.includes('const cacheKey="vegetation:"+bbox'));
+  assert.ok(map.includes('const cacheKey="metro:"+bbox'));
 });
