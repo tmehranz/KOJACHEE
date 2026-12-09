@@ -1580,3 +1580,42 @@ footer{padding-bottom:112px}
 .kojachee-map-trip-save-actions button:disabled{opacity:.55;cursor:wait}
 .kojachee-map-cloud-trip-list> b{padding:3px 2px;color:var(--text,#24352b)}
 @media(max-width:420px){.kojachee-map-trip-save-actions{grid-template-columns:1fr}}
+
+/* KOJACHEE usability polish — keyboard, touch, source clarity and safe-area support. */
+.kojachee-map-provenance{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;
+  margin-top:10px;padding:10px 12px;border:1px solid rgba(220,230,216,.9);
+  border-radius:13px;background:rgba(250,252,247,.92);color:#49624e;
+  font-size:10px;line-height:1.75
+}
+.kojachee-map-provenance span{font-weight:800}
+.kojachee-map-provenance small{grid-column:1/-1;color:#78877a;font-size:9px}
+.kojachee-map-search-clear{
+  width:32px;min-width:32px;height:32px;display:grid;place-items:center;
+  border:1px solid #e4e9df;border-radius:9px;background:#f7f8f3;color:#66786a
+}
+.kojachee-map-search-clear:hover{background:#eaf1e7;color:#214b3a}
+.kojachee-map-refreshing{animation:kojachee-map-spin 1s linear infinite}
+@keyframes kojachee-map-spin{to{transform:rotate(360deg)}}
+.packing-progress .progress-track[role="progressbar"]{overflow:hidden}
+.packing-progress .progress-track[role="progressbar"] span{transition:width .28s ease}
+.empty.storeempty{margin-top:18px;min-height:150px;justify-content:center;line-height:1.9}
+.bottomnav{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.bottomnav button{min-height:46px}
+.app{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
+@media(max-width:600px){
+  .kojachee-map-provenance{grid-template-columns:1fr;gap:3px;margin-top:7px;padding:8px 10px}
+  .kojachee-map-provenance small{grid-column:auto}
+  .kojachee-map-search-clear{width:36px;min-width:36px;height:36px}
+  .bottomnav{bottom:max(8px,env(safe-area-inset-bottom));width:calc(100% - 24px)}
+  .bottomnav button{min-height:48px}
+}
+@media(hover:none){
+  .destination:hover,.product:hover{transform:none}
+  .bottomnav button:active,.kojachee-map-tool:active{transform:scale(.97)}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
