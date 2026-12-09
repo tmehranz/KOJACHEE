@@ -1,4 +1,20 @@
-import { normalizeMapSearchText } from "./map-search";
+
+const digitMap: Record<string, string> = {
+  "۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9",
+  "٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9"
+};
+
+export function normalizeMapSearchText(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return value.toLocaleLowerCase("fa")
+    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, "")
+    .replace(/[يى]/g, "ی").replace(/[ك]/g, "ک")
+    .replace(/[۰-۹٠-٩]/g, digit => digitMap[digit] ?? digit)
+    .replace(/[\\u200c\\s]+/g, " ")
+    .replace(/[،؛,:|/\\\\-]+/g, " ")
+    .replace(/[^\\p{L}\\p{N} ]/gu, " ")
+    .replace(/\\s+/g, " ").trim();
+}
 
 export function isValidIsoDate(value: unknown): value is string {
   if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
