@@ -534,7 +534,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     if(!database)return;
     let active=true;
     const loadCloudTrips=async(session:any)=>{
-      if(!session?.user?.id){if(active)setCloudTrips([]);return;}
+      if(!session?.user?.id){if(active){setCloudTrips([]);setCloudTripsLoading(false);}return;}
       setCloudTripsLoading(true);
       try{
         const {data,error}=await database.from("user_map_trips").select("trip_key,trip_snapshot,updated_at").eq("user_id",session.user.id).order("updated_at",{ascending:false}).limit(50);
@@ -1483,17 +1483,17 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   };
   const saveCloudTrip=async()=>{
     if(!supabase){setNotice("اتصال حساب کاربری برای ذخیره ابری پیکربندی نشده است.");return;}
-    const session=await supabase.auth.getSession();
-    const userId=session.data.session?.user?.id;
-    if(!userId){setNotice("برای ذخیره و همگام‌سازی برنامه سفر، ابتدا وارد حساب کاربری شو.");return;}
-    const bundle=createTripBundle();if(!bundle)return;
+    setCloudTripsLoading(true);
+    try{
+      const session=await supabase.auth.getSession();
+      const userId=session.data.session?.user?.id;
+      if(!userId){setNotice("برای ذخیره و همگام‌سازی برنامه سفر، ابتدا وارد حساب کاربری شو.");return;}
+      const bundle=createTripBundle();if(!bundle)return;
     const snapshot=normalizeCloudTripSnapshot({bundle,routeStops,routeMode,routePreferences:{
       trafficStrategy:routeTrafficStrategy,avoidTolls,avoidHighways,avoidTrafficZone,avoidOddEvenZone,
       truckHeight,truckWidth,truckLength,truckWeight,scheduleDateTime:routeScheduleDateTime,scheduleType:routeScheduleType
     }});
     if(!snapshot){setNotice("اطلاعات برنامه سفر معتبر نیست و ذخیره نشد.");return;}
-    setCloudTripsLoading(true);
-    try{
       const {error}=await supabase.from("user_map_trips").upsert({
         user_id:userId,trip_key:snapshot.bundle.id,title:snapshot.bundle.title,trip_snapshot:snapshot,updated_at:new Date().toISOString()
       },{onConflict:"user_id,trip_key"});
