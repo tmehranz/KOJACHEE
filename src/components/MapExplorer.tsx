@@ -407,7 +407,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const [mapSettings,setMapSettings]=useState<any>({defaultStyle:"liberty",mapProvider:"neshan",neshanWebKey:"",neshanStyle:"light",mapHeight:420,panelWidth:340,markerSize:34,markerColor:"#214b3a",routeColor:"#d18b35",palette:defaultMapPalette,categories:categories.map(([id,label,icon])=>({id,label,icon,enabled:true}))});
   const neshanWebKey=String(mapSettings.neshanWebKey||"").trim();
   const [appliedNeshanWebKey,setAppliedNeshanWebKey]=useState("");
-  const useNeshanMap=mapSettings.mapProvider==="neshan"&&Boolean(appliedNeshanWebKey)&&!world;
+  const useNeshanMap=mapSettings.mapProvider==="neshan"&&Boolean(appliedNeshanWebKey)&&!world&&navigator.onLine;
   const activeMapStyle=useNeshanMap?"neshan:"+(mapSettings.neshanStyle||"light"):"openfreemap:"+baseStyle;
   const mapStyleUrl=useNeshanMap?"https://static.neshan.org/sdk/maplibre/styles/"+(mapSettings.neshanStyle||"light")+".json":"https://tiles.openfreemap.org/styles/"+baseStyle;
   const mapPalette=useMemo(()=>({...defaultMapPalette,...(mapSettings.palette||{})}),[mapSettings.palette]);
@@ -1509,7 +1509,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     setOfflineTileBusy(true);setOfflineTileProgress({completed:0,total:0,bytes:0,cached:0,failed:0});
     try{
       const urls=buildOfflineTilePlan(IRAN_OFFLINE_BOUNDS,4,7);
-      const pack=await downloadOfflineTilePack({id:"iran-overview-z4-7",title:"نقشه پایه کل ایران",urls,onProgress:setOfflineTileProgress});
+      const pack=await downloadOfflineTilePack({id:"iran-overview-z4-7",title:"نقشه پایه کل ایران",urls,minZoom:4,maxZoom:7,onProgress:setOfflineTileProgress});
       setOfflineTilePacks(readOfflineTilePacks(window.localStorage));
       setNotice("نقشه پایه کل ایران ذخیره شد؛ "+pack.tileCount.toLocaleString("fa-IR")+" کاشی برای نمایش آفلاین در بزرگ‌نمایی کشوری و منطقه‌ای آماده است.");
     }catch(error){setNotice(error instanceof Error?error.message:"دانلود نقشه پایه ایران ناموفق بود.");}
@@ -1525,7 +1525,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     try{
       const urls=buildOfflineTilePlan(area,9,12);
       const id="area-"+Math.round(area.west*1000)+"-"+Math.round(area.south*1000)+"-"+Date.now();
-      const pack=await downloadOfflineTilePack({id,title:"محدوده ذخیره‌شده نقشه",urls,onProgress:setOfflineTileProgress});
+      const pack=await downloadOfflineTilePack({id,title:"محدوده ذخیره‌شده نقشه",urls,minZoom:9,maxZoom:12,onProgress:setOfflineTileProgress});
       setOfflineTilePacks(readOfflineTilePacks(window.localStorage));
       setNotice("محدوده فعلی نقشه ذخیره شد؛ "+pack.tileCount.toLocaleString("fa-IR")+" کاشی. برای دانلود محدوده کوچک‌تر، روی نقشه بیشتر بزرگ‌نمایی کن.");
     }catch(error){setNotice(error instanceof Error?error.message:"دانلود محدوده نقشه ناموفق بود.");}
