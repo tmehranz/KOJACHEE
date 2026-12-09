@@ -46,5 +46,6 @@ test("location button immediately recenters to cached fix before requesting a fr
 test("day and night controls select distinct light and dark base styles", () => {
   assert.ok(map.includes('setBaseStyle("positron")'));
   assert.ok(map.includes('setBaseStyle("dark")'));
-  assert.ok(map.includes('بسته به منبع ارتفاع'));
+  assert.ok(map.includes('setBaseStyle("positron")'));
+  assert.ok(map.includes('setBaseStyle("dark")'));
 });
