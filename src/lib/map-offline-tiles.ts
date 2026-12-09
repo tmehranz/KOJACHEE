@@ -1,0 +1,151 @@
+export type TileBounds = { west: number; south: number; east: number; north: number };
+export type OfflineTilePack = {
+  id: string;
+  title: string;
+  minZoom: number;
+  maxZoom: number;
+  tileCount: number;
+  downloadedAt: string;
+  bytes: number;
+};
+export type TileDownloadProgress = { completed: number; total: number; bytes: number; cached: number; failed: number };
+
+export const OFFLINE_TILE_CACHE = "kojachee-offline-map-tiles-v1";
+export const OFFLINE_TILE_PACKS_KEY = "kojachee-offline-map-packs-v1";
+export const OFFLINE_TILE_URL = "https://tiles.openfreemap.org/planet/latest/{z}/{x}/{y}.pbf";
+export const OFFLINE_TILE_MAX_PER_PACK = 3000;
+export const OFFLINE_TILE_MAX_BYTES_PER_PACK = 48 * 1024 * 1024;
+export const OFFLINE_TILE_CONCURRENCY = 3;
+export const IRAN_OFFLINE_BOUNDS: TileBounds = { west: 44.0, south: 25.0, east: 64.0, north: 40.0 };
+
+function clampLatitude(latitude: number): number {
+  return Math.max(-85.05112878, Math.min(85.05112878, latitude));
+}
+function lonToTileX(lon: number, zoom: number): number {
+  return Math.max(0, Math.min(2 ** zoom - 1, Math.floor((lon + 180) / 360 * 2 ** zoom)));
+}
+function latToTileY(lat: number, zoom: number): number {
+  const rad = clampLatitude(lat) * Math.PI / 180;
+  const value = (1 - Math.asinh(Math.tan(rad)) / Math.PI) / 2 * 2 ** zoom;
+  return Math.max(0, Math.min(2 ** zoom - 1, Math.floor(value)));
+}
+export function buildOfflineTilePlan(bounds: TileBounds, minZoom: number, maxZoom: number, maxTiles = OFFLINE_TILE_MAX_PER_PACK): string[] {
+  if (![bounds.west, bounds.south, bounds.east, bounds.north].every(Number.isFinite)
+    || bounds.west < -180 || bounds.east > 180 || bounds.south < -90 || bounds.north > 90
+    || bounds.west >= bounds.east || bounds.south >= bounds.north) {
+    throw new Error("محدوده جغرافیایی برای دانلود نقشه معتبر نیست.");
+  }
+  if (!Number.isInteger(minZoom) || !Number.isInteger(maxZoom) || minZoom < 0 || maxZoom > 16 || minZoom > maxZoom) {
+    throw new Error("سطح بزرگ‌نمایی بسته آفلاین معتبر نیست.");
+  }
+  const urls: string[] = [];
+  for (let z = minZoom; z <= maxZoom; z++) {
+    const minX = lonToTileX(bounds.west, z);
+    const maxX = lonToTileX(bounds.east, z);
+    const minY = latToTileY(bounds.north, z);
+    const maxY = latToTileY(bounds.south, z);
+    for (let x = minX; x <= maxX; x++) {
+      for (let y = minY; y <= maxY; y++) {
+        urls.push(OFFLINE_TILE_URL.replace("{z}", String(z)).replace("{x}", String(x)).replace("{y}", String(y)));
+        if (urls.length > maxTiles) {
+          throw new Error("این محدوده در این سطح بزرگ‌نمایی بیش از سقف ۳۰۰۰ کاشی است. محدوده کوچک‌تری انتخاب یا سطح بزرگ‌نمایی را کمتر کن.");
+        }
+      }
+    }
+  }
+  return urls;
+}
+export function readOfflineTilePacks(storage: Pick<Storage, "getItem">): OfflineTilePack[] {
+  try {
+    const parsed: unknown = JSON.parse(storage.getItem(OFFLINE_TILE_PACKS_KEY) || "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is OfflineTilePack => !!item && typeof item === "object"
+      && typeof item.id === "string" && typeof item.title === "string"
+      && Number.isInteger(item.tileCount) && Number.isFinite(item.bytes)
+      && Number.isInteger(item.minZoom) && Number.isInteger(item.maxZoom)
+      && typeof item.downloadedAt === "string").slice(0, 20);
+  } catch { return []; }
+}
+function writeOfflineTilePack(storage: Pick<Storage, "getItem" | "setItem">, pack: OfflineTilePack): void {
+  const next = [pack, ...readOfflineTilePacks(storage).filter(item => item.id !== pack.id)].slice(0, 20);
+  storage.setItem(OFFLINE_TILE_PACKS_KEY, JSON.stringify(next));
+}
+export async function downloadOfflineTilePack(options: {
+  id: string; title: string; urls: string[];
+  onProgress?: (progress: TileDownloadProgress) => void;
+  fetcher?: typeof fetch;
+  cacheStorage?: CacheStorage;
+  storage?: Pick<Storage, "getItem" | "setItem">;
+}): Promise<OfflineTilePack> {
+  const urls = [...new Set(options.urls)];
+  if (!urls.length) throw new Error("هیچ کاشی نقشه‌ای برای دانلود انتخاب نشده است.");
+  if (urls.length > OFFLINE_TILE_MAX_PER_PACK) throw new Error("هر بسته حداکثر می‌تواند ۳۰۰۰ کاشی داشته باشد.");
+  const fetcher = options.fetcher || fetch;
+  const cacheStorage = options.cacheStorage || caches;
+  const storage = options.storage || localStorage;
+  const cache = await cacheStorage.open(OFFLINE_TILE_CACHE);
+  const progress: TileDownloadProgress = { completed: 0, total: urls.length, bytes: 0, cached: 0, failed: 0 };
+  let cursor = 0;
+  let exceeded = false;
+  const worker = async () => {
+    while (true) {
+      const index = cursor++;
+      if (index >= urls.length || exceeded) return;
+      const url = urls[index];
+      try {
+        const request = new Request(url, { method: "GET", mode: "cors" });
+        const existing = await cache.match(request);
+        if (existing) {
+          progress.cached++;
+          progress.completed++;
+          options.onProgress?.({ ...progress });
+          continue;
+        }
+        const response = await fetcher(request);
+        if (!response.ok) {
+          if (response.status !== 404 && response.status !== 204) progress.failed++;
+        } else {
+          const clone = response.clone();
+          const blob = await clone.blob();
+          if (progress.bytes + blob.size > OFFLINE_TILE_MAX_BYTES_PER_PACK) {
+            exceeded = true;
+            progress.failed++;
+            throw new Error("حجم دانلود از سقف ایمن ۴۸ مگابایت عبور کرد؛ سطح بزرگ‌نمایی را کاهش بده.");
+          }
+          await cache.put(request, response);
+          progress.bytes += blob.size;
+        }
+      } catch (error) {
+        if (error instanceof Error && error.message.includes("سقف ایمن")) throw error;
+        progress.failed++;
+      } finally {
+        progress.completed++;
+        options.onProgress?.({ ...progress });
+      }
+    }
+  };
+  try {
+    await Promise.all(Array.from({ length: Math.min(OFFLINE_TILE_CONCURRENCY, urls.length) }, () => worker()));
+  } catch (error) {
+    throw error;
+  }
+  if (progress.bytes === 0 && progress.cached === 0) throw new Error("دانلود کاشی‌های نقشه انجام نشد؛ اتصال اینترنت یا دسترسی سرویس نقشه را بررسی کن.");
+  const pack: OfflineTilePack = {
+    id: options.id, title: options.title, minZoom: 0, maxZoom: 0,
+    tileCount: urls.length, downloadedAt: new Date().toISOString(), bytes: progress.bytes
+  };
+  writeOfflineTilePack(storage, pack);
+  return pack;
+}
+export async function removeOfflineTilePack(
+  id: string,
+  urls: string[],
+  storage: Pick<Storage, "getItem" | "setItem"> = localStorage,
+  cacheStorage: CacheStorage = caches
+): Promise<OfflineTilePack[]> {
+  const cache = await cacheStorage.open(OFFLINE_TILE_CACHE);
+  await Promise.all([...new Set(urls)].map(url => cache.delete(url)));
+  const next = readOfflineTilePacks(storage).filter(pack => pack.id !== id);
+  storage.setItem(OFFLINE_TILE_PACKS_KEY, JSON.stringify(next));
+  return next;
+}
