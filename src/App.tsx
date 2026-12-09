@@ -13,7 +13,7 @@ const AdminServerCatalog = lazy(() => import("./components/AdminServerCatalog"))
 const AdminOperations = lazy(() => import("./components/AdminOperations"));
 const MapExplorer = lazy(() => import("./components/MapExplorer"));
 import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, listPublishedContentPages, getPublishedContentPage, getMyOrders, cancelPendingOrder, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
-import { isValidDateRange, isValidIsoDate, matchesSearch, normalizePackingTitle } from "./lib/app-utils";
+import { buildMainAppTabUrl, isValidDateRange, isValidIsoDate, matchesSearch, normalizePackingTitle, resolveMainAppTab } from "./lib/app-utils";
 
 type Tab = "home" | "tourism" | "map" | "store" | "trips" | "content" | "management";
 type TripPlan = {
@@ -172,7 +172,7 @@ const adminModules = [
 ];
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>(() => new URLSearchParams(window.location.search).get("page") ? "content" : "home");
+  const [tab, setTab] = useState<Tab>(() => resolveMainAppTab(window.location.href));
   const [query, setQuery] = useState("");
   const [cart, setCart] = useState<Record<number, number>>(() => readStore("cart", {}));
   const [saved, setSaved] = useState<number[]>(() => readStore("saved", []));
@@ -214,6 +214,17 @@ export default function App() {
   const [publicPage, setPublicPage] = useState<PublicContentPage | null>(null);
   const [publicPageLoading, setPublicPageLoading] = useState(false);
   const [publicPageError, setPublicPageError] = useState("");
+  useEffect(() => {
+    const onPopState = () => {
+      const next = resolveMainAppTab(window.location.href);
+      setTab(next);
+      setPublicPageSlug(new URLSearchParams(window.location.search).get("page") || "");
+      setMenu(false);setSelectedDestination(null);setSelectedProduct(null);setCartOpen(false);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
   useEffect(() => { persist("adminProducts", catalogProducts); }, [catalogProducts]);
 
   useEffect(() => {
@@ -371,6 +382,9 @@ export default function App() {
       (next === "trips" && siteSettings.enableTrips)
     ));
     if (!enabled) { setToast("این بخش در حال حاضر از تنظیمات مدیریت غیرفعال شده است."); return; }
+    const nextUrl = buildMainAppTabUrl(window.location.href, next, publicPageSlug);
+    const currentUrl = window.location.pathname + window.location.search + window.location.hash;
+    if (nextUrl !== currentUrl) window.history.pushState({ tab: next }, "", nextUrl);
     setTab(next); setMenu(false); window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const toggleSaved = (id: number) => setSaved(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
