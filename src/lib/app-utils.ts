@@ -17,3 +17,10 @@ export function isValidDateRange(start: unknown, end: unknown): boolean {
 export function normalizePackingTitle(value: unknown): string {
   return normalizeMapSearchText(value);
 }
+
+export function matchesSearch(query: unknown, fields: unknown[]): boolean {
+  const needle = normalizeMapSearchText(query);
+  if (!needle) return true;
+  const haystack = normalizeMapSearchText(fields.filter((field) => typeof field === "string").join(" "));
+  return needle.split(" ").filter(Boolean).every((word) => haystack.includes(word));
+}
