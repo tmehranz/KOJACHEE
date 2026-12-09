@@ -529,7 +529,7 @@ export default function App() {
         <p className="notice">{publicCatalogLoading ? "در حال دریافت مقصدهای منتشرشده از پایگاه داده…" : publicDestinationsLive ? "این فهرست از مقصدهای منتشرشده در پایگاه داده کجاچی دریافت شده است. اطلاعات هر مقصد باید پیش از انتشار توسط تحریریه بررسی شود." : "در حال نمایش مقصدهای نمونه اولیه؛ با انتشار مقصد از پنل مدیریت، فهرست عمومی به‌صورت خودکار از پایگاه داده به‌روزرسانی می‌شود."}</p>
       </>}
 
-      {tab === "map" && <Suspense fallback={<section className="auth-gate"><p>در حال آماده‌سازی نقشه کجاچی…</p></section>}><MapExplorer/></Suspense>}
+      {tab === "map" && <Suspense fallback={<section className="auth-gate"><p>در حال آماده‌سازی نقشه کجاچی…</p></section>}><MapExplorer onExit={() => go("home")}/></Suspense>}
 
       {tab === "store" && <>
         <PageTitle eyebrow="تجهیزات راه و طبیعت" title="فروشگاه کجاچی" desc={!publicProductsLive ? "در حال نمایش فهرست نمونه اولیه؛ قیمت‌ها و تصاویر نمایشی‌اند و قابل سفارش نیستند." : publicProducts.some(product => (product.stockQuantity ?? 0) > 0) ? siteSettings.storeIntro+" ثبت سفارش به‌صورت پرداخت در محل." : siteSettings.storeIntro+" محصولات منتشرشده فعلاً موجودی قابل سفارش ندارند."}/>
