@@ -975,7 +975,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   visiblePlacesRef.current=visiblePlaces;
   useEffect(()=>{
     const map=mapRef.current;if(!map||!mapReady)return;
-    const sourceId="kojachee-place-points",clusterLayer="kojachee-place-clusters",countLayer="kojachee-place-cluster-count",pointLayer="kojachee-place-points-circle",iconLayer="kojachee-place-points-icon";
+    const sourceId="kojachee-place-points",clusterLayer="kojachee-place-clusters",countLayer="kojachee-place-cluster-count",pointLayer="kojachee-place-points-circle",iconLayer="kojachee-place-points-icon",nameLayer="kojachee-place-points-label";
     const onCluster=(event:any)=>{const feature=event.features?.[0],clusterId=feature?.properties?.cluster_id,coordinates=feature?.geometry?.coordinates;if(clusterId===undefined||!Array.isArray(coordinates))return;map.getSource(sourceId)?.getClusterExpansionZoom(clusterId,(error:any,zoom:number)=>{if(!error)map.easeTo({center:coordinates,zoom:Math.min(zoom,18),duration:450});});event.originalEvent?.stopPropagation?.();};
     const onPlace=(event:any)=>{const id=String(event.features?.[0]?.properties?.placeId||"");const place=visiblePlacesRef.current.find(item=>item.id===id);if(!place)return;event.originalEvent?.stopPropagation?.();setSelected(place);setMapPanelOpen(true);setShowLayers(false);setCategoryPanelOpen(false);setMapSearchOpen(false);map.flyTo({center:[Number(place.longitude),Number(place.latitude)],zoom:Math.max(map.getZoom(),13),duration:450});};
     const setPointer=()=>{map.getCanvas().style.cursor="pointer";},clearPointer=()=>{map.getCanvas().style.cursor="";};
@@ -988,6 +988,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       if(!map.getLayer(countLayer))map.addLayer({id:countLayer,type:"symbol",source:sourceId,filter:["has","point_count"],layout:{"text-field":["to-string",["get","point_count"]],"text-size":12},paint:{"text-color":"#ffffff"}});
       if(!map.getLayer(pointLayer))map.addLayer({id:pointLayer,type:"circle",source:sourceId,filter:["!",["has","point_count"]],paint:{"circle-color":["get","color"],"circle-radius":["interpolate",["linear"],["zoom"],4,5,10,7,15,10],"circle-stroke-color":"#ffffff","circle-stroke-width":2,"circle-opacity":0.96}});
       if(!map.getLayer(iconLayer))map.addLayer({id:iconLayer,type:"symbol",source:sourceId,filter:["!",["has","point_count"]],layout:{"text-field":["get","icon"],"text-size":["interpolate",["linear"],["zoom"],4,10,11,13,15,16],"text-allow-overlap":false,"text-ignore-placement":false}});
+      if(!map.getLayer(nameLayer))map.addLayer({id:nameLayer,type:"symbol",source:sourceId,filter:["!",["has","point_count"]],minzoom:11,layout:{"text-field":["get","name"],"text-size":11,"text-anchor":"top","text-offset":[0,1.15],"text-max-width":10,"text-optional":true},paint:{"text-color":"#33483b","text-halo-color":"#ffffff","text-halo-width":1.5}});
       map.on("click",clusterLayer,onCluster);map.on("click",pointLayer,onPlace);map.on("click",iconLayer,onPlace);
       map.on("mouseenter",clusterLayer,setPointer);map.on("mouseleave",clusterLayer,clearPointer);map.on("mouseenter",pointLayer,setPointer);map.on("mouseleave",pointLayer,clearPointer);map.on("mouseenter",iconLayer,setPointer);map.on("mouseleave",iconLayer,clearPointer);
     };
