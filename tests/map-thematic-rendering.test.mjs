@@ -254,10 +254,19 @@ test("category selection zooms to a useful area and automatically runs nearby di
 });
 
 test("vegetation view zooms to available mapped coverage and uses saturated solid green polygons", () => {
-  assert.ok(map.includes('if(map.getZoom()<8){const center=map.getCenter()'));
+  assert.ok(map.includes('if(map.getZoom()<8){if(map.__kojacheeVegetationZooming)return;'));
   assert.ok(map.includes('"fill-opacity":0.9'));
   assert.ok(map.includes('"forest","#124b2b"'));
   assert.ok(map.includes('"line-color":"#0d4f2b","line-width":1.4,"line-opacity":0.95'));
   const vegetation = map.slice(map.indexOf("async function loadVegetationPolygons"), map.indexOf("async function loadProtectedAreas"));
   assert.ok(!vegetation.includes('"line-dasharray"'));
+});
+
+
+test("car routing has a second real road-network provider when the primary service fails", () => {
+  assert.ok(map.includes("function parseOsrmRoute(route:any):RouteAlternative|null"));
+  assert.ok(map.includes("https://router.project-osrm.org/route/v1/driving/"));
+  assert.ok(map.includes("const canUseOsrm=routeMode===\"auto\""));
+  assert.ok(map.includes("parseOsrmRoute(route)"));
+  assert.ok(map.includes("ترافیک زنده و محدودیت‌های اختصاصی نشان را لحاظ نمی‌کند"));
 });
