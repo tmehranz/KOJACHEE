@@ -116,7 +116,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   const sectionNames=["تأمین‌کنندگان","مشتریان","صفحات محتوا","کتابخانه رسانه","سفارش‌ها","انبار","گزارش سفارش مجدد","حساب‌های مالی","تراکنش‌های مالی","هزینه‌ها","خرید و تأمین"];
   const failedSections=results.map((result,index)=>result.status==="rejected"?sectionNames[index]:"").filter(Boolean);
   setLoadFailures(failedSections);
-  setNotice(failedSections.length?("بارگذاری این بخش‌ها ناموفق بود: "+failedSections.join("، ")+". داده خالی به معنی نبود رکورد نیست؛ اتصال و مجوزها را بررسی و دوباره بارگذاری کن."):"");
+  setNotice(failedSections.length?("بارگذاری "+failedSections.length+" بخش از اطلاعات ناموفق بود؛ بخش‌های سالم همچنان در دسترس‌اند. بخش‌های ناموفق: "+failedSections.join("، ")+". داده خالی به معنی نبود رکورد نیست؛ اتصال و مجوزها را بررسی و دوباره بارگذاری کن."):"");
   setLoading(false);
  },[]);
  useEffect(()=>{void load();},[load]);
