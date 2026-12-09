@@ -201,6 +201,11 @@ const mapReportTypes=[
 ] as const;
 const defaultMapPalette={background:"#f3f1e7",water:"#b9d8d1",green:"#d7e5c8",road:"#e4c69a",majorRoad:"#c98e55",building:"#e8dfd0",text:"#385446",halo:"#f8f6ed"} as const;
 let neshanSdkPromise:Promise<any>|null=null;
+function ensureMapLibreCss():Promise<void>{
+  const id="kojachee-maplibre-core-css";let link=document.getElementById(id) as HTMLLinkElement|null;
+  if(link?.sheet)return Promise.resolve();
+  return new Promise(resolve=>{const finish=()=>resolve();if(!link){link=document.createElement("link");link.id=id;link.rel="stylesheet";link.href="https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.css";document.head.appendChild(link);}link.addEventListener("load",finish,{once:true});link.addEventListener("error",finish,{once:true});if(link.sheet)finish();window.setTimeout(finish,4500);});
+}
 function loadNeshanMapSdk():Promise<any>{
   const existing=(window as any).maplibregl;
   if(existing?.default||existing?.Map)return Promise.resolve(existing.default||existing);
@@ -255,7 +260,7 @@ function applyNeshanLiveLayers(map:any,trafficEnabled:boolean,poiEnabled:boolean
 
 function applyMapVisualLayer(map:any,layer:string){
   map.__kojacheeVisualLayer=layer;
-  const layers=map.getStyle?.()?.layers||[];const streetMode=layer==="streets";
+  const layers=map.getStyle?.()?.layers||[];const streetMode=layer==="streets";const vegetationMode=layer==="vegetation";
   const setVisible=(id:string,visible:boolean)=>{if(map.getLayer(id))try{map.setLayoutProperty(id,"visibility",visible?"visible":"none");}catch{}};
   setVisible("kojachee-vegetation-fill",layer==="vegetation");
   setVisible("kojachee-vegetation-outline",layer==="vegetation");
@@ -284,7 +289,7 @@ function applyMapVisualLayer(map:any,layer:string){
       map.setPaintProperty(item.id,"line-opacity",streetMode?1:0.88);
     }
     if(type==="fill-extrusion"&&/(building)/.test(id))map.setPaintProperty(item.id,"fill-extrusion-opacity",streetMode?0.12:0.72);
-    if(type==="fill"&&/(park|landcover|landuse|grass|wood|forest|green)/.test(id))map.setPaintProperty(item.id,"fill-color",layer==="vegetation"?"#d8e9c5":"#d7e5c8");
+    if(type==="fill"&&/(park|landcover|landuse|grass|wood|forest|green)/.test(id)){map.setPaintProperty(item.id,"fill-color",vegetationMode?"#1b6b35":"#d7e5c8");if(vegetationMode)map.setPaintProperty(item.id,"fill-opacity",0.86);}
   }catch{/* Style layers can expose different paint properties. */}}
 }
 function ensureTerrainRelief(map:any){
@@ -323,9 +328,10 @@ async function loadTerrainElevationPoints(map:any){
   }
 }
 async function loadVegetationPolygons(map:any){
-  if(!map?.getBounds||!map.isStyleLoaded?.()||map.getZoom()<9)return;
+  if(!map?.getBounds||!map.isStyleLoaded?.())return;
+  if(map.getZoom()<8){const center=map.getCenter();map.once("moveend",()=>void loadVegetationPolygons(map));map.flyTo({center:[center.lng,center.lat],zoom:8,duration:650});return;}
   const bounds=map.getBounds();const bbox=[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map((value:number)=>value.toFixed(5)).join(",");
-  const query='[out:json][timeout:12];(way["natural"~"^(wood|scrub|heath|grassland|wetland)$"]('+bbox+');way["landuse"~"^(forest|grass|meadow|orchard|vineyard)$"]('+bbox+');way["leisure"~"^(park|garden|nature_reserve)$"]('+bbox+'););out geom;';
+  const query='[out:json][timeout:20];(way["natural"~"^(wood|scrub|heath|grassland|wetland)$"]('+bbox+');way["landuse"~"^(forest|grass|meadow|orchard|vineyard|recreation_ground)$"]('+bbox+');way["leisure"~"^(park|garden|nature_reserve)$"]('+bbox+'););out geom 1200;';
   const cacheKey="vegetation:"+bbox;const cached=thematicGeojsonCache.get(cacheKey);
   let data:any=cached&&Date.now()-cached.savedAt<THEMATIC_CACHE_TTL?cached.data:null;
   if(!data)for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){
@@ -346,8 +352,8 @@ async function loadVegetationPolygons(map:any){
   if(source)source.setData(geojson);else{
     map.addSource("kojachee-vegetation",{type:"geojson",data:geojson});
     const firstSymbol=map.getStyle()?.layers?.find((layer:any)=>layer.type==="symbol")?.id;
-    map.addLayer({id:"kojachee-vegetation-fill",type:"fill",source:"kojachee-vegetation",layout:{visibility:map.__kojacheeVisualLayer==="vegetation"?"visible":"none"},paint:{"fill-color":["match",["get","kind"],"forest","#247a45","wood","#2f8a4c","scrub","#83ad59","heath","#a5bd65","grassland","#b4c979","meadow","#9fc56b","orchard","#75a95b","vineyard","#80a95f","wetland","#69a99b","park","#69ad67","garden","#8dbd70","#80b77b"],"fill-opacity":0.64}},firstSymbol);
-    map.addLayer({id:"kojachee-vegetation-outline",type:"line",source:"kojachee-vegetation",layout:{visibility:map.__kojacheeVisualLayer==="vegetation"?"visible":"none"},paint:{"line-color":"#397c4b","line-width":1,"line-opacity":0.72}},firstSymbol);
+    map.addLayer({id:"kojachee-vegetation-fill",type:"fill",source:"kojachee-vegetation",layout:{visibility:map.__kojacheeVisualLayer==="vegetation"?"visible":"none"},paint:{"fill-color":["match",["get","kind"],"forest","#124b2b","wood","#176534","scrub","#2f7d32","heath","#4d852d","grassland","#568b32","meadow","#3f8b3c","orchard","#26733b","vineyard","#347c3e","wetland","#287c70","park","#23823c","garden","#369447","#176b35"],"fill-opacity":0.9}},firstSymbol);
+    map.addLayer({id:"kojachee-vegetation-outline",type:"line",source:"kojachee-vegetation",layout:{visibility:map.__kojacheeVisualLayer==="vegetation"?"visible":"none"},paint:{"line-color":"#0d4f2b","line-width":1.4,"line-opacity":0.95}},firstSymbol);
   }
 }
 async function loadProtectedAreas(map:any){
@@ -806,11 +812,12 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const saveMapSettings=async()=>{if(!supabase||mapSettingsSaving)return;setMapSettingsSaving(true);try{const user=(await supabase.auth.getUser()).data.user;if(!user)throw new Error("نشست مدیر معتبر نیست.");const config={...mapSettings,defaultStyle:baseStyle};const {error}=await supabase.from("map_settings").upsert({id:1,config,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:"id"});if(error)throw error;setMapSettings(config);setAppliedNeshanWebKey(String(config.neshanWebKey||"").trim());setNotice("تنظیمات نقشه برای همه کاربران ذخیره شد.");}catch(error){setNotice(error instanceof Error?error.message:"ذخیره تنظیمات نقشه ناموفق بود.");}finally{setMapSettingsSaving(false);}};
 
   useEffect(()=>{
-    let cancelled=false;
+    let cancelled=false;let resizeObserver:ResizeObserver|null=null;
     setMapReady(false);setMapError("");
     const init=async()=>{
       try{
         const mapLibreModuleUrl="https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.mjs";
+        await ensureMapLibreCss();
         const lib=useNeshanMap?await loadNeshanMapSdk():await import(/* @vite-ignore */ mapLibreModuleUrl);
         if(cancelled||!mapElement.current)return;
         mapLibrary.current=lib;
@@ -822,12 +829,15 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
           attributionControl:{compact:true}
         });
         mapRef.current=map;
+        if(typeof ResizeObserver!=="undefined"&&mapElement.current){resizeObserver=new ResizeObserver(()=>map.resize());resizeObserver.observe(mapElement.current);}
         map.addControl(new lib.NavigationControl({showCompass:true,showZoom:false}),"top-left");
         map.addControl(new lib.ScaleControl({maxWidth:120,unit:"metric"}),"bottom-left");
         map.on("load",()=>{
           if(cancelled)return;
           map.addSource("kojachee-route",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
           map.addLayer({id:"kojachee-route-line",type:"line",source:"kojachee-route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":mapSettings.routeColor,"line-width":5,"line-opacity":0.92}});
+          map.dragPan?.enable?.();map.scrollZoom?.enable?.();map.doubleClickZoom?.enable?.();map.touchZoomRotate?.enable?.();map.keyboard?.enable?.();
+          requestAnimationFrame(()=>map.resize());
           lastAppliedStyle.current=activeMapStyle;
           applyKojacheeCartography(map,mapPalette);
           setMapReady(true);
@@ -843,7 +853,8 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
           }
           if(routePickRef.current==="start"){setRouteStart(point);setRoutePick(null);void enrichMapPoint(point).then(enriched=>setRouteStart(enriched));}
           else if(routePickRef.current==="end"){setRouteEnd(point);setRoutePick(null);void enrichMapPoint(point).then(enriched=>setRouteEnd(enriched));}
-          else if(routePickRef.current==="stop"){setRouteStops(current=>[...current,point]);setRoutePick(null);void enrichMapPoint(point).then(enriched=>setRouteStops(current=>current.map(stop=>stop.lat===point.lat&&stop.lon===point.lon?enriched:stop)));} 
+          else if(routePickRef.current==="stop"){setRouteStops(current=>[...current,point]);setRoutePick(null);setMapPanelOpen(true);setNotice("توقفگاه روی نقشه انتخاب شد.");void enrichMapPoint(point).then(enriched=>setRouteStops(current=>current.map(stop=>stop.lat===point.lat&&stop.lon===point.lon?enriched:stop)));}
+          else {setMapPointMenu(point);setNotice("نقطه روی نقشه انتخاب شد؛ می‌توانی آن را مبدأ یا مقصد قرار بدهی.");void enrichMapPoint(point).then(enriched=>setMapPointMenu(current=>current&&current.lat===point.lat&&current.lon===point.lon?enriched:current));}
         });
         let suppressNextMapClick=false;
         const handleLongPress=(point:Coordinate)=>{
@@ -891,7 +902,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       }catch(error){if(!cancelled)setMapError("بارگذاری موتور نقشه انجام نشد. اتصال اینترنت را بررسی و صفحه را دوباره باز کن.");}
     };
     void init();
-    return()=>{cancelled=true;if(gpsWatchId.current!==null){navigator.geolocation?.clearWatch(gpsWatchId.current);gpsWatchId.current=null;}liveGpsMarker.current?.remove();liveGpsMarker.current=null;markers.current.forEach(marker=>marker.remove());markers.current=[];transitStopMarkers.current.forEach(marker=>marker.remove());transitStopMarkers.current=[];mapRef.current?.remove();mapRef.current=null;};
+    return()=>{cancelled=true;resizeObserver?.disconnect();if(gpsWatchId.current!==null){navigator.geolocation?.clearWatch(gpsWatchId.current);gpsWatchId.current=null;}liveGpsMarker.current?.remove();liveGpsMarker.current=null;markers.current.forEach(marker=>marker.remove());markers.current=[];transitStopMarkers.current.forEach(marker=>marker.remove());transitStopMarkers.current=[];mapRef.current?.remove();mapRef.current=null;};
   },[adminMode,useNeshanMap,appliedNeshanWebKey]);
 
   useEffect(()=>{
@@ -1525,8 +1536,8 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     if(selectedCategories.length===0){setNotice("ابتدا دسته‌های موردنظر را انتخاب کن.");setShowLayers(true);return;}
     if(selectedCategories.length>12){setNotice("برای حفظ سرعت، حداکثر ۱۲ گروه موضوعی را هم‌زمان انتخاب کن.");return;}
     const map=mapRef.current;if(!map){setNotice("نقشه هنوز آماده نیست.");return;}
-    const requiredZoom=selectedCategories.some(id=>["metro_entrance","metro","speed_camera","speed_bump","traffic_signals","traffic_calming"].includes(id))?10:7;
-    if(map.getZoom()<requiredZoom){setExternalPlaces([]);setNotice("برای نمایش دقیق نقاط این لایه، روی شهر یا محدوده موردنظر بزرگ‌نمایی کن.");return;}
+    const requiredZoom=selectedCategories.some(id=>["metro_entrance","metro","speed_camera","speed_bump","traffic_signals","traffic_calming"].includes(id))?10:8;
+    if(map.getZoom()<requiredZoom){setExternalPlaces([]);setNotice("برای جست‌وجوی دقیق این دسته، نقشه در حال بزرگ‌نمایی روی محدوده فعلی است…");map.once("moveend",()=>void findNearbyOSM(selectedCategories));map.flyTo({center:[map.getCenter().lng,map.getCenter().lat],zoom:requiredZoom,duration:650});return;}
     const bounds=map.getBounds();const bbox=[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map(value=>value.toFixed(5)).join(",");
     const filterMap:Record<string,Array<[string,string]>>={
       tourism:[["tourism","attraction"],["tourism","museum"],["tourism","artwork"],["historic","monument"],["historic","castle"],["historic","ruins"],["historic","archaeological_site"]],
