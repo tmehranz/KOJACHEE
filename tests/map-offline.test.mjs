@@ -5,7 +5,7 @@ import {
   readOfflineMapPackages, saveOfflineMapPackage, removeOfflineMapPackage
 } from "../src/lib/map-offline.ts";
 
-function memoryStorage(): Storage {
+function memoryStorage() {
   const values = new Map<string, string>();
   return {
     getItem: key => values.get(key) ?? null,
@@ -14,7 +14,7 @@ function memoryStorage(): Storage {
     clear: () => values.clear(),
     key: index => [...values.keys()][index] ?? null,
     get length() { return values.size; }
-  } as Storage;
+  };
 }
 
 const makePackage = (id: string) => ({
@@ -22,7 +22,7 @@ const makePackage = (id: string) => ({
   center: { lat: 35.7, lon: 51.4, zoom: 11 },
   categories: ["tourism", "nature"],
   places: [{ id: "p1", name: "مکان تست", latitude: 35.7, longitude: 51.4 }],
-  route: { start: { lat: 35.7, lon: 51.4 }, end: { lat: 36, lon: 52 }, coordinates: [[51.4, 35.7], [52, 36]] as [number, number][], steps: ["حرکت کن"] }
+  route: { start: { lat: 35.7, lon: 51.4 }, end: { lat: 36, lon: 52 }, coordinates: [[51.4, 35.7], [52, 36]], steps: ["حرکت کن"] }
 });
 
 test("stores, reads and restores a saved offline map package", () => {
