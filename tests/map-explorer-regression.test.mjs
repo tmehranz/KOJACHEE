@@ -18,3 +18,13 @@ test("route-stop optimization validates the full permutation and preserves fixed
   assert.match(mapExplorer, /setRouteStops\(middle\)/);
   assert.doesNotMatch(mapExplorer, /const fixedStart=ordered\[0\]/);
 });
+
+
+test("map discovers road-safety POIs from tagged OpenStreetMap features", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/components/MapExplorer.tsx", import.meta.url), "utf8");
+  assert.match(source, /speed_camera:\[\["highway","speed_camera"\]\]/);
+  assert.match(source, /speed_bump:\[\["traffic_calming","bump"\]/);
+  assert.match(source, /traffic_signals:\[\["highway","traffic_signals"\]\]/);
+  assert.match(source, /دوربین کنترل سرعت/);
+});
