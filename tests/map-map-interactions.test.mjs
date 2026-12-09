@@ -38,7 +38,7 @@ test("public transport is a separate map layer with taxi, bus, rail, airport and
 test("air quality has a visible Persian action and Iran-relevant AQI labels", () => {
   assert.match(map, /کیفیت هوای محدوده/);
   assert.match(map, /شاخص کیفیت هوا \(AQI\) · طبقه‌بندی فارسی/);
-  for (const label of ["پاک","قابل قبول","ناسالم برای گروه‌های حساس","بسیار ناسالم","خطرناک"]) {
+  for (const label of ["پاک","سالم","ناسالم برای گروه‌های حساس","بسیار ناسالم","خطرناک"]) {
     assert.ok(map.includes(label), "missing AQI label: " + label);
   }
 });
