@@ -841,12 +841,11 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
       if(!response.data?.ok)throw new Error(response.data?.error||"سرویس بهینه‌سازی مسیر پاسخ معتبر نداد.");
       const optimized=Array.isArray(response.data?.data?.points)?response.data.data.points:[];
       if(optimized.length!==points.length)throw new Error("پاسخ بهینه‌سازی ناقص بود؛ ترتیب توقفگاه‌ها تغییر نکرد.");
-      const ordered=optimized.map((item:any)=>Number(item.index)).filter((index:number)=>Number.isInteger(index)&&index>=0&&index<points.length);
-      if(ordered.length!==points.length||new Set(ordered).size!==points.length)throw new Error("ترتیب بازگشتی سرویس معتبر نبود.");
-      const fixedStart=ordered[0]===0?points[0]:points[ordered[0]];
-      const fixedEnd=ordered[ordered.length-1]===points.length-1?points[points.length-1]:points[ordered[ordered.length-1]];
+      const ordered=optimized.map((item:any)=>Number(item.index));
+      if(ordered.length!==points.length||ordered.some((index:number)=>!Number.isInteger(index)||index<0||index>=points.length)||new Set(ordered).size!==points.length)throw new Error("ترتیب بازگشتی سرویس معتبر نبود.");
+      if(ordered[0]!==0||ordered[ordered.length-1]!==points.length-1)throw new Error("سرویس ترتیب مبدأ و مقصد ثابت را رعایت نکرد؛ مسیر قبلی بدون تغییر باقی ماند.");
       const middle=ordered.slice(1,-1).map((index:number)=>points[index]);
-      setRouteStart(fixedStart);setRouteEnd(fixedEnd);setRouteStops(middle);
+      setRouteStops(middle);
       setRouteInfo(null);setRouteAlternatives([]);setRouteCoordinates([]);
       const source=mapRef.current?.getSource("kojachee-route");
       source?.setData({type:"FeatureCollection",features:[]});
@@ -1087,7 +1086,10 @@ export default function MapExplorer({ adminMode = false }: { adminMode?: boolean
       const result=await response.json();
       const found=(result.elements||[]).map((item:any)=>{
         const tags=item.tags||{};const coords=item.center||item;
-        const category=selectedCategories.find(id=>(filterMap[id]||[]).some(([key,value])=>tags[key]===value))||"other";
+        const matchingCategories=selectedCategories.filter(id=>(filterMap[id]||[]).some(([key,value])=>tags[key]===value));
+        const categoryPriority:Record<string,string[]>={"amenity=cafe":["cafe","restaurant"],"tourism=hotel":["hotel","accommodation"],"tourism=museum":["historical","tourism"],"historic=monument":["historical","tourism"],"natural=spring":["water","nature"],"shop=outdoor":["camping","shop"],"amenity=hospital":["health_complex","health"],"amenity=clinic":["health_complex","health"],"amenity=bus_station":["bus_station","transport"],"railway=station":["train_station","railway"],"railway=subway_entrance":["metro_entrance","metro"],"leisure=park":["park","viewpoint"]};
+        const preferredCategory=Object.entries(tags).flatMap(([key,value])=>categoryPriority[key+"="+String(value)]||[]).find(id=>matchingCategories.includes(id));
+        const category=preferredCategory||matchingCategories[0]||"other";
         const address=[tags["addr:street"],tags["addr:housenumber"],tags["addr:suburb"]].filter(Boolean).join("، ");
         return {id:"osm:"+item.type+":"+item.id,name:String(tags.name||tags.brand||tags.operator||""),category,province:tags["addr:province"]||null,city:tags["addr:city"]||tags["addr:town"]||null,address:address||null,description:tags.description||null,latitude:Number(coords.lat),longitude:Number(coords.lon),phone:tags.phone||tags["contact:phone"]||null,website:tags.website||tags["contact:website"]||null,opening_hours:tags.opening_hours||null,travel_modes:["auto","pedestrian"],tags:Object.entries(tags).filter(([key])=>!key.startsWith("addr:")).map(([key,value])=>key+"="+String(value)).slice(0,20),access_notes:null,safety_notes:null,official_source_url:"https://www.openstreetmap.org/"+item.type+"/"+item.id,verification_status:"unverified",status:"external",created_at:"",source_kind:"osm"};
       }).filter((item:any)=>item.name&&Number.isFinite(item.latitude)&&Number.isFinite(item.longitude)) as MapPlace[];
