@@ -67,7 +67,7 @@ function mapServerProduct(row: PublishedProductRow) {
     id: stableCatalogId(row.id), name: row.name,
     category: row.categories?.name || "تجهیزات سفر",
     price: Math.max(0, Number(row.price_toman) || 0),
-    tag: "محصول کجاچی", image: row.gallery_urls?.[0] || "",
+    tag: "محصول کجاچی", image: row.gallery_urls?.[0] || "", description: row.description || "",
     dbId: row.id, stockQuantity: Math.max(0, Number(row.stock_quantity) || 0),
     shippingFeeToman: Math.max(0, Number(row.shipping_fee_toman) || 0),
     shippingAdditionalUnitToman: Math.max(0, Number(row.shipping_additional_unit_toman) || 0)
@@ -720,8 +720,15 @@ function DestinationModal({ destination, live, close, save, saved, plan }: { des
 function ProductModal({ product, live, available, close, add }: { product: typeof products[number]; live: boolean; available: boolean; close: () => void; add: () => void }) {
   return <div className="modalback" role="presentation" onClick={close}><section className="productmodal" role="dialog" aria-modal="true" aria-label={"جزئیات " + product.name} onClick={event => event.stopPropagation()}>
     <button className="modalclose" onClick={close} aria-label="بستن"><X/></button>
-    <div className="productmodal-visual" style={{ backgroundImage: "url(" + product.image + ")" }}/>
-    <div className="productmodal-content"><span className="eyebrow">{product.category} · {live ? "تصویر ثبت‌شده محصول" : "تصویر نمونه مشابه"}</span><h2>{product.name}</h2><p>اطلاعات این کالا از فهرست {live ? "منتشرشده" : "نمونه اولیه"} کجاچی دریافت شده است. مشخصات فنی، ضمانت و موجودی باید پیش از عرضه واقعی توسط تیم فروش تکمیل و تأیید شوند.</p><strong className="product-price">{toman(product.price)}</strong><button className="primary" onClick={add} disabled={!live || !available}>{!live ? "نمونه · غیرقابل سفارش" : available ? "افزودن به سبد" : "ناموجود"} <ShoppingBag size={16}/></button><small className="notice">{!live ? "قیمت و تصویر این محصول نمونه‌اند و به معنی موجودی یا امکان ثبت سفارش واقعی نیستند." : available ? "ثبت سفارش به‌صورت پرداخت در محل انجام می‌شود؛ پرداخت آنلاین هنوز متصل نیست." : "موجودی این محصول در حال حاضر صفر است."}</small></div>
+    <div className="productmodal-visual">
+      {product.image
+        ? <img src={product.image} alt={(live ? "تصویر محصول " : "تصویر نمونه مشابه از ") + product.name}/>
+        : <div className="productmodal-image-placeholder"><Package size={38}/><span>تصویر این محصول ثبت نشده است</span></div>}
+      <span className="productmodal-image-status">{live ? (product.image ? "تصویر ثبت‌شده" : "بدون تصویر") : "تصویر نمونه مشابه"}</span>
+    </div>
+    <div className="productmodal-content"><span className="eyebrow">{product.category} · {live ? "اطلاعات منتشرشده" : "نمونه اولیه"}</span><h2>{product.name}</h2><p>{product.description?.trim() || (live ? "توضیحات تکمیلی این کالا هنوز ثبت نشده است؛ پیش از خرید مشخصات فنی را از فروشنده استعلام کن." : "این کالا و اطلاعات آن نمونه اولیه است و برای سفارش واقعی تأیید نشده است.")}</p>
+      {live && <div className="productmodal-meta"><div><small>وضعیت موجودی</small><b>{available ? "موجود" : "ناموجود"}</b></div><div><small>هزینه پایه ارسال</small><b>{toman(product.shippingFeeToman ?? 0)}</b></div><div><small>هر واحد اضافه</small><b>{toman(product.shippingAdditionalUnitToman ?? 0)}</b></div></div>}
+      <strong className="product-price">{toman(product.price)}</strong><button className="primary" onClick={add} disabled={!live || !available}>{!live ? "نمونه · غیرقابل سفارش" : available ? "افزودن به سبد" : "ناموجود"} <ShoppingBag size={16}/></button><small className="notice">{!live ? "قیمت و تصویر این محصول نمونه‌اند و به معنی موجودی یا امکان ثبت سفارش واقعی نیستند." : available ? "ثبت سفارش به‌صورت پرداخت در محل انجام می‌شود؛ پرداخت آنلاین هنوز متصل نیست." : "موجودی این محصول در حال حاضر صفر است."}</small></div>
   </section></div>;
 }
 
