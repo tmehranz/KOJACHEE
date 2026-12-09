@@ -1531,3 +1531,8 @@ footer{padding-bottom:112px}
   .kojachee-map-layer-grid button{min-height:78px;padding:9px}
   .kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-zoom{top:auto;bottom:22%;left:10px}
 }
+
+
+.kojachee-map-source-note{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:9px 0;padding:9px 11px;border:1px solid #e8dfc9;border-radius:11px;background:#faf6eb;color:#756743;font-size:10px;line-height:1.8}
+.kojachee-map-source-note a{flex:none;color:#466d50;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.kojachee-map-source-note.verified{justify-content:flex-start;border-color:#d6e5d4;background:#eff6ed;color:#3e6c49}
