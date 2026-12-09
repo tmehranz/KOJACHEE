@@ -915,7 +915,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         if(!Number.isFinite(item.lat)||!Number.isFinite(item.lon)||Math.abs(item.lat)>90||Math.abs(item.lon)>180)return false;
         const key=item.lat.toFixed(4)+":"+item.lon.toFixed(4);if(seen.has(key))return false;seen.add(key);return true;
       }).slice(0,12);
-      setSearchResults(combined);if(combined.length===0)setNotice("نتیجه‌ای پیدا نشد. نام شهر یا جاذبه را کوتاه‌تر بنوی یا جست‌وجوی جهانی را امتحان کن.");
+      setSearchResults(combined);if(combined.length===0)setNotice("نتیجه‌ای پیدا نشد. نام شهر یا جاذبه را کوتاه‌تر بنویس یا جست‌وجوی جهانی را امتحان کن.");
       else setNotice(combined.length.toLocaleString("fa-IR")+" نتیجه پیدا شد؛ نزدیک‌ترین تطبیق‌های محلی در ابتدای فهرست قرار گرفتند.");
     }catch(error){if(requestId===mapSearchSequence.current)setNotice(error instanceof Error?error.message:"جست‌وجوی مکان ناموفق بود.");}
     finally{window.clearTimeout(timeout);if(requestId===mapSearchSequence.current)setSearching(false);}
