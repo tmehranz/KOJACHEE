@@ -67,7 +67,7 @@ test("thematic overlays are hidden outside their selected layer and restored on 
   assert.ok(map.includes('setVisible("kojachee-vegetation-outline",layer==="vegetation")'));
   assert.ok(map.includes('setVisible("kojachee-metro-line",layer==="metro")'));
   assert.ok(map.includes('setVisible("kojachee-metro-line-casing",layer==="metro")'));
-  assert.ok(map.includes('layout:{visibility:"visible"}'));
+  assert.ok(map.includes('map.__kojacheeVisualLayer==="vegetation"?"visible":"none"'));
 });
 
 test("stale nearby searches are aborted and cannot overwrite the currently selected layer", () => {
