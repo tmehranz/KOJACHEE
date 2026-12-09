@@ -6,6 +6,7 @@ export type OfflineMapRoute = {
   distance?: number;
   time?: number;
   steps?: string[];
+  maneuvers?: Array<{ lat: number; lon: number; instruction: string }>;
 };
 export type OfflineMapPackage<TPlace = unknown> = {
   id: string;
@@ -62,7 +63,8 @@ export function saveOfflineMapPackage<TPlace>(storage: StorageLike, bundle: Offl
     route: bundle.route ? {
       ...bundle.route,
       coordinates: bundle.route.coordinates.filter(point => Array.isArray(point) && point.length >= 2 && validCoordinate(point[1], point[0])).slice(0, 20_000),
-      steps: (bundle.route.steps || []).filter(step => typeof step === "string").slice(0, 100)
+      steps: (bundle.route.steps || []).filter(step => typeof step === "string").slice(0, 100),
+      maneuvers: (bundle.route.maneuvers || []).filter(step => Number.isFinite(step.lat) && Number.isFinite(step.lon) && step.lat >= -90 && step.lat <= 90 && step.lon >= -180 && step.lon <= 180 && typeof step.instruction === "string").slice(0, 500)
     } : null
   };
   const existing = readOfflineMapPackages<TPlace>(storage).filter(item => item.id !== normalized.id);
