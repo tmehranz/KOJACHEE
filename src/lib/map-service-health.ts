@@ -27,7 +27,6 @@ export async function invokeNeshanService(
   if (result.data?.code === "NESHAN_SERVICE_KEY_MISSING") {
     missingKeyUntil = Date.now() + MISSING_KEY_COOLDOWN_MS;
   }
-  }
   return result;
 }
 
