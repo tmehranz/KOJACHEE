@@ -923,7 +923,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       element.style.background=place.category==="metro_entrance"&&/^#[0-9a-f]{6}$/i.test(metroColour)?metroColour:(mapCategoryColors[place.category]||mapSettings.markerColor);
       element.title=place.category==="metro_entrance"?[place.name,place.tags.find(tag=>tag.startsWith("line_name="))?.split("=").slice(1).join("="),place.tags.find(tag=>tag.startsWith("line_ref="))?.split("=").slice(1).join("=")].filter(Boolean).join(" · "):place.name;
       element.setAttribute("aria-label",place.name);
-      element.addEventListener("click",event=>{event.stopPropagation();setSelected(place);setMapPanelOpen(true);setMapSearchOpen(false);map.flyTo({center:[Number(place.longitude),Number(place.latitude)],zoom:Math.max(map.getZoom(),13),duration:500});});
+      element.addEventListener("click",event=>{event.stopPropagation();setSelected(place);setMapPanelOpen(true);setShowLayers(false);setCategoryPanelOpen(false);setMapSearchOpen(false);map.flyTo({center:[Number(place.longitude),Number(place.latitude)],zoom:Math.max(map.getZoom(),13),duration:500});});
       const marker=new lib.Marker({element,anchor:"bottom"}).setLngLat([Number(place.longitude),Number(place.latitude)]).addTo(map);
       markers.current.push(marker);
     });
@@ -1718,8 +1718,8 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       <button type="button" className="kojachee-map-tool" onClick={locateMe}><LocateFixed size={17}/> موقعیت من</button>
       {!adminMode&&<button type="button" className="kojachee-map-tool" onClick={()=>{setAirQualityOpen(true);void loadAirQuality();}} disabled={airQualityLoading}><Wind size={17}/> کیفیت هوای محدوده</button>}
       {adminMode&&<button type="button" className={"kojachee-map-tool "+(editMode?"active":"")} onClick={()=>{setEditMode(value=>!value);setFormOpen(false);}}><Pencil size={16}/> {editMode?"خروج از ویرایش":"حالت ویرایش نقشه"}</button>}
-      <button type="button" className="kojachee-map-tool" onClick={()=>setShowLayers(value=>!value)}><Layers3 size={17}/> لایه‌ها</button>
-      <button type="button" className="kojachee-map-tool" onClick={()=>{const center=mapRef.current?.getCenter();setReportPoint(gpsPoint|| (center?{lat:center.lat,lon:center.lng,label:"محدوده فعلی نقشه"}:null));setReportOpen(true);}}><Flag size={16}/> گزارش مسیر / اصلاح نقشه</button>
+      <button type="button" className="kojachee-map-tool" onClick={()=>{setShowLayers(value=>!value);setMapPanelOpen(false);setCategoryPanelOpen(false);}}><Layers3 size={17}/> لایه‌ها</button>
+      <button type="button" className="kojachee-map-tool" onClick={()=>{const center=mapRef.current?.getCenter();setMapPointMenu(null);setShowLayers(false);setMapPanelOpen(false);setCategoryPanelOpen(false);setReportPoint(gpsPoint|| (center?{lat:center.lat,lon:center.lng,label:"محدوده فعلی نقشه"}:null));setReportOpen(true);}}><Flag size={16}/> گزارش مسیر / اصلاح نقشه</button>
       <button type="button" className="kojachee-map-tool" onClick={()=>void refreshMapData()} disabled={refreshingMap||searching}><RefreshCw className={refreshingMap?"kojachee-map-refreshing":""} size={16}/> {refreshingMap?"در حال به‌روزرسانی…":"به‌روزرسانی داده‌ها"}</button>
       {adminMode&&<button type="button" className="kojachee-map-tool" onClick={()=>setShowReportQueue(value=>!value)}><ShieldCheck size={16}/> گزارش‌های کاربران ({mapReports.filter(report=>report.status==="pending").length.toLocaleString("fa-IR")})</button>}
     </div>
@@ -1820,7 +1820,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         <button type="button" className={mapPanelOpen?"active":""} onClick={()=>{setMapPanelOpen(value=>!value);setShowLayers(false);setCategoryPanelOpen(false);}}><RouteIcon size={19}/><span>مسیریابی</span></button>
         <button type="button" className={showLayers?"active":""} onClick={()=>{setShowLayers(value=>!value);setMapPanelOpen(false);setCategoryPanelOpen(false);}}><Layers3 size={19}/><span>لایه‌ها</span></button>
         <button type="button" className={categoryPanelOpen?"active":""} onClick={()=>{setCategoryPanelOpen(value=>!value);setMapPanelOpen(false);setShowLayers(false);}}><Compass size={19}/><span>دسته‌ها</span></button>
-        <button type="button" className={favoritesOnly?"active":""} onClick={()=>{setFavoritesOnly(value=>!value);setCategoryFilter([]);}}><Heart size={19}/><span>ذخیره‌ها</span></button>
+        <button type="button" className={favoritesOnly?"active":""} onClick={()=>{setFavoritesOnly(value=>!value);setCategoryFilter([]);setMapPanelOpen(false);setShowLayers(false);setCategoryPanelOpen(false);}}><Heart size={19}/><span>ذخیره‌ها</span></button>
         <button type="button" onClick={locateMe}><LocateFixed size={19}/><span>موقعیت من</span></button>
         <button type="button" className="kojachee-map-return-site" onClick={()=>onExit?.()} aria-label="بازگشت به سایت اصلی کجاچی"><Home size={19}/><span>سایت اصلی</span></button>
       </nav>}
