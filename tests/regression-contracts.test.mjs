@@ -260,7 +260,9 @@ test("map tile cache is bounded and does not cache live traffic, search or routi
   assert.match(serviceWorker, /tiles\.openfreemap\.org/);
   assert.match(serviceWorker, /maplibre-gl@6\.21\.0/);
   assert.match(serviceWorker, /neshan-maps-platform\/maplibre-sdk@6\.16\.0/);
-  assert.match(serviceWorker, /MAP_CACHE_LIMIT = 650/);
+  assert.match(serviceWorker, /MAP_CACHE_LIMIT = 12000/);
+  assert.match(serviceWorker, /OFFLINE_TILE_CACHE_NAME = "kojachee-offline-map-tiles-v1"/);
+  assert.match(serviceWorker, /offlineCache\.match\(request\)/);
   assert.match(serviceWorker, /live APIs remain network-only/);
 });
 
