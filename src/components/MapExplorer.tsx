@@ -257,6 +257,8 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const [mapError,setMapError]=useState("");
   const [world,setWorld]=useState(false);
   const [baseStyle,setBaseStyle]=useState("liberty");
+  const [mapView3D,setMapView3D]=useState(false);
+  const [mapVisualLayer,setMapVisualLayer]=useState("kojachee");
   const [neshanTrafficEnabled,setNeshanTrafficEnabled]=useState(true);
   const [neshanPoiEnabled,setNeshanPoiEnabled]=useState(true);
   const [mapSettings,setMapSettings]=useState<any>({defaultStyle:"liberty",mapProvider:"neshan",neshanWebKey:"",neshanStyle:"light",mapHeight:420,panelWidth:340,markerSize:34,markerColor:"#214b3a",routeColor:"#d18b35",palette:defaultMapPalette,categories:categories.map(([id,label,icon])=>({id,label,icon,enabled:true}))});
@@ -612,11 +614,12 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       }catch(permissionError:any){if(permissionError?.code===1)throw permissionError;}
       const requestPosition=(options:PositionOptions)=>new Promise<GeolocationPosition>((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,options));
       let position:GeolocationPosition;
-      try{position=await requestPosition({enableHighAccuracy:true,timeout:18000,maximumAge:0});}
-      catch(firstError:any){
+      try{
+        position=await requestPosition({enableHighAccuracy:false,timeout:5500,maximumAge:120000});
+      }catch(firstError:any){
         if(firstError?.code===1)throw firstError;
-        setNotice("GPS دقیق پاسخ نداد؛ در حال تلاش با مکان‌یابی شبکه‌ای…");
-        position=await requestPosition({enableHighAccuracy:false,timeout:16000,maximumAge:180000});
+        setNotice("در حال دریافت موقعیت دقیق‌تر از GPS…");
+        position=await requestPosition({enableHighAccuracy:true,timeout:9000,maximumAge:30000});
       }
       const point={lat:position.coords.latitude,lon:position.coords.longitude,label:"موقعیت فعلی من"};
       setGpsPoint(point);setGpsAccuracy(position.coords.accuracy);setRouteStart(point);setGpsStatus("located");setGpsLive(true);
@@ -1134,7 +1137,21 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     </div>
     <div className="kojachee-map-freshness"><span><i/> بانک کجاچی و گزارش‌های تأییدشده</span><small>آخرین تازه‌سازی: {mapDataUpdatedAt?new Date(mapDataUpdatedAt).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"}):"هنوز انجام نشده"}</small></div>
     {searchResults.length>0&&<div className="kojachee-map-search-results">{searchResults.map((result,index)=><article key={index}><span>{result.label}</span><button type="button" onClick={()=>{mapRef.current?.flyTo({center:[result.lon,result.lat],zoom:14,duration:600});setSearchResults([]);}}>نمایش</button><button type="button" onClick={()=>setRoutePoint("start",result)}>مبدأ</button><button type="button" onClick={()=>setRoutePoint("end",result)}>مقصد</button><button type="button" onClick={()=>{setRouteStops(current=>[...current,result]);setSearchResults([]);}}>توقف</button></article>)}</div>}
-    {showLayers&&<div className="kojachee-map-layers"><div><b>ظاهر نقشه و دسته‌های مکانی</b><button type="button" onClick={()=>setCategoryFilter([])}>پاک‌کردن فیلتر</button></div><label className="kojachee-map-style-select">پوسته نقشه<select value={baseStyle} onChange={event=>setBaseStyle(event.target.value)}><option value="liberty">نقشه استاندارد</option><option value="bright">روشن و رنگی</option><option value="positron">روشن و مینیمال</option><option value="dark">تیره</option><option value="fiord">طبیعت و زمین</option></select></label>{useNeshanMap&&<div className="kojachee-map-neshan-live-toggles"><b>لایه‌های زنده نشان</b><label><input type="checkbox" checked={neshanTrafficEnabled} onChange={event=>setNeshanTrafficEnabled(event.target.checked)}/> نمایش ترافیک زنده نشان</label><label><input type="checkbox" checked={neshanPoiEnabled} onChange={event=>setNeshanPoiEnabled(event.target.checked)}/> نمایش مکان‌ها و نقاط مهم نشان</label></div>}<div className="kojachee-map-layer-chips">{customCategories.map(({id,label,icon:emoji})=><button type="button" key={id} className={categoryFilter.includes(id)?"selected":""} onClick={()=>toggleCategory(id)}>{emoji} {label} {categoryCount[id]?<small>{categoryCount[id]}</small>:null}</button>)}</div><button type="button" className="kojachee-map-discover" onClick={()=>void findNearbyOSM()} disabled={searching}>{searching?"در حال جست‌وجو…":"جست‌وجوی مکان‌های این دسته‌ها در محدوده نقشه"}</button></div>}
+    {showLayers&&<section className="kojachee-map-layers kojachee-map-layer-drawer" aria-label="انتخاب لایه نمایشی"><div className="kojachee-map-layer-heading"><div><b>نمای نقشه</b><small>سبک نمایش و اطلاعات سفر</small></div><button type="button" onClick={()=>setShowLayers(false)} aria-label="بستن لایه‌ها"><X size={17}/></button></div>
+      <div className="kojachee-map-view-toggle"><button type="button" className={!mapView3D?"selected":""} onClick={()=>{setMapView3D(false);mapRef.current?.easeTo({pitch:0,bearing:0,duration:450});}}>۲بعدی</button><button type="button" className={mapView3D?"selected":""} onClick={()=>{setMapView3D(true);mapRef.current?.easeTo({pitch:52,bearing:-12,duration:650});}}>۳بعدی</button></div>
+      <div className="kojachee-map-layer-grid">
+        <button type="button" className={mapVisualLayer==="kojachee"?"selected featured":""} onClick={()=>{setMapVisualLayer("kojachee");setBaseStyle("liberty");setCategoryFilter(["tourism","nature","camping","viewpoint","historical","park","garden","picnic_site"]);setFavoritesOnly(false);}}><Mountain size={19}/><b>گردشگری کجاچی</b><small>جاذبه‌ها، طبیعت و کمپ</small></button>
+        <button type="button" className={mapVisualLayer==="streets"?"selected":""} onClick={()=>{setMapVisualLayer("streets");setBaseStyle("liberty");setCategoryFilter([]);}}><MapIcon size={19}/><b>خیابان‌ها</b><small>شبکه راه‌ها و معابر</small></button>
+        <button type="button" className={mapVisualLayer==="terrain"?"selected":""} onClick={()=>{setMapVisualLayer("terrain");setBaseStyle("fiord");setCategoryFilter([]);}}><Mountain size={19}/><b>عوارض و طبیعت</b><small>نمای توپوگرافیک پایه</small></button>
+        <button type="button" className={mapVisualLayer==="vegetation"?"selected":""} onClick={()=>{setMapVisualLayer("vegetation");setBaseStyle("fiord");setCategoryFilter(["nature","park","garden","picnic_site"]);setFavoritesOnly(false);}}><Trees size={19}/><b>پوشش طبیعی</b><small>فضای سبز و مناطق طبیعی</small></button>
+        <button type="button" className={mapVisualLayer==="minimal"?"selected":""} onClick={()=>{setMapVisualLayer("minimal");setBaseStyle("positron");setCategoryFilter([]);}}><Layers3 size={19}/><b>مینیمال</b><small>نمای خلوت و روشن</small></button>
+        <button type="button" className={mapVisualLayer==="dark"?"selected":""} onClick={()=>{setMapVisualLayer("dark");setBaseStyle("dark");setCategoryFilter([]);}}><Globe2 size={19}/><b>شب</b><small>نمای تیره</small></button>
+      </div>
+      {useNeshanMap&&<div className="kojachee-map-neshan-live-toggles"><b>اطلاعات زنده نشان</b><label><input type="checkbox" checked={neshanTrafficEnabled} onChange={event=>setNeshanTrafficEnabled(event.target.checked)}/> ترافیک زنده</label><label><input type="checkbox" checked={neshanPoiEnabled} onChange={event=>setNeshanPoiEnabled(event.target.checked)}/> مکان‌های مهم</label></div>}
+      <div className="kojachee-map-layer-note">نمای سه‌بعدی، زاویه دوربین و ساختمان‌های قابل‌نمایش را تغییر می‌دهد. نمایش ارتفاع واقعی زمین، تصاویر ماهواره‌ای و پوشش گیاهی دقیق به منبع داده و مجوز جداگانه نیاز دارد.</div>
+      <div className="kojachee-map-layer-category"><b>دسته‌های مکان</b><button type="button" onClick={()=>{setCategoryFilter([]);setFavoritesOnly(false);}}>همه</button></div>
+      <div className="kojachee-map-layer-chips">{customCategories.map(({id,label,icon:emoji})=><button type="button" key={id} className={categoryFilter.includes(id)?"selected":""} onClick={()=>{setFavoritesOnly(false);toggleCategory(id);}}>{emoji} {label} {categoryCount[id]?<small>{categoryCount[id]}</small>:null}</button>)}</div>
+      <button type="button" className="kojachee-map-discover" onClick={()=>void findNearbyOSM()} disabled={searching}>{searching?"در حال جست‌وجو…":"کشف مکان‌های اطراف"}</button></section>}
     {editMode&&adminMode&&<div className="kojachee-map-edit-hint"><Pencil size={16}/> روی نقطه دلخواه نقشه بزن تا مختصات همان مکان در فرم ثبت شود؛ سپس «افزودن مکان» را انتخاب کن.</div>}
     {world&&<div className="kojachee-map-world-note"><Globe2 size={18}/> نمای پایه جهان فعال است؛ بانک مکان‌ها، لایه‌های محلی و مسیرهای جهانی در فاز توسعه بعدی تکمیل می‌شوند.</div>}
     <div className="kojachee-map-main" style={{gridTemplateColumns:`${mapSettings.panelWidth}px minmax(0,1fr)`}}>
@@ -1146,23 +1163,16 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
             <button type="button" className={"kojachee-map-search-mic "+(voiceSearchListening?"listening":"")} aria-label="جست‌وجوی صوتی فارسی" onClick={startVoiceSearch}><Mic size={18}/></button>
             <button type="submit" disabled={searching}>{searching?"…":"جست‌وجو"}</button>
           </form>
-          <div className="kojachee-map-float-top">
+          <div className="kojachee-map-float-top" aria-label="محدوده نقشه">
             <div className="kojachee-map-world-switch"><button type="button" className={!world?"active":""} onClick={()=>setWorld(false)}>ایران</button><button type="button" className={world?"active":""} onClick={()=>setWorld(true)}>جهان</button></div>
-            <button type="button" className="kojachee-map-quick-action" onClick={()=>setMapPanelOpen(true)}><RouteIcon size={16}/> مسیریابی</button>
-            <button type="button" className="kojachee-map-quick-action" onClick={()=>setShowLayers(value=>!value)}><Layers3 size={16}/> لایه‌ها</button>
-            <button type="button" className="kojachee-map-quick-action" onClick={()=>setCategoryPanelOpen(value=>!value)}><Compass size={16}/> دسته‌ها</button>
           </div>
-          <nav className="kojachee-map-top-categories" aria-label="دسته‌بندی‌های مکان">
-            <button type="button" className={categoryFilter.length===0&&!favoritesOnly?"active":""} onClick={()=>{setFavoritesOnly(false);setCategoryFilter([]);}}>همه مکان‌ها</button>
-            {customCategories.slice(0,categoryPanelOpen?customCategories.length:7).map(({id,label,icon})=><button type="button" key={id} className={categoryFilter.includes(id)?"active":""} onClick={()=>{setFavoritesOnly(false);toggleCategory(id);}}><span>{icon}</span>{label}</button>)}
-          </nav>
         </div>}
-        {!adminMode&&<div className="kojachee-map-right-tools">
-           <button type="button" className="kojachee-map-icon-button" aria-label="موقعیت من" onClick={locateMe}><LocateFixed size={20}/></button>
-           <button type="button" className={"kojachee-map-icon-button "+(followLocation?"active":"")} aria-label="دنبال‌کردن موقعیت زنده" aria-pressed={followLocation} onClick={()=>{const next=!followLocation;setFollowLocation(next);followLocationRef.current=next;if(next&&gpsPoint)mapRef.current?.easeTo({center:[gpsPoint.lon,gpsPoint.lat],zoom:Math.max(mapRef.current.getZoom(),15),duration:500});setNotice(next?"دوربین نقشه موقعیت زنده را دنبال می‌کند.":"دنبال‌کردن خودکار موقعیت خاموش شد.");}}><Navigation2 size={19}/></button>
-           <button type="button" className="kojachee-map-icon-button" aria-label="کیفیت هوا" onClick={()=>void loadAirQuality()}><Wind size={19}/></button>
-           <button type="button" className="kojachee-map-icon-button" aria-label="گزارش مسیر" onClick={()=>{const center=mapRef.current?.getCenter();setReportPoint(gpsPoint||(center?{lat:center.lat,lon:center.lng,label:"محدوده فعلی نقشه"}:null));setReportOpen(true);}}><Flag size={18}/></button>
-         </div>}
+        {!adminMode&&<div className="kojachee-map-right-tools" aria-label="ابزارهای اصلی نقشه">
+          <button type="button" className={"kojachee-map-icon-button "+(showLayers?"active":"")} title="لایه‌های نقشه" aria-label="لایه‌های نقشه" aria-pressed={showLayers} onClick={()=>setShowLayers(value=>!value)}><Layers3 size={20}/></button>
+          <button type="button" className={"kojachee-map-icon-button "+(mapPanelOpen?"active":"")} title="مسیریابی" aria-label="مسیریابی" aria-pressed={mapPanelOpen} onClick={()=>setMapPanelOpen(true)}><RouteIcon size={20}/></button>
+          <button type="button" className={"kojachee-map-icon-button "+(followLocation?"active":"")} title="موقعیت من" aria-label="موقعیت من" onClick={locateMe}><LocateFixed size={20}/></button>
+          <button type="button" className={"kojachee-map-icon-button "+(followLocation?"active":"")} title="دنبال‌کردن موقعیت زنده" aria-label="دنبال‌کردن موقعیت زنده" aria-pressed={followLocation} onClick={()=>{const next=!followLocation;setFollowLocation(next);followLocationRef.current=next;if(next&&gpsPoint)mapRef.current?.easeTo({center:[gpsPoint.lon,gpsPoint.lat],zoom:Math.max(mapRef.current.getZoom(),15),duration:350});setNotice(next?"دوربین نقشه موقعیت زنده را دنبال می‌کند.":"دنبال‌کردن خودکار موقعیت خاموش شد.");}}><Navigation2 size={19}/></button>
+        </div>}
         {!mapReady&&!mapError&&<div className="kojachee-map-loading">در حال بارگذاری نقشه زنده…</div>}
         {mapError&&<div className="kojachee-map-error"><AlertCircle/>{mapError}</div>}
         <div className="kojachee-map-zoom"><button type="button" onClick={()=>mapRef.current?.zoomIn()} aria-label="بزرگ‌نمایی"><Plus/></button><button type="button" onClick={()=>mapRef.current?.zoomOut()} aria-label="کوچک‌نمایی"><Minus/></button></div>
