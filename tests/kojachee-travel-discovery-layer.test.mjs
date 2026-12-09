@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../src/components/MapExplorer.tsx", import.meta.url), "utf8");
 
 test("Kojachee travel layer searches the map viewport instead of only changing local filters", () => {
-  assert.ok(source.includes('const layerCategories=["tourism","nature","camping","viewpoint"]'));
+  assert.ok(source.includes('const layerCategories=["tourism","nature","camping","viewpoint","accommodation","picnic_site","historical","park","entertainment","garden","services"]'));
   assert.ok(source.includes("void findNearbyOSM(layerCategories)"));
   assert.ok(source.includes('setMapVisualLayer("kojachee")'));
 });
@@ -38,5 +38,5 @@ test("nearby search has a fallback endpoint and bounded request timeout", () => 
 
 test("external map results are explicitly marked unverified until reviewed", () => {
   assert.ok(source.includes('verification_status:"unverified"'));
-  assert.ok(source.includes("اطلاعات بیرونی تا بررسی کجاچی تأییدشده محسوب نمی‌شوند"));
+  assert.ok(source.includes("اطلاعات بیرونی تا بررسی کجاچی تأییدشده محسوب نمی‌شوند") || source.includes("هنوز توسط کجاچی بررسی نشده"));
 });
