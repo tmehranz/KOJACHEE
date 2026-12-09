@@ -1135,8 +1135,8 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
 
   const findNearbyOSM=async(selectedCategoriesOverride:string[]=categoryFilter)=>{
     const selectedCategories=selectedCategoriesOverride;
-    if(selectedCategories.length===0){setNotice("ابتدا یک تا چهار دسته از لایه‌ها را انتخاب کن.");setShowLayers(true);return;}
-    if(selectedCategories.length>4){setNotice("برای رعایت محدودیت سرویس نقشه، هر بار حداکثر چهار دسته را جست‌وجو کن.");return;}
+    if(selectedCategories.length===0){setNotice("ابتدا دسته‌های موردنظر را انتخاب کن.");setShowLayers(true);return;}
+    if(selectedCategories.length>12){setNotice("برای حفظ سرعت، حداکثر ۱۲ گروه موضوعی را هم‌زمان انتخاب کن.");return;}
     const map=mapRef.current;if(!map){setNotice("نقشه هنوز آماده نیست.");return;}
     const bounds=map.getBounds();const bbox=[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map(value=>value.toFixed(5)).join(",");
     const filterMap:Record<string,Array<[string,string]>>={
@@ -1226,14 +1226,14 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       const merged=[...neshanPlaces,...found].filter((place,index,array)=>array.findIndex(other=>other.id===place.id||(Math.abs(Number(other.latitude)-Number(place.latitude))<0.0007&&Math.abs(Number(other.longitude)-Number(place.longitude))<0.0007))===index);
       nearbyPlacesCache.set(cacheKey,{savedAt:Date.now(),places:merged});
       if(nearbyPlacesCache.size>40){const oldest=[...nearbyPlacesCache.entries()].sort((a,b)=>a[1].savedAt-b[1].savedAt)[0];if(oldest)nearbyPlacesCache.delete(oldest[0]);}
-      setExternalPlaces(merged);setMapDataUpdatedAt(new Date().toISOString());
+      setExternalPlaces(current=>[...current,...merged].filter((place,index,array)=>array.findIndex(other=>other.id===place.id||(Math.abs(Number(other.latitude)-Number(place.latitude))<0.0007&&Math.abs(Number(other.longitude)-Number(place.longitude))<0.0007))===index));setMapDataUpdatedAt(new Date().toISOString());
       setNotice(merged.length?merged.length.toLocaleString("fa-IR")+" مکان از منابع نقشه در محدوده فعلی پیدا شد. اطلاعات بیرونی تا بررسی کجاچی تأییدشده محسوب نمی‌شوند.":"در محدوده فعلی مکان نام‌دار سازگاری پیدا نشد.");
     }catch(error){setNotice(error instanceof Error?error.message:"جست‌وجوی مکان‌های اطراف ناموفق بود.");}
     finally{setSearching(false);}
   };
   const toggleCategory=(id:string)=>{
     const next=categoryFilter.includes(id)?categoryFilter.filter(value=>value!==id):[...categoryFilter,id];
-    if(next.length>4){setNotice("برای حفظ سرعت و رعایت محدودیت سرویس نقشه، هر بار حداکثر چهار دسته را انتخاب کن.");return;}
+    if(next.length>12){setNotice("برای حفظ سرعت، حداکثر ۱۲ دسته را هم‌زمان انتخاب کن.");return;}
     setCategoryFilter(next);
     if(next.length>0)void findNearbyOSM(next);else{setExternalPlaces([]);setNotice("فیلتر دسته‌بندی پاک شد.");}
   };
@@ -1266,7 +1266,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     {showLayers&&<section className="kojachee-map-layers kojachee-map-layer-drawer" aria-label="انتخاب لایه نمایشی"><div className="kojachee-map-layer-heading"><div><b>نمای نقشه</b><small>سبک نمایش و اطلاعات سفر</small></div><button type="button" onClick={()=>setShowLayers(false)} aria-label="بستن لایه‌ها"><X size={17}/></button></div>
       <div className="kojachee-map-view-toggle"><button type="button" className={!mapView3D?"selected":""} onClick={()=>{setMapView3D(false);mapRef.current?.easeTo({pitch:0,bearing:0,duration:450});}}>۲بعدی</button><button type="button" className={mapView3D?"selected":""} onClick={()=>{setMapView3D(true);mapRef.current?.easeTo({pitch:52,bearing:-12,duration:650});}}>۳بعدی</button></div>
       <div className="kojachee-map-layer-grid">
-        <button type="button" className={mapVisualLayer==="kojachee"?"selected featured":""} onClick={()=>{const layerCategories=["tourism","nature","camping","viewpoint"];setMapVisualLayer("kojachee");setBaseStyle("liberty");setCategoryFilter(layerCategories);setFavoritesOnly(false);setShowLayers(false);void findNearbyOSM(layerCategories);}}><Mountain size={19}/><b>گردشگری کجاچی</b><small>جاذبه‌ها، طبیعت و کمپ</small></button>
+        <button type="button" className={mapVisualLayer==="kojachee"?"selected featured":""} onClick={()=>{const layerCategories=["tourism","nature","camping","viewpoint","accommodation","picnic_site","historical","park","entertainment","garden","services"];setMapVisualLayer("kojachee");setBaseStyle("liberty");setCategoryFilter(layerCategories);setExternalPlaces([]);setFavoritesOnly(false);setShowLayers(false);void findNearbyOSM(layerCategories);}}><Mountain size={19}/><b>گردشگری کجاچی</b><small>جاذبه‌ها، طبیعت و کمپ</small></button>
         <button type="button" className={mapVisualLayer==="streets"?"selected":""} onClick={()=>{setMapVisualLayer("streets");setBaseStyle("liberty");setCategoryFilter([]);setShowLayers(false);setNotice("نمای خیابان‌ها فعال شد؛ معابر اصلی با رنگ و ضخامت برجسته نمایش داده می‌شوند.");}}><MapIcon size={19}/><b>خیابان‌ها</b><small>معابر برجسته و خوانا</small></button>
         <button type="button" className={mapVisualLayer==="terrain"?"selected":""} onClick={()=>{setMapVisualLayer("terrain");setBaseStyle("fiord");setCategoryFilter([]);setMapView3D(true);setShowLayers(false);mapRef.current?.easeTo({pitch:62,bearing:-12,duration:650});setNotice("نمای عوارض زمین فعال شد؛ در صورت دسترسی به داده ارتفاع، برجستگی کوه‌ها و دره‌ها به‌صورت سه‌بعدی نمایش داده می‌شود.");}}><Mountain size={19}/><b>عوارض زمین</b><small>سایه‌روشن و برجستگی ارتفاعی</small></button>
         <button type="button" className={mapVisualLayer==="vegetation"?"selected":""} onClick={()=>{setMapVisualLayer("vegetation");setBaseStyle("fiord");setCategoryFilter([]);setFavoritesOnly(false);setShowLayers(false);setNotice("پوشش گیاهی واقعی محدوده در حال دریافت است.");}}><Trees size={19}/><b>پوشش گیاهی</b><small>پهنه‌های سبز تفکیک‌شده</small></button>
