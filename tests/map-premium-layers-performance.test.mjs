@@ -21,7 +21,8 @@ test("map provides 2D and 3D view controls with camera pitch", () => {
 
 test("map includes dedicated Kojachee travel, street, terrain, vegetation and minimal styles", () => {
   for (const layer of ['گردشگری کجاچی','خیابان‌ها','عوارض و طبیعت','پوشش طبیعی','مینیمال','شب']) assert.ok(map.includes(layer));
-  assert.ok(map.includes('setCategoryFilter(["tourism","nature","camping","viewpoint","historical","park","garden","picnic_site"])'));
+  assert.ok(map.includes('const layerCategories=["tourism","nature","camping","viewpoint"]'));
+  assert.ok(map.includes("void findNearbyOSM(layerCategories)"));
 });
 
 test("location lookup uses a fast cached network fix before requesting high accuracy GPS", () => {
