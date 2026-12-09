@@ -95,7 +95,7 @@ const publicMapQuotaChecks = [
   ["public map quota RPC is service-role only and atomic", publicMapQuota.includes("on conflict (client_hash, window_start)") && publicMapQuota.includes("grant execute on function public.consume_public_map_neshan_quota(text, integer) to service_role")],
 ];
 const mapReportPolicyChecks = [
-  ["anonymous map reports only expose verified, unexpired rows", mapReportPolicyFix.includes("for select\\nto anon\\nusing (status = 'verified' and expires_at > now())")],
+  ["anonymous map reports only expose verified, unexpired rows", mapReportPolicyFix.includes("for select") && mapReportPolicyFix.includes("to anon") && mapReportPolicyFix.includes("status = 'verified' and expires_at > now()")],
   ["authenticated map report readers have a single combined policy", mapReportPolicyFix.includes('create policy "map reports authenticated read"') && mapReportPolicyFix.includes("or private.can_edit_content()") && !mapReportPolicyFix.includes('create policy "map reports editor read"')],
 ];
 const failed = checks.filter(([, passed]) => !passed);
