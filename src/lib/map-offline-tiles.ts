@@ -184,3 +184,11 @@ export async function removeOfflineTilePack(
   storage.setItem(OFFLINE_TILE_PACKS_KEY, JSON.stringify(next));
   return next;
 }
+
+export async function clearOfflineTilePacks(
+  storage: Pick<Storage, "removeItem"> = localStorage,
+  cacheStorage: CacheStorage = caches
+): Promise<void> {
+  await cacheStorage.delete(OFFLINE_TILE_CACHE);
+  storage.removeItem(OFFLINE_TILE_PACKS_KEY);
+}
