@@ -1352,3 +1352,108 @@ footer p{margin:0}
 .kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-icon-button{width:43px!important;height:43px!important;border:1px solid #e4eae1!important;border-radius:15px!important;background:#fff!important;color:#365b42!important;box-shadow:0 5px 16px #183a2a20!important}
 .kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-icon-button.active{background:#eaf2e8!important;color:#24563a!important}
 @media(max-width:600px){.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-search-overlay{height:54px!important}.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-search-overlay>button[type=submit]{min-width:58px!important;padding:0 10px!important}.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-bottom-dock{min-height:63px!important}.kojachee-map-sheet-handle{height:33px!important}}
+
+
+/* KOJACHEE — unified visual system refinement */
+:root{
+  --green:#214b3a;
+  --green-deep:#173a2d;
+  --green-mid:#426d52;
+  --sage:#dfe9dc;
+  --sage-soft:#eef2e9;
+  --cream:#f6f5ef;
+  --sand:#e9dfca;
+  --gold:#c7a86c;
+  --ink:#26382d;
+  --muted:#758278;
+  --line:#e6e9df;
+  --white:#fffefa;
+}
+.top{
+  box-shadow:0 5px 24px rgba(34,58,43,.045);
+}
+.brandmark{border-radius:15px;box-shadow:0 8px 20px rgba(25,65,43,.22)}
+.app main{padding-top:clamp(24px,3vw,40px)}
+.pagetitle{margin-bottom:25px}
+.pagetitle h1{letter-spacing:-.7px;line-height:1.55}
+.pagetitle p{max-width:760px;line-height:2.05}
+.primary,.secondary,.textbtn,.installbtn,.stafflink,.cartbtn,.bottomnav button{
+  transition:transform .18s ease,background .18s ease,color .18s ease,box-shadow .18s ease
+}
+.primary:hover,.secondary:hover,.installbtn:hover,.cartbtn:hover{transform:translateY(-2px)}
+.destination,.product,.region,.feature-strip>div{
+  border-color:#e4e9df;
+  box-shadow:0 8px 26px rgba(34,58,43,.055);
+  transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease
+}
+.destination:hover,.product:hover,.region:hover{
+  transform:translateY(-4px);
+  border-color:#d5e1d3;
+  box-shadow:0 17px 38px rgba(34,58,43,.11)
+}
+.destbody h3,.product h3{line-height:1.7}
+.productvisual,.destphoto{background-color:#e8ede4}
+.home-search,.storetools,.tourismtools{
+  border:1px solid rgba(220,228,216,.9);
+  box-shadow:0 12px 32px rgba(34,58,43,.07)
+}
+footer{padding-bottom:112px}
+.bottomnav{
+  padding:7px;
+  border-color:rgba(222,231,219,.96);
+  box-shadow:0 14px 42px rgba(20,48,31,.2)
+}
+.bottomnav button{min-height:53px}
+.bottomnav button:active{transform:scale(.95)}
+.bottomnav button.active{background:linear-gradient(145deg,#eaf1e7,#e2ecdf);color:#28553d}
+.kojachee-map-app:not(.kojachee-map-admin){
+  height:calc(100dvh - 100px)!important;
+  min-height:560px!important;
+  max-height:none!important;
+  border:1px solid #dfe7dc!important;
+  border-radius:24px!important;
+  box-shadow:0 16px 46px rgba(25,55,36,.12)!important
+}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-bottom-dock{
+  left:14px!important;right:14px!important;bottom:12px!important;
+  display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  gap:5px!important;padding:7px!important;border-radius:20px!important;
+  border:1px solid #e3eae0!important;background:rgba(255,255,251,.96)!important;
+  box-shadow:0 10px 32px rgba(22,48,31,.2)!important
+}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-bottom-dock button{
+  min-width:0!important;min-height:52px!important;padding:5px 2px!important;
+  display:flex!important;flex-direction:column!important;justify-content:center!important;
+  align-items:center!important;gap:4px!important;border:0!important;border-radius:14px!important;
+  background:transparent!important;color:#78877b!important;font-size:9px!important
+}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-bottom-dock button span{font-size:9px!important;font-weight:750!important}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-bottom-dock button.active{
+  background:#eaf2e8!important;color:#24563a!important;box-shadow:inset 0 0 0 1px #dce8d9!important
+}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-bottom-dock button.kojachee-map-return-site{
+  color:#a17a3d!important;background:#f7f1e5!important
+}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-bottom-dock button.kojachee-map-return-site:active{
+  background:#eee2c9!important
+}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-bottom-dock button svg{width:20px!important;height:20px!important}
+@media(max-width:620px){
+  .top{height:66px;padding:0 12px}
+  .brand b{font-size:18px}
+  .brandmark{width:40px;height:40px;border-radius:13px}
+  .app main{width:calc(100% - 24px);padding-top:18px}
+  .hero{border-radius:23px}
+  .hero-copy h1{font-size:clamp(31px,8vw,39px)}
+  .destgrid{gap:11px}
+  .destination,.product{border-radius:17px}
+  .bottomnav{bottom:max(8px,env(safe-area-inset-bottom));width:calc(100% - 20px);border-radius:18px}
+  .bottomnav button{min-height:48px;padding:6px 2px}
+  .bottomnav button span{font-size:9px}
+  .kojachee-map-app:not(.kojachee-map-admin){height:calc(100dvh - 82px)!important;min-height:480px!important;border-radius:17px!important}
+  .kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-bottom-dock{
+    left:7px!important;right:7px!important;bottom:7px!important;gap:2px!important;padding:5px!important
+  }
+  .kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-bottom-dock button{min-height:48px!important}
+  .kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-bottom-dock button span{font-size:8px!important}
+}
