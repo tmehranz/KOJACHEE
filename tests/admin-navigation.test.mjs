@@ -38,7 +38,7 @@ test("map controls are actionable, submit-based, or explicitly disabled", () => 
     !/\bonPointerDown\s*=/.test(button) &&
     !/\bonSubmit\s*=/.test(button) &&
     !/\btype="submit"/.test(button) &&
-    !/\bdisabled(?:\s|>)/.test(button)
+    !/\bdisabled(?:\s|=|>)/.test(button)
   );
   assert.deepEqual(inert, [], "map contains buttons without an action or disabled state");
 });
