@@ -182,3 +182,11 @@ test("metro station discovery does not misclassify ordinary railway stations as 
   assert.ok(map.includes('metro_entrance:[["railway","subway_entrance"],["station","subway"]]'));
   assert.ok(!map.includes('metro_entrance:[["railway","subway_entrance"],["station","subway"],["railway","station"]]'));
 });
+
+test("terrain view displays mapped summit elevations as Persian map labels", () => {
+  assert.ok(map.includes("async function loadTerrainElevationPoints"));
+  assert.ok(map.includes('node["natural"="peak"]["ele"]'));
+  assert.ok(map.includes('id:"kojachee-elevation-labels"'));
+  assert.ok(map.includes('["get","elevation"]'));
+  assert.ok(map.includes('setVisible("kojachee-elevation-labels",layer==="terrain")'));
+});
