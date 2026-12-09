@@ -450,8 +450,8 @@ export default function App() {
           const item = raw as Record<string, unknown>;
           if (typeof item.title !== "string" || !item.title.trim() || item.title.length > 80) return [];
           const destinationId = typeof item.destinationId === "number" && allowedDestinations.has(item.destinationId) ? item.destinationId : null;
-          const startDate = typeof item.startDate === "string" && isValidIsoDate(item.startDate.slice(0, 10)) ? item.startDate.slice(0, 10) : "";
-          const endDate = typeof item.endDate === "string" && isValidIsoDate(item.endDate.slice(0, 10)) ? item.endDate.slice(0, 10) : "";
+          const startDate = typeof item.startDate === "string" && isValidIsoDate(item.startDate) ? item.startDate : "";
+          const endDate = typeof item.endDate === "string" && isValidIsoDate(item.endDate) ? item.endDate : "";
           if (!isValidDateRange(startDate, endDate)) return [];
           return [{
             id: typeof item.id === "string" && item.id ? item.id.slice(0, 100) : "import-" + Math.random().toString(36).slice(2),
