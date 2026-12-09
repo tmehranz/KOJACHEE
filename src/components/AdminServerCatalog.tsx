@@ -4,7 +4,8 @@ import { listMediaAssets } from "../lib/adminData";
 
 type ProductRow = {
   id: string; name: string; slug: string; description: string | null;
-  price_toman: number; shipping_fee_toman: number; shipping_additional_unit_toman: number; status: string; is_demo: boolean; gallery_urls: string[];
+  price_toman: number; compare_at_price_toman: number | null; shipping_fee_toman: number; shipping_additional_unit_toman: number; status: string; is_demo: boolean; gallery_urls: string[];
+  sku: string | null; brand: string | null; barcode: string | null; unit: string; low_stock_threshold: number;
   category_id: string | null; updated_at: string;
   categories?: { name?: string } | null;
 };
@@ -36,7 +37,7 @@ export default function AdminServerCatalog() {
   const [notice, setNotice] = useState("");
   const [productId, setProductId] = useState<string | null>(null);
   const [destinationId, setDestinationId] = useState<string | null>(null);
-  const [product, setProduct] = useState({ name: "", category: "تجهیزات سفر", price: "0", shippingFee: "", shippingAdditionalUnitFee: "0", description: "", image: "", status: "draft" });
+  const [product, setProduct] = useState({ name: "", category: "تجهیزات سفر", price: "0", compareAtPrice: "", shippingFee: "", shippingAdditionalUnitFee: "0", sku: "", brand: "", barcode: "", unit: "عدد", lowStockThreshold: "5", description: "", image: "", status: "draft" });
   const [destination, setDestination] = useState({ name: "", province: "", region: "مرکز", description: "", image: "", seasons: "بهار، پاییز", difficulty: "easy", status: "draft", verificationStatus: "unverified", officialSourceUrl: "", latitude: "", longitude: "", visitDuration: "", accessNotes: "", safetyNotes: "", tags: "" });
 
   const load = useCallback(async () => {
@@ -44,7 +45,7 @@ export default function AdminServerCatalog() {
     setLoading(true);
     try {
       const [p, d, media] = await Promise.all([
-        supabase.from("products").select("id,name,slug,description,price_toman,shipping_fee_toman,shipping_additional_unit_toman,status,is_demo,gallery_urls,category_id,updated_at,categories(name)").order("updated_at", { ascending: false }),
+        supabase.from("products").select("id,name,slug,description,price_toman,compare_at_price_toman,shipping_fee_toman,shipping_additional_unit_toman,sku,brand,barcode,unit,low_stock_threshold,status,is_demo,gallery_urls,category_id,updated_at,categories(name)").order("updated_at", { ascending: false }),
         supabase.from("destinations").select("id,name,slug,province,region,description,cover_image_url,status,is_demo,best_seasons,difficulty,latitude,longitude,visit_duration_minutes,verification_status,official_source_url,source_verified_at,access_notes,safety_notes,tags,updated_at").order("updated_at", { ascending: false }),
         listMediaAssets().catch(() => [])
       ]);
@@ -66,7 +67,11 @@ export default function AdminServerCatalog() {
     const price = Math.round(Number(product.price));
     const shippingFee = Math.round(Number(product.shippingFee));
     const shippingAdditionalUnitFee = Math.round(Number(product.shippingAdditionalUnitFee));
+    const compareAtPrice = product.compareAtPrice.trim() === "" ? null : Math.round(Number(product.compareAtPrice));
+    const lowStockThreshold = Math.round(Number(product.lowStockThreshold));
     if (!product.name.trim() || !Number.isSafeInteger(price) || price < 0) { setNotice("نام محصول و قیمت معتبر را وارد کن."); return; }
+    if (compareAtPrice !== null && (!Number.isSafeInteger(compareAtPrice) || compareAtPrice < price || compareAtPrice > 1000000000000)) { setNotice("قیمت قبل از تخفیف باید خالی باشد یا عددی صحیح و حداقل برابر قیمت فروش باشد."); return; }
+    if (!Number.isSafeInteger(lowStockThreshold) || lowStockThreshold < 0 || lowStockThreshold > 100000) { setNotice("آستانه هشدار موجودی باید عدد صحیح بین صفر تا ۱۰۰٬۰۰۰ باشد."); return; }
     if (product.shippingFee.trim() === "" || !Number.isSafeInteger(shippingFee) || shippingFee < 0 || shippingFee > 1000000000 || !Number.isSafeInteger(shippingAdditionalUnitFee) || shippingAdditionalUnitFee < 0 || shippingAdditionalUnitFee > 1000000000) { setNotice("هزینه پایه ارسال را مشخص کن؛ برای ارسال رایگان صفر وارد کن. هر دو مبلغ باید عدد صحیح بین صفر تا یک میلیارد تومان باشند."); return; }
     setSaving(true); setNotice("");
     try {
@@ -77,7 +82,9 @@ export default function AdminServerCatalog() {
       const current = productId ? products.find(item => item.id === productId) : undefined;
       const payload = {
         name: product.name.trim(), slug: current?.slug || slugFor(product.name),
-        description: product.description.trim() || null, price_toman: price,
+        description: product.description.trim() || null, price_toman: price, compare_at_price_toman: compareAtPrice,
+        sku: product.sku.trim() || null, brand: product.brand.trim() || null, barcode: product.barcode.trim() || null,
+        unit: product.unit.trim() || "عدد", low_stock_threshold: lowStockThreshold,
         shipping_fee_toman: shippingFee, shipping_additional_unit_toman: shippingAdditionalUnitFee,
         category_id: category.id, status: product.status, is_demo: false,
         gallery_urls: product.image.trim() ? [product.image.trim()] : [],
@@ -88,7 +95,7 @@ export default function AdminServerCatalog() {
         : supabase.from("products").insert(payload);
       const { error } = await query;
       if (error) throw error;
-      setProductId(null); setProduct({ name: "", category: "تجهیزات سفر", price: "0", shippingFee: "0", shippingAdditionalUnitFee: "0", description: "", image: "", status: "draft" });
+      setProductId(null); setProduct({ name: "", category: "تجهیزات سفر", price: "0", compareAtPrice: "", shippingFee: "0", shippingAdditionalUnitFee: "0", sku: "", brand: "", barcode: "", unit: "عدد", lowStockThreshold: "5", description: "", image: "", status: "draft" });
       setNotice("محصول در دیتابیس ذخیره شد."); await load();
     } catch (error) { setNotice("ذخیره محصول انجام نشد: " + errorText(error)); }
     finally { setSaving(false); }
@@ -181,6 +188,12 @@ export default function AdminServerCatalog() {
         <label className="admin-field"><span>نام محصول</span><input value={product.name} onChange={e => setProduct(v => ({...v,name:e.target.value}))} required/></label>
         <label className="admin-field"><span>دسته‌بندی</span><input value={product.category} onChange={e => setProduct(v => ({...v,category:e.target.value}))} required/></label>
         <label className="admin-field"><span>قیمت (تومان)</span><input type="number" min="0" step="1" value={product.price} onChange={e => setProduct(v => ({...v,price:e.target.value}))} required/></label>
+        <label className="admin-field"><span>قیمت قبل از تخفیف (تومان، اختیاری)</span><input type="number" min="0" step="1" value={product.compareAtPrice} onChange={e => setProduct(v => ({...v,compareAtPrice:e.target.value}))}/><small>اگر وارد شود باید حداقل برابر قیمت فروش باشد.</small></label>
+        <label className="admin-field"><span>برند سازنده</span><input value={product.brand} onChange={e => setProduct(v => ({...v,brand:e.target.value}))} placeholder="نام برند"/></label>
+        <label className="admin-field"><span>کد کالا / SKU</span><input value={product.sku} onChange={e => setProduct(v => ({...v,sku:e.target.value}))} placeholder="مثلاً KJ-TENT-001"/></label>
+        <label className="admin-field"><span>بارکد (اختیاری)</span><input value={product.barcode} onChange={e => setProduct(v => ({...v,barcode:e.target.value}))}/></label>
+        <label className="admin-field"><span>واحد فروش</span><input value={product.unit} onChange={e => setProduct(v => ({...v,unit:e.target.value}))} placeholder="عدد، بسته، متر…"/></label>
+        <label className="admin-field"><span>آستانه هشدار کمبود موجودی</span><input type="number" min="0" max="100000" step="1" value={product.lowStockThreshold} onChange={e => setProduct(v => ({...v,lowStockThreshold:e.target.value}))}/></label>
         <label className="admin-field"><span>هزینه پایه ارسال این محصول (تومان)</span><input type="number" min="0" max="1000000000" step="1000" value={product.shippingFee} onChange={e => setProduct(v => ({...v,shippingFee:e.target.value}))} required/><small>این مبلغ یک‌بار برای این محصول در سفارش محاسبه می‌شود؛ صفر یعنی رایگان.</small></label>
         <label className="admin-field"><span>هزینه هر عدد اضافه از همین محصول (تومان)</span><input type="number" min="0" max="1000000000" step="1000" value={product.shippingAdditionalUnitFee} onChange={e => setProduct(v => ({...v,shippingAdditionalUnitFee:e.target.value}))} required/><small>برای تعداد بیشتر از یک عدد، این مبلغ به‌ازای هر واحد اضافه می‌شود.</small></label>
         <label className="admin-field"><span>وضعیت انتشار</span><select value={product.status} onChange={e => setProduct(v => ({...v,status:e.target.value}))}><option value="draft">پیش‌نویس</option><option value="published">منتشرشده</option></select></label>
@@ -188,9 +201,9 @@ export default function AdminServerCatalog() {
         <label className="admin-field admin-product-image-field"><span>نشانی تصویر (اختیاری)</span><input type="url" value={product.image} onChange={e => setProduct(v => ({...v,image:e.target.value}))} placeholder="https://..."/></label>
         {product.image && <img className="admin-image-preview" src={product.image} alt="پیش‌نمایش تصویر محصول"/>}
         <label className="admin-field admin-product-image-field"><span>توضیحات</span><textarea rows={3} value={product.description} onChange={e => setProduct(v => ({...v,description:e.target.value}))}/></label>
-        <div className="admin-product-form-actions"><button className="admin-action" type="submit" disabled={saving}>{saving ? "در حال ذخیره…" : productId ? "ذخیره ویرایش محصول" : "ثبت محصول در دیتابیس"}</button><button className="admin-secondary" type="button" onClick={() => {setProductId(null);setProduct({name:"",category:"تجهیزات سفر",price:"0",shippingFee:"0",shippingAdditionalUnitFee:"0",description:"",image:"",status:"draft"});}}>پاک‌کردن فرم</button></div>
+        <div className="admin-product-form-actions"><button className="admin-action" type="submit" disabled={saving}>{saving ? "در حال ذخیره…" : productId ? "ذخیره ویرایش محصول" : "ثبت محصول در دیتابیس"}</button><button className="admin-secondary" type="button" onClick={() => {setProductId(null);setProduct({name:"",category:"تجهیزات سفر",price:"0",compareAtPrice:"",shippingFee:"0",shippingAdditionalUnitFee:"0",sku:"",brand:"",barcode:"",unit:"عدد",lowStockThreshold:"5",description:"",image:"",status:"draft"});}}>پاک‌کردن فرم</button></div>
       </form>
-      <div className="admin-product-list">{products.map(item => <article className="admin-product-row" key={item.id}>{item.gallery_urls?.[0] && <img src={item.gallery_urls[0]} alt=""/>}<div><b>{item.name}</b><small>{new Intl.NumberFormat("fa-IR").format(Number(item.price_toman))} تومان · {item.status} · ارسال پایه: {new Intl.NumberFormat("fa-IR").format(item.shipping_fee_toman ?? 0)} تومان · هر عدد اضافه: {new Intl.NumberFormat("fa-IR").format(item.shipping_additional_unit_toman ?? 0)} تومان · {item.is_demo ? "نمونه" : "داده سرور"}</small></div><button className="admin-secondary" type="button" onClick={() => {setProductId(item.id);setProduct({name:item.name,category:item.categories?.name || "تجهیزات سفر",price:String(item.price_toman),shippingFee:String(item.shipping_fee_toman ?? 0),shippingAdditionalUnitFee:String(item.shipping_additional_unit_toman ?? 0),description:item.description || "",image:item.gallery_urls?.[0] || "",status:item.status});}}>ویرایش</button><button className="admin-secondary danger" type="button" onClick={() => void archive("products",item.id)}>بایگانی</button></article>)}</div>
+      <div className="admin-product-list">{products.map(item => <article className="admin-product-row" key={item.id}>{item.gallery_urls?.[0] && <img src={item.gallery_urls[0]} alt=""/>}<div><b>{item.name}</b><small>{item.brand || "بدون برند"} · {item.sku || "بدون SKU"} · {new Intl.NumberFormat("fa-IR").format(Number(item.price_toman))} تومان · {item.status} · ارسال پایه: {new Intl.NumberFormat("fa-IR").format(item.shipping_fee_toman ?? 0)} تومان · هر عدد اضافه: {new Intl.NumberFormat("fa-IR").format(item.shipping_additional_unit_toman ?? 0)} تومان · {item.is_demo ? "نمونه" : "داده سرور"}</small></div><button className="admin-secondary" type="button" onClick={() => {setProductId(item.id);setProduct({name:item.name,category:item.categories?.name || "تجهیزات سفر",price:String(item.price_toman),compareAtPrice:item.compare_at_price_toman===null?"":String(item.compare_at_price_toman),shippingFee:String(item.shipping_fee_toman ?? 0),shippingAdditionalUnitFee:String(item.shipping_additional_unit_toman ?? 0),sku:item.sku || "",brand:item.brand || "",barcode:item.barcode || "",unit:item.unit || "عدد",lowStockThreshold:String(item.low_stock_threshold ?? 5),description:item.description || "",image:item.gallery_urls?.[0] || "",status:item.status});}}>ویرایش</button><button className="admin-secondary danger" type="button" onClick={() => void archive("products",item.id)}>بایگانی</button></article>)}</div>
     </>}
     {section === "destinations" && <>
       <form className="admin-product-form" onSubmit={saveDestination}>
