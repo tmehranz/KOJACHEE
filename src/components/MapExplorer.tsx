@@ -527,12 +527,13 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
 
   useEffect(()=>{try{localStorage.setItem("kojachee-map-favorites-v1",JSON.stringify(favoriteIds));}catch{/* Favorites remain usable for this session when storage is unavailable. */}},[favoriteIds]);
   useEffect(()=>{
-    if(!supabase)return;
+    const database=supabase;
+    if(!database)return;
     let active=true;
     const loadCloudFavorites=async(session:any)=>{
       if(!session?.user?.id){if(active)setCloudFavoritePlaces([]);return;}
       try{
-        const {data,error}=await supabase.from("user_map_favorites").select("place_key,place_snapshot").eq("user_id",session.user.id).order("updated_at",{ascending:false}).limit(1000);
+        const {data,error}=await database.from("user_map_favorites").select("place_key,place_snapshot").eq("user_id",session.user.id).order("updated_at",{ascending:false}).limit(1000);
         if(error)throw error;
         if(!active)return;
         const snapshots=(Array.isArray(data)?data:[]).map((row:any)=>normalizeMapFavoriteSnapshot(row.place_snapshot)).filter(Boolean) as MapPlace[];
@@ -542,8 +543,8 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         if(active)setNotice("همگام‌سازی ذخیره‌های نقشه در دسترس نیست؛ ذخیره محلی همچنان فعال است.");
       }
     };
-    void supabase.auth.getSession().then(({data}:any)=>loadCloudFavorites(data.session));
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{queueMicrotask(()=>{void loadCloudFavorites(session);});});
+    void database.auth.getSession().then(({data}:any)=>loadCloudFavorites(data.session));
+    const {data:{subscription}}=database.auth.onAuthStateChange((_event,session)=>{queueMicrotask(()=>{void loadCloudFavorites(session);});});
     return()=>{active=false;subscription.unsubscribe();};
   },[]);
 
