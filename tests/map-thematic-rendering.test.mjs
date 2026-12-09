@@ -22,7 +22,7 @@ test("vegetation layer paints actual mapped vegetation polygons green", () => {
   assert.ok(map.includes('way["natural"~"^(wood|scrub|heath|grassland|wetland)$"]'));
   assert.ok(map.includes('way["landuse"~"^(forest|grass|meadow|orchard|vineyard)$"]'));
   assert.ok(map.includes('id:"kojachee-vegetation-fill"'));
-  assert.ok(map.includes('"fill-opacity":0.64'));
+  assert.ok(map.includes('"fill-opacity":0.9'));
 });
 
 test("metro view loads mapped subway lines and entrance points as a focused layer", () => {
@@ -114,7 +114,7 @@ test("all thematic layer controls are actionable and expose selected state", () 
 
 test("data-backed thematic layers have dedicated loaders, sources and zoom guards", () => {
   const contracts = [
-    ["vegetation","loadVegetationPolygons","kojachee-vegetation","map.getZoom()<9"],
+    ["vegetation","loadVegetationPolygons","kojachee-vegetation","map.getZoom()<8"],
     ["protected","loadProtectedAreas","kojachee-protected","map.getZoom()<8"],
     ["trails","loadHikingTrails","kojachee-hiking-trails","map.getZoom()<12"]
   ];
@@ -228,4 +228,35 @@ test("map POI markers are viewport-bounded and capped to protect pan and zoom pe
   assert.ok(map.includes('visiblePlaces.filter(place=>Number.isFinite(Number(place.latitude))'));
   assert.ok(map.includes('candidates.slice(0,maxMarkers)'));
   assert.ok(map.includes('map.on("moveend",renderMarkers);map.on("zoomend",renderMarkers)'));
+});
+
+
+test("MapLibre core stylesheet and responsive canvas sizing are loaded before interaction", () => {
+  assert.ok(map.includes('function ensureMapLibreCss():Promise<void>'));
+  assert.ok(map.includes('maplibre-gl@6.21.0/dist/maplibre-gl.css'));
+  assert.ok(map.includes('await ensureMapLibreCss()'));
+  assert.ok(map.includes('new ResizeObserver(()=>map.resize())'));
+  assert.ok(map.includes('map.dragPan?.enable?.()'));
+  assert.ok(map.includes('map.touchZoomRotate?.enable?.()'));
+  assert.ok(css.includes('.maplibregl-canvas-container{cursor:grab;touch-action:pan-x pan-y'));
+});
+
+test("tapping an empty map location opens a point action menu instead of doing nothing", () => {
+  assert.ok(map.includes('else {setMapPointMenu(point);setNotice("نقطه روی نقشه انتخاب شد'));
+  assert.ok(map.includes('setRoutePick("start")'));
+  assert.ok(map.includes('setRoutePick("end")'));
+});
+
+test("category selection zooms to a useful area and automatically runs nearby discovery", () => {
+  assert.ok(map.includes('const requiredZoom=selectedCategories.some'));
+  assert.ok(map.includes('map.once("moveend",()=>void findNearbyOSM(selectedCategories))'));
+  assert.ok(map.includes('zoom:requiredZoom,duration:650'));
+});
+
+test("vegetation view zooms to available mapped coverage and uses saturated solid green polygons", () => {
+  assert.ok(map.includes('if(map.getZoom()<8){const center=map.getCenter()'));
+  assert.ok(map.includes('"fill-opacity":0.9'));
+  assert.ok(map.includes('"forest","#124b2b"'));
+  assert.ok(map.includes('"line-color":"#0d4f2b","line-width":1.4,"line-opacity":0.95'));
+  assert.ok(!map.includes('"line-dasharray":[2,1]'));
 });
