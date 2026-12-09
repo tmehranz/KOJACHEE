@@ -15,6 +15,8 @@ test("trip plans save, restore and delete using the current user's account", () 
   assert.match(mapExplorer, /from\("user_map_trips"\)\.upsert\(/);
   assert.match(mapExplorer, /const restoreCloudTrip=\(trip:CloudTripSnapshot\)/);
   assert.match(mapExplorer, /setRouteStops\(trip\.routeStops\.map/);
+  assert.match(mapExplorer, /setAvoidTolls\(trip\.routePreferences\.avoidTolls\)/);
+  assert.match(mapExplorer, /scheduleDateTime:routeScheduleDateTime/);
   assert.match(mapExplorer, /from\("user_map_trips"\)\.delete\(\)/);
   assert.match(mapExplorer, /ذخیره در حساب کاربری/);
 });
