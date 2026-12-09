@@ -50,6 +50,9 @@ const modes = [
   { id:"marine", label:"دریایی", costing:null, icon:"🚢" }
 ] as const;
 
+const nearbyPlacesCache=new Map<string,{savedAt:number;places:MapPlace[]}>();
+const NEARBY_CACHE_TTL=10*60*1000;
+
 const iranCenter: [number,number] = [53.5,32.2];
 
 const emptyDraft = {
@@ -1032,23 +1035,30 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     const map=mapRef.current;if(!map){setNotice("نقشه هنوز آماده نیست.");return;}
     const bounds=map.getBounds();const bbox=[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map(value=>value.toFixed(5)).join(",");
     const filterMap:Record<string,Array<[string,string]>>={
-      tourism:[["tourism","attraction"],["tourism","museum"],["tourism","monument"],["historic","monument"]],
-      nature:[["natural","waterfall"],["natural","spring"],["leisure","nature_reserve"]],
-      camping:[["tourism","camp_site"],["tourism","caravan_site"],["shop","outdoor"]],
+      tourism:[["tourism","attraction"],["tourism","museum"],["tourism","artwork"],["historic","monument"],["historic","castle"],["historic","ruins"],["historic","archaeological_site"]],
+      nature:[["natural","waterfall"],["natural","spring"],["natural","cave_entrance"],["natural","peak"],["natural","beach"],["natural","wood"],["natural","heath"],["leisure","nature_reserve"],["boundary","protected_area"]],
+      camping:[["tourism","camp_site"],["tourism","caravan_site"],["tourism","wilderness_hut"],["tourism","picnic_site"],["leisure","camp_site"],["shop","outdoor"]],
       accommodation:[["tourism","hotel"],["tourism","guest_house"],["tourism","hostel"],["tourism","motel"]],
       fuel:[["amenity","fuel"]],repair:[["shop","car_repair"],["shop","tyres"],["amenity","car_repair"]],
       market:[["shop","supermarket"],["shop","convenience"]],shop:[["shop","outdoor"],["shop","general"],["shop","mall"]],
       restaurant:[["amenity","restaurant"],["amenity","cafe"],["amenity","fast_food"]],parking:[["amenity","parking"]],
       health:[["amenity","hospital"],["amenity","clinic"],["amenity","pharmacy"]],emergency:[["amenity","fire_station"],["emergency","yes"]],
-      services:[["highway","services"],["highway","rest_area"]],viewpoint:[["tourism","viewpoint"]],
+      services:[["highway","services"],["highway","rest_area"]],viewpoint:[["tourism","viewpoint"],["man_made","tower"]],
       water:[["natural","spring"],["amenity","drinking_water"]],transport:[["amenity","bus_station"],["public_transport","station"]],
       ferry:[["amenity","ferry_terminal"]],atm:[["amenity","atm"]],bank:[["amenity","bank"]],toilet:[["amenity","toilets"]],ev_charging:[["amenity","charging_station"]],police:[["amenity","police"]],airport:[["aeroway","aerodrome"]],railway:[["railway","station"]],bus_stop:[["highway","bus_stop"],["public_transport","platform"]],metro:[["railway","subway_entrance"],["station","subway"]],taxi:[["amenity","taxi"]],post_office:[["amenity","post_office"]],car_wash:[["amenity","car_wash"]],car_rental:[["amenity","car_rental"]],picnic_site:[["tourism","picnic_site"],["leisure","picnic_table"]],other:[["tourism","information"]],cafe:[["amenity","cafe"]],historical:[["tourism","museum"],["historic","monument"],["historic","archaeological_site"]],hotel:[["tourism","hotel"]],park:[["leisure","park"]],entertainment:[["amenity","cinema"],["leisure","amusement_arcade"]],garden:[["leisure","garden"]],health_complex:[["amenity","hospital"],["amenity","clinic"]],shopping_mall:[["shop","mall"]],water_park:[["leisure","water_park"]],lodging:[["tourism","guest_house"],["tourism","hostel"]],bus_station:[["amenity","bus_station"]],metro_entrance:[["railway","subway_entrance"]],train_station:[["railway","station"]],helal_ahmar:[["emergency","ambulance_station"]]
     };
     const filters=selectedCategories.flatMap(id=>filterMap[id]||[]);
     if(filters.length===0){setNotice("برای دسته‌های انتخاب‌شده داده جست‌وجوی عمومی تعریف نشده است.");return;}
+    const cacheKey=selectedCategories.slice().sort().join(",")+"|"+bbox;
+    const cached=nearbyPlacesCache.get(cacheKey);
+    if(cached&&Date.now()-cached.savedAt<NEARBY_CACHE_TTL){
+      setExternalPlaces(cached.places);setMapDataUpdatedAt(new Date(cached.savedAt).toISOString());
+      setNotice(cached.places.length?cached.places.length.toLocaleString("fa-IR")+" مکان از حافظه سریع نقشه بارگذاری شد.":"برای این محدوده مکان ثبت‌شده‌ای در حافظه سریع وجود ندارد.");
+      return;
+    }
     const clauses=filters.flatMap(([key,value])=>["node[\""+key+"\"=\""+value+"\"]("+bbox+");","way[\""+key+"\"=\""+value+"\"]("+bbox+");"]).join("");
-    const queryText="[out:json][timeout:25];("+clauses+");out center tags 300;";
-    setSearching(true);setNotice("در حال جست‌وجوی مکان‌های اطراف از نشان و نقشه‌های باز…");
+    const queryText="[out:json][timeout:16];("+clauses+");out center tags 300;";
+    setSearching(true);setNotice("در حال کشف جاذبه‌ها و امکانات سفر در محدوده نقشه…");
     const neshanNearbyPromise=(async()=>{
       const neshanLayerByCategory:Record<string,string>={
         tourism:"interests",nature:"natural_feature",camping:"campground",accommodation:"lodging_tourist",
@@ -1086,9 +1096,17 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       return found;
     })();
     try{
-      const response=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(queryText)});
-      if(!response.ok)throw new Error(response.status===429||response.status===504?"سرویس داده نقشه موقتاً شلوغ است؛ بعداً دوباره تلاش کن.":"دریافت نقاط نقشه ناموفق بود.");
-      const result=await response.json();
+      let result:any=null,lastError:unknown=null;
+      for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){
+        const controller=new AbortController();const timeout=window.setTimeout(()=>controller.abort(),11000);
+        try{
+          const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(queryText),signal:controller.signal});
+          if(!response.ok)throw new Error(response.status===429||response.status===504?"سرویس داده نقشه موقتاً شلوغ است.":"پاسخ سرویس داده نقشه معتبر نبود.");
+          result=await response.json();break;
+        }catch(error){lastError=error;}
+        finally{window.clearTimeout(timeout);}
+      }
+      if(!result)throw lastError instanceof Error?lastError:new Error("سرویس‌های داده نقشه در دسترس نیستند.");
       const found=(result.elements||[]).map((item:any)=>{
         const tags=item.tags||{};const coords=item.center||item;
         const matchingCategories=selectedCategories.filter(id=>(filterMap[id]||[]).some(([key,value])=>tags[key]===value));
@@ -1100,8 +1118,10 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       }).filter((item:any)=>item.name&&Number.isFinite(item.latitude)&&Number.isFinite(item.longitude)) as MapPlace[];
       const neshanPlaces=await neshanNearbyPromise;
       const merged=[...neshanPlaces,...found].filter((place,index,array)=>array.findIndex(other=>other.id===place.id||(Math.abs(Number(other.latitude)-Number(place.latitude))<0.0007&&Math.abs(Number(other.longitude)-Number(place.longitude))<0.0007))===index);
+      nearbyPlacesCache.set(cacheKey,{savedAt:Date.now(),places:merged});
+      if(nearbyPlacesCache.size>40){const oldest=[...nearbyPlacesCache.entries()].sort((a,b)=>a[1].savedAt-b[1].savedAt)[0];if(oldest)nearbyPlacesCache.delete(oldest[0]);}
       setExternalPlaces(merged);setMapDataUpdatedAt(new Date().toISOString());
-      setNotice(merged.length?merged.length.toLocaleString("fa-IR")+" مکان از نشان و OpenStreetMap در محدوده فعلی پیدا شد. داده‌های بیرونی تا بررسی تیم کجاچی تأییدشده محسوب نمی‌شوند.":"در محدوده فعلی مکان نام‌دار سازگاری پیدا نشد.");
+      setNotice(merged.length?merged.length.toLocaleString("fa-IR")+" مکان از منابع نقشه در محدوده فعلی پیدا شد. اطلاعات بیرونی تا بررسی کجاچی تأییدشده محسوب نمی‌شوند.":"در محدوده فعلی مکان نام‌دار سازگاری پیدا نشد.");
     }catch(error){setNotice(error instanceof Error?error.message:"جست‌وجوی مکان‌های اطراف ناموفق بود.");}
     finally{setSearching(false);}
   };
@@ -1140,10 +1160,10 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     {showLayers&&<section className="kojachee-map-layers kojachee-map-layer-drawer" aria-label="انتخاب لایه نمایشی"><div className="kojachee-map-layer-heading"><div><b>نمای نقشه</b><small>سبک نمایش و اطلاعات سفر</small></div><button type="button" onClick={()=>setShowLayers(false)} aria-label="بستن لایه‌ها"><X size={17}/></button></div>
       <div className="kojachee-map-view-toggle"><button type="button" className={!mapView3D?"selected":""} onClick={()=>{setMapView3D(false);mapRef.current?.easeTo({pitch:0,bearing:0,duration:450});}}>۲بعدی</button><button type="button" className={mapView3D?"selected":""} onClick={()=>{setMapView3D(true);mapRef.current?.easeTo({pitch:52,bearing:-12,duration:650});}}>۳بعدی</button></div>
       <div className="kojachee-map-layer-grid">
-        <button type="button" className={mapVisualLayer==="kojachee"?"selected featured":""} onClick={()=>{setMapVisualLayer("kojachee");setBaseStyle("liberty");setCategoryFilter(["tourism","nature","camping","viewpoint","historical","park","garden","picnic_site"]);setFavoritesOnly(false);}}><Mountain size={19}/><b>گردشگری کجاچی</b><small>جاذبه‌ها، طبیعت و کمپ</small></button>
+        <button type="button" className={mapVisualLayer==="kojachee"?"selected featured":""} onClick={()=>{const layerCategories=["tourism","nature","camping","viewpoint"];setMapVisualLayer("kojachee");setBaseStyle("liberty");setCategoryFilter(layerCategories);setFavoritesOnly(false);setShowLayers(false);void findNearbyOSM(layerCategories);}}><Mountain size={19}/><b>گردشگری کجاچی</b><small>جاذبه‌ها، طبیعت و کمپ</small></button>
         <button type="button" className={mapVisualLayer==="streets"?"selected":""} onClick={()=>{setMapVisualLayer("streets");setBaseStyle("liberty");setCategoryFilter([]);}}><MapIcon size={19}/><b>خیابان‌ها</b><small>شبکه راه‌ها و معابر</small></button>
         <button type="button" className={mapVisualLayer==="terrain"?"selected":""} onClick={()=>{setMapVisualLayer("terrain");setBaseStyle("fiord");setCategoryFilter([]);}}><Mountain size={19}/><b>عوارض و طبیعت</b><small>نمای توپوگرافیک پایه</small></button>
-        <button type="button" className={mapVisualLayer==="vegetation"?"selected":""} onClick={()=>{setMapVisualLayer("vegetation");setBaseStyle("fiord");setCategoryFilter(["nature","park","garden","picnic_site"]);setFavoritesOnly(false);}}><Trees size={19}/><b>پوشش طبیعی</b><small>فضای سبز و مناطق طبیعی</small></button>
+        <button type="button" className={mapVisualLayer==="vegetation"?"selected":""} onClick={()=>{const layerCategories=["nature","park","garden","picnic_site"];setMapVisualLayer("vegetation");setBaseStyle("fiord");setCategoryFilter(layerCategories);setFavoritesOnly(false);setShowLayers(false);void findNearbyOSM(layerCategories);}}><Trees size={19}/><b>پوشش طبیعی</b><small>فضای سبز و مناطق طبیعی</small></button>
         <button type="button" className={mapVisualLayer==="minimal"?"selected":""} onClick={()=>{setMapVisualLayer("minimal");setBaseStyle("positron");setCategoryFilter([]);}}><Layers3 size={19}/><b>مینیمال</b><small>نمای خلوت و روشن</small></button>
         <button type="button" className={mapVisualLayer==="dark"?"selected":""} onClick={()=>{setMapVisualLayer("dark");setBaseStyle("dark");setCategoryFilter([]);}}><Globe2 size={19}/><b>شب</b><small>نمای تیره</small></button>
       </div>
