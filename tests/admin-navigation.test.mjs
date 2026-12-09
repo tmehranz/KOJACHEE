@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
+const server = await readFile(new URL("../src/components/AdminServerCatalog.tsx", import.meta.url), "utf8");
+const operations = await readFile(new URL("../src/components/AdminOperations.tsx", import.meta.url), "utf8");
+const map = await readFile(new URL("../src/components/MapExplorer.tsx", import.meta.url), "utf8");
+
+test("every primary admin tab has a matching rendered section", () => {
+  const tabsBlock = app.match(/const tabs = \[([\s\S]*?)\];/)?.[1] || "";
+  const ids = [...tabsBlock.matchAll(/\["([a-z]+)",\s*"[^"]+"\]/g)].map(match => match[1]);
+  assert.deepEqual(ids, ["overview","brand","appearance","home","server","map","operations","seo","backup"]);
+  for (const id of ids) assert.ok(app.includes('section === "' + id + '"'), "missing admin section: " + id);
+  const navigated = [...app.matchAll(/setSection\("([a-z]+)"\)/g)].map(match => match[1]);
+  for (const id of navigated) assert.ok(ids.includes(id), "admin shortcut points to an unregistered tab: " + id);
+});
+
+test("server catalog has working product and destination sub-tabs", () => {
+  for (const id of ["products","destinations"]) {
+    assert.ok(server.includes('setSection("' + id + '")'));
+    assert.ok(server.includes('section === "' + id + '"'));
+  }
+});
+
+test("operations workspace exposes all eleven declared business sub-tabs", () => {
+  const ids = ["overview","reports","suppliers","customers","pages","media","orders","inventory","purchasing","finance","settings"];
+  for (const id of ids) {
+    assert.ok(operations.includes('setTab("' + id + '")'), "missing operations navigation: " + id);
+    assert.ok(operations.includes('tab==="' + id + '"'), "missing operations content: " + id);
+  }
+});
+
+test("map controls are actionable, submit-based, or explicitly disabled", () => {
+  const buttons = [...map.matchAll(/<button\\b[\\s\\S]*?>/g)].map(match => match[0]);
+  const inert = buttons.filter(button =>
+    !/\\bonClick\\s*=/.test(button) &&
+    !/\\bonPointerDown\\s*=/.test(button) &&
+    !/\\bonSubmit\\s*=/.test(button) &&
+    !/\\btype="submit"/.test(button) &&
+    !/\\bdisabled(?:\\s|>)/.test(button)
+  );
+  assert.deepEqual(inert, [], "map contains buttons without an action or disabled state");
+});
