@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { supabase } from "../lib/supabase";
 import { planTehranTransitRoute } from "../lib/tehran-transit";
 import { decodeEncodedPolyline } from "../lib/map-geometry";
+import { geolocationFailureMessage, isFreshCachedGps, isValidGpsCoordinates } from "../lib/map-geolocation";
 import {
   LocateFixed, Plus, Minus, Search, Route as RouteIcon, MapPin, Layers3,
   Navigation, X, Save, Trash2, Pencil, Globe2, Map as MapIcon, Fuel,
@@ -783,7 +784,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     setGpsStatus("locating");
     try{
       const cached=(()=>{try{return JSON.parse(localStorage.getItem("kojachee-map-last-position")||"null");}catch{return null;}})();
-      if(cached&&Number.isFinite(cached.lat)&&Number.isFinite(cached.lon)&&Date.now()-Number(cached.savedAt)<86400000){
+      if(isFreshCachedGps(cached)){
         const cachedPoint={lat:Number(cached.lat),lon:Number(cached.lon),label:"آخرین موقعیت ذخیره‌شده"};
         setGpsPoint(cachedPoint);setGpsAccuracy(Number(cached.accuracy)||null);setRouteStart(cachedPoint);
         mapRef.current?.easeTo({center:[cachedPoint.lon,cachedPoint.lat],zoom:Math.max(mapRef.current.getZoom(),15),duration:250});
@@ -798,6 +799,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         setNotice("در حال دریافت موقعیت دقیق‌تر از GPS…");
         position=await requestPosition({enableHighAccuracy:true,timeout:6500,maximumAge:60000});
       }
+      if(!isValidGpsCoordinates(position.coords))throw new Error("دستگاه مختصات GPS معتبر ارسال نکرد.");
       const point={lat:position.coords.latitude,lon:position.coords.longitude,label:"موقعیت فعلی من"};
       try{localStorage.setItem("kojachee-map-last-position",JSON.stringify({lat:point.lat,lon:point.lon,accuracy:position.coords.accuracy,savedAt:Date.now()}));}catch{}
       setGpsPoint(point);setGpsAccuracy(position.coords.accuracy);setRouteStart(point);setGpsStatus("located");setGpsLive(true);
@@ -846,11 +848,8 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       mapRef.current?.flyTo({center:[point.lon,point.lat],zoom:16,duration:900});
       setNotice("موقعیت شما پیدا شد · دقت تقریبی "+Math.max(1,Math.round(position.coords.accuracy)).toLocaleString("fa-IR")+" متر");
     }catch(error:any){
-      setGpsLive(false);setGpsStatus("error");const code=Number(error?.code);
-      setNotice(code===1?"مجوز مکان‌یابی مسدود است. در تنظیمات مرورگر، Location برای سایت KOJACHEE را روی Allow بگذار و مکان‌یابی دستگاه را روشن کن."
-        :code===2?"موقعیت از دستگاه دریافت نشد. سرویس Location گوشی، GPS و حالت صرفه‌جویی باتری را بررسی کن؛ سپس دوباره تلاش کن."
-        :code===3?"دریافت موقعیت بیش از حد طول کشید. کنار پنجره یا فضای باز دوباره امتحان کن؛ اینترنت و Wi‑Fi را هم روشن نگه دار."
-        :(error?.message||"مکان‌یابی ناموفق بود. تنظیمات مکان دستگاه و مجوز مرورگر را بررسی کن."));
+      setGpsLive(false);setGpsStatus("error");
+      setNotice(geolocationFailureMessage(error));
     }
   };
 
