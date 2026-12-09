@@ -92,7 +92,7 @@ function mapServerDestination(row: PublishedDestinationRow) {
     featured: false,
     imageStatus: row.cover_image_url ? ("provided" as const) : ("missing" as const),
     verificationStatus: row.verification_status || "unverified",
-    officialSourceUrl: safePageUrl(row.official_source_url) || "",
+    officialSourceUrl: safePageUrl(row.official_source_url || undefined) || "",
     sourceVerifiedAt: row.source_verified_at || "",
     accessNotes: row.access_notes || "",
     safetyNotes: row.safety_notes || "",
