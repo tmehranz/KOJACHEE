@@ -1,6 +1,7 @@
 const CACHE_NAME = "kojachee-shell-v3";
 const MAP_CACHE_NAME = "kojachee-map-runtime-v1";
 const MAP_CACHE_LIMIT = 12000;
+const OFFLINE_TILE_CACHE_NAME = "kojachee-offline-map-tiles-v1";
 
 function isMapRuntimeResource(url) {
   return (url.origin === self.location.origin && url.pathname.includes("/data/transit/")) || ["tiles.openfreemap.org","server.arcgisonline.com","tile.opentopomap.org","tiles.mapterhorn.com","static.neshan.org"].includes(url.hostname) ||
@@ -56,7 +57,7 @@ self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(
-      keys.filter(key => key.startsWith("kojachee-") && key !== CACHE_NAME && key !== MAP_CACHE_NAME)
+      keys.filter(key => key.startsWith("kojachee-") && key !== CACHE_NAME && key !== MAP_CACHE_NAME && key !== OFFLINE_TILE_CACHE_NAME)
         .map(key => caches.delete(key))
     );
     await self.clients.claim();
@@ -74,7 +75,7 @@ self.addEventListener("fetch", event => {
   // routing, reports and other live APIs remain network-only.
   if (url.origin !== self.location.origin && isMapRuntimeResource(url)) {
     event.respondWith((async () => {
-      const offlineCache = await caches.open("kojachee-offline-map-tiles-v1");
+      const offlineCache = await caches.open(OFFLINE_TILE_CACHE_NAME);
       const offlineTile = await offlineCache.match(request);
       if (offlineTile) return offlineTile;
       const cache = await caches.open(MAP_CACHE_NAME);
