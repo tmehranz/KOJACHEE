@@ -106,7 +106,7 @@ test("hiking trails render as a separate line network with zoom-aware loading", 
 });
 
 test("all thematic layer controls are actionable and expose selected state", () => {
-  for (const layer of ["kojachee","streets","terrain","vegetation","metro","satellite","topographic","dark","protected","trails"]) {
+  for (const layer of ["kojachee","streets","terrain","vegetation","metro","transit","satellite","topographic","dark","protected","trails"]) {
     assert.ok(map.includes('mapVisualLayer==="'+layer+'"'), "missing selected state: "+layer);
     assert.ok(map.includes('setMapVisualLayer("'+layer+'")'), "missing action: "+layer);
   }
@@ -115,7 +115,6 @@ test("all thematic layer controls are actionable and expose selected state", () 
 test("data-backed thematic layers have dedicated loaders, sources and zoom guards", () => {
   const contracts = [
     ["vegetation","loadVegetationPolygons","kojachee-vegetation","map.getZoom()<9"],
-    ["metro","loadMetroLineGeometry","kojachee-metro-lines","map.getZoom()<10"],
     ["protected","loadProtectedAreas","kojachee-protected","map.getZoom()<8"],
     ["trails","loadHikingTrails","kojachee-hiking-trails","map.getZoom()<12"]
   ];
@@ -152,4 +151,22 @@ test("nearby search prevents stale responses and bounds request volume", () => {
   assert.ok(map.includes("activeNearbySearchController?.abort()"));
   assert.ok(map.includes("selectedCategories.length>12"));
   assert.ok(map.includes("if(requestId!==nearbySearchSequence)return"));
+});
+
+test("metro line geometry includes a nationwide Iran overview before city zoom", () => {
+  assert.ok(map.includes('const bbox=map.getZoom()<7?"25,44,40,64"'));
+  assert.ok(map.includes('way["railway"="subway"]'));
+  assert.ok(map.includes('mapVisualLayer==="metro"'));
+});
+
+test("terrain combines elevation relief with a visible topographic raster", () => {
+  assert.ok(map.includes('layer==="topographic"||layer==="terrain"'));
+  assert.ok(map.includes('layer==="terrain"?0.72:0.9'));
+});
+
+test("public transport overlays load route relations and expose route labels", () => {
+  assert.ok(map.includes("async function loadTransitRoutes"));
+  assert.ok(map.includes('relation["route"~"^(bus|trolleybus|tram|train|subway|light_rail|railway)$"]'));
+  assert.ok(map.includes('kojachee-transit-route-label'));
+  assert.ok(map.includes('setVisible("kojachee-transit-route-label",layer==="transit")'));
 });
