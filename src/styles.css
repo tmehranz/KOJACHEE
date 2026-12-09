@@ -1753,3 +1753,6 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .planner-sync-status .connected{color:#3f6b4a;font-weight:800}
 .planner-sync-status .textbtn{min-height:32px;font-size:10px}
 @media(max-width:620px){.planner-sync-status{align-items:flex-start;flex-direction:column;gap:5px;padding:10px 12px}}
+
+.kojachee-map-reroute-button{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;margin:9px 0;padding:10px 13px;border:1px solid #d5e4d4;border-radius:12px;background:linear-gradient(110deg,#eaf4e8,#f7faf4);color:#315d3d;font-size:11px;font-weight:900;box-shadow:0 6px 16px rgba(37,82,47,.08)}
+.kojachee-map-reroute-button:active{transform:scale(.985)}
