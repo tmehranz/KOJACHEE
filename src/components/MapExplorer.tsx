@@ -979,7 +979,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       const maxMarkers=zoom<8?80:zoom<11?160:280;
       const candidates=visiblePlaces.filter(place=>Number.isFinite(Number(place.latitude))&&Number.isFinite(Number(place.longitude))&&bounds.contains([Number(place.longitude),Number(place.latitude)]));
       candidates.sort((a,b)=>{
-        const score=(place:MapPlace)=>((selected?.id===place.id)?-1000000:0)+(favoriteIds.includes(place.id)?-10000:0)+distanceMeters(center,{lat:Number(place.latitude),lon:Number(place.longitude)});
+        const score=(place:MapPlace)=>((selected?.id===place.id)?-1000000:0)+(favoriteIds.includes(place.id)?-10000:0)+distanceMeters({lat:center.lat,lon:center.lng},{lat:Number(place.latitude),lon:Number(place.longitude)});
         return score(a)-score(b);
       });
       candidates.slice(0,maxMarkers).forEach(place=>{
