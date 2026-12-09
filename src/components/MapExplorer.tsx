@@ -334,6 +334,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const [baseStyle,setBaseStyle]=useState("liberty");
   const [mapView3D,setMapView3D]=useState(false);
   const [mapVisualLayer,setMapVisualLayer]=useState("kojachee");
+  const [visualLayerNotice,setVisualLayerNotice]=useState("");
   const [neshanTrafficEnabled,setNeshanTrafficEnabled]=useState(true);
   const [neshanPoiEnabled,setNeshanPoiEnabled]=useState(true);
   const [mapSettings,setMapSettings]=useState<any>({defaultStyle:"liberty",mapProvider:"neshan",neshanWebKey:"",neshanStyle:"light",mapHeight:420,panelWidth:340,markerSize:34,markerColor:"#214b3a",routeColor:"#d18b35",palette:defaultMapPalette,categories:categories.map(([id,label,icon])=>({id,label,icon,enabled:true}))});
@@ -620,6 +621,10 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     map.setStyle(mapStyleUrl);
     map.once("style.load",()=>{
       applyKojacheeCartography(map,mapPalette);
+      applyMapVisualLayer(map,mapVisualLayer);
+      if(mapVisualLayer==="terrain"&&!ensureTerrainRelief(map))setVisualLayerNotice("منبع ارتفاعی در دسترس نیست؛ نمای پایه توپوگرافیک نمایش داده می‌شود.");
+      if(mapVisualLayer==="vegetation")void loadVegetationPolygons(map);
+      if(mapVisualLayer==="metro")void loadMetroLineGeometry(map);
       if(!map.getSource("kojachee-route")){
         map.addSource("kojachee-route",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
         map.addLayer({id:"kojachee-route-line",type:"line",source:"kojachee-route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":mapSettings.routeColor,"line-width":5,"line-opacity":0.92}});
@@ -635,7 +640,25 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     setSelected(null);
   },[world,mapReady]);
 
-  useEffect(()=>{const map=mapRef.current;if(map&&mapReady)applyKojacheeCartography(map,mapPalette);},[mapReady,mapPalette]);
+  useEffect(()=>{
+    const map=mapRef.current;if(!map||!mapReady)return;
+    const apply=()=>{
+      applyKojacheeCartography(map,mapPalette);applyMapVisualLayer(map,mapVisualLayer);
+      if(mapVisualLayer==="terrain"){
+        const ok=ensureTerrainRelief(map);
+        setVisualLayerNotice(ok?"مدل ارتفاعی و سایه‌روشن عوارض زمین فعال است.":"منبع ارتفاعی در دسترس نیست؛ نمای توپوگرافیک پایه نمایش داده می‌شود.");
+      }else{
+        try{map.setTerrain(null);}catch{}
+        if(map.getLayer("kojachee-hillshade"))map.setLayoutProperty("kojachee-hillshade","visibility","none");
+        setVisualLayerNotice("");
+      }
+      if(mapVisualLayer==="vegetation")void loadVegetationPolygons(map);
+      if(mapVisualLayer==="metro")void loadMetroLineGeometry(map);
+    };
+    if(map.isStyleLoaded?.())apply();else map.once("style.load",apply);
+    const refresh=()=>{if(mapVisualLayer==="vegetation")void loadVegetationPolygons(map);if(mapVisualLayer==="metro")void loadMetroLineGeometry(map);};
+    map.on("moveend",refresh);return()=>{map.off("moveend",refresh);};
+  },[mapReady,mapPalette,mapVisualLayer,activeMapStyle]);
   useEffect(()=>{
     const map=mapRef.current;if(!map||!mapReady)return;
     const apply=()=>{ensureIsochroneLayers(map);if(isochroneData)map.getSource("kojachee-isochrone")?.setData(isochroneData);};
@@ -1233,14 +1256,15 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       <div className="kojachee-map-view-toggle"><button type="button" className={!mapView3D?"selected":""} onClick={()=>{setMapView3D(false);mapRef.current?.easeTo({pitch:0,bearing:0,duration:450});}}>۲بعدی</button><button type="button" className={mapView3D?"selected":""} onClick={()=>{setMapView3D(true);mapRef.current?.easeTo({pitch:52,bearing:-12,duration:650});}}>۳بعدی</button></div>
       <div className="kojachee-map-layer-grid">
         <button type="button" className={mapVisualLayer==="kojachee"?"selected featured":""} onClick={()=>{const layerCategories=["tourism","nature","camping","viewpoint"];setMapVisualLayer("kojachee");setBaseStyle("liberty");setCategoryFilter(layerCategories);setFavoritesOnly(false);setShowLayers(false);void findNearbyOSM(layerCategories);}}><Mountain size={19}/><b>گردشگری کجاچی</b><small>جاذبه‌ها، طبیعت و کمپ</small></button>
-        <button type="button" className={mapVisualLayer==="streets"?"selected":""} onClick={()=>{setMapVisualLayer("streets");setBaseStyle("liberty");setCategoryFilter([]);}}><MapIcon size={19}/><b>خیابان‌ها</b><small>شبکه راه‌ها و معابر</small></button>
-        <button type="button" className={mapVisualLayer==="terrain"?"selected":""} onClick={()=>{setMapVisualLayer("terrain");setBaseStyle("fiord");setCategoryFilter([]);}}><Mountain size={19}/><b>عوارض و طبیعت</b><small>نمای توپوگرافیک پایه</small></button>
-        <button type="button" className={mapVisualLayer==="vegetation"?"selected":""} onClick={()=>{const layerCategories=["nature","park","garden","picnic_site"];setMapVisualLayer("vegetation");setBaseStyle("fiord");setCategoryFilter(layerCategories);setFavoritesOnly(false);setShowLayers(false);void findNearbyOSM(layerCategories);}}><Trees size={19}/><b>پوشش طبیعی</b><small>فضای سبز و مناطق طبیعی</small></button>
-        <button type="button" className={mapVisualLayer==="minimal"?"selected":""} onClick={()=>{setMapVisualLayer("minimal");setBaseStyle("positron");setCategoryFilter([]);}}><Layers3 size={19}/><b>مینیمال</b><small>نمای خلوت و روشن</small></button>
-        <button type="button" className={mapVisualLayer==="dark"?"selected":""} onClick={()=>{setMapVisualLayer("dark");setBaseStyle("dark");setCategoryFilter([]);}}><Globe2 size={19}/><b>شب</b><small>نمای تیره</small></button>
+        <button type="button" className={mapVisualLayer==="streets"?"selected":""} onClick={()=>{setMapVisualLayer("streets");setBaseStyle("liberty");setCategoryFilter([]);setShowLayers(false);setNotice("نمای خیابان‌ها فعال شد؛ معابر اصلی با رنگ و ضخامت برجسته نمایش داده می‌شوند.");}}><MapIcon size={19}/><b>خیابان‌ها</b><small>معابر برجسته و خوانا</small></button>
+        <button type="button" className={mapVisualLayer==="terrain"?"selected":""} onClick={()=>{setMapVisualLayer("terrain");setBaseStyle("fiord");setCategoryFilter([]);setMapView3D(true);setShowLayers(false);mapRef.current?.easeTo({pitch:62,bearing:-12,duration:650});setNotice("نمای عوارض زمین فعال شد؛ در صورت دسترسی به داده ارتفاع، برجستگی کوه‌ها و دره‌ها به‌صورت سه‌بعدی نمایش داده می‌شود.");}}><Mountain size={19}/><b>عوارض زمین</b><small>سایه‌روشن و برجستگی ارتفاعی</small></button>
+        <button type="button" className={mapVisualLayer==="vegetation"?"selected":""} onClick={()=>{setMapVisualLayer("vegetation");setBaseStyle("fiord");setCategoryFilter([]);setFavoritesOnly(false);setShowLayers(false);setNotice("پوشش گیاهی واقعی محدوده در حال دریافت است.");}}><Trees size={19}/><b>پوشش گیاهی</b><small>پهنه‌های سبز تفکیک‌شده</small></button>
+        <button type="button" className={mapVisualLayer==="metro"?"selected":""} onClick={()=>{setMapVisualLayer("metro");setBaseStyle("positron");setCategoryFilter(["metro_entrance"]);setFavoritesOnly(false);setShowLayers(false);void findNearbyOSM(["metro_entrance"]);setNotice("ورودی‌ها و خطوط مترو در محدوده نقشه در حال بارگذاری هستند.");}}><Navigation size={19}/><b>مترو و خطوط</b><small>ورودی، ایستگاه و رنگ خطوط</small></button>
+        <button type="button" className={mapVisualLayer==="minimal"?"selected":""} onClick={()=>{setMapVisualLayer("minimal");setBaseStyle("positron");setCategoryFilter([]);setShowLayers(false);setMapView3D(false);mapRef.current?.easeTo({pitch:0,bearing:0,duration:400});}}><Layers3 size={19}/><b>مینیمال و روز</b><small>روشن و خلوت</small></button>
+        <button type="button" className={mapVisualLayer==="dark"?"selected":""} onClick={()=>{setMapVisualLayer("dark");setBaseStyle("dark");setCategoryFilter([]);setShowLayers(false);}}><Globe2 size={19}/><b>شب</b><small>تیره و کم‌نور</small></button>
       </div>
       {useNeshanMap&&<div className="kojachee-map-neshan-live-toggles"><b>اطلاعات زنده نشان</b><label><input type="checkbox" checked={neshanTrafficEnabled} onChange={event=>setNeshanTrafficEnabled(event.target.checked)}/> ترافیک زنده</label><label><input type="checkbox" checked={neshanPoiEnabled} onChange={event=>setNeshanPoiEnabled(event.target.checked)}/> مکان‌های مهم</label></div>}
-      <div className="kojachee-map-layer-note">نمای سه‌بعدی، زاویه دوربین و ساختمان‌های قابل‌نمایش را تغییر می‌دهد. نمایش ارتفاع واقعی زمین، تصاویر ماهواره‌ای و پوشش گیاهی دقیق به منبع داده و مجوز جداگانه نیاز دارد.</div>
+      <div className="kojachee-map-layer-note">{visualLayerNotice||"هر لایه، داده و نمادگذاری اختصاصی خود را دارد؛ با انتخاب لایه، نقشه روی همان موضوع متمرکز می‌شود."}</div>
       <div className="kojachee-map-layer-category"><b>دسته‌های مکان</b><button type="button" onClick={()=>{setCategoryFilter([]);setFavoritesOnly(false);}}>همه</button></div>
       <div className="kojachee-map-layer-chips">{customCategories.map(({id,label,icon:emoji})=><button type="button" key={id} className={categoryFilter.includes(id)?"selected":""} onClick={()=>{setFavoritesOnly(false);toggleCategory(id);}}>{emoji} {label} {categoryCount[id]?<small>{categoryCount[id]}</small>:null}</button>)}</div>
       <button type="button" className="kojachee-map-discover" onClick={()=>void findNearbyOSM()} disabled={searching}>{searching?"در حال جست‌وجو…":"کشف مکان‌های اطراف"}</button></section>}
