@@ -23,6 +23,7 @@ const mapReportPolicyFix = await readFile(new URL("../supabase/migrations/202612
 const verifiedDestinations = await readFile(new URL("../supabase/migrations/20261209034941_require_verified_destinations_for_public.sql", import.meta.url), "utf8");
 const destinationIntegrity = await readFile(new URL("../supabase/migrations/20261209035541_destination_data_integrity_constraints.sql", import.meta.url), "utf8");
 const destinationCoordinateFix = await readFile(new URL("../supabase/migrations/20261209035604_fix_destination_coordinate_pair_constraint.sql", import.meta.url), "utf8");
+const productComparePrice = await readFile(new URL("../supabase/migrations/20261209035631_enforce_product_compare_price_order.sql", import.meta.url), "utf8");
 const required = [
   "create table if not exists public.content_pages",
   "create table if not exists public.media_assets",
@@ -113,6 +114,9 @@ const destinationIntegrityChecks = [
 const destinationCoordinateChecks = [
   ["destination latitude and longitude must be both null or both valid", destinationCoordinateFix.includes("(latitude is null) = (longitude is null)") && destinationCoordinateFix.includes("latitude between -90 and 90") && destinationCoordinateFix.includes("longitude between -180 and 180")],
 ];
+const productComparePriceChecks = [
+  ["product compare-at price cannot be lower than sale price", productComparePrice.includes("compare_at_price_toman is null") && productComparePrice.includes("compare_at_price_toman >= price_toman")],
+];
 const failed = checks.filter(([, passed]) => !passed);
 const failedPrivate = privateChecks.filter(([, passed]) => !passed);
 const failedOperations = operationsChecks.filter(([, passed]) => !passed);
@@ -124,10 +128,11 @@ const failedMapReportPolicy = mapReportPolicyChecks.filter(([, passed]) => !pass
 const failedVerifiedDestinations = verifiedDestinationChecks.filter(([, passed]) => !passed);
 const failedDestinationIntegrity = destinationIntegrityChecks.filter(([, passed]) => !passed);
 const failedDestinationCoordinates = destinationCoordinateChecks.filter(([, passed]) => !passed);
-if (missing.length || failed.length || failedSchema.length || failedSecurity.length || failedPrivate.length || failedOperations.length || failedLatestHardening.length || failedPublicMapQuota.length || failedMapReportPolicy.length || failedVerifiedDestinations.length || failedDestinationIntegrity.length || failedDestinationCoordinates.length) {
+const failedProductComparePrice = productComparePriceChecks.filter(([, passed]) => !passed);
+if (missing.length || failed.length || failedSchema.length || failedSecurity.length || failedPrivate.length || failedOperations.length || failedLatestHardening.length || failedPublicMapQuota.length || failedMapReportPolicy.length || failedVerifiedDestinations.length || failedDestinationIntegrity.length || failedDestinationCoordinates.length || failedProductComparePrice.length) {
   console.error("Supabase migration validation failed.");
   if (missing.length) console.error("Missing required SQL:", missing);
-  for (const [label] of [...failed, ...failedSchema, ...failedSecurity, ...failedPrivate, ...failedOperations, ...failedLatestHardening, ...failedPublicMapQuota, ...failedMapReportPolicy, ...failedVerifiedDestinations, ...failedDestinationIntegrity, ...failedDestinationCoordinates]) console.error("Failed:", label);
+  for (const [label] of [...failed, ...failedSchema, ...failedSecurity, ...failedPrivate, ...failedOperations, ...failedLatestHardening, ...failedPublicMapQuota, ...failedMapReportPolicy, ...failedVerifiedDestinations, ...failedDestinationIntegrity, ...failedDestinationCoordinates, ...failedProductComparePrice]) console.error("Failed:", label);
   process.exit(1);
 }
 const phase2DollarTags = [...phase2.matchAll(/\$[a-zA-Z_]*\$/g)].map((match) => match[0]);
@@ -137,4 +142,4 @@ if (phase2.includes("\\n") || ![...phase2TagCounts.values()].every((count) => co
   console.error("Phase 2 migration contains malformed newline escapes or unpaired dollar-quoted blocks.");
   process.exit(1);
 }
-console.log("Supabase migration structure validated (" + (required.length + checks.length + schemaChecks.length + securityChecks.length + privateChecks.length + operationsChecks.length + latestHardeningChecks.length + publicMapQuotaChecks.length + mapReportPolicyChecks.length + verifiedDestinationChecks.length + destinationIntegrityChecks.length + destinationCoordinateChecks.length + 2) + " checks).");
+console.log("Supabase migration structure validated (" + (required.length + checks.length + schemaChecks.length + securityChecks.length + privateChecks.length + operationsChecks.length + latestHardeningChecks.length + publicMapQuotaChecks.length + mapReportPolicyChecks.length + verifiedDestinationChecks.length + destinationIntegrityChecks.length + destinationCoordinateChecks.length + productComparePriceChecks.length + 2) + " checks).");
