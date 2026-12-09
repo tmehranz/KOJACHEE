@@ -1052,7 +1052,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   };
 
   const calculateRoute=async(originOverride?:Coordinate)=>{
-    const origin=originOverride||origin;
+    const origin=originOverride||routeStart;
     if(!origin||!routeEnd){setRouteError("ابتدا مبدأ و مقصد را با جست‌وجو، GPS یا انتخاب روی نقشه مشخص کن.");return;}
     const requestId=++routeRequestSequence.current;
     routeRequestController.current?.abort();
