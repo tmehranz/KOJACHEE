@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 import { planTehranTransitRoute } from "../lib/tehran-transit";
+import { decodeEncodedPolyline } from "../lib/map-geometry";
 import {
   LocateFixed, Plus, Minus, Search, Route as RouteIcon, MapPin, Layers3,
   Navigation, X, Save, Trash2, Pencil, Globe2, Map as MapIcon, Fuel,
@@ -67,32 +68,8 @@ const emptyDraft = {
   status:"draft", tags:"", travel_modes:["auto","pedestrian"] as string[]
 };
 
-function decodePolyline5(encoded:string): [number,number][] {
-  let index=0,lat=0,lon=0;const points:[number,number][]=[];
-  while(index<encoded.length){
-    let result=0,shift=0,byte:number;
-    do{byte=encoded.charCodeAt(index++)-63;result|=(byte&0x1f)<<shift;shift+=5;}while(byte>=0x20&&index<encoded.length);
-    lat+=(result&1)?~(result>>1):(result>>1);
-    result=0;shift=0;
-    do{byte=encoded.charCodeAt(index++)-63;result|=(byte&0x1f)<<shift;shift+=5;}while(byte>=0x20&&index<encoded.length);
-    lon+=(result&1)?~(result>>1):(result>>1);
-    points.push([lon/1e5,lat/1e5]);
-  }
-  return points;
-}
-function decodePolyline6(encoded:string): [number,number][] {
-  let index=0, lat=0, lon=0; const points:[number,number][]=[];
-  while(index<encoded.length){
-    let result=0,shift=0,byte:number;
-    do { byte=encoded.charCodeAt(index++)-63; result|=(byte&0x1f)<<shift; shift+=5; } while(byte>=0x20 && index<encoded.length);
-    lat += (result&1) ? ~(result>>1) : (result>>1);
-    result=0;shift=0;
-    do { byte=encoded.charCodeAt(index++)-63; result|=(byte&0x1f)<<shift; shift+=5; } while(byte>=0x20 && index<encoded.length);
-    lon += (result&1) ? ~(result>>1) : (result>>1);
-    points.push([lon/1e6,lat/1e6]);
-  }
-  return points;
-}
+const decodePolyline5 = (encoded: string): [number, number][] => decodeEncodedPolyline(encoded, 5);
+const decodePolyline6 = (encoded: string): [number, number][] => decodeEncodedPolyline(encoded, 6);
 function formatDistance(km:number){return km<1?Math.round(km*1000).toLocaleString("fa-IR")+" متر":km.toLocaleString("fa-IR",{maximumFractionDigits:1})+" کیلومتر";}
 function formatDuration(seconds:number){const minutes=Math.max(1,Math.round(seconds/60));return minutes>=60?Math.floor(minutes/60).toLocaleString("fa-IR")+" ساعت و "+(minutes%60).toLocaleString("fa-IR")+" دقیقه":minutes.toLocaleString("fa-IR")+" دقیقه";}
 function coordinateLabel(point:Coordinate){return point.lat.toFixed(5)+", "+point.lon.toFixed(5);}
