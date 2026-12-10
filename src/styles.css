@@ -4120,3 +4120,167 @@ footer>small,footer p{color:#c4c7b9}
 .packing-group:nth-child(3n+1){background-image:linear-gradient(145deg,#fffdf5,#e6efe4)}
 .packing-group:nth-child(3n+2){background-image:linear-gradient(145deg,#fffaf0,#e1f0ee)}
 .packing-group:nth-child(3n){background-image:linear-gradient(145deg,#fff8ec,#f1e0dc)}
+
+
+/* KOJACHEE VISUAL SYSTEM V2 — full-site luxury forest, gold and jewel tones */
+:root{
+  color-scheme:dark;
+  --green:#174b39;--green-deep:#092b23;--green-mid:#21644b;
+  --cream:#f4ead5;--sand:#d9c39a;--gold:#d8b56e;--ink:#17231c;
+  --muted:#c0c7b9;--line:rgba(222,190,126,.36);--white:#fff8e9;
+  --shadow:0 22px 58px rgba(0,0,0,.32);--shadow-soft:0 10px 28px rgba(0,0,0,.22);
+}
+html,body{background:#092b23!important;color:#f5ecd8!important}
+body{
+ background:
+  radial-gradient(ellipse at 12% 8%,rgba(35,119,82,.35),transparent 30%),
+  radial-gradient(ellipse at 92% 18%,rgba(193,145,67,.16),transparent 27%),
+  radial-gradient(ellipse at 50% 100%,rgba(7,81,69,.32),transparent 42%),
+  repeating-linear-gradient(128deg,rgba(244,221,174,.018) 0 1px,transparent 1px 17px),
+  linear-gradient(145deg,#071f1b 0%,#10382d 48%,#071f1b 100%)!important;
+ background-attachment:fixed!important;
+}
+body:before{
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.28;
+ background:
+  radial-gradient(ellipse at 0% 50%,rgba(53,125,81,.22),transparent 36%),
+  repeating-radial-gradient(ellipse at 100% 0%,transparent 0 42px,rgba(221,187,115,.035) 43px 44px,transparent 45px 82px);
+}
+.app{background:transparent!important}
+.top{
+ background:linear-gradient(105deg,rgba(5,29,24,.96),rgba(17,58,44,.94),rgba(8,34,29,.97))!important;
+ border-bottom:1px solid rgba(220,185,111,.55)!important;
+ box-shadow:0 9px 32px rgba(0,0,0,.24)!important;
+}
+.brand,.brand b,.stafflink{color:#f3dfb2!important}
+.brand small,.connection-state{color:#d5c9aa!important}
+.brandmark{background:linear-gradient(145deg,#d9b66e,#78552b 55%,#143c2d)!important;color:#14281e!important;border:1px solid #f4dda7}
+.iconbtn,.installbtn,.cartbtn{background:linear-gradient(145deg,#e8d5aa,#b58a49)!important;color:#14291f!important;border:1px solid #f4dfae!important}
+.connection-state{background:rgba(213,183,117,.13)!important;border:1px solid rgba(213,183,117,.28)}
+.app main{position:relative}
+.hero{
+ border:1px solid rgba(231,198,130,.62)!important;
+ box-shadow:0 28px 80px rgba(0,0,0,.4),0 0 34px rgba(198,158,84,.12)!important;
+ background:linear-gradient(130deg,#0d3026,#174d39 55%,#09271f)!important;
+}
+.hero-copy{
+ background:
+  radial-gradient(ellipse at 90% 8%,rgba(225,190,116,.22),transparent 34%),
+  repeating-linear-gradient(125deg,rgba(255,255,255,.018) 0 1px,transparent 1px 14px),
+  linear-gradient(140deg,#164a36,#08281f)!important;
+}
+.hero-copy .eyebrow,.eyebrow{color:#e6c982!important}
+.hero-copy h1,.hero-copy p{color:#fff3d7!important}
+.hero-image{background-image:linear-gradient(135deg,rgba(8,43,32,.16),rgba(7,31,24,.28)),url('/assets/kojachee-forest-texture.jpg'),linear-gradient(145deg,#47745a,#173d2d)!important}
+.sectionhead h2,.pagetitle h1,.pagetitle p{color:#f5e8c9!important}
+.sectionhead .eyebrow,.pagetitle .eyebrow{color:#d9b66e!important}
+.searchbox,.destination-search,.storesearch{
+ background:linear-gradient(145deg,#fff6e3,#ead9b7)!important;
+ border:1.5px solid #d5ad62!important;box-shadow:0 12px 30px rgba(0,0,0,.28),inset 0 1px 0 #fff!important;
+}
+.searchbox input,.storesearch input,.destination-search input{color:#17231c!important}
+.searchbox input::placeholder,.storesearch input::placeholder{color:#6e6a5d!important}
+.searchbox>svg{color:#8e6a32!important}
+.searchbox button:not(.clearsearch),.primary{
+ background:linear-gradient(135deg,#f3dfa9,#c79a4d 60%,#9a6d32)!important;
+ border:1px solid #f5dfaa!important;color:#17271d!important;
+ box-shadow:0 8px 24px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.7)!important;
+}
+.searchbox .clearsearch,.resetfilters,.active-filter button{
+ background:#f4e7ca!important;border:1px solid #c9a45d!important;color:#29271e!important;
+}
+.destination-filters,.store-filter-row,.categorychips{
+ background:rgba(7,35,28,.76)!important;border:1px solid rgba(218,181,106,.42)!important;
+ border-radius:17px;padding:10px;box-shadow:0 12px 28px rgba(0,0,0,.2)
+}
+.destination-filters label,.filter-label,.destination-filters label span,.sort-select span{color:#f0dfb8!important}
+.destination-filters select,.sort-select select,.tripform-advanced select,.tripform-advanced input,.tripform-advanced textarea,
+.checkout-form input,.checkout-form textarea,.admin-field input,.admin-field select,.admin-field textarea,
+input:not([type=checkbox]):not([type=radio]),select,textarea{
+ background:linear-gradient(145deg,#fff7e6,#e9d8b7)!important;color:#1c261e!important;
+ border:1px solid #c6a15b!important;box-shadow:inset 0 1px 2px rgba(70,49,17,.08)!important;
+}
+input::placeholder,textarea::placeholder{color:#77715f!important}
+.categorychips button,.destination-filters button,.store-filter-row button{
+ background:linear-gradient(145deg,#fff5df,#e8d6b3)!important;color:#171e18!important;
+ border:1px solid #c9a45e!important;font-weight:800!important;
+}
+.categorychips button.selected,.categorychips button.active{
+ background:linear-gradient(145deg,#d8b56e,#93652f)!important;color:#14251c!important;border-color:#ffe7a9!important;
+}
+.destination,.product,.feature-strip>.feature-card,.region-card,.home-shop-banner{
+ background:linear-gradient(145deg,#173e30,#0a2b23)!important;
+ border:1px solid rgba(222,187,112,.58)!important;
+ color:#f7ecd1!important;box-shadow:0 18px 42px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.08)!important;
+}
+.destbody h3,.destbody>small,.productbody h3,.productbody>small,.productbody>b,
+.feature-strip>.feature-card,.region-card b,.region-card small,.home-shop-content h2,.home-shop-content p{color:#f4e7c8!important}
+.destination:hover,.product:hover,.feature-strip>.feature-card:hover,.region-card:hover{
+ transform:translateY(-5px);border-color:#f1d38f!important;box-shadow:0 24px 54px rgba(0,0,0,.4),0 0 28px rgba(218,180,105,.13)!important
+}
+.destphoto,.productvisual{border-bottom:1px solid rgba(224,190,121,.38)}
+.product-detail-btn,.secondary-action,.feature-card-action{
+ background:linear-gradient(135deg,#e9d3a0,#b58a4b)!important;color:#1b281e!important;border:1px solid #f1dca7!important;
+}
+.product-title,.product-title:hover{color:#f3dfb4!important}
+.pagetitle{border-bottom:1px solid rgba(220,184,111,.35)}
+.admin-console,.adminmodules,.admin-overview-card,.admin-action,.admin-secondary{
+ background:linear-gradient(145deg,#143c2e,#08271f)!important;color:#f6e8c8!important;
+ border:1px solid rgba(218,181,106,.55)!important;box-shadow:0 14px 36px rgba(0,0,0,.3)!important;
+}
+.admin-console-head h2,.admin-overview-card>b,.admin-overview-card>strong,.admin-field>span{color:#f5e4bd!important}
+.admin-tabs{background:rgba(6,31,25,.85)!important;border:1px solid rgba(218,181,106,.45)!important}
+.admin-tabs button,.auth-mode-tabs button{
+ background:linear-gradient(145deg,#fff3d8,#e6d2aa)!important;color:#18241c!important;border:1px solid #caa35c!important;
+}
+.admin-tabs button.active,.auth-mode-tabs button.active{
+ background:linear-gradient(135deg,#f0d99e,#bd9146)!important;color:#18241c!important;border-color:#fff0be!important;
+}
+.modalback{background:rgba(2,17,13,.82)!important;backdrop-filter:blur(12px)}
+.destinationmodal,.cartmodal,.modulemodal,.productmodal,.accountmodal,.checkoutmodal{
+ background:linear-gradient(145deg,#123a2c,#08251e)!important;color:#f4e7c8!important;
+ border:1px solid rgba(222,188,119,.7)!important;box-shadow:0 30px 90px rgba(0,0,0,.55)!important;
+}
+.modalcontent h2,.productmodal h2,.cartmodalhead h2,.modulemodal h2{color:#f3dfb4!important}
+.modalcontent p,.productmodal p,.modulemodal p{color:#d7d0bc!important}
+.bottomnav{
+ background:linear-gradient(100deg,rgba(5,28,23,.98),rgba(16,57,43,.98))!important;
+ border-top:1px solid rgba(218,181,106,.55)!important;box-shadow:0 -12px 35px rgba(0,0,0,.32)!important;
+}
+.bottomnav button{color:#c7c6b3!important}
+.bottomnav button.active{color:#f0d18a!important}
+footer{background:linear-gradient(145deg,#061e19,#103a2d)!important;border-top:1px solid rgba(218,181,106,.4)!important;color:#e8d9b6!important}
+footer p,.footbrand small,footer>small{color:#c9c5b2!important}
+.menupanel{background:linear-gradient(145deg,#123a2c,#08251e)!important;border:1px solid #c8a15b!important}
+.menupanel button{color:#f2e3c2!important}
+.menupanel button:hover{background:rgba(222,187,112,.15)!important}
+.planner-home-menu,.planner-main-tabs,.trip-workspace{
+ box-shadow:0 20px 52px rgba(0,0,0,.42),0 0 25px rgba(218,181,106,.1)!important;
+}
+.planner-tab-panel,.trip-overview-panel,.trip-budget-panel,.trip-itinerary-panel,.trip-checklist-panel,.trip-members-panel,
+.packing-panel,.tripform-advanced,.backup-tools,.planner-history,.trip-card,.packing-group{
+ border-color:rgba(204,165,89,.72)!important;
+ box-shadow:0 14px 38px rgba(0,0,0,.28),inset 0 1px 0 #fff!important;
+}
+.planner-main-tabs button:nth-child(6n+1){background:linear-gradient(145deg,#176747,#0b3528)!important;color:#fff0cf!important}
+.planner-main-tabs button:nth-child(6n+2){background:linear-gradient(145deg,#07848c,#06434d)!important;color:#e6fffb!important}
+.planner-main-tabs button:nth-child(6n+3){background:linear-gradient(145deg,#9b2e51,#501a37)!important;color:#ffe8ee!important}
+.planner-main-tabs button:nth-child(6n+4){background:linear-gradient(145deg,#425563,#202c37)!important;color:#f1e8d3!important}
+.planner-main-tabs button:nth-child(6n+5){background:linear-gradient(145deg,#08765f,#063c35)!important;color:#e4fff3!important}
+.planner-main-tabs button:nth-child(6n){background:linear-gradient(145deg,#b77d75,#70494a)!important;color:#fff0e6!important}
+.planner-finance-tabs button,.planner-finance-actions button,.trip-workspace-tabs button{
+ background:linear-gradient(145deg,#fff4df,#e9d8b8)!important;color:#17231c!important;border:1px solid #c9a45e!important
+}
+.planner-finance-tabs button.active,.planner-finance-actions button.active,.trip-workspace-tabs button.active{
+ background:linear-gradient(135deg,#f2dda4,#c69a4d 58%,#91682e)!important;color:#17231c!important
+}
+@media(max-width:800px){
+ .top{background:rgba(5,29,24,.98)!important}
+ .app main{width:min(100% - 28px,1320px)}
+ .hero{border-radius:22px}
+ .destination-filters,.store-filter-row,.categorychips{padding:8px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .destination,.product,.region-card,.feature-strip>.feature-card,.primary,.bottomnav button{transition:transform .24s ease,box-shadow .24s ease,filter .24s ease}
+ .primary:hover{filter:brightness(1.12) saturate(1.1);transform:translateY(-2px)}
+}
