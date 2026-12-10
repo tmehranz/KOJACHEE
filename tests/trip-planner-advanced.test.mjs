@@ -185,3 +185,8 @@ test("trip tasks and accommodation bookings have separate normalized data and UI
 test("trip reports include operational charts and downloadable text output", () => {
   for (const marker of ["planner-report-charts", "ترکیب هزینه‌ها", "وضعیت چک‌لیست وسایل", "کارها و یادآورها", "وضعیت رزروها", "exportTripReport", "text/plain;charset=utf-8", "دریافت نسخه نوشتاری گزارش"]) assert.ok(planner.includes(marker), "missing report feature: "+marker);
 });
+
+
+test("schedule, tasks, bookings and route share editable source records", () => {
+  for (const marker of ["updateActivity", "editingActivityId", "updateTask", "editingTaskId", "updateStay", "editingStayId", "stayCost", "اقامت / رزرو"]) assert.ok(planner.includes(marker), "missing cross-module edit/sync: "+marker);
+});
