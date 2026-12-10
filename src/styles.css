@@ -2280,3 +2280,17 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .trip-expense-share-details>div>span{display:flex;justify-content:space-between;gap:8px;color:#7a897d;font-size:9px}
 .trip-expense-share-details>div>span strong{color:#3f684c}
 .trip-expense-included>div{max-height:230px;overflow:auto}
+
+
+.planner-history{margin:14px 0 22px;padding:14px 18px;border:1px solid #e0e8dc;border-radius:16px;background:#fffefa}
+.planner-history>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none}
+.planner-history>summary::-webkit-details-marker{display:none}
+.planner-history>summary>span:first-child{display:grid;gap:4px}
+.planner-history>summary small{color:#7b887e;font-size:10px;line-height:1.7}
+.planner-history-list{display:grid;gap:8px;margin-top:14px}
+.planner-history-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #edf0e9}
+.planner-history-item>div{display:grid;gap:4px}
+.planner-history-item b{color:#31523b;font-size:12px}
+.planner-history-item small{color:#7b887e;font-size:10px}
+.planner-history-item .secondary-action{min-height:34px;padding:7px 10px;flex-shrink:0}
+@media(max-width:600px){.planner-history-item{align-items:flex-start}.planner-history-item .secondary-action{font-size:10px;padding:7px 8px}}
