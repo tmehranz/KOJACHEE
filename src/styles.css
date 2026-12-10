@@ -2249,3 +2249,19 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
   .trip-expense-row{grid-template-columns:minmax(0,1fr) 28px}
   .trip-expense-amount{grid-column:1/-1;grid-row:2;text-align:right;padding-right:24px}
 }
+
+.trip-checklist-category{display:inline-flex;width:max-content;padding:3px 6px;border-radius:6px;background:#edf3ed;color:#50765a}
+.trip-checklist-category-1{background:#edf2f8;color:#55799a}
+.trip-checklist-category-2{background:#f6f0e7;color:#9b7549}
+.trip-checklist-category-3{background:#f2edf5;color:#8b6a9c}
+.trip-checklist-category-4{background:#f8f2e4;color:#a27a36}
+.trip-checklist-category-5{background:#f8eeeb;color:#a86d5f}
+.trip-expense-category{display:inline-flex;width:max-content;padding:3px 6px;border-radius:6px;background:#edf3ed;color:#50765a}
+.trip-expense-category-1{background:#edf2f8;color:#55799a}
+.trip-expense-category-2{background:#f7f0e8;color:#9b7549}
+.trip-expense-category-3{background:#f2edf5;color:#8b6a9c}
+.trip-expense-category-4{background:#f8f2e4;color:#a27a36}
+.trip-expense-category-5{background:#f8eeeb;color:#a86d5f}
+.trip-expense-category-6{background:#edf1f3;color:#5d7781}
+.trip-expense-category-7{background:#f1f0eb;color:#7a7a65}
+.trip-record-audit{display:block;color:#9aa59b;font-size:9px;margin-top:3px}
