@@ -122,6 +122,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  useEffect(()=>{void load();},[load]);
  useEffect(()=>{setSettingsDraft(settings);},[settings]);
  const updateSetting=<K extends keyof SiteSettings,>(key:K,value:SiteSettings[K])=>setSettingsDraft(current=>({...current,[key]:value}));
+ const settingsDirty=JSON.stringify(settingsDraft)!==JSON.stringify(settings);
  const activeOrders=orders.filter(order=>order.status!=="cancelled");
  const orderValue=activeOrders.reduce((sum,order)=>sum+Number(order.total_toman||0),0);
  const shippingValue=activeOrders.reduce((sum,order)=>sum+Number(order.shipping_toman||0),0);
@@ -309,7 +310,18 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   </>}
 
   {tab==="settings"&&<>
-   <div className="admin-overview"><div className="admin-overview-card"><b>ذخیره تنظیمات</b><strong>پایگاه داده مرکزی</strong><small>تغییرات پس از ذخیره برای همه بازدیدکنندگان اعمال می‌شود</small></div><div className="admin-overview-card"><b>حالت نگهداری</b><strong>{settingsDraft.maintenanceMode?"فعال":"غیرفعال"}</strong><small>صفحه عمومی در حالت نگهداری بسته می‌شود؛ پنل مدیریت برای مدیر واردشده باز می‌ماند</small></div></div>
+   <div className="admin-overview"><div className="admin-overview-card"><b>ذخیره تنظیمات</b><strong>پایگاه داده مرکزی</strong><small>تغییرات پس از ذخیره برای همه بازدیدکنندگان اعمال می‌شود</small></div><div className="admin-overview-card"><b>وضعیت ویرایش</b><strong aria-live="polite">{settingsDirty?"تغییر ذخیره‌نشده":"همگام با تنظیمات ذخیره‌شده"}</strong><small>{settingsDirty?"پیش‌نمایش زیر فقط تغییرات فعلی را نشان می‌دهد؛ برای انتشار ذخیره کن.":"تنظیمات فعلی با نسخه مرکزی یکسان است."}</small></div><div className="admin-overview-card"><b>حالت نگهداری</b><strong>{settingsDraft.maintenanceMode?"فعال":"غیرفعال"}</strong><small>صفحه عمومی در حالت نگهداری بسته می‌شود؛ پنل مدیریت برای مدیر واردشده باز می‌ماند</small></div></div>
+   <section className="admin-live-preview" aria-label="پیش‌نمایش زنده ظاهر صفحه نخست">
+    <div className="admin-live-preview-head"><div><b>پیش‌نمایش زنده ظاهر کجاچی</b><small>با تغییر لوگو، رنگ‌ها، تصویر و متن‌ها، این نمونه فوراً به‌روزرسانی می‌شود؛ هنوز چیزی منتشر نشده است.</small></div><span>پیش‌نمایش</span></div>
+    <div className="admin-live-preview-nav" style={{backgroundColor:settingsDraft.primaryColor}}>
+     <div className="admin-live-preview-brand">{settingsDraft.logoUrl&&safeContentUrl(settingsDraft.logoUrl)?<img src={settingsDraft.logoUrl} alt="لوگوی پیش‌نمایش"/>:<span className="admin-live-preview-monogram">{settingsDraft.brandName.trim().slice(0,1)||"ک"}</span>}<div><b>{settingsDraft.brandName||"نام برند"}</b><small>{settingsDraft.tagline||"شعار برند"}</small></div></div>
+     <span>خانه　 گردشگری　 نقشه　 فروشگاه</span>
+    </div>
+    <div className="admin-live-preview-hero" style={{backgroundColor:settingsDraft.pageBackground,backgroundImage:safeContentUrl(settingsDraft.heroImageUrl)?'linear-gradient(90deg, rgba(15,35,27,.88), rgba(15,35,27,.28)), url("'+settingsDraft.heroImageUrl+'")':undefined}}>
+     <div><small>{settingsDraft.heroEyebrow||"متن بالای عنوان"}</small><h3>{settingsDraft.heroTitle||"عنوان صفحه نخست"}</h3><p>{settingsDraft.heroDescription||"توضیح کوتاه صفحه نخست"}</p><span style={{backgroundColor:settingsDraft.accentColor}}>{settingsDraft.heroButton||"دکمه اصلی"}</span></div>
+    </div>
+    <div className="admin-live-preview-colors"><span><i style={{backgroundColor:settingsDraft.primaryColor}}/> رنگ اصلی <b>{settingsDraft.primaryColor}</b></span><span><i style={{backgroundColor:settingsDraft.accentColor}}/> رنگ مکمل <b>{settingsDraft.accentColor}</b></span><span><i style={{backgroundColor:settingsDraft.pageBackground}}/> پس‌زمینه <b>{settingsDraft.pageBackground}</b></span></div>
+   </section>
    <div className="admin-form-grid">
     <label className="admin-field"><span>نام برند</span><input value={settingsDraft.brandName} onChange={e=>updateSetting("brandName",e.target.value)} maxLength={60}/></label>
     <label className="admin-field"><span>شعار برند</span><input value={settingsDraft.tagline} onChange={e=>updateSetting("tagline",e.target.value)} maxLength={120}/></label>
@@ -379,7 +391,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
    <div className="admin-product-list">{settingsDraft.homeSectionOrder.map((section,index)=><article className="admin-product-row" key={section}><div><b>{homeSectionLabels[section]}</b><small>جایگاه {index+1}</small></div><button className="admin-secondary" type="button" disabled={index===0} onClick={()=>updateSetting("homeSectionOrder",moveOrderedItem(settingsDraft.homeSectionOrder,section,-1))}>بالا ↑</button><button className="admin-secondary" type="button" disabled={index===settingsDraft.homeSectionOrder.length-1} onClick={()=>updateSetting("homeSectionOrder",moveOrderedItem(settingsDraft.homeSectionOrder,section,1))}>پایین ↓</button></article>)}</div>
    <h4>ترتیب آیتم‌های منوی اصلی</h4>
    <div className="admin-product-list">{settingsDraft.navOrder.map((item,index)=><article className="admin-product-row" key={item}><div><b>{navItemLabels[item]}</b><small>جایگاه {index+1}</small></div><button className="admin-secondary" type="button" disabled={index===0} onClick={()=>updateSetting("navOrder",moveOrderedItem(settingsDraft.navOrder,item,-1))}>بالا ↑</button><button className="admin-secondary" type="button" disabled={index===settingsDraft.navOrder.length-1} onClick={()=>updateSetting("navOrder",moveOrderedItem(settingsDraft.navOrder,item,1))}>پایین ↓</button></article>)}</div>
-   <div className="admin-product-form-actions"><button className="admin-action" type="button" disabled={busy} onClick={()=>void saveSettings()}>{busy?"در حال ذخیره…":"ذخیره تنظیمات مرکزی اپ"}</button><button className="admin-secondary" type="button" disabled={busy} onClick={()=>setSettingsDraft(settings)}>بازگردانی تغییرات ذخیره‌نشده</button></div>
+   <div className="admin-product-form-actions"><button className="admin-action" type="button" disabled={busy||!settingsDirty} onClick={()=>void saveSettings()}>{busy?"در حال ذخیره…":settingsDirty?"ذخیره و انتشار تنظیمات مرکزی اپ":"تنظیمات ذخیره شده‌اند"}</button><button className="admin-secondary" type="button" disabled={busy||!settingsDirty} onClick={()=>setSettingsDraft(settings)}>بازگردانی تغییرات ذخیره‌نشده</button></div>
    <p className="admin-save-note">کنترل‌های صفحه اصلی اکنون مستقیماً بخش‌های خانه را نمایش یا پنهان می‌کنند. این بخش تنظیمات عمومی و غیرمحرمانه را ذخیره می‌کند. رمزها، کلیدهای API خصوصی، اطلاعات درگاه پرداخت و اسرار سرور نباید در این قسمت قرار بگیرند.</p>
   </>}
 
