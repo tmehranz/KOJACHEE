@@ -1929,3 +1929,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .admin-profitability-badge.class-no_sales{background:#eee9f8;color:#66518b}
 @media(max-width:900px){.admin-profitability-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.admin-product-profitability{padding:12px}.admin-profitability-toolbar{align-items:stretch}.admin-profitability-toolbar input{max-width:none;min-width:100%}.admin-profitability-category-grid{grid-template-columns:1fr}.admin-profitability-period button,.admin-profitability-class-filters button{padding:7px 9px;font-size:.76rem}}
+
+
+.admin-profitability-table{min-width:1120px}
+.admin-profitability-table td.admin-profitability-action{min-width:210px;max-width:260px;white-space:normal;line-height:1.7;color:var(--primary,#276b42);font-size:.78rem}
