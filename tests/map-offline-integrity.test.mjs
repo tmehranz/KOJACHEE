@@ -16,3 +16,15 @@ test("newly downloaded tiles are rolled back when a pack fails", () => {
   assert.match(source, /newlyCachedUrls\.push\(url\)/);
   assert.match(source, /newlyCachedUrls\.map\(url => cache\.delete\(url\)\)/);
 });
+
+test("concurrent tile downloads reserve bytes before writing to cache", () => {
+  assert.match(source, /let reservedBytes = 0/);
+  assert.match(source, /progress\.bytes \+ reservedBytes \+ blob\.size/);
+  assert.match(source, /reservedBytes \+= blob\.size/);
+  assert.match(source, /reservedBytes -= blob\.size/);
+});
+
+test("all tile workers settle before failed-pack cache rollback", () => {
+  assert.match(source, /Promise\.allSettled/);
+  assert.match(source, /fatalWorker/);
+});
