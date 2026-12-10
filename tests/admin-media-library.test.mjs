@@ -5,9 +5,10 @@ import { readFile } from "node:fs/promises";
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("admin media library supports searching metadata and responsive asset previews", async () => {
-  const [operations, styles] = await Promise.all([
+  const [operations, styles, data] = await Promise.all([
     read("../src/components/AdminOperations.tsx"),
-    read("../src/styles.css")
+    read("../src/styles.css"),
+    read("../src/lib/adminData.ts")
   ]);
   assert.match(operations, /const \[mediaSearch,setMediaSearch\]=useState\("?"\)/);
   assert.match(operations, /const filteredMedia=media\.filter/);
@@ -19,4 +20,11 @@ test("admin media library supports searching metadata and responsive asset previ
   assert.match(styles, /\.admin-media-library-toolbar/);
   assert.match(styles, /\.admin-media-card/);
   assert.match(styles, /@media\(max-width:520px\)/);
+  assert.match(operations, /ویرایش مشخصات/);
+  assert.match(operations, /saveMediaMetadata/);
+  assert.match(operations, /updateMediaAsset\(editingMediaId/);
+  assert.match(data, /export async function updateMediaAsset/);
+  assert.match(data, /alt_text: altText \|\| null, caption: caption \|\| null/);
+  assert.match(data, /حداکثر ۳۰۰ نویسه/);
+  assert.match(data, /حداکثر ۱۰۰۰ نویسه/);
 });
