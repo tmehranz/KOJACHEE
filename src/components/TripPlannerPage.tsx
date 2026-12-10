@@ -259,7 +259,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
       "", "هزینه‌ها", ...expenses.map(x=>(x.expenseDate||"")+" | "+x.title+" | "+x.category+" | "+toman(x.amountToman)+" | "+(x.paid?"پرداخت‌شده":"پرداخت‌نشده")),
       "", "چک‌لیست", ...checklist.map(x=>x.title+" | "+x.category+" | "+(x.checked?"داریمش":"باید تهیه کنم"))
     ];
-    const blob = new Blob(["\\uFEFF"+lines.join("\\n")], {type:"text/plain;charset=utf-8"});
+    const blob = new Blob(["\uFEFF"+lines.join("\n")], {type:"text/plain;charset=utf-8"});
     const url = URL.createObjectURL(blob); const anchor = document.createElement("a");
     anchor.href=url; anchor.download="kojachee-trip-report-"+trip.id+".txt"; document.body.appendChild(anchor); anchor.click(); anchor.remove(); window.setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
@@ -413,7 +413,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
               <button type="button" className={checklistStatusFilter === "missing" ? "is-active" : ""} aria-pressed={checklistStatusFilter === "missing"} onClick={() => setChecklistStatusFilter("missing")}>نداریمش ({checklist.length - checklistDone})</button>
             </div>
             {filteredChecklist.length ? <div className="trip-checklist-items">{filteredChecklist.map(item => <div className={"trip-checklist-item " + (item.checked ? "is-checked" : "")} key={item.id}>
-              <label><input type="checkbox" checked={item.checked} onChange={() => toggleChecklistItem(item.id)}/><span><b>{item.title}</b><small className={"trip-checklist-category trip-checklist-category-" + Math.max(0, checklistCategories.indexOf(item.category))}>{item.category}</small><small>آخرین تغییر: {new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.updatedAt))}</small></span></label>
+              <label><input type="checkbox" checked={item.checked} onChange={() => toggleChecklistItem(item.id)}/><span><b>{item.title}</b><small className={"trip-checklist-category trip-checklist-category-" + Math.max(0, checklistCategories.indexOf(item.category))}>{item.category}</small><small className="trip-checklist-status">{item.checked ? "داریمش" : "باید تهیه کنم"}</small><small>آخرین تغییر: {new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.updatedAt))}</small></span></label>
               <button type="button" aria-label="حذف مورد چک‌لیست" onClick={() => deleteChecklistItem(item.id)}><X size={14}/></button>
             </div>)}</div> : <p className="trip-detail-empty">{checklistStatusFilter === "have" ? "هنوز موردی در وضعیت داریمش نیست." : "همه موارد این فیلتر وضعیت ندارند."}</p>}</> : <p className="trip-detail-empty">چک‌لیست اختصاصی این سفر خالی است؛ وسایل و کارهای موردنیاز را اضافه کن.</p>}
       </section>}
@@ -563,8 +563,8 @@ export function TripPlannerPage(props: {
         ["schedule","برنامه و زمان‌بندی",CalendarDays,p.trips.reduce((n,t)=>n+(t.activities?.length||0),0),"برنامه روزانه و فعالیت‌ها"],
         ["route","مسیر و توقف‌ها",MapPin,null,"مدیریت مسیر و نقاط توقف"],
         ["equipment","وسایل و تجهیزات",Tent,p.packingItems.length,"چک‌لیست داریمش و نداریمش"],
-        ["tasks","کارها و یادآورها",ListChecks,null,"پیگیری کارهای سفر"],
-        ["stays","رزروها و اقامت",BedDouble,null,"مدیریت اقامت و رزروها"],
+        ["tasks","کارها و یادآورها",ListChecks,p.trips.reduce((n,t)=>n+(t.tasks?.length||0),0),"پیگیری کارها و یادآورها"],
+        ["stays","رزروها و اقامت",BedDouble,p.trips.reduce((n,t)=>n+(t.stays?.length||0),0),"مدیریت رزروها و اقامت"],
         ["reports","گزارش‌ها",PieChart,null,"گزارش پیشرفت و هزینه‌ها"],
         ["backup","ذخیره و پشتیبان",RotateCcw,p.plannerHistory.length,"خروجی، بازیابی و تاریخچه نسخه‌ها"]
       ] as const).map(([id,label,Icon,count,description])=><button type="button" className="planner-home-card" key={id} onClick={()=>{setActivePlannerTab(id);setShowTripCreate(false);}}><span className="planner-home-card-icon"><Icon size={21}/></span><span className="planner-home-card-copy"><b>{label}</b><small>{description}</small></span>{count!==null&&<span className="planner-home-card-count">{count}</span>}<ArrowLeft size={16} className="planner-home-card-arrow"/></button>)}
