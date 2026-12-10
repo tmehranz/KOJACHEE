@@ -33,7 +33,8 @@ export async function invokeNeshanService(
       }
       const context = (result.error as any)?.context;
       const status = Number(context?.status ?? (result.error as any)?.status ?? 0);
-      const transientServerFailure = !result.data?.code && [502, 503, 504].includes(status);
+      const retryableRuntimeCode = result.data?.code === "EDGE_FUNCTION_ERROR";
+      const transientServerFailure = (!result.data?.code || retryableRuntimeCode) && [502, 503, 504].includes(status);
       if (transientServerFailure && attempt < delays.length) {
         await new Promise(resolve => setTimeout(resolve, delays[attempt]));
         continue;
