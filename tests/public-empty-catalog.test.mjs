@@ -19,8 +19,10 @@ test("successful empty verified destination query stays empty instead of showing
   assert.ok(app.includes("هنوز مقصد تأییدشده‌ای منتشر نشده است"));
 });
 
-test("fallback to demo catalog is reserved for unavailable or failed live data", () => {
+test("failed destination refresh preserves the last cached catalog instead of replacing it", () => {
   assert.ok(app.includes("setPublicProductsLive(false);"));
-  assert.ok(app.includes("setPublicDestinations(destinations); setPublicDestinationsLive(false);"));
+  assert.ok(app.includes("// Preserve the last successful destination catalog already loaded from local storage."));
+  assert.ok(app.includes("setPublicDestinationsLive(false);"));
+  assert.ok(!app.includes("setPublicDestinations(destinations); setPublicDestinationsLive(false);"));
   assert.ok(app.includes("فهرست فعلی نمونه اولیه"));
 });
