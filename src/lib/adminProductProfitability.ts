@@ -13,7 +13,7 @@ export type ProductProfitabilityRow = {
   cost_of_goods_toman: number | null;
   gross_profit_toman: number | null;
   gross_margin_percent: number | null;
-  cost_coverage_percent: number;
+  cost_coverage_percent: number | null;
   uncosted_line_count: number;
   sales_to_current_stock_ratio: number | null;
   abc_class: "A" | "B" | "C" | "LOSS" | "UNCOSTED" | "NO_SALES";
