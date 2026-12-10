@@ -2,6 +2,8 @@ const CACHE_NAME = "kojachee-shell-v4";
 const MAP_CACHE_NAME = "kojachee-map-runtime-v1";
 const MAP_CACHE_LIMIT = 12000;
 const OFFLINE_TILE_CACHE_NAME = "kojachee-offline-map-tiles-v1";
+const IMAGE_CACHE_NAME = "kojachee-public-images-v1";
+const IMAGE_CACHE_LIMIT = 250;
 
 function isMapRuntimeResource(url) {
   return (url.origin === self.location.origin && url.pathname.includes("/data/transit/")) || ["tiles.openfreemap.org","server.arcgisonline.com","tile.opentopomap.org","tiles.mapterhorn.com","static.neshan.org"].includes(url.hostname) ||
@@ -38,7 +40,7 @@ self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(
-      keys.filter(key => key.startsWith("kojachee-") && key !== CACHE_NAME && key !== MAP_CACHE_NAME && key !== OFFLINE_TILE_CACHE_NAME)
+      keys.filter(key => key.startsWith("kojachee-") && key !== CACHE_NAME && key !== MAP_CACHE_NAME && key !== OFFLINE_TILE_CACHE_NAME && key !== IMAGE_CACHE_NAME)
         .map(key => caches.delete(key))
     );
     await self.clients.claim();
@@ -52,6 +54,32 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   const scope = self.registration.scope;
 
+  // Cache public editorial images for faster repeat visits on constrained networks.
+  const isPublicImage = request.destination === "image" && (
+    url.hostname === "images.unsplash.com" ||
+    (url.hostname === "istrgsypaozpyudpdkeg.supabase.co" && url.pathname.startsWith("/storage/v1/object/public/"))
+  );
+  if (isPublicImage) {
+    event.respondWith((async () => {
+      const cache = await caches.open(IMAGE_CACHE_NAME);
+      const cached = await cache.match(request);
+      const refresh = fetch(request).then(async response => {
+        if (response.ok || response.type === "opaque") {
+          await cache.put(request, response.clone());
+          const keys = await cache.keys();
+          if (keys.length > IMAGE_CACHE_LIMIT) await Promise.all(keys.slice(0, keys.length - IMAGE_CACHE_LIMIT).map(key => cache.delete(key)));
+        }
+        return response;
+      });
+      if (cached) {
+        event.waitUntil(refresh.then(() => undefined).catch(() => undefined));
+        return cached;
+      }
+      try { return await refresh; }
+      catch { return new Response("", { status: 504, statusText: "Image unavailable offline" }); }
+    })());
+    return;
+  }
   // Cache only the map renderer and public base-map resources. Search, GPS,
   // routing, reports and other live APIs remain network-only.
   if (url.origin !== self.location.origin && isMapRuntimeResource(url)) {
