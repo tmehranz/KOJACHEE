@@ -323,3 +323,15 @@ test("scheduled traffic route ignores stale failures after the route is edited",
   assert.ok(scheduled.includes('catch(error){if(requestId===routeRequestSequence.current)setRouteError('));
   assert.ok(scheduled.includes('finally{if(requestId===routeRequestSequence.current)setRouteLoading(false);}'));
 });
+
+ 
+test("multi-stop route editing caps stops at the validated route capacity", () => {
+  assert.ok(map.includes("const addRouteStop=(point:Coordinate)=>"));
+  assert.ok(map.includes("if(routeStops.length>=18)"));
+  assert.ok(map.includes("حداکثر ۱۸ توقفگاه بین مبدأ و مقصد قابل ثبت است"));
+});
+
+test("Neshan routing is skipped when more waypoints are present than its request currently forwards", () => {
+  assert.ok(map.includes('&&routeStops.length<=4&&supabase){'));
+  assert.ok(map.includes("waypoints:routeStops.slice(0,4)"));
+});
