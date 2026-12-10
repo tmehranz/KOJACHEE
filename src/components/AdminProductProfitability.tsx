@@ -6,6 +6,15 @@ const count = (value: number) => Number(value || 0).toLocaleString("fa-IR");
 const classLabel: Record<ProductProfitabilityRow["abc_class"], string> = {
   A: "A · حیاتی", B: "B · مهم", C: "C · عادی", LOSS: "زیان‌ده", UNCOSTED: "بهای ناقص", NO_SALES: "بدون فروش"
 };
+const nextAction = (row: ProductProfitabilityRow) => {
+  if (row.abc_class === "A") return row.stock_quantity <= 2 ? "اولویت فوری خرید و جلوگیری از اتمام موجودی" : "پایش موجودی و تثبیت تأمین‌کننده";
+  if (row.abc_class === "B") return "حفظ سطح موجودی و بهبود حاشیه سود";
+  if (row.abc_class === "LOSS") return "بازبینی قیمت، تخفیف و بهای تأمین پیش از فروش بیشتر";
+  if (row.abc_class === "UNCOSTED") return "تکمیل سوابق بهای خرید؛ فعلاً تصمیم سودآوری نگیرید";
+  if (row.abc_class === "NO_SALES" && row.stock_quantity > 0) return "بررسی قیمت، نمایش محصول و خواب موجودی";
+  if (row.abc_class === "NO_SALES") return "بازبینی تقاضا پیش از سفارش مجدد";
+  return "بررسی نقش کالا در سبد و امکان فروش ترکیبی";
+};
 
 export default function AdminProductProfitability() {
   const [days, setDays] = useState(90);
@@ -89,7 +98,7 @@ export default function AdminProductProfitability() {
           <div className="admin-profitability-category-grid">{categorySummary.map(group => <article key={group.name}><b>{group.name}</b><strong>{money(group.profit)}</strong><small>{count(group.products)} کالا · فروش {money(group.revenue)}{group.unknown ? " · " + count(group.unknown) + " کالای با بهای ناقص" : ""}</small></article>)}</div>
         </div>}
         {filtered.length === 0 ? <p className="admin-save-note">{rows.length === 0 ? "هنوز کالای واقعی در کاتالوگ ثبت نشده است." : "کالایی با این جست‌وجو و فیلتر پیدا نشد."}</p>
-          : <div className="admin-profitability-table-wrap"><table className="admin-profitability-table"><thead><tr><th>کالا</th><th>کلاس</th><th>فروش / تعداد</th><th>بهای تمام‌شده</th><th>سود ناخالص</th><th>حاشیه سود</th><th>موجودی</th><th>سهم از سود</th></tr></thead>
+          : <div className="admin-profitability-table-wrap"><table className="admin-profitability-table"><thead><tr><th>کالا</th><th>کلاس</th><th>فروش / تعداد</th><th>بهای تمام‌شده</th><th>سود ناخالص</th><th>حاشیه سود</th><th>موجودی</th><th>سهم از سود</th><th>اقدام پیشنهادی</th></tr></thead>
             <tbody>{filtered.map(row => <tr key={row.product_id}>
               <td><b>{row.product_name}</b><small>{row.sku || "بدون SKU"} · {row.category_name || "بدون دسته‌بندی"}</small></td>
               <td><span className={"admin-profitability-badge class-" + row.abc_class.toLowerCase()}>{classLabel[row.abc_class]}</span></td>
@@ -99,6 +108,7 @@ export default function AdminProductProfitability() {
               <td>{row.gross_margin_percent === null ? "—" : count(row.gross_margin_percent) + "%"}</td>
               <td>{count(row.stock_quantity)} عدد{row.sales_to_current_stock_ratio === null ? "" : <small>نسبت فروش به موجودی فعلی: {count(row.sales_to_current_stock_ratio)}</small>}</td>
               <td>{row.profit_contribution_percent > 0 ? count(row.profit_contribution_percent) + "%" : "—"}</td>
+              <td className="admin-profitability-action">{nextAction(row)}</td>
             </tr>)}</tbody></table></div>}
       </>}
     <p className="admin-save-note">تعریف ABC: کلاس A کالاهایی هستند که تا مرز ۸۰٪ سود ناخالص مثبت تجمعی را پوشش می‌دهند؛ B تا ۹۵٪ و C بقیه. این یک ابزار اولویت‌بندی مدیریتی است، نه استاندارد قطعی حسابداری. «نسبت فروش به موجودی فعلی» فقط شاخص مقایسه‌ای است و نرخ گردش رسمی موجودی محسوب نمی‌شود. هزینه ارسال، بازاریابی، کارمزد و هزینه‌های عملیاتی در سود ناخالص لحاظ نشده‌اند. سفارش‌های فاقد بهای خرید به‌جای برآوردسازی در گروه بهای ناقص قرار می‌گیرند.</p>
