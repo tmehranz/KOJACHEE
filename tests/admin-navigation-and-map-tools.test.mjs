@@ -3,22 +3,23 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
+const admin = await readFile(new URL("../src/components/AdminConsole.tsx", import.meta.url), "utf8");
 const operations = await readFile(new URL("../src/components/AdminOperations.tsx", import.meta.url), "utf8");
 const map = await readFile(new URL("../src/components/MapExplorer.tsx", import.meta.url), "utf8");
 
 test("all primary admin control sections are reachable from visible navigation", () => {
   for (const section of ["overview","brand","appearance","home","server","map","operations","seo","backup"]) {
-    assert.ok(app.includes('["' + section + '"'), "missing visible admin tab: " + section);
+    assert.ok(admin.includes('["' + section + '"'), "missing visible admin tab: " + section);
   }
-  assert.match(app, /section === "map".*MapExplorer adminMode/s);
-  assert.match(app, /section === "server".*AdminServerCatalog/s);
-  assert.match(app, /section === "operations".*AdminOperations/s);
+  assert.match(admin, /section === "map".*MapExplorer adminMode/s);
+  assert.match(admin, /section === "server".*AdminServerCatalog/s);
+  assert.match(admin, /section === "operations".*AdminOperations/s);
 });
 
 test("admin settings can be persisted centrally rather than only in local storage", () => {
   assert.match(app, /savePublicSiteSettings\(settings\)/);
-  assert.match(app, /ذخیره تنظیمات مرکزی/);
-  assert.match(app, /تنظیمات مرکزی سایت با موفقیت در Supabase ذخیره شد/);
+  assert.match(admin, /ذخیره تنظیمات مرکزی/);
+  assert.match(admin, /تنظیمات مرکزی سایت با موفقیت در Supabase ذخیره شد/);
 });
 
 test("admin operations tabs persist and restore through URL state", () => {
