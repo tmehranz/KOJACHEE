@@ -218,7 +218,12 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
     if (budget !== null && (!Number.isSafeInteger(budget) || budget < 0 || budget > 1_000_000_000_000)) { setEditError("بودجه باید عدد معتبر و به تومان باشد."); return; }
     if (!Number.isSafeInteger(people) || people < 1 || people > 100) { setEditError("تعداد هم‌سفران باید بین ۱ تا ۱۰۰ نفر باشد."); return; }
     if (activities.some(item => editStart && item.date < editStart || editEnd && item.date > editEnd)) { setEditError("تاریخ شروع یا پایان جدید با فعالیت‌های ثبت‌شده تداخل دارد."); return; }
-    updateTrip({ ...trip, title: editTitle.trim(), startDate: editStart, endDate: editEnd, notes: editNotes.trim().slice(0, 2000), budgetToman: budget, travelersCount: people, tripType: editTripType, transportMode: editTransport });
+    const now = new Date().toISOString();
+    const nextMembers = Array.from({ length: people }, (_, index) => members[index] || ({
+      id: "member-" + Date.now() + "-" + index, name: "هم‌سفر " + (index + 1), gender: "unspecified" as const, ageGroup: "adult" as const, createdAt: now, updatedAt: now
+    }));
+    const retainedIds = new Set(nextMembers.map(member => member.id));
+    updateTrip({ ...trip, title: editTitle.trim(), startDate: editStart, endDate: editEnd, notes: editNotes.trim().slice(0, 2000), budgetToman: budget, travelersCount: people, members: nextMembers, expenses: expenses.map(expense => ({ ...expense, excludedMemberIds: expense.excludedMemberIds.filter(id => retainedIds.has(id)), paidByMemberId: retainedIds.has(expense.paidByMemberId) ? expense.paidByMemberId : "" })), tripType: editTripType, transportMode: editTransport });
     setEditError(""); setEditing(false);
   };
   return <article className={"trip-card trip-workspace " + (trip.status === "completed" ? "trip-completed" : "")}>
