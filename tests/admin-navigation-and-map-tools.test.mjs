@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
+const planner = await readFile(new URL("../src/components/TripPlannerPage.tsx", import.meta.url), "utf8");
 const admin = await readFile(new URL("../src/components/AdminConsole.tsx", import.meta.url), "utf8");
 const operations = await readFile(new URL("../src/components/AdminOperations.tsx", import.meta.url), "utf8");
 const map = await readFile(new URL("../src/components/MapExplorer.tsx", import.meta.url), "utf8");
@@ -54,7 +55,7 @@ test("trip planner sync is account-scoped and the UI explains local/cloud state"
   assert.match(app, /getUserTripPlannerState/);
   assert.match(app, /saveUserTripPlannerState/);
   assert.match(app, /plannerCloudUserId/);
-  assert.match(app, /planner-sync-status/);
+  assert.match(planner, /planner-sync-status/);
   const adminData = await readFile(new URL("../src/lib/adminData.ts", import.meta.url), "utf8");
   assert.match(adminData, /user_trip_planner_state/);
   assert.match(adminData, /auth\.getUser\(\)/);
