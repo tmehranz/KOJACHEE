@@ -299,18 +299,18 @@ test("a selected map point can be added directly as an intermediate route stop",
 
  
 test("editing route endpoints or stops invalidates stale route geometry and metadata", () => {
-  assert.ok(m.includes("const invalidateCalculatedRoute=(message?:string)=>"));
-  assert.ok(m.includes("routeRequestController.current?.abort()"));
-  assert.ok(m.includes("setRouteAlternatives([]);setSelectedRouteAlternative(0);setRouteCoordinates([])"));
-  assert.ok(m.includes('source?.setData({type:"FeatureCollection",features:[]})'));
-  assert.ok(m.includes("invalidateCalculatedRoute(\"مقصد تغییر کرد؛ مسیر قبلی پاک شد.\")"));
+  assert.ok(map.includes("const invalidateCalculatedRoute=(message?:string)=>"));
+  assert.ok(map.includes("routeRequestController.current?.abort()"));
+  assert.ok(map.includes("setRouteAlternatives([]);setSelectedRouteAlternative(0);setRouteCoordinates([])"));
+  assert.ok(map.includes('source?.setData({type:"FeatureCollection",features:[]})'));
+  assert.ok(map.includes("invalidateCalculatedRoute(\"مقصد تغییر کرد؛ مسیر قبلی پاک شد.\")"));
 });
 
 test("intermediate route stops can be removed and reordered without leaving an old route visible", () => {
-  assert.ok(m.includes("const removeRouteStop=(index:number)=>"));
-  assert.ok(m.includes("const moveRouteStop=(index:number,direction:-1|1)=>"));
-  assert.ok(m.includes("moveRouteStop(index,-1)"));
-  assert.ok(m.includes("moveRouteStop(index,1)"));
-  assert.ok(m.includes("onClick={()=>removeRouteStop(index)}"));
-  assert.ok(m.includes("aria-label={\"انتقال توقفگاه \"+(index+1)+\" به بالا\"}"));
+  assert.ok(map.includes("const removeRouteStop=(index:number)=>"));
+  assert.ok(map.includes("const moveRouteStop=(index:number,direction:-1|1)=>"));
+  assert.ok(map.includes("moveRouteStop(index,-1)"));
+  assert.ok(map.includes("moveRouteStop(index,1)"));
+  assert.ok(map.includes("onClick={()=>removeRouteStop(index)}"));
+  assert.ok(map.includes("aria-label={\"انتقال توقفگاه \"+(index+1)+\" به بالا\"}"));
 });
