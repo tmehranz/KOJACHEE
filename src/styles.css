@@ -2313,3 +2313,17 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .trip-itinerary-panel{padding:16px;border:1px solid #e7ece3;border-radius:15px;background:#fffefa}
 .trip-checklist-panel{padding:16px;border:1px solid #e7ece3;border-radius:15px;background:#fffefa}
 @media(max-width:650px){.trip-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trip-workspace-tabs{margin-inline:-2px}.trip-workspace-tabs button{padding:8px 10px;font-size:10px}.trip-overview-actions button{flex:1 1 calc(50% - 8px);justify-content:center}}
+
+/* سفر من: top-level workspace navigation */
+.planner-main-tabs{display:flex;gap:8px;overflow-x:auto;padding:8px 2px 12px;margin:18px 0 20px;scrollbar-width:thin;position:sticky;top:64px;z-index:5;background:var(--surface, #fff)}
+.planner-main-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;min-height:44px;padding:9px 13px;border:1px solid var(--line,#e5e7eb);border-radius:13px;background:var(--card,#fff);color:var(--text,#26352d);font:inherit;font-size:.88rem;cursor:pointer;white-space:nowrap}
+.planner-main-tabs button.active{background:var(--primary-soft,#e9f2ec);border-color:var(--primary,#39745b);color:var(--primary,#285d43);font-weight:700}
+.planner-main-tabs button small{min-width:20px;padding:2px 5px;border-radius:20px;background:rgba(80,100,90,.12);font-size:.72rem;text-align:center}
+.planner-tab-panel{min-width:0}
+.trip-route-stops{display:grid;gap:9px;margin:14px 0}
+.trip-route-stop{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line,#e5e7eb);border-radius:12px;background:var(--card,#fff)}
+.trip-route-stop>div{display:grid;gap:4px;flex:1;min-width:0}
+.trip-route-stop small,.trip-route-stop>span:last-child{color:var(--muted,#718078);font-size:.8rem}
+.trip-route-stop-number{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:50%;background:var(--primary-soft,#e9f2ec);color:var(--primary,#39745b);font-weight:700}
+.trip-task-shortcuts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+@media(max-width:700px){.planner-main-tabs{top:54px;margin-inline:-8px;padding-inline:8px}.planner-main-tabs button{font-size:.8rem;padding:8px 10px}.trip-route-stop{align-items:flex-start}}
