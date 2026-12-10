@@ -386,7 +386,8 @@ export default function App() {
       setPlannerSyncBusy(true);
       try {
         await saveUserTripPlannerState({trips,packingItems,savedDestinationIds:saved,deletedTrips,deletedPackingItems});
-        if (active) setPlannerSyncNotice("آخرین تغییرات سفر و چک‌لیست در حساب کاربری ذخیره شد.");
+        const history = await listUserTripPlannerHistory();
+        if (active) { setPlannerHistory(history); setPlannerSyncNotice("آخرین تغییرات سفر و چک‌لیست در حساب کاربری ذخیره شد."); }
       } catch {
         if (active) setPlannerSyncNotice("ذخیره ابری انجام نشد؛ نسخه محلی حفظ شد و پس از تغییر بعدی دوباره تلاش می‌شود.");
       } finally { if (active) setPlannerSyncBusy(false); }
