@@ -48,6 +48,13 @@ test("each trip has its own equipment and task checklist", () => {
   assert.ok(sync.includes("normalizeChecklistItem"));
 });
 
+test("new trips receive a checklist tailored to their travel type", () => {
+  for (const marker of ["defaultTripChecklist", "specific[tripType]", "چادر، زیرانداز و میخ چادر", "زاپاس، جک و ابزار ضروری خودرو", "بلیط، رزرو و ساعت بازدید اماکن"]) {
+    assert.ok(app.includes(marker), "missing trip-type checklist seed: " + marker);
+  }
+  assert.ok(app.includes("checklist: defaultTripChecklist(tripType)"));
+});
+
 test("local and cloud persistence normalize older trip records and keep advanced fields", () => {
   assert.ok(app.includes("normalizeUserTripPlannerState({ trips: modern }).trips"));
   assert.ok(app.includes("saveUserTripPlannerState({trips,packingItems,savedDestinationIds:saved})"));
