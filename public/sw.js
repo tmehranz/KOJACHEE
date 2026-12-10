@@ -29,7 +29,9 @@ self.addEventListener("install", event => {
     // Precache those local assets so the first successful online visit
     // can be followed by a usable offline app shell.
     try {
-      const response = await fetch(scope + ".vite/manifest.json", { cache: "no-store" });
+      const manifestController = new AbortController();
+      const manifestTimeout = setTimeout(() => manifestController.abort(), 3500);
+      const response = await fetch(scope + ".vite/manifest.json", { cache: "no-store", signal: manifestController.signal }).finally(() => clearTimeout(manifestTimeout));
       if (response.ok) {
         const manifest = await response.json();
         for (const entry of Object.values(manifest)) {
