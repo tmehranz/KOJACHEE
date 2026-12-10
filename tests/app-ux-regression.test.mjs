@@ -14,8 +14,7 @@ test("tourism and shop use normalized multi-token Persian search", () => {
 
 test("trip creation and backup import validate calendar dates", () => {
   assert.match(app, /if \(!isValidDateRange\(tripStart, tripEnd\)\)/);
-  assert.match(app, /isValidIsoDate\(item\.startDate\)/);
-  assert.match(app, /if \(!isValidDateRange\(startDate, endDate\)\) return \[\]/);
+  assert.match(app, /normalizeUserTripPlannerState\(\{\s*trips: payload\.trips/);
 });
 
 test("packing checklist avoids Persian/Arabic duplicate titles", () => {
