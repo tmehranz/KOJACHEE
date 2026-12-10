@@ -517,7 +517,7 @@ export default function App() {
   const resetPackingChecks = () => { setPackingItems(current => current.map(item => ({ ...item, checked: false }))); setToast("علامت‌های چک‌لیست پاک شدند."); };
 
   const exportPersonalBackup = () => {
-    const payload = { format: "kojachee-personal-backup", version: 1, exportedAt: new Date().toISOString(), trips, savedDestinationIds: saved, packingItems };
+    const payload = { format: "kojachee-personal-backup", version: 2, exportedAt: new Date().toISOString(), trips, savedDestinationIds: saved, packingItems };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -533,7 +533,7 @@ export default function App() {
       if (file.size > 2 * 1024 * 1024) { setToast("حجم فایل پشتیبان بیش از حد مجاز است."); return; }
       try {
         const payload = JSON.parse(await file.text()) as { format?: string; version?: number; trips?: unknown; savedDestinationIds?: unknown; packingItems?: unknown };
-        if (payload.format !== "kojachee-personal-backup" || payload.version !== 1 || !Array.isArray(payload.trips) || !Array.isArray(payload.savedDestinationIds)) throw new Error("Invalid backup schema");
+        if (payload.format !== "kojachee-personal-backup" || ![1, 2].includes(payload.version ?? 0) || !Array.isArray(payload.trips) || !Array.isArray(payload.savedDestinationIds)) throw new Error("Invalid backup schema");
         const allowedDestinations = new Set(catalogDestinations.map(destination => destination.id));
         const normalizedBackup = normalizeUserTripPlannerState({
           trips: payload.trips,
