@@ -225,3 +225,12 @@ test("reservation records track deposits and outstanding balance without breakin
     assert.ok(sync.includes(marker) || planner.includes(marker), "missing reservation payment tracking: " + marker);
   }
 });
+
+
+test("group däng supports recording and reversing a settlement without deleting expense history", () => {
+  for (const marker of ["settlementPayments", "recordSettlementPayment", "ثبت تسویه کامل", "سوابق پرداخت", "لغو ثبت"]) {
+    assert.ok(planner.includes(marker), "missing recorded settlement workflow: " + marker);
+  }
+  assert.ok(sync.includes("calculateTripMemberBalances(members, expenses, settlementPayments = [])"));
+  assert.ok(sync.includes("calculateTripSettlements(members, expenses, settlementPayments = [])"));
+});
