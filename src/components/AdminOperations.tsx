@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { listSuppliers, saveSupplier, listCustomers, saveCustomer, listContentPages, saveContentPage, listMediaAssets, updateMediaAsset, uploadMediaAsset, listOrders, updateOrderStatus, updateOrderShipping, cancelPendingOrder, listInventoryProducts, listInventoryMovements, createInventoryMovement, getInventoryReorderReport, listFinancialAccounts, saveFinancialAccount, listFinancialTransactions, listExpenses, createFinancialTransaction, recordExpense, recordOrderPayment, listPurchaseOrders, listSupplierPurchaseBalances, recordSupplierPayment, createPurchaseOrder, receivePurchaseOrder, savePublicSiteSettings, type HomeSectionKey, type NavItemKey, type SiteSettings } from "../lib/adminData";
+import { listSuppliers, saveSupplier, listCustomers, saveCustomer, listContentPages, saveContentPage, listMediaAssets, updateMediaAsset, uploadMediaAsset, listOrders, updateOrderStatus, updateOrderShipping, cancelPendingOrder, listInventoryProducts, listInventoryMovements, createInventoryMovement, getInventoryReorderReport, listFinancialAccounts, saveFinancialAccount, listFinancialTransactions, listExpenses, createFinancialTransaction, recordExpense, recordOrderPayment, listPurchaseOrders, listSupplierPurchaseBalances, recordSupplierPayment, listInventoryCostReport, createPurchaseOrder, receivePurchaseOrder, savePublicSiteSettings, type HomeSectionKey, type NavItemKey, type SiteSettings } from "../lib/adminData";
 
 type Supplier = { id:string; name:string; phone:string|null; email:string|null; website:string|null; address:string|null; verification_status:"unverified"|"contacted"|"verified"|"rejected"; notes:string|null };
 type Customer = {id:string;profile_id:string|null;full_name:string;phone:string|null;email:string|null;notes:string|null;created_at:string};
@@ -15,6 +15,7 @@ type Expense={id:string;title:string;category:string;amount_toman:number;expense
 type PurchaseOrderItem={id:string;product_id:string;quantity_ordered:number;quantity_received:number;unit_cost_toman:number;products?:{name:string;sku:string|null}|null};
 type PurchaseOrder={id:string;supplier_id:string;status:"draft"|"sent"|"partially_received"|"received"|"cancelled";total_toman:number;expected_at:string|null;notes:string|null;created_at:string;suppliers?:{name:string}|null;purchase_order_items:PurchaseOrderItem[]};
 type SupplierPurchaseBalance={purchase_order_id:string;supplier_id:string;supplier_name:string;total_toman:number;paid_toman:number;outstanding_toman:number};
+type InventoryCostRow={product_id:string;sku:string|null;product_name:string;stock_quantity:number;purchased_quantity:number;weighted_average_cost_toman:number|null;last_purchase_cost_toman:number|null;last_purchase_at:string|null;estimated_stock_value_toman:number|null};
 type PurchaseDraft={supplier_id:string;expected_at:string;notes:string};
 type PurchaseLine={product_id:string;quantity:string;unit_cost_toman:string};
 const emptyPurchase:PurchaseDraft={supplier_id:"",expected_at:"",notes:""};
@@ -68,6 +69,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  const [expenses,setExpenses]=useState<Expense[]>([]);
  const [purchaseOrders,setPurchaseOrders]=useState<PurchaseOrder[]>([]);
  const [supplierPurchaseBalances,setSupplierPurchaseBalances]=useState<SupplierPurchaseBalance[]>([]);
+ const [inventoryCostRows,setInventoryCostRows]=useState<InventoryCostRow[]>([]);
  const [supplierPaymentDrafts,setSupplierPaymentDrafts]=useState<Record<string,{account_id:string;amount_toman:string;description:string}>>({});
  const [purchaseDraft,setPurchaseDraft]=useState<PurchaseDraft>(emptyPurchase);
  const [purchaseLines,setPurchaseLines]=useState<PurchaseLine[]>([{...emptyPurchaseLine}]);
@@ -99,9 +101,9 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   const results=await Promise.allSettled([
    listSuppliers(),listCustomers(),listContentPages(),listMediaAssets(),listOrders(),
    listInventoryProducts(),getInventoryReorderReport(),listInventoryMovements(),listFinancialAccounts(),
-   listFinancialTransactions(),listExpenses(),listPurchaseOrders(),listSupplierPurchaseBalances()
+   listFinancialTransactions(),listExpenses(),listPurchaseOrders(),listSupplierPurchaseBalances(),listInventoryCostReport()
   ]);
-  const [s,c,p,m,o,ip,rr,im,fa,ft,ex,po,spb]=results;
+  const [s,c,p,m,o,ip,rr,im,fa,ft,ex,po,spb,icr]=results;
   const suppliersData=s.status==="fulfilled"?s.value as Supplier[]:[];
   const customersData=c.status==="fulfilled"?c.value as Customer[]:[];
   const pagesData=p.status==="fulfilled"?p.value as Page[]:[];
@@ -115,18 +117,19 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   const expensesData=ex.status==="fulfilled"?ex.value as Expense[]:[];
   const purchasesData=po.status==="fulfilled"?po.value as PurchaseOrder[]:[];
   const supplierBalancesData=spb.status==="fulfilled"?spb.value as SupplierPurchaseBalance[]:[];
+  const inventoryCostData=icr.status==="fulfilled"?icr.value as InventoryCostRow[]:[];
   setSuppliers(suppliersData);setCustomers(customersData);setPages(pagesData);setMedia(mediaData);
   setOrders(ordersData);setOrderStatus(Object.fromEntries(ordersData.map(order=>[order.id,order.status])));setOrderShippingDraft(Object.fromEntries(ordersData.map(order=>[order.id,String(order.shipping_toman)])));
   setInventoryProducts(inventoryData);setReorderRows(reorderData);setInventoryMovements(movementData);
   setInventoryForm(v=>({...v,product_id:v.product_id||(inventoryData[0]?.id??"")}));
-  setFinancialAccounts(accountsData);setFinancialTransactions(transactionsData);setExpenses(expensesData);setPurchaseOrders(purchasesData);setSupplierPurchaseBalances(supplierBalancesData);
+  setFinancialAccounts(accountsData);setFinancialTransactions(transactionsData);setExpenses(expensesData);setPurchaseOrders(purchasesData);setSupplierPurchaseBalances(supplierBalancesData);setInventoryCostRows(inventoryCostData);
   setPurchaseDraft(v=>({...v,supplier_id:v.supplier_id||(suppliersData[0]?.id??"")}));
   setPurchaseLines(v=>v.map(line=>({...line,product_id:line.product_id||(inventoryData[0]?.id??"")})));
   setPaymentAccountId(v=>v||(accountsData.find(a=>a.is_active)?.id??""));
   setAccountDraft(v=>({...v,account_type:v.account_type||"bank"}));
   setTransactionDraft(v=>({...v,account_id:v.account_id||(accountsData[0]?.id??"")}));
   setExpenseDraft(v=>({...v,account_id:v.account_id||(accountsData[0]?.id??"")}));
-  const sectionNames=["تأمین‌کنندگان","مشتریان","صفحات محتوا","کتابخانه رسانه","سفارش‌ها","انبار","گزارش سفارش مجدد","دفتر گردش انبار","حساب‌های مالی","تراکنش‌های مالی","هزینه‌ها","خرید و تأمین","مانده بدهی تأمین‌کنندگان"];
+  const sectionNames=["تأمین‌کنندگان","مشتریان","صفحات محتوا","کتابخانه رسانه","سفارش‌ها","انبار","گزارش سفارش مجدد","دفتر گردش انبار","حساب‌های مالی","تراکنش‌های مالی","هزینه‌ها","خرید و تأمین","مانده بدهی تأمین‌کنندگان","گزارش بهای خرید و ارزش تقریبی انبار"];
   const failedSections=results.map((result,index)=>result.status==="rejected"?sectionNames[index]:"").filter(Boolean);
   setLoadFailures(failedSections);
   setNotice(failedSections.length?("بارگذاری "+failedSections.length+" بخش از اطلاعات ناموفق بود؛ بخش‌های سالم همچنان در دسترس‌اند. بخش‌های ناموفق: "+failedSections.join("، ")+". داده خالی به معنی نبود رکورد نیست؛ اتصال و مجوزها را بررسی و دوباره بارگذاری کن."):"");
@@ -217,7 +220,12 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
     <article className="admin-metric-card"><span>پرداختی‌های ثبت‌شده</span><b>{money(outgoingTotal)}</b><small>دفتر تراکنش‌های بارگذاری‌شده</small></article>
     <article className="admin-metric-card"><span>هزینه‌های ثبت‌شده</span><b>{money(expenseTotal)}</b><small>فهرست هزینه‌های بارگذاری‌شده</small></article>
    </div>
-   <div className="admin-insights-columns">
+   <section className="admin-inventory-cost-report">
+     <div className="admin-insights-heading"><div><h4>بهای خرید و ارزش تقریبی موجودی انبار</h4><p>میانگین موزون از مقدار واقعی رسیدهای خرید و قیمت ثبت‌شده در سفارش‌ها محاسبه می‌شود.</p></div><span>{inventoryCostRows.length.toLocaleString("fa-IR")} کالا</span></div>
+     {loadFailures.includes("گزارش بهای خرید و ارزش تقریبی انبار")?<p className="admin-save-note">دریافت گزارش بهای خرید ناموفق بود؛ برای جلوگیری از نمایش برآورد نادرست، دوباره بارگذاری کن.</p>:inventoryCostRows.length===0?<p className="admin-save-note">هنوز کالای واقعی برای محاسبه بهای خرید ثبت نشده است.</p>:<div className="admin-inventory-cost-list">{inventoryCostRows.map(item=><article className="admin-inventory-cost-row" key={item.product_id}><div><b>{item.product_name}</b><small>{item.sku||"بدون SKU"} · موجودی فعلی: {item.stock_quantity.toLocaleString("fa-IR")} · تعداد خرید دریافت‌شده: {item.purchased_quantity.toLocaleString("fa-IR")}</small></div><div><span>میانگین موزون خرید</span><strong>{item.weighted_average_cost_toman===null?"فاقد سابقه خرید":money(item.weighted_average_cost_toman)}</strong></div><div><span>آخرین بهای خرید</span><strong>{item.last_purchase_cost_toman===null?"—":money(item.last_purchase_cost_toman)}</strong><small>{item.last_purchase_at?new Date(item.last_purchase_at).toLocaleDateString("fa-IR"):"بدون تاریخ رسید"}</small></div><div><span>ارزش تقریبی موجودی</span><strong>{item.estimated_stock_value_toman===null?"قابل محاسبه نیست":money(item.estimated_stock_value_toman)}</strong></div></article>)}</div>}
+     <p className="admin-save-note">مهم: این برآورد بر اساس میانگین موزون قیمت خریدِ رسیدهای ثبت‌شده است؛ برای کالاهای دارای موجودی اولیه یا اصلاح دستی بدون بهای ثبت‌شده، ارزش نهایی کامل نیست و هنوز جایگزین حسابداری رسمی یا بهای تمام‌شده حسابرسی‌شده نیست.</p>
+    </section>
+ <div className="admin-insights-columns">
     <div className="admin-insights-panel"><h4>ترکیب وضعیت سفارش‌ها</h4><div className="admin-status-report">{Object.entries(statusLabels).map(([key,label])=>{const count=orders.filter(order=>order.status===key).length;const width=orders.length?Math.round(count/orders.length*100):0;return <div key={key}><span>{label}</span><div><i style={{width:width+"%"}}/></div><b>{count.toLocaleString("fa-IR")}</b></div>})}</div></div>
     <div className="admin-insights-panel"><h4>خلاصه جریان نقدی ثبت‌شده</h4><div className="admin-cash-summary"><p><span>ورودی‌ها</span><b>{money(incomingTotal)}</b></p><p><span>خروجی‌ها</span><b>{money(outgoingTotal)}</b></p><p><span>خالص تراکنش‌های بارگذاری‌شده</span><b>{money(incomingTotal-outgoingTotal)}</b></p><small>این جمع‌ها مانده حساب بانکی نیستند و فقط تراکنش‌های دریافت‌شده از فهرست اخیر را نشان می‌دهند.</small></div></div>
    </div>
