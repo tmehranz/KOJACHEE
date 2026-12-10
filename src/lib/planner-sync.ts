@@ -83,7 +83,7 @@ function normalizeExpense(value: unknown, index: number): TripExpense | null {
   const category = safeText(item.category, 60);
   const amountToman = safeMoney(item.amountToman);
   if (!category || amountToman <= 0) return null;
-  const excludedMemberIds = Array.isArray(item.excludedMemberIds) ? [...new Set(item.excludedMemberIds.filter((id): id is string => typeof id === "string" && id.length <= 120))].slice(0, 100) : [];
+  const excludedMemberIds = Array.isArray(item.excludedMemberIds) ? [...new Set(item.excludedMemberIds.filter((id): id is string => typeof id === "string" && id.length <= 120))].slice(0, 500) : [];
   return {
     id: safeText(item.id, 120) || "expense-" + index, title: safeText(item.title, 120) || category, category, amountToman, note: safeText(item.note, 240),
     descriptionKey: safeText(item.descriptionKey, 80) || "other", paid: item.paid === true,
@@ -122,7 +122,7 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
     const transportMode = typeof item.transportMode === "string" && transportModes.has(item.transportMode)
       ? item.transportMode as PlannerTrip["transportMode"] : legacyTransport[rawTransport] || "car";
     const tripType = typeof item.tripType === "string" && tripTypes.has(item.tripType) ? item.tripType as PlannerTrip["tripType"] : "nature";
-    const travelersCount = Number.isSafeInteger(item.travelersCount) && Number(item.travelersCount) >= 1 && Number(item.travelersCount) <= 100 ? Number(item.travelersCount) : 1;
+    const travelersCount = Number.isSafeInteger(item.travelersCount) && Number(item.travelersCount) >= 1 && Number(item.travelersCount) <= 500 ? Number(item.travelersCount) : 1;
     const rawBudget = item.budgetToman ?? item.estimatedBudget;
     const budgetToman = rawBudget == null || rawBudget === "" ? null : safeMoney(rawBudget);
     const rawActivities = Array.isArray(item.activities) ? item.activities : Array.isArray(item.itinerary) ? item.itinerary : [];
@@ -134,7 +134,7 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
       const expense = normalizeExpense(entry, index);
       return expense ? [expense] : [];
     }) : [];
-    const rawMembers = Array.isArray(item.members) ? item.members.slice(0, 100) : [];
+    const rawMembers = Array.isArray(item.members) ? item.members.slice(0, 500) : [];
     const members: TripMember[] = rawMembers.flatMap((entry, index) => {
       if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
       const member = entry as Record<string, unknown>;
@@ -145,7 +145,7 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
       const memberCreatedAt = safeTimestamp(member.createdAt);
       return [{ id: safeText(member.id, 120) || "member-" + index, name, gender, ageGroup, createdAt: memberCreatedAt, updatedAt: safeTimestamp(member.updatedAt) === new Date(0).toISOString() ? memberCreatedAt : safeTimestamp(member.updatedAt) }];
     });
-    const normalizedMembers: TripMember[] = members.length ? members : Array.from({ length: Math.min(travelersCount, 100) }, (_, index) => ({
+    const normalizedMembers: TripMember[] = members.length ? members : Array.from({ length: Math.min(travelersCount, 500) }, (_, index) => ({
       id: id + "-member-" + (index + 1), name: "هم‌سفر " + (index + 1), gender: "unspecified" as const, ageGroup: "adult" as const, createdAt, updatedAt: createdAt
     }));
     const checklist = Array.isArray(item.checklist) ? item.checklist.slice(0, 300).flatMap((entry, index) => {
