@@ -306,7 +306,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
             </div>)}</div> : <p className="trip-detail-empty">هنوز هزینه مستقلی ثبت نشده است؛ می‌توانی هزینه‌ها را جدا از فعالیت‌ها ثبت کنی.</p>}
 
             <section className="trip-cost-chart">
-              <div className="trip-budget-head"><div><span className="eyebrow">تحلیل مالی</span><b>ترکیب هزینه‌ها بر اساس دسته</b></div><ChartNoAxesCombined size={20}/></div>
+              <div className="trip-budget-head"><div><span className="eyebrow">تحلیل مالی</span><b>ترکیب هزینه‌ها بر اساس دسته</b></div><PieChart size={20}/></div>
               {chartEntries.length ? <div className="trip-cost-chart-body"><div className="trip-donut" style={{ background: `conic-gradient(${chartGradient})` }}><div><small>جمع کل</small><strong>{toman(chartTotal)}</strong></div></div><div className="trip-cost-legend">{chartEntries.map(([category, amount], index) => <div key={category}><i style={{ background: costPalette[index % costPalette.length] }}/><span>{category}</span><b>{Math.round(amount / chartTotal * 100)}٪</b><small>{toman(amount)}</small></div>)}</div></div> : <p className="trip-detail-empty">با ثبت هزینه یا برآورد فعالیت‌ها، نمودار تفکیکی هزینه‌ها ساخته می‌شود.</p>}
             </section>
             <small className="trip-budget-note">هزینه‌های ثبت‌شده و برآورد فعالیت‌ها در نمودار تفکیک می‌شوند. هزینه واقعی را برای جلوگیری از دوباره‌شماری فقط یک بار در دفتر هزینه ثبت کن.</small>
@@ -338,12 +338,34 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   </article>;
 }
 
+function PackingCategoryGroup({ category, items, onToggle, onDelete, onAdd }: {
+  category: string; items: PackingItem[]; onToggle: (id: string) => void; onDelete: (id: string) => void; onAdd: (title: string, category: string) => void;
+}) {
+  const [title, setTitle] = useState("");
+  const [adding, setAdding] = useState(false);
+  const completed = items.filter(item => item.checked).length;
+  return <section className={"packing-group packing-group-" + (items.length ? "has-items" : "empty")}>
+    <header className="packing-group-head"><h3>{category}<span>{completed}/{items.length}</span></h3>
+      <button type="button" className="packing-category-add-toggle" onClick={() => setAdding(value => !value)}><Plus size={14}/>{adding ? "بستن" : "افزودن به این دسته"}</button>
+    </header>
+    {adding && <form className="packing-category-add-form" onSubmit={event => { event.preventDefault(); if (!title.trim()) return; onAdd(title, category); setTitle(""); setAdding(false); }}>
+      <input value={title} onChange={event => setTitle(event.target.value)} maxLength={80} placeholder={"مورد جدید در " + category} required/>
+      <button type="submit" className="primary"><Plus size={14}/>ثبت</button>
+    </form>}
+    <div>{items.map(item => <div className={"packing-item " + (item.checked ? "packing-checked" : "")} key={item.id}>
+      <label><input type="checkbox" checked={item.checked} onChange={() => onToggle(item.id)}/><span>{item.title}</span></label>
+      <button type="button" aria-label={"حذف " + item.title} onClick={() => onDelete(item.id)}><X size={15}/></button>
+    </div>)}
+    {!items.length && !adding && <small className="packing-category-empty">هنوز موردی در این دسته نیست؛ از دکمه افزودن استفاده کن.</small>}</div>
+  </section>;
+}
+
 export function TripPlannerPage(props: {
   plannerCloudUserId: string | null; plannerCloudReady: boolean; plannerSyncBusy: boolean; plannerSyncNotice: string;
   openAccount: () => void; retrySync: () => void; exportBackup: () => void; importBackup: () => void;
   packingItems: PackingItem[]; packingCategories: string[]; packingTitle: string; setPackingTitle: (value: string) => void;
   packingCategory: string; setPackingCategory: (value: string) => void;
-  addPackingItem: (event: FormEvent<HTMLFormElement>) => void; togglePackingItem: (id: string) => void;
+  addPackingItem: (event: FormEvent<HTMLFormElement>) => void; addPackingItemToCategory: (title: string, category: string) => void; togglePackingItem: (id: string) => void;
   deletePackingItem: (id: string) => void; resetPackingChecks: () => void;
   trips: TripPlan[]; tripTitle: string; setTripTitle: (value: string) => void;
   tripDestination: string; setTripDestination: (value: string) => void;
@@ -371,11 +393,7 @@ export function TripPlannerPage(props: {
         <div className="packing-progress"><b>{checkedCount} / {p.packingItems.length}</b><small>{p.packingItems.length ? progress + "٪ آماده سفر" : "هنوز موردی ثبت نشده"}</small><div className="progress-track" role="progressbar" aria-label="پیشرفت آماده‌سازی سفر" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: progress + "%" }}/></div></div>
       </div>
       <form className="packing-add" onSubmit={p.addPackingItem}><input aria-label="مورد جدید چک‌لیست" value={p.packingTitle} onChange={event => p.setPackingTitle(event.target.value)} maxLength={80} placeholder="یک وسیله یا کار جدید بنویس..." required/><select aria-label="دسته‌بندی چک‌لیست" value={p.packingCategory} onChange={event => p.setPackingCategory(event.target.value)}>{p.packingCategories.map(category => <option key={category}>{category}</option>)}</select><button type="submit" className="primary"><Plus size={16}/>افزودن</button></form>
-      <div className="packing-groups">{p.packingCategories.map(category => {
-        const items = p.packingItems.filter(item => item.category === category);
-        if (!items.length) return null;
-        return <section className="packing-group" key={category}><h3>{category}<span>{items.filter(item => item.checked).length}/{items.length}</span></h3><div>{items.map(item => <div className={"packing-item " + (item.checked ? "packing-checked" : "")} key={item.id}><label><input type="checkbox" checked={item.checked} onChange={() => p.togglePackingItem(item.id)}/><span>{item.title}</span></label><button type="button" aria-label={"حذف " + item.title} onClick={() => p.deletePackingItem(item.id)}><X size={15}/></button></div>)}</div></section>;
-      })}{p.packingItems.length === 0 && <div className="packing-empty">چک‌لیست خالی است؛ اولین مورد را اضافه کن.</div>}</div>
+      <div className="packing-groups">{p.packingCategories.map(category => <PackingCategoryGroup key={category} category={category} items={p.packingItems.filter(item => item.category === category)} onToggle={p.togglePackingItem} onDelete={p.deletePackingItem} onAdd={p.addPackingItemToCategory}/> )}</div>
       <div className="packing-footer"><small>این فهرست در همین مرورگر ذخیره می‌شود و در فایل پشتیبان سفر هم قرار می‌گیرد.</small><button type="button" onClick={p.resetPackingChecks}>پاک‌کردن همه تیک‌ها</button></div>
     </section>
     <form className="tripform tripform-advanced" onSubmit={p.createTrip}>
