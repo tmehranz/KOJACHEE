@@ -28,3 +28,16 @@ test("all tile workers settle before failed-pack cache rollback", () => {
   assert.match(source, /Promise\.allSettled/);
   assert.match(source, /fatalWorker/);
 });
+
+
+test("removing one offline pack preserves tiles referenced by another pack", () => {
+  assert.match(source, /tileUrls\?: string\[\]/);
+  assert.match(source, /tileUrls: urls/);
+  assert.match(source, /const retainedUrls = new Set\(next\.flatMap\(pack => pack\.tileUrls \|\| \[\]\)\)/);
+  assert.match(source, /filter\(url => !retainedUrls\.has\(url\)\)/);
+});
+
+test("legacy packs without a tile index never trigger unsafe shared-cache deletion", () => {
+  assert.match(source, /hasLegacyPackWithoutTileIndex/);
+  assert.match(source, /if \(!hasLegacyPackWithoutTileIndex\)/);
+});
