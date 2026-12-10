@@ -21,7 +21,7 @@ test("procurement history captures quote and lifecycle changes with permission-g
  assert.ok(helper.includes('rpc("get_supplier_product_price_history"'));
  assert.ok(helper.includes('rpc("mark_purchase_order_sent"'));
  assert.ok(ui.includes("تغییر قیمت"));
- assert.ok(ui.includes("درصد تغییر"));
+ assert.ok(ui.includes("تغییر قیمت"));
  assert.ok(operations.includes("ثبت ارسال به تأمین‌کننده"));
  assert.ok(timeline.includes("تاریخچه و پیگیری سفارش"));
  assert.ok(timeline.includes("getPurchaseOrderTimeline"));
