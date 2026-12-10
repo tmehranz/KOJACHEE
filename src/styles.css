@@ -2707,3 +2707,118 @@ a{transition:color .2s ease}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Premium treatment for the management workspace and interactive map */
+.admin-console{
+  margin-top:28px;padding:clamp(18px,3vw,34px);
+  border:1px solid rgba(37,76,49,.11);border-radius:28px;
+  background:linear-gradient(180deg,#fffefa 0%,#f8f9f4 100%);
+  box-shadow:0 20px 55px rgba(20,49,29,.085);
+}
+.admin-console-head{
+  align-items:center;min-height:170px;margin:-1px -1px 22px;padding:28px 30px;
+  border:1px solid rgba(255,255,255,.14);border-radius:22px;
+  background:
+    radial-gradient(ellipse at 12% 10%,rgba(211,183,123,.22),transparent 38%),
+    linear-gradient(125deg,#234d38,#173a2b 68%,#102d21);
+  box-shadow:0 14px 32px rgba(17,49,30,.17);
+}
+.admin-console-head h2{color:#fff;font-size:clamp(23px,3vw,31px);letter-spacing:-.8px}
+.admin-console-head p{color:rgba(255,255,255,.72);max-width:680px}
+.admin-console-head .eyebrow{color:#e6cf9e}
+.admin-console-head-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.admin-demo-badge{border:1px solid rgba(232,208,156,.25);background:rgba(255,255,255,.09);color:#f0d9a8}
+.admin-console-head .admin-action{width:auto;min-width:170px;border:1px solid rgba(255,255,255,.28);background:linear-gradient(135deg,#f0dfb9,#c8a86c);color:#203b2a}
+.admin-warning{border-radius:16px;background:#fff9e9}
+.admin-tabs{
+  position:sticky;top:78px;z-index:20;gap:7px;margin:0 -4px 12px;padding:9px 4px 13px;
+  border-bottom:1px solid rgba(41,76,50,.1);background:rgba(255,254,250,.94);backdrop-filter:blur(16px);
+}
+.admin-tabs button{
+  padding:11px 16px;border:1px solid #e6e9df;border-radius:999px;
+  background:#f6f7f1;color:#66766a;transition:all .2s ease;
+}
+.admin-tabs button:hover{border-color:#b9cbb9;background:#edf3e9;color:#315d3e}
+.admin-tabs button.active{border-color:#214b38;background:linear-gradient(135deg,#28573d,#173b2b);box-shadow:0 8px 18px rgba(24,64,39,.2)}
+.admin-overview{gap:15px;padding-top:22px}
+.admin-overview-card{
+  min-height:125px;padding:19px;border:1px solid rgba(42,80,51,.1);border-radius:18px;
+  background:linear-gradient(145deg,#fffefa,#f3f6ef);box-shadow:0 7px 20px rgba(26,55,34,.04);
+}
+.admin-overview-card>b{font-size:11px}
+.admin-overview-card>strong{font-size:18px}
+.admin-overview>.admin-action{width:auto;min-height:48px;align-self:stretch;border-radius:14px}
+.admin-action,.admin-secondary{
+  min-height:43px;padding:11px 16px;border-radius:13px;font-weight:800;
+  box-shadow:0 4px 12px rgba(25,60,37,.055);
+}
+.admin-action{background:linear-gradient(135deg,#28583e,#173b2b)}
+.admin-action:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(25,60,37,.17)}
+.admin-secondary{border:1px solid #e0e8dd;background:#f0f4ec}
+.admin-secondary:hover{border-color:#b6cbb5;background:#e8f0e5}
+.admin-form-grid{gap:18px;padding:24px 2px}
+.admin-field{gap:9px}
+.admin-field>span{font-size:12px}
+.admin-field input:not([type=color]),.admin-field textarea,.admin-field select{
+  min-height:45px;padding:12px 14px;border:1px solid #e0e7dc;border-radius:13px;
+  background:#fffefa;transition:border-color .2s,box-shadow .2s;
+}
+.admin-field input[type=color]{width:54px;height:44px;border:1px solid #e0e7dc;border-radius:12px;padding:4px;background:#fff}
+.admin-color-preview{min-height:140px;padding:24px;border-radius:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+.admin-logo-preview,.admin-backup{border-radius:18px;background:#f8faf5}
+.admin-catalog{padding-top:25px}
+.admin-catalog-head{align-items:center;padding:0 0 15px;border-bottom:1px solid #e9ede5}
+.admin-catalog-head h3{font-size:19px;letter-spacing:-.4px}
+.admin-product-form{
+  padding:21px;border:1px solid #e4e9e0;border-radius:19px;
+  background:linear-gradient(145deg,#f8faf5,#fffefa);gap:15px;
+}
+.admin-product-row{
+  min-height:78px;padding:12px;border:1px solid #e8ece5;border-radius:15px;
+  background:#fffefa;box-shadow:0 4px 13px rgba(27,54,34,.035);
+}
+.admin-product-row>img{width:60px;height:60px;border-radius:12px}
+.admin-product-row b{font-size:13px}
+.admin-save-note,.admin-inline-notice{border-radius:14px;line-height:1.9}
+.admin-inline-notice{padding:12px 15px;background:#edf5eb;border:1px solid #dce9d9;color:#315b3c}
+.kojachee-map-app{border:1px solid rgba(41,76,50,.1);border-radius:26px;background:#fffefa;box-shadow:0 16px 42px rgba(22,51,31,.08);overflow:hidden}
+.kojachee-map-heading{padding:22px 22px 15px}
+.kojachee-map-heading h2{font-size:clamp(22px,2.7vw,30px);letter-spacing:-.7px}
+.kojachee-map-world-tabs{border-radius:16px;background:#f7f8f3}
+.kojachee-map-world-tabs button{border-radius:12px}
+.kojachee-map-world-tabs button.active{background:linear-gradient(135deg,#28583e,#173b2b);box-shadow:0 7px 17px rgba(27,69,42,.18)}
+.kojachee-map-toolbar{padding:12px 20px 16px}
+.kojachee-map-search{min-height:49px;border-radius:15px;background:#f9faf6}
+.kojachee-map-tool,.kojachee-map-search button{min-height:42px;border-radius:13px}
+.kojachee-map-main{gap:14px;padding:0 18px 18px}
+.kojachee-map-canvas-wrap{border:1px solid #dce5d9;border-radius:22px;box-shadow:0 12px 32px rgba(22,52,32,.1)}
+.kojachee-map-side-head{padding:18px;border-radius:17px 17px 0 0}
+.kojachee-map-bottom-dock{border-radius:18px;box-shadow:0 12px 30px rgba(19,47,28,.16)}
+.kojachee-map-place-detail,.kojachee-map-route-panel,.kojachee-map-nearby{padding:17px}
+@media(max-width:900px){
+  .admin-console-head{align-items:flex-start;flex-direction:column}
+  .admin-console-head-actions{justify-content:flex-start}
+  .admin-tabs{top:64px}
+  .kojachee-map-main{grid-template-columns:1fr;padding-inline:12px}
+  .kojachee-map-canvas-wrap{height:56vh;min-height:360px}
+}
+@media(max-width:600px){
+  .admin-console{padding:13px;border-radius:20px}
+  .admin-console-head{min-height:0;margin:0 0 15px;padding:21px 18px;border-radius:17px}
+  .admin-console-head-actions{width:100%;align-items:stretch}
+  .admin-console-head .admin-action{flex:1;min-width:0}
+  .admin-warning{padding:11px 12px}
+  .admin-tabs{top:64px;margin-inline:-3px;padding:8px 3px 11px}
+  .admin-tabs button{padding:10px 13px;font-size:11px}
+  .admin-overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .admin-overview-card{min-height:105px;padding:13px}
+  .admin-overview-card>strong{font-size:14px}
+  .admin-form-grid{grid-template-columns:1fr;gap:14px}
+  .admin-product-form{padding:13px}
+  .kojachee-map-app{border-radius:19px}
+  .kojachee-map-heading{padding:17px 14px 12px}
+  .kojachee-map-toolbar{padding:10px 12px 13px}
+  .kojachee-map-main{padding:0 9px 10px}
+  .kojachee-map-canvas-wrap{height:58vh;min-height:340px;border-radius:16px}
+}
