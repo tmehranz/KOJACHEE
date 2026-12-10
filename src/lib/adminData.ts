@@ -497,3 +497,56 @@ export async function saveUserTripPlannerState(value: unknown): Promise<void> {
 
   throw new Error("اطلاعات سفر هم‌زمان در دستگاه دیگری تغییر کرده است؛ اتصال را بررسی کن و دوباره ذخیره کن.");
 }
+
+
+export type UserTripPlannerHistoryEntry = {
+  version: number;
+  createdAt: string;
+  state: UserTripPlannerState;
+};
+
+export async function listUserTripPlannerHistory(): Promise<UserTripPlannerHistoryEntry[]> {
+  const db = client();
+  const { data: { user }, error: authError } = await db.auth.getUser();
+  if (authError) throw authError;
+  if (!user) return [];
+  const { data, error } = await db.from("user_trip_planner_history")
+    .select("version,state,created_at")
+    .eq("user_id", user.id)
+    .order("version", { ascending: false })
+    .limit(20);
+  if (error) throw error;
+  return (data ?? []).map(row => ({
+    version: Number(row.version),
+    createdAt: row.created_at,
+    state: normalizeUserTripPlannerState(row.state)
+  }));
+}
+
+export async function restoreUserTripPlannerHistory(version: number): Promise<UserTripPlannerState> {
+  if (!Number.isSafeInteger(version) || version < 1) throw new Error("نسخه پشتیبان معتبر نیست.");
+  const db = client();
+  const { data: { user }, error: authError } = await db.auth.getUser();
+  if (authError) throw authError;
+  if (!user) throw new Error("برای بازیابی نسخه قبلی باید وارد حساب کاربری شوی.");
+
+  const [{ data: snapshot, error: snapshotError }, { data: current, error: currentError }] = await Promise.all([
+    db.from("user_trip_planner_history").select("state").eq("user_id", user.id).eq("version", version).maybeSingle(),
+    db.from("user_trip_planner_state").select("version").eq("user_id", user.id).maybeSingle()
+  ]);
+  if (snapshotError) throw snapshotError;
+  if (currentError) throw currentError;
+  if (!snapshot?.state || !current) throw new Error("نسخه انتخاب‌شده یا پرونده فعلی پیدا نشد.");
+
+  const restored = normalizeUserTripPlannerState(snapshot.state);
+  const serialized = JSON.stringify(restored);
+  if (new TextEncoder().encode(serialized).byteLength > 240 * 1024) throw new Error("حجم نسخه انتخاب‌شده بیش از حد مجاز است.");
+  const { data, error } = await db.rpc("save_user_trip_planner_state", {
+    p_state: restored,
+    p_expected_version: Number(current.version)
+  });
+  if (error) throw error;
+  const result = Array.isArray(data) ? data[0] : data;
+  if (result?.saved !== true) throw new Error("اطلاعات در دستگاه دیگری تغییر کرده است؛ فهرست نسخه‌ها را تازه کن و دوباره تلاش کن.");
+  return normalizeUserTripPlannerState(result.current_state);
+}
