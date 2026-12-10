@@ -21,4 +21,7 @@ test("inventory management exposes an auditable movement ledger with search and 
   assert.match(operations, /admin-inventory-ledger/);
   assert.match(operations, /جست‌وجو در گردش‌های انبار/);
   assert.match(operations, /ثبت‌شده در دفتر گردش/);
+  assert.match(operations, /loadFailures\.includes\("دفتر گردش انبار"\)/);
+  assert.match(operations, /تلاش دوباره/);
+  assert.match(operations, /item\.products\?\.\[0\]\?\.sku/);
 });
