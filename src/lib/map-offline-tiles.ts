@@ -7,6 +7,8 @@ export type OfflineTilePack = {
   tileCount: number;
   downloadedAt: string;
   bytes: number;
+  /** Exact cached tile URLs owned by this pack; optional for legacy metadata. */
+  tileUrls?: string[];
 };
 export type TileDownloadProgress = { completed: number; total: number; bytes: number; cached: number; failed: number };
 
@@ -99,7 +101,8 @@ export function readOfflineTilePacks(storage: Pick<Storage, "getItem">): Offline
       && typeof item.id === "string" && typeof item.title === "string"
       && Number.isInteger(item.tileCount) && Number.isFinite(item.bytes)
       && Number.isInteger(item.minZoom) && Number.isInteger(item.maxZoom)
-      && typeof item.downloadedAt === "string").slice(0, 20);
+      && typeof item.downloadedAt === "string"
+      && (item.tileUrls === undefined || (Array.isArray(item.tileUrls) && item.tileUrls.every((url: unknown) => typeof url === "string")))).slice(0, 20);
   } catch { return []; }
 }
 function writeOfflineTilePack(storage: Pick<Storage, "getItem" | "setItem">, pack: OfflineTilePack): void {
@@ -182,7 +185,7 @@ export async function downloadOfflineTilePack(options: {
   if (progress.bytes === 0 && progress.cached === 0) throw new Error("دانلود کاشی‌های نقشه انجام نشد؛ اتصال اینترنت یا دسترسی سرویس نقشه را بررسی کن.");
   const pack: OfflineTilePack = {
     id: options.id, title: options.title, minZoom: options.minZoom, maxZoom: options.maxZoom,
-    tileCount: urls.length, downloadedAt: new Date().toISOString(), bytes: progress.bytes
+    tileCount: urls.length, downloadedAt: new Date().toISOString(), bytes: progress.bytes, tileUrls: urls
   };
   writeOfflineTilePack(storage, pack);
   return pack;
@@ -193,9 +196,18 @@ export async function removeOfflineTilePack(
   storage: Pick<Storage, "getItem" | "setItem"> = localStorage,
   cacheStorage: CacheStorage = caches
 ): Promise<OfflineTilePack[]> {
-  const cache = await cacheStorage.open(OFFLINE_TILE_CACHE);
-  await Promise.all([...new Set(urls)].map(url => cache.delete(url)));
-  const next = readOfflineTilePacks(storage).filter(pack => pack.id !== id);
+  const packs = readOfflineTilePacks(storage);
+  const next = packs.filter(pack => pack.id !== id);
+  const hasLegacyPackWithoutTileIndex = next.some(pack => !Array.isArray(pack.tileUrls));
+  const retainedUrls = new Set(next.flatMap(pack => pack.tileUrls || []));
+
+  // Older pack records did not store their tile index. In that case, keep the
+  // shared cache intact rather than risk breaking an older still-installed pack.
+  if (!hasLegacyPackWithoutTileIndex) {
+    const cache = await cacheStorage.open(OFFLINE_TILE_CACHE);
+    const removableUrls = [...new Set(urls)].filter(url => !retainedUrls.has(url));
+    await Promise.all(removableUrls.map(url => cache.delete(url)));
+  }
   storage.setItem(OFFLINE_TILE_PACKS_KEY, JSON.stringify(next));
   return next;
 }
