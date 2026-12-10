@@ -260,7 +260,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
     event.preventDefault();
     const cleanTitle = title.trim();
     const amount = cost.trim() ? parseTomanInput(cost) : 0;
-    if (!cleanTitle || !/^\d{4}-\d{2}-\d{2}$/.test(activityDate) || !Number.isSafeInteger(amount) || amount < 0 || amount > 1_000_000_000_000) return;
+    if (!cleanTitle || !isValidDateRange(activityDate, activityDate) || !Number.isSafeInteger(amount) || amount < 0 || amount > 1_000_000_000_000) return;
     if (trip.startDate && activityDate < trip.startDate || trip.endDate && activityDate > trip.endDate) return;
     const activity: TripActivity = {
       id: makeId(), date: activityDate, time: activityTime, title: cleanTitle, location: activityLocation.trim().slice(0, 180),
