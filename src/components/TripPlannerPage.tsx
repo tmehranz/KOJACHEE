@@ -1,4 +1,4 @@
-import { useState, type Dispatch, type ReactNode, type SetStateAction, type FormEvent } from "react";
+import { useState, type ReactNode, type FormEvent } from "react";
 import { ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Download, MapPin, Plus, Route, Trash2, Upload, X, Wallet, Clock3, Navigation, Users, CarFront, Tent, ChevronDown, ListChecks } from "lucide-react";
 import { toman } from "../data";
 import type { PlannerTrip, PlannerPackingItem, TripActivity, TripExpense } from "../lib/planner-sync";
@@ -49,7 +49,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const addActivity = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const title = activityTitle.trim();
-    if (!title || !/^\\d{4}-\\d{2}-\\d{2}$/.test(activityDate)) return;
+    if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(activityDate)) return;
     if (trip.startDate && activityDate < trip.startDate || trip.endDate && activityDate > trip.endDate) return;
     const activity: TripActivity = {
       id: makeId("activity"), date: activityDate, time: activityTime, title,
