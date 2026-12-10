@@ -137,7 +137,7 @@ function persist(key: string, value: unknown) {
   try { localStorage.setItem("kojachee:" + key, JSON.stringify(value)); } catch { /* Storage may be unavailable or full. */ }
 }
 const packingCategories = ["ضروری", "مدارک و ارتباطات", "پوشاک و بهداشت", "کمپ و خواب", "آشپزی", "ایمنی و امداد", "خودرو و جاده", "تفریح و عکاسی", "کودکان", "متفرقه"];
-const defaultPackingItems: PackingItem[] = [
+const defaultPackingItems = [
   { id: "pack-water", title: "آب آشامیدنی و بطری", category: "ضروری", checked: false },
   { id: "pack-documents", title: "مدارک شناسایی و مدارک خودرو", category: "ضروری", checked: false },
   { id: "pack-phone", title: "گوشی، شارژر و پاوربانک", category: "ضروری", checked: false },
@@ -146,8 +146,8 @@ const defaultPackingItems: PackingItem[] = [
   { id: "pack-sleep", title: "کیسه‌خواب و زیرانداز (در صورت نیاز)", category: "کمپ و خواب", checked: false },
   { id: "pack-light", title: "چراغ‌قوه یا هدلامپ", category: "کمپ و خواب", checked: false },
   { id: "pack-cook", title: "ظرف و لوازم آشپزی سفر", category: "آشپزی", checked: false },
-  { id: "pack-firstaid", title: "جعبه کمک‌های اولیه و داروهای شخصی", category: "ایمنی", checked: false },
-  { id: "pack-weather", title: "بررسی پیش‌بینی هوا و شرایط مسیر", category: "ایمنی", checked: false },
+  { id: "pack-firstaid", title: "جعبه کمک‌های اولیه و داروهای شخصی", category: "ایمنی و امداد", checked: false },
+  { id: "pack-weather", title: "بررسی پیش‌بینی هوا و شرایط مسیر", category: "ایمنی و امداد", checked: false },
   { id: "pack-waste", title: "کیسه جمع‌آوری زباله و حفظ طبیعت", category: "ایمنی و امداد", checked: false },
   { id: "pack-wallet", title: "کارت بانکی و مقداری وجه نقد", category: "مدارک و ارتباطات", checked: false },
   { id: "pack-insurance", title: "بیمه‌نامه، کارت خودرو و گواهینامه", category: "مدارک و ارتباطات", checked: false },
@@ -182,7 +182,7 @@ const defaultPackingItems: PackingItem[] = [
   { id: "pack-pet", title: "وسایل و مدارک حیوان خانگی (در صورت همراهی)", category: "متفرقه", checked: false },
   { id: "pack-binocular-clean", title: "دستمال و کیت تمیزکاری تجهیزات", category: "متفرقه", checked: false },
   { id: "pack-reusable", title: "کیسه پارچه‌ای و ظروف چندبارمصرف", category: "متفرقه", checked: false }
-];
+].map(item => ({ ...item, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }));
 
 const defaultTripChecklist = (tripType: TripPlan["tripType"]): TripPlan["checklist"] => {
   const common = [
@@ -262,7 +262,7 @@ export default function App() {
   const [cart, setCart] = useState<Record<number, number>>(() => readStore("cart", {}));
   const [saved, setSaved] = useState<number[]>(() => readStore("saved", []));
   const [trips, setTrips] = useState<TripPlan[]>(loadTrips);
-  const [packingItems, setPackingItems] = useState<PackingItem[]>(() => readStore("packingItems", defaultPackingItems));
+  const [packingItems, setPackingItems] = useState<PackingItem[]>(() => readStore<PackingItem[]>("packingItems", defaultPackingItems).map(item => ({ ...item, createdAt: item.createdAt || new Date().toISOString(), updatedAt: item.updatedAt || item.createdAt || new Date().toISOString() })));
   const [plannerCloudUserId, setPlannerCloudUserId] = useState<string | null>(null);
   const [plannerCloudReady, setPlannerCloudReady] = useState(false);
   const [plannerSyncAttempt, setPlannerSyncAttempt] = useState(0);
@@ -554,7 +554,7 @@ export default function App() {
       id: String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8),
       title: tripTitle.trim(), destinationId: tripDestination ? Number(tripDestination) : null,
       startDate: tripStart, endDate: tripEnd, notes: tripNotes.trim(), status: "planning",
-      createdAt: new Date().toISOString(), tripType, transportMode, travelersCount: people,
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), tripType, transportMode, travelersCount: people,
       budgetToman: budget, members: Array.from({ length: people }, (_, index) => ({ id: "member-" + Date.now() + "-" + index, name: "هم‌سفر " + (index + 1), gender: "unspecified" as const, ageGroup: "adult" as const, createdAt: new Date().toISOString() })), activities: [], expenses: [], checklist: defaultTripChecklist(tripType)
     };
     setTrips(current => [plan, ...current]); setTripTitle(""); setTripDestination("");
@@ -562,9 +562,9 @@ export default function App() {
     setTransportMode("car"); setTravelersCount("2"); setToast("پرونده سفر ساخته شد؛ می‌توانی برنامه روزانه و هزینه‌ها را ثبت کنی.");
   };
   const updateTrip = (updated: TripPlan) => {
-    setTrips(current => current.map(trip => trip.id === updated.id ? updated : trip));
+    setTrips(current => current.map(trip => trip.id === updated.id ? { ...updated, updatedAt: new Date().toISOString() } : trip));
   };
-  const changeTripStatus = (id: string) => setTrips(current => current.map(trip => trip.id === id ? { ...trip, status: trip.status === "completed" ? "planning" : "completed" } : trip));
+  const changeTripStatus = (id: string) => setTrips(current => current.map(trip => trip.id === id ? { ...trip, status: trip.status === "completed" ? "planning" : "completed", updatedAt: new Date().toISOString() } : trip));
   const deleteTrip = (id: string) => { setTrips(current => current.filter(trip => trip.id !== id)); setToast("برنامه سفر حذف شد."); };
   const installApp = async () => {
     if (!installPrompt) return;
@@ -587,7 +587,7 @@ export default function App() {
       setToast("این مورد در چک‌لیست وجود دارد.");
       return;
     }
-    setPackingItems(current => [{ id: "custom-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6), title, category: packingCategory, checked: false }, ...current]);
+    setPackingItems(current => { const now = new Date().toISOString(); return [{ id: "custom-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6), title, category: packingCategory, checked: false, createdAt: now, updatedAt: now }, ...current]; });
     setPackingTitle("");
     setToast("مورد جدید به چک‌لیست اضافه شد.");
   };
@@ -595,12 +595,12 @@ export default function App() {
     const title = rawTitle.trim();
     if (!title) return;
     if (packingItems.some(item => normalizePackingTitle(item.title) === normalizePackingTitle(title))) { setToast("این مورد در چک‌لیست وجود دارد."); return; }
-    setPackingItems(current => [{ id: "custom-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6), title: title.slice(0, 80), category, checked: false }, ...current]);
+    setPackingItems(current => { const now = new Date().toISOString(); return [{ id: "custom-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6), title: title.slice(0, 80), category, checked: false, createdAt: now, updatedAt: now }, ...current]; });
     setToast("مورد به دسته «" + category + "» اضافه شد.");
   };
-  const togglePackingItem = (id: string) => setPackingItems(current => current.map(item => item.id === id ? { ...item, checked: !item.checked } : item));
+  const togglePackingItem = (id: string) => setPackingItems(current => current.map(item => item.id === id ? { ...item, checked: !item.checked, updatedAt: new Date().toISOString() } : item));
   const deletePackingItem = (id: string) => setPackingItems(current => current.filter(item => item.id !== id));
-  const resetPackingChecks = () => { setPackingItems(current => current.map(item => ({ ...item, checked: false }))); setToast("علامت‌های چک‌لیست پاک شدند."); };
+  const resetPackingChecks = () => { setPackingItems(current => current.map(item => ({ ...item, checked: false, updatedAt: new Date().toISOString() }))); setToast("علامت‌های چک‌لیست پاک شدند."); };
 
   const exportPersonalBackup = () => {
     const payload = { format: "kojachee-personal-backup", version: 2, exportedAt: new Date().toISOString(), trips, savedDestinationIds: saved, packingItems };
