@@ -9,12 +9,14 @@ export type TripActivity = {
   category: string;
   cost: number;
   done: boolean;
+  createdAt: string;
+  updatedAt: string;
 };
 export type TripMember = {
   id: string; name: string; gender: "female" | "male" | "unspecified"; ageGroup: "child" | "adult"; createdAt: string;
 };
 export type TripExpense = {
-  id: string; category: string; amountToman: number; note: string; descriptionKey: string;
+  id: string; title: string; category: string; amountToman: number; note: string; descriptionKey: string;
   paid: boolean; paidByMemberId: string; excludedMemberIds: string[]; createdAt: string;
 };
 export type TripChecklistItem = { id: string; title: string; category: string; checked: boolean; createdAt: string; updatedAt: string };
@@ -81,7 +83,7 @@ function normalizeExpense(value: unknown, index: number): TripExpense | null {
   if (!category || amountToman <= 0) return null;
   const excludedMemberIds = Array.isArray(item.excludedMemberIds) ? [...new Set(item.excludedMemberIds.filter((id): id is string => typeof id === "string" && id.length <= 120))].slice(0, 100) : [];
   return {
-    id: safeText(item.id, 120) || "expense-" + index, category, amountToman, note: safeText(item.note, 240),
+    id: safeText(item.id, 120) || "expense-" + index, title: safeText(item.title, 120) || category, category, amountToman, note: safeText(item.note, 240),
     descriptionKey: safeText(item.descriptionKey, 80) || "other", paid: item.paid === true,
     paidByMemberId: safeText(item.paidByMemberId, 120), excludedMemberIds, createdAt: safeTimestamp(item.createdAt)
   };
@@ -96,7 +98,7 @@ function normalizeActivity(value: unknown, index: number): TripActivity | null {
   if (!title || !date) return null;
   const kind = typeof item.kind === "string" && activityKinds.has(item.kind) ? item.kind as TripActivity["kind"] : "other";
   return {
-    id: safeText(item.id, 120) || "activity-" + index, date, time, title,
+    id: safeText(item.id, 120) || "activity-" + index, date, time, title, createdAt: safeTimestamp(item.createdAt), updatedAt: safeTimestamp(item.updatedAt),
     location: safeText(item.location, 180), notes: safeText(item.notes, 500), kind,
     category: safeText(item.category, 60) || "سایر", cost: safeMoney(item.cost), done: item.done === true
   };
@@ -140,6 +142,9 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
       const ageGroup = member.ageGroup === "child" ? "child" : "adult";
       return [{ id: safeText(member.id, 120) || "member-" + index, name, gender, ageGroup, createdAt: safeTimestamp(member.createdAt) }];
     });
+    const normalizedMembers: TripMember[] = members.length ? members : Array.from({ length: Math.min(travelersCount, 100) }, (_, index) => ({
+      id: id + "-member-" + (index + 1), name: "هم‌سفر " + (index + 1), gender: "unspecified" as const, ageGroup: "adult" as const, createdAt
+    }));
     const checklist = Array.isArray(item.checklist) ? item.checklist.slice(0, 300).flatMap((entry, index) => {
       const checklistItem = normalizeChecklistItem(entry, index);
       return checklistItem ? [checklistItem] : [];
@@ -147,7 +152,7 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
     return [{
       id, title, destinationId, startDate, endDate, notes: safeText(item.notes, 2000),
       status: item.status === "completed" ? "completed" : "planning", createdAt,
-      tripType, transportMode, travelersCount: members.length || travelersCount, members, budgetToman, activities, expenses, checklist
+      tripType, transportMode, travelersCount: normalizedMembers.length, members: normalizedMembers, budgetToman, activities, expenses, checklist
     }];
   }) : [];
   const packingItems = Array.isArray(input.packingItems) ? input.packingItems.slice(0, 500).flatMap((raw): PlannerPackingItem[] => {
