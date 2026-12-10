@@ -1,7 +1,7 @@
 import { useState, type ReactNode, type FormEvent } from "react";
 import { ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Download, MapPin, Plus, Route, Trash2, Upload, X, Wallet, Clock3, Users, CarFront, Tent, ChevronDown, ListChecks, BedDouble, CircleCheck } from "lucide-react";
 import { toman } from "../data";
-import type { PlannerTrip, PlannerPackingItem, TripActivity } from "../lib/planner-sync";
+import type { PlannerTrip, PlannerPackingItem, TripActivity, TripExpense } from "../lib/planner-sync";
 export type { TripActivity } from "../lib/planner-sync";
 export type TripPlan = PlannerTrip;
 export type PackingItem = PlannerPackingItem;
@@ -23,31 +23,49 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   trip: TripPlan; updateTrip: (trip: TripPlan) => void; changeStatus: () => void; removeTrip: () => void; destination?: Destination;
 }) {
   const [title, setTitle] = useState("");
-  const [date, setDate] = useState(trip.startDate || localDate());
-  const [time, setTime] = useState("09:00");
-  const [kind, setKind] = useState<TripActivity["kind"]>("visit");
-  const [location, setLocation] = useState("");
+  const [activityDate, setActivityDate] = useState(trip.startDate || localDate());
+  const [activityTime, setActivityTime] = useState("09:00");
+  const [activityKind, setActivityKind] = useState<TripActivity["kind"]>("visit");
+  const [activityLocation, setActivityLocation] = useState("");
   const [notes, setNotes] = useState("");
   const [cost, setCost] = useState("");
+  const [expenseCategory, setExpenseCategory] = useState("حمل‌ونقل");
+  const [expenseAmount, setExpenseAmount] = useState("");
+  const [expenseNote, setExpenseNote] = useState("");
   const activities = trip.activities || [];
-  const estimatedCost = activities.reduce((sum, item) => sum + item.cost, 0);
+  const expenses = trip.expenses || [];
+  const activityCost = activities.reduce((sum, item) => sum + item.cost, 0);
+  const expenseCost = expenses.reduce((sum, item) => sum + item.amountToman, 0);
+  const estimatedCost = activityCost + expenseCost;
+  const paidCost = expenses.filter(item => item.paid).reduce((sum, item) => sum + item.amountToman, 0) + activities.filter(item => item.done).reduce((sum, item) => sum + item.cost, 0);
   const completed = activities.filter(item => item.done).length;
   const budgetLeft = (trip.budgetToman ?? 0) - estimatedCost;
   const budgetRatio = trip.budgetToman ? Math.min(100, Math.round(estimatedCost / trip.budgetToman * 100)) : 0;
   const days = Array.from(new Set(activities.map(item => item.date))).sort();
+  const expenseCategories = ["حمل‌ونقل", "اقامت", "خوراک", "ورودی و تفریح", "تجهیزات", "سوخت", "سایر"];
   const addActivity = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const cleanTitle = title.trim();
     const amount = cost.trim() ? Number(cost.replace(/[٬,،\\s]/g, "")) : 0;
-    if (!cleanTitle || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !Number.isSafeInteger(amount) || amount < 0 || amount > 1_000_000_000_000) return;
-    if (trip.startDate && date < trip.startDate || trip.endDate && date > trip.endDate) return;
+    if (!cleanTitle || !/^\\d{4}-\\d{2}-\\d{2}$/.test(activityDate) || !Number.isSafeInteger(amount) || amount < 0 || amount > 1_000_000_000_000) return;
+    if (trip.startDate && activityDate < trip.startDate || trip.endDate && activityDate > trip.endDate) return;
     const activity: TripActivity = {
-      id: makeId(), date, time, title: cleanTitle, location: location.trim().slice(0, 180),
-      notes: notes.trim().slice(0, 500), kind, category: activityLabels[kind], cost: amount, done: false
+      id: makeId(), date: activityDate, time: activityTime, title: cleanTitle, location: activityLocation.trim().slice(0, 180),
+      notes: notes.trim().slice(0, 500), kind: activityKind, category: activityLabels[activityKind], cost: amount, done: false
     };
     updateTrip({ ...trip, activities: [...activities, activity].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)) });
-    setTitle(""); setLocation(""); setNotes(""); setCost("");
+    setTitle(""); setActivityLocation(""); setNotes(""); setCost("");
   };
+  const addExpense = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const amountToman = Number(expenseAmount.replace(/[٬,،\\s]/g, ""));
+    if (!Number.isSafeInteger(amountToman) || amountToman <= 0 || amountToman > 1_000_000_000_000) return;
+    const expense: TripExpense = { id: "expense-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8), category: expenseCategory, amountToman, note: expenseNote.trim().slice(0, 240), paid: false };
+    updateTrip({ ...trip, expenses: [...expenses, expense] });
+    setExpenseAmount(""); setExpenseNote("");
+  };
+  const updateExpense = (id: string, patch: Partial<TripExpense>) => updateTrip({ ...trip, expenses: expenses.map(item => item.id === id ? { ...item, ...patch } : item) });
+  const removeExpense = (id: string) => updateTrip({ ...trip, expenses: expenses.filter(item => item.id !== id) });
   const toggleActivity = (id: string) => updateTrip({ ...trip, activities: activities.map(item => item.id === id ? { ...item, done: !item.done } : item) });
   const deleteActivity = (id: string) => updateTrip({ ...trip, activities: activities.filter(item => item.id !== id) });
   return <article className={"trip-card trip-workspace " + (trip.status === "completed" ? "trip-completed" : "")}>
@@ -59,29 +77,42 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
       {trip.notes && <p>{trip.notes}</p>}
       <div className="trip-card-actions"><button type="button" onClick={changeStatus}><CheckCircle2 size={15}/>{trip.status === "completed" ? "بازگرداندن به برنامه" : "علامت‌گذاری انجام‌شده"}</button><button type="button" className="delete-trip" onClick={removeTrip}><Trash2 size={15}/>حذف</button></div>
       <details className="trip-detail-panel">
-        <summary><span><ListChecks size={17}/> برنامه روزانه و کنترل بودجه <small>{activities.length} فعالیت</small></span><ChevronDown size={17}/></summary>
+        <summary><span><ListChecks size={17}/> برنامه بازدید و جابه‌جایی و مدیریت مالی <small>{activities.length} فعالیت</small></span><ChevronDown size={17}/></summary>
         <div className="trip-detail-content">
           <section className="trip-budget-panel">
             <div className="trip-budget-head"><div><span className="eyebrow">داشبورد مالی سفر</span><b>برآورد هزینه‌ها</b></div><Wallet size={20}/></div>
             <div className="trip-budget-metrics">
               <div><small>بودجه هدف</small><strong>{trip.budgetToman !== null ? toman(trip.budgetToman) : "تعیین نشده"}</strong></div>
-              <div><small>هزینه فعالیت‌ها</small><strong>{toman(estimatedCost)}</strong></div>
+              <div><small>هزینه کل ثبت‌شده</small><strong>{toman(estimatedCost)}</strong></div>
+              <div><small>پرداخت‌شده / تکمیل‌شده</small><strong>{toman(paidCost)}</strong></div>
               <div><small>بودجه باقی‌مانده</small><strong className={trip.budgetToman !== null && budgetLeft < 0 ? "over-budget" : ""}>{trip.budgetToman !== null ? toman(budgetLeft) : "—"}</strong></div>
               <div><small>پیشرفت اجرا</small><strong>{activities.length ? Math.round(completed / activities.length * 100) + "٪" : "۰٪"}</strong></div>
             </div>
             {trip.budgetToman !== null && <div className="trip-budget-progress"><span className={budgetRatio >= 100 ? "over" : ""} style={{ width: budgetRatio + "%" }}/></div>}
-            {trip.budgetToman !== null && budgetLeft < 0 && <p className="trip-budget-warning">برآورد هزینه فعالیت‌ها از بودجه هدف بیشتر شده است؛ برنامه یا بودجه را بازبینی کن.</p>}
+            {trip.budgetToman !== null && budgetLeft < 0 && <p className="trip-budget-warning">هزینه‌های برنامه‌ریزی‌شده از بودجه هدف بیشتر شده است؛ بودجه یا برنامه را بازبینی کن.</p>}
+            {trip.budgetToman !== null && <small className="trip-budget-per-person">سهم بودجه هر نفر: {toman(Math.round(trip.budgetToman / Math.max(1, trip.travelersCount)))}</small>}
+            <form className="trip-expense-form" onSubmit={addExpense}>
+              <label><span>دسته هزینه</span><select value={expenseCategory} onChange={event => setExpenseCategory(event.target.value)}>{expenseCategories.map(item => <option key={item}>{item}</option>)}</select></label>
+              <label><span>مبلغ (تومان)</span><input inputMode="numeric" value={expenseAmount} onChange={event => setExpenseAmount(event.target.value)} placeholder="مثلاً ۲۵۰۰۰۰" required/></label>
+              <label className="trip-expense-note"><span>شرح هزینه</span><input value={expenseNote} onChange={event => setExpenseNote(event.target.value)} maxLength={240} placeholder="مثلاً سوخت مسیر رفت"/></label>
+              <button type="submit" className="primary"><Plus size={15}/>ثبت هزینه</button>
+            </form>
+            {expenses.length > 0 ? <div className="trip-expense-list">{expenses.map(item => <div className="trip-expense-row" key={item.id}>
+              <label><input type="checkbox" checked={item.paid} onChange={event => updateExpense(item.id, { paid: event.target.checked })}/><span><b>{item.category}</b><small>{item.note || "بدون شرح"}</small></span></label>
+              <strong>{toman(item.amountToman)}</strong><button type="button" aria-label="حذف هزینه" onClick={() => removeExpense(item.id)}><X size={15}/></button>
+            </div>)}</div> : <p className="trip-detail-empty">هنوز هزینه مستقلی ثبت نشده است؛ می‌توانی هزینه‌ها را جدا از فعالیت‌ها ثبت کنی.</p>}
+
             <small className="trip-budget-note">این مبالغ برآورد ثبت‌شده برای فعالیت‌ها هستند و به معنی پرداخت واقعی نیستند.</small>
           </section>
           <section className="trip-itinerary-panel">
             <div className="trip-budget-head"><div><span className="eyebrow">زمان‌بندی روزانه</span><b>فعالیت‌ها و توقف‌های سفر</b></div><Clock3 size={20}/></div>
             <form className="trip-activity-form" onSubmit={addActivity}>
               <label className="trip-activity-title"><span>عنوان فعالیت *</span><input value={title} onChange={event => setTitle(event.target.value)} maxLength={120} placeholder="مثلاً حرکت به سمت آبشار" required/></label>
-              <label><span>تاریخ</span><input type="date" value={date} min={trip.startDate || undefined} max={trip.endDate || undefined} onChange={event => setDate(event.target.value)} required/></label>
-              <label><span>ساعت</span><input type="time" value={time} onChange={event => setTime(event.target.value)}/></label>
-              <label><span>نوع فعالیت</span><select value={kind} onChange={event => setKind(event.target.value as TripActivity["kind"])}>{Object.entries(activityLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+              <label><span>تاریخ</span><input type="date" value={activityDate} min={trip.startDate || undefined} max={trip.endDate || undefined} onChange={event => setActivityDate(event.target.value)} required/></label>
+              <label><span>ساعت</span><input type="time" value={activityTime} onChange={event => setActivityTime(event.target.value)}/></label>
+              <label><span>نوع فعالیت</span><select value={activityKind} onChange={event => setActivityKind(event.target.value as TripActivity["kind"])}>{Object.entries(activityLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
               <label><span>هزینه برآوردی (تومان)</span><input inputMode="numeric" value={cost} onChange={event => setCost(event.target.value)} placeholder="۰ اگر رایگان است"/></label>
-              <label className="trip-activity-location"><span>مکان / توقف</span><input value={location} onChange={event => setLocation(event.target.value)} maxLength={180} placeholder="نام محل یا نشانی"/></label>
+              <label className="trip-activity-location"><span>مکان / توقف</span><input value={activityLocation} onChange={event => setActivityLocation(event.target.value)} maxLength={180} placeholder="نام محل یا نشانی"/></label>
               <label className="trip-activity-notes"><span>یادداشت اجرایی</span><input value={notes} onChange={event => setNotes(event.target.value)} maxLength={500} placeholder="رزرو، شماره تماس یا وسیله لازم"/></label>
               <button type="submit" className="primary"><Plus size={15}/>افزودن فعالیت</button>
             </form>
