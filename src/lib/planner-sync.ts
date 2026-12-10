@@ -1,13 +1,14 @@
 export type TripActivity = {
   id: string;
-  title: string;
   date: string;
   time: string;
-  cost: number;
-  category: string;
+  title: string;
+  location: string;
   notes: string;
+  kind: "visit" | "meal" | "transfer" | "rest" | "other";
+  category: string;
+  cost: number;
   done: boolean;
-  location?: string;
 };
 export type PlannerTrip = {
   id: string;
@@ -18,11 +19,11 @@ export type PlannerTrip = {
   notes: string;
   status: "planning" | "completed";
   createdAt: string;
-  estimatedBudget: number;
-  transport: string;
-  accommodation: string;
+  tripType: "nature" | "road" | "camping" | "cultural" | "urban";
+  transportMode: "car" | "motorcycle" | "public" | "walking";
   travelersCount: number;
-  itinerary: TripActivity[];
+  budgetToman: number | null;
+  activities: TripActivity[];
 };
 export type PlannerPackingItem = { id: string; title: string; category: string; checked: boolean };
 export type UserTripPlannerState = {
@@ -42,11 +43,15 @@ const isValidDateRange = (start: unknown, end: unknown): boolean => {
   if (end !== "" && !isValidIsoDate(end)) return false;
   return !(typeof start === "string" && typeof end === "string" && start && end && start > end);
 };
-const safeText = (value: unknown, max: number): string =>
-  typeof value === "string" ? value.trim().slice(0, max) : "";
-const safeId = (value: unknown, fallback: string): string => safeText(value, 120) || fallback;
-const safeMoney = (value: unknown): number =>
-  Number.isSafeInteger(value) && Number(value) >= 0 && Number(value) <= 1_000_000_000_000 ? Number(value) : 0;
+const safeText = (value: unknown, max: number): string => typeof value === "string" ? value.trim().slice(0, max) : "";
+const safeMoney = (value: unknown): number => Number.isSafeInteger(value) && Number(value) >= 0 && Number(value) <= 1_000_000_000_000 ? Number(value) : 0;
+const tripTypes = new Set(["nature", "road", "camping", "cultural", "urban"]);
+const transportModes = new Set(["car", "motorcycle", "public", "walking"]);
+const activityKinds = new Set(["visit", "meal", "transfer", "rest", "other"]);
+const legacyTransport: Record<string, PlannerTrip["transportMode"]> = {
+  "خودروی شخصی": "car", "موتورسیکلت": "motorcycle", "اتوبوس و حمل‌ونقل عمومی": "public",
+  "قطار": "public", "هواپیما": "public", "پیاده‌روی": "walking", "ترکیبی": "car"
+};
 
 function normalizeActivity(value: unknown, index: number): TripActivity | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -55,11 +60,11 @@ function normalizeActivity(value: unknown, index: number): TripActivity | null {
   const date = isValidIsoDate(item.date) ? item.date : "";
   const time = typeof item.time === "string" && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(item.time) ? item.time : "";
   if (!title || !date) return null;
+  const kind = typeof item.kind === "string" && activityKinds.has(item.kind) ? item.kind as TripActivity["kind"] : "other";
   return {
-    id: safeId(item.id, "activity-" + index), title, date, time,
-    cost: safeMoney(item.cost), category: safeText(item.category, 60) || "سایر",
-    notes: safeText(item.notes, 500), done: item.done === true,
-    ...(typeof item.location === "string" ? { location: safeText(item.location, 180) } : {})
+    id: safeText(item.id, 120) || "activity-" + index, date, time, title,
+    location: safeText(item.location, 180), notes: safeText(item.notes, 500), kind,
+    category: safeText(item.category, 60) || "سایر", cost: safeMoney(item.cost), done: item.done === true
   };
 }
 
@@ -75,19 +80,22 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
     if (!id || !title || !isValidDateRange(startDate, endDate)) return [];
     const destinationId = Number.isSafeInteger(item.destinationId) && Number(item.destinationId) > 0 ? Number(item.destinationId) : null;
     const createdAt = typeof item.createdAt === "string" && Number.isFinite(Date.parse(item.createdAt)) ? item.createdAt.slice(0, 40) : new Date(0).toISOString();
-    const itineraryInput = Array.isArray(item.itinerary) ? item.itinerary : Array.isArray(item.activities) ? item.activities : [];
-    const itinerary = itineraryInput.slice(0, 150).flatMap((entry, index) => {
+    const rawTransport = safeText(item.transport, 80);
+    const transportMode = typeof item.transportMode === "string" && transportModes.has(item.transportMode)
+      ? item.transportMode as PlannerTrip["transportMode"] : legacyTransport[rawTransport] || "car";
+    const tripType = typeof item.tripType === "string" && tripTypes.has(item.tripType) ? item.tripType as PlannerTrip["tripType"] : "nature";
+    const travelersCount = Number.isSafeInteger(item.travelersCount) && Number(item.travelersCount) >= 1 && Number(item.travelersCount) <= 100 ? Number(item.travelersCount) : 1;
+    const rawBudget = item.budgetToman ?? item.estimatedBudget;
+    const budgetToman = rawBudget == null || rawBudget === "" ? null : safeMoney(rawBudget);
+    const rawActivities = Array.isArray(item.activities) ? item.activities : Array.isArray(item.itinerary) ? item.itinerary : [];
+    const activities = rawActivities.slice(0, 300).flatMap((entry, index) => {
       const activity = normalizeActivity(entry, index);
       return activity && (!startDate || activity.date >= startDate) && (!endDate || activity.date <= endDate) ? [activity] : [];
     }).sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
-    const legacyEstimatedBudget = item.estimatedBudget ?? item.budgetToman;
-    const transport = safeText(item.transport, 80) || (item.transportMode === "motorcycle" ? "موتورسیکلت" : item.transportMode === "public" ? "حمل‌ونقل عمومی" : item.transportMode === "walking" ? "پیاده‌روی" : "خودروی شخصی");
-    const travelersCount = Number.isSafeInteger(item.travelersCount) && Number(item.travelersCount) >= 1 && Number(item.travelersCount) <= 100 ? Number(item.travelersCount) : 1;
     return [{
       id, title, destinationId, startDate, endDate, notes: safeText(item.notes, 2000),
       status: item.status === "completed" ? "completed" : "planning", createdAt,
-      estimatedBudget: safeMoney(legacyEstimatedBudget), transport,
-      accommodation: safeText(item.accommodation, 180), travelersCount, itinerary
+      tripType, transportMode, travelersCount, budgetToman, activities
     }];
   }) : [];
   const packingItems = Array.isArray(input.packingItems) ? input.packingItems.slice(0, 500).flatMap((raw): PlannerPackingItem[] => {
@@ -107,13 +115,10 @@ export function mergeUserTripPlannerState(local: UserTripPlannerState, remote: U
   const trips = new Map<string, PlannerTrip>();
   for (const item of [...local.trips, ...remote.trips]) trips.set(item.id, item);
   const packing = new Map<string, PlannerPackingItem>();
-  for (const item of [...local.packingItems, ...remote.packingItems]) {
-    const key = item.id || item.title.toLocaleLowerCase("fa");
-    packing.set(key, item);
-  }
+  for (const item of [...local.packingItems, ...remote.packingItems]) packing.set(item.id || item.title.toLocaleLowerCase("fa"), item);
   return {
     trips: [...trips.values()].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 200),
     packingItems: [...packing.values()].slice(0, 500),
-    savedDestinationIds: [...new Set([...local.savedDestinationIds, ...remote.savedDestinationIds])].slice(0, 1000),
+    savedDestinationIds: [...new Set([...local.savedDestinationIds, ...remote.savedDestinationIds])].slice(0, 1000)
   };
 }
