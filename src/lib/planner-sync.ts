@@ -24,6 +24,7 @@ export type TripExpense = {
 export type TripChecklistItem = { id: string; title: string; category: string; checked: boolean; createdAt: string; updatedAt: string };
 export type TripTask = { id: string; title: string; category: string; priority: "low" | "normal" | "high" | "urgent"; assignedMemberId: string; dueDate: string; dueTime: string; reminderAt: string; notes: string; done: boolean; createdAt: string; updatedAt: string };
 export type TripStay = { id: string; title: string; provider: string; kind: "hotel" | "camp" | "rental" | "other"; location: string; checkIn: string; checkOut: string; amountToman: number; paidAmountToman: number; confirmationCode: string; status: "planned" | "confirmed" | "cancelled" | "completed"; notes: string; createdAt: string; updatedAt: string };
+export type TripSettlementPayment = { id: string; fromMemberId: string; toMemberId: string; amountToman: number; paidAt: string; notes: string; createdAt: string };
 export type PlannerTrip = {
   id: string;
   title: string;
@@ -44,6 +45,7 @@ export type PlannerTrip = {
   checklist: TripChecklistItem[];
   tasks: TripTask[];
   stays: TripStay[];
+  settlementPayments: TripSettlementPayment[];
 };
 export type PlannerPackingItem = { id: string; title: string; category: string; checked: boolean; createdAt: string; updatedAt: string };
 export type PlannerDeletion = { id: string; deletedAt: string };
@@ -191,10 +193,17 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
     }) : [];
     const tasks = Array.isArray(item.tasks) ? item.tasks.slice(0,500).flatMap((entry,index) => { const task = normalizeTask(entry,index); return task ? [{ ...task, assignedMemberId: members.some(member => member.id === task.assignedMemberId) ? task.assignedMemberId : "" }] : []; }) : [];
     const stays = Array.isArray(item.stays) ? item.stays.slice(0,300).flatMap((entry,index) => { const stay = normalizeStay(entry,index); return stay ? [stay] : []; }) : [];
+    const settlementPayments: TripSettlementPayment[] = Array.isArray(item.settlementPayments) ? item.settlementPayments.slice(0,1000).flatMap((entry,index) => {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
+      const payment = entry as Record<string, unknown>;
+      const fromMemberId = safeText(payment.fromMemberId,120), toMemberId = safeText(payment.toMemberId,120), amountToman = safeMoney(payment.amountToman);
+      if (!fromMemberId || !toMemberId || fromMemberId === toMemberId || amountToman <= 0 || !members.some(member=>member.id===fromMemberId) || !members.some(member=>member.id===toMemberId)) return [];
+      return [{ id:safeText(payment.id,120)||"settlement-"+index, fromMemberId, toMemberId, amountToman, paidAt:safeTimestamp(payment.paidAt), notes:safeText(payment.notes,300), createdAt:safeTimestamp(payment.createdAt) }];
+    }) : [];
     return [{
       id, title, destinationId, startDate, endDate, notes: safeText(item.notes, 2000),
       status: item.status === "completed" ? "completed" : "planning", createdAt, updatedAt: safeTimestamp(item.updatedAt) === new Date(0).toISOString() ? createdAt : safeTimestamp(item.updatedAt),
-      tripType, transportMode, travelersCount: normalizedMembers.length, members: normalizedMembers, budgetToman, activities, expenses, checklist, tasks, stays
+      tripType, transportMode, travelersCount: normalizedMembers.length, members: normalizedMembers, budgetToman, activities, expenses, checklist, tasks, stays, settlementPayments
     }];
   }) : [];
   const packingItems = Array.isArray(input.packingItems) ? input.packingItems.slice(0, 500).flatMap((raw): PlannerPackingItem[] => {
@@ -238,16 +247,18 @@ export function splitTripExpense(expense: Pick<TripExpense, "amountToman" | "exc
   return eligible.map((member, index) => ({ memberId: member.id, amountToman: amounts[index] }));
 }
 
-export function calculateTripMemberBalances(members: TripMember[], expenses: TripExpense[]) {
+export function calculateTripMemberBalances(members: TripMember[], expenses: TripExpense[], settlementPayments: TripSettlementPayment[] = []) {
   return members.map(member => {
     const share = expenses.reduce((sum, expense) => sum + (splitTripExpense(expense, members).find(part => part.memberId === member.id)?.amountToman || 0), 0);
     const paid = expenses.filter(expense => expense.paid && expense.paidByMemberId === member.id).reduce((sum, expense) => sum + expense.amountToman, 0);
-    return { ...member, share, paid, balance: share - paid };
+    const settlementPaid = settlementPayments.filter(payment => payment.fromMemberId === member.id).reduce((sum,payment)=>sum+payment.amountToman,0);
+    const settlementReceived = settlementPayments.filter(payment => payment.toMemberId === member.id).reduce((sum,payment)=>sum+payment.amountToman,0);
+    return { ...member, share, paid, settlementPaid, settlementReceived, balance: share - paid - settlementPaid + settlementReceived };
   });
 }
 
-export function calculateTripSettlements(members: TripMember[], expenses: TripExpense[]) {
-  const balances = calculateTripMemberBalances(members, expenses);
+export function calculateTripSettlements(members: TripMember[], expenses: TripExpense[], settlementPayments: TripSettlementPayment[] = []) {
+  const balances = calculateTripMemberBalances(members, expenses, settlementPayments);
   const debtors = balances.filter(item => item.balance > 0).map(item => ({ id: item.id, name: item.name, remaining: item.balance }));
   const creditors = balances.filter(item => item.balance < 0).map(item => ({ id: item.id, name: item.name, remaining: -item.balance }));
   const settlements: Array<{ fromMemberId: string; fromName: string; toMemberId: string; toName: string; amountToman: number }> = [];
