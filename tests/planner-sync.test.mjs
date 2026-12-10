@@ -199,3 +199,19 @@ test("task assignment and workload filters are exposed in the trip task workspac
     assert.ok(planner.includes(marker), "missing task ownership feature: " + marker);
   }
 });
+
+
+test("stay payment tracking clamps paid amounts and remains backward compatible", () => {
+  const state = normalizeUserTripPlannerState({ trips: [{
+    id: "stay-payment", title: "سفر", createdAt: "2026-12-10T08:00:00Z",
+    stays: [
+      { id: "deposit", title: "اقامتگاه", amountToman: 12000000, paidAmountToman: 3500000, createdAt: "2026-12-10T08:00:00Z" },
+      { id: "legacy-stay", title: "کمپ", amountToman: 2000000, createdAt: "2026-12-10T08:00:00Z" },
+      { id: "overpaid", title: "ویلا", amountToman: 1000000, paidAmountToman: 5000000, createdAt: "2026-12-10T08:00:00Z" }
+    ]
+  }]});
+  const stays = state.trips[0].stays;
+  assert.equal(stays.find(stay=>stay.id==="deposit")?.paidAmountToman,3500000);
+  assert.equal(stays.find(stay=>stay.id==="legacy-stay")?.paidAmountToman,0);
+  assert.equal(stays.find(stay=>stay.id==="overpaid")?.paidAmountToman,1000000);
+});
