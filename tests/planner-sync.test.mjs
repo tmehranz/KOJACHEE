@@ -49,6 +49,23 @@ test("planner merge preserves local and cloud entries and prefers cloud on ID co
   assert.deepEqual(merged.savedDestinationIds,[1,2,3]);
 });
 
+test("planner merge keeps the newest local or cloud edit instead of always preferring cloud", () => {
+  const local = normalizeUserTripPlannerState({
+    trips:[{id:"trip-conflict",title:"ویرایش تازه محلی",createdAt:"2026-12-10T12:00:00Z",updatedAt:"2026-12-10T12:30:00Z"}],
+    packingItems:[{id:"item-conflict",title:"چراغ جدید محلی",createdAt:"2026-12-10T12:00:00Z",updatedAt:"2026-12-10T12:30:00Z"}],
+    savedDestinationIds:[7]
+  });
+  const remote = normalizeUserTripPlannerState({
+    trips:[{id:"trip-conflict",title:"نسخه قدیمی ابری",createdAt:"2026-12-10T11:00:00Z",updatedAt:"2026-12-10T11:15:00Z"}],
+    packingItems:[{id:"item-conflict",title:"چراغ قدیمی ابری",createdAt:"2026-12-10T11:00:00Z",updatedAt:"2026-12-10T11:15:00Z"}],
+    savedDestinationIds:[8]
+  });
+  const merged = mergeUserTripPlannerState(local, remote);
+  assert.equal(merged.trips.find(item => item.id === "trip-conflict")?.title, "ویرایش تازه محلی");
+  assert.equal(merged.packingItems.find(item => item.id === "item-conflict")?.title, "چراغ جدید محلی");
+  assert.deepEqual(merged.savedDestinationIds, [7, 8]);
+});
+
 test("legacy trip backups migrate estimated budget and itinerary without dropping activities", () => {
   const state = normalizeUserTripPlannerState({
     trips:[{id:"legacy",title:"سفر قدیمی",createdAt:"2026-12-09T10:00:00Z",estimatedBudget:25000000,transport:"خودروی شخصی",accommodation:"اقامتگاه",itinerary:[
