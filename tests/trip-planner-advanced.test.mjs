@@ -149,3 +149,14 @@ test("expense ledger captures occurrence date, payment channel, merchant and rec
     assert.ok(sync.includes(marker), "missing normalized expense field: " + marker);
   }
 });
+
+
+test("سفر من exposes independent top-level workspaces for every requested domain", () => {
+  for (const label of ["پرونده‌ها","اعضا و گروه‌ها","دفتر مالی","برنامه و زمان‌بندی","مسیر و توقف‌ها","وسایل و تجهیزات","کارها و یادآورها","رزروها و اقامت","گزارش‌ها","ذخیره و پشتیبان"]) {
+    assert.ok(planner.includes(label), "missing top-level workspace: " + label);
+  }
+  assert.ok(planner.includes('activePlannerTab === "backup"'));
+  assert.ok(planner.includes('activePlannerTab === "equipment"'));
+  assert.ok(planner.includes('workspaceTab={workspaceTab}'));
+  assert.ok(planner.includes('item.checked ? "داریمش" : "نداریمش"'));
+});
