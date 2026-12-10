@@ -1858,3 +1858,14 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .purchase-order-line label{display:grid;gap:5px;font-size:.82rem}
 .purchase-order-line input{width:100%;min-width:0}
 @media(max-width:560px){.purchase-order-line{grid-template-columns:1fr}.purchase-order-line label{max-width:180px}}
+
+.purchase-order-payment{display:grid;gap:12px;width:100%;padding:14px;border:1px solid var(--border-color,#dce5dc);border-radius:14px;background:var(--surface-subtle,rgba(30,90,55,.035))}
+.purchase-order-payment>div:first-child{display:grid;gap:5px}
+.purchase-order-payment>div:first-child small{font-size:.84rem;line-height:1.8;opacity:.78}
+.purchase-order-payment-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+.purchase-order-payment-fields label{display:grid;gap:6px;font-size:.84rem}
+.purchase-order-payment-fields input,.purchase-order-payment-fields select{width:100%;min-width:0}
+.purchase-order-payment-fields .purchase-payment-description{grid-column:1/-1}
+.purchase-order-payment-fields button{justify-self:start}
+.purchase-order-paid{color:var(--success,#287a45)}
+@media(max-width:620px){.purchase-order-payment-fields{grid-template-columns:1fr}.purchase-order-payment-fields .purchase-payment-description{grid-column:auto}.purchase-order-payment-fields button{width:100%}}
