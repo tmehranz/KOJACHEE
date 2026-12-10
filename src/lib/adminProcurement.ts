@@ -13,3 +13,6 @@ export type PurchaseOrderEvent={id:string;event_type:string;from_status:string|n
 export async function getSupplierProductPriceHistory(productId:string):Promise<SupplierPriceHistory[]>{const {data,error}=await db().rpc("get_supplier_product_price_history",{p_product_id:productId});if(error)throw error;return(data??[]) as SupplierPriceHistory[];}
 export async function markPurchaseOrderSent(orderId:string):Promise<void>{const {error}=await db().rpc("mark_purchase_order_sent",{p_purchase_order_id:orderId});if(error)throw error;}
 export async function getPurchaseOrderTimeline(orderId:string):Promise<PurchaseOrderEvent[]>{const {data,error}=await db().rpc("get_purchase_order_timeline",{p_purchase_order_id:orderId});if(error)throw error;return(data??[]) as PurchaseOrderEvent[];}
+
+export type ProcurementAlert={alert_type:"supplier_price_increase"|"overdue_delivery"|"purchase_price_above_last_cost";severity:"warning"|"critical";entity_id:string;product_id:string|null;supplier_name:string;product_name:string|null;amount_toman:number|null;change_percent:number|null;expected_at:string|null;days_overdue:number|null;message:string;created_at:string};
+export async function getProcurementAlerts():Promise<ProcurementAlert[]>{const {data,error}=await db().rpc("get_procurement_alerts");if(error)throw error;return(data??[]) as ProcurementAlert[];}
