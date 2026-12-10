@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mergeUserTripPlannerState, normalizeUserTripPlannerState } from "../src/lib/planner-sync.ts";
+import { calculateTripMemberBalances, mergeUserTripPlannerState, normalizeUserTripPlannerState, splitTripExpense } from "../src/lib/planner-sync.ts";
 
 test("planner cloud snapshot validates and bounds trip, activity, packing and saved destination data", () => {
   const state = normalizeUserTripPlannerState({
@@ -59,4 +59,38 @@ test("legacy trip backups migrate estimated budget and itinerary without droppin
   assert.equal(state.trips[0].transportMode,"car");
   assert.equal(state.trips[0].activities[0].done,true);
   assert.equal(state.trips[0].activities[0].cost,400000);
+});
+
+test("expense splitting excludes selected travelers and distributes every toman without rounding loss", () => {
+  const members = [
+    {id:"m1",name:"سارا",gender:"female",ageGroup:"adult",createdAt:"2026-12-10T10:00:00Z",updatedAt:"2026-12-10T10:00:00Z"},
+    {id:"m2",name:"علی",gender:"male",ageGroup:"adult",createdAt:"2026-12-10T10:00:00Z",updatedAt:"2026-12-10T10:00:00Z"},
+    {id:"m3",name:"آوا",gender:"female",ageGroup:"child",createdAt:"2026-12-10T10:00:00Z",updatedAt:"2026-12-10T10:00:00Z"}
+  ];
+  const expense = {id:"e1",title:"ناهار",category:"خوراک",amountToman:1001,note:"",descriptionKey:"children",paid:true,paidByMemberId:"m1",excludedMemberIds:["m2"],createdAt:"2026-12-10T11:00:00Z",updatedAt:"2026-12-10T11:00:00Z"};
+  const shares = splitTripExpense(expense,members);
+  assert.deepEqual(shares,[{memberId:"m1",amountToman:501},{memberId:"m3",amountToman:500}]);
+  assert.equal(shares.reduce((sum,item)=>sum+item.amountToman,0),expense.amountToman);
+  const balances = calculateTripMemberBalances(members,[expense]);
+  assert.equal(balances.find(item=>item.id==="m1")?.balance,-500);
+  assert.equal(balances.find(item=>item.id==="m2")?.share,0);
+  assert.equal(balances.find(item=>item.id==="m3")?.balance,500);
+});
+
+test("planner normalization preserves participant gender, age group, expense exclusions and audit times", () => {
+  const state = normalizeUserTripPlannerState({trips:[{
+    id:"family",title:"سفر خانوادگی",createdAt:"2026-12-10T08:00:00Z",updatedAt:"2026-12-10T09:00:00Z",travelersCount:2,
+    members:[
+      {id:"adult",name:"مینا",gender:"female",ageGroup:"adult",createdAt:"2026-12-10T08:01:00Z",updatedAt:"2026-12-10T08:02:00Z"},
+      {id:"child",name:"آراد",gender:"male",ageGroup:"child",createdAt:"2026-12-10T08:03:00Z",updatedAt:"2026-12-10T08:04:00Z"}
+    ],
+    expenses:[{id:"meal",title:"ناهار",category:"خوراک",amountToman:500000,note:"",descriptionKey:"children",paid:true,paidByMemberId:"adult",excludedMemberIds:["adult"],createdAt:"2026-12-10T10:00:00Z",updatedAt:"2026-12-10T10:30:00Z"}]
+  }]});
+  const trip = state.trips[0];
+  assert.equal(trip.members[0].gender,"female");
+  assert.equal(trip.members[1].ageGroup,"child");
+  assert.equal(trip.expenses[0].title,"ناهار");
+  assert.deepEqual(trip.expenses[0].excludedMemberIds,["adult"]);
+  assert.equal(trip.expenses[0].updatedAt,"2026-12-10T10:30:00Z");
+  assert.equal(trip.updatedAt,"2026-12-10T09:00:00Z");
 });
