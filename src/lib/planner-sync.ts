@@ -17,7 +17,9 @@ export type TripMember = {
 };
 export type TripExpense = {
   id: string; title: string; category: string; amountToman: number; note: string; descriptionKey: string;
-  paid: boolean; paidByMemberId: string; excludedMemberIds: string[]; splitMode: "equal" | "child_half"; createdAt: string; updatedAt: string;
+  paid: boolean; paidByMemberId: string; excludedMemberIds: string[]; splitMode: "equal" | "child_half";
+  expenseDate?: string; paymentMethod?: "cash" | "card" | "transfer" | "online" | "other"; vendor?: string; reference?: string;
+  createdAt: string; updatedAt: string;
 };
 export type TripChecklistItem = { id: string; title: string; category: string; checked: boolean; createdAt: string; updatedAt: string };
 export type PlannerTrip = {
@@ -90,7 +92,10 @@ function normalizeExpense(value: unknown, index: number): TripExpense | null {
   return {
     id: safeText(item.id, 120) || "expense-" + index, title: safeText(item.title, 120) || category, category, amountToman, note: safeText(item.note, 240),
     descriptionKey: safeText(item.descriptionKey, 80) || "other", paid: item.paid === true,
-    paidByMemberId: safeText(item.paidByMemberId, 120), excludedMemberIds, splitMode: item.splitMode === "child_half" ? "child_half" : "equal", createdAt: safeTimestamp(item.createdAt), updatedAt: safeTimestamp(item.updatedAt)
+    paidByMemberId: safeText(item.paidByMemberId, 120), excludedMemberIds, splitMode: item.splitMode === "child_half" ? "child_half" : "equal",
+    expenseDate: isValidIsoDate(item.expenseDate) ? item.expenseDate : (safeTimestamp(item.createdAt).slice(0, 10)),
+    paymentMethod: ["cash","card","transfer","online","other"].includes(String(item.paymentMethod)) ? item.paymentMethod as TripExpense["paymentMethod"] : "other",
+    vendor: safeText(item.vendor, 120), reference: safeText(item.reference, 120), createdAt: safeTimestamp(item.createdAt), updatedAt: safeTimestamp(item.updatedAt)
   };
 }
 
