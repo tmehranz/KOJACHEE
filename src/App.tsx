@@ -9,8 +9,7 @@ import {
 } from "lucide-react";
 import { destinations, products, toman } from "./data";
 const AdminAuthGate = lazy(() => import("./components/AdminAuthGate"));
-const AdminServerCatalog = lazy(() => import("./components/AdminServerCatalog"));
-const AdminOperations = lazy(() => import("./components/AdminOperations"));
+const AdminConsole = lazy(() => import("./components/AdminConsole"));
 const MapExplorer = lazy(() => import("./components/MapExplorer"));
 import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, listPublishedContentPages, getPublishedContentPage, getMyOrders, cancelPendingOrder, savePublicSiteSettings, getUserTripPlannerState, saveUserTripPlannerState, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
 import { buildMainAppTabUrl, isValidDateRange, isValidIsoDate, matchesSearch, normalizePackingTitle, resolveMainAppTab } from "./lib/app-utils";
@@ -739,7 +738,7 @@ export default function App() {
 
       {tab === "management" && <>
         <PageTitle eyebrow="فضای مدیر سایت" title="مرکز مدیریت کجاچی" desc="مدیریت تنظیمات مرکزی، داده‌های سرور و عملیات روزانه اپلیکیشن از یک پنل واحد."/>
-        <Suspense fallback={<section className="auth-gate"><p>در حال بارگذاری پنل مدیریت…</p></section>}><AdminAuthGate><AdminConsole settings={siteSettings} onChange={setSiteSettings} products={catalogProducts} onProductsChange={setCatalogProducts} destinations={catalogDestinations} onDestinationsChange={setCatalogDestinations}/></AdminAuthGate></Suspense>
+        <Suspense fallback={<section className="auth-gate"><p>در حال بارگذاری پنل مدیریت…</p></section>}><AdminAuthGate><Suspense fallback={<section className="empty" role="status">در حال بارگذاری مرکز مدیریت کجاچی…</section>}><AdminConsole settings={siteSettings} onChange={setSiteSettings} products={catalogProducts} onProductsChange={setCatalogProducts} destinations={catalogDestinations} onDestinationsChange={setCatalogDestinations} defaultSettings={defaultSiteSettings}/></Suspense></AdminAuthGate></Suspense>
       </>}
       </>}
     </main>
@@ -988,112 +987,4 @@ function Stat({ icon: Icon, label, value }: { icon: typeof Package; label: strin
   return <div className="stat"><Icon/><small>{label}</small><b>{value}</b></div>;
 }
 
-function AdminConsole({ settings, onChange, products: catalog, onProductsChange, destinations: destinationCatalog, onDestinationsChange }: { settings: SiteSettings; onChange: (value: SiteSettings) => void; products: typeof products; onProductsChange: (value: typeof products) => void; destinations: typeof destinations; onDestinationsChange: (value: typeof destinations) => void }) {
-  const [section, setSection] = useState(() => { const requested = new URLSearchParams(window.location.search).get("adminSection"); const allowed = ["overview","brand","appearance","home","server","map","operations","seo","backup"]; const stored = readStore<string>("adminSection","overview"); return allowed.includes(requested || "") ? requested! : allowed.includes(stored) ? stored : "overview"; });
-  const [notice, setNotice] = useState("");
-  const [savingSettings, setSavingSettings] = useState(false);
-  const [editingProductId, setEditingProductId] = useState<number | null>(null);
-  const [draftProduct, setDraftProduct] = useState({ name: "", category: "تجهیزات سفر", price: "0", tag: "جدید", image: "" });
-  const [editingDestinationId, setEditingDestinationId] = useState<number | null>(null);
-  const [draftDestination, setDraftDestination] = useState({ name: "", province: "", region: "مرکز", tag: "", description: "", image: "", bestSeason: "", duration: "", difficulty: "", featured: false });
-  const update = (key: keyof SiteSettings, value: string) => onChange({ ...settings, [key]: value });
-  useEffect(() => {
-    const onAdminPopState = () => {
-      const requested = new URLSearchParams(window.location.search).get("adminSection");
-      const allowed = ["overview","brand","appearance","home","server","map","operations","seo","backup"];
-      if (requested && allowed.includes(requested)) setSection(requested);
-    };
-    window.addEventListener("popstate", onAdminPopState);
-    return () => window.removeEventListener("popstate", onAdminPopState);
-  }, []);
-  useEffect(() => {
-    try { localStorage.setItem("kojachee:adminSection", JSON.stringify(section)); } catch { /* Keep current tab in memory. */ }
-    const url = new URL(window.location.href);
-    url.searchParams.set("tab","management");
-    url.searchParams.set("adminSection",section);
-    window.history.replaceState({ ...(window.history.state || {}), tab:"management", adminSection:section }, "", url.pathname + url.search + url.hash);
-  }, [section]);
-  const saveCentralSettings = async () => {
-    if (savingSettings) return;
-    setSavingSettings(true);setNotice("");
-    try { const savedSettings = await savePublicSiteSettings(settings);onChange({ ...defaultSiteSettings, ...savedSettings });setNotice("تنظیمات مرکزی سایت با موفقیت در Supabase ذخیره شد و برای کاربران قابل دریافت است."); }
-    catch (error) { setNotice("ذخیره تنظیمات مرکزی انجام نشد: " + (error instanceof Error ? error.message : "خطای نامشخص")); }
-    finally { setSavingSettings(false); }
-  };
-  const tabs = [
-    ["overview", "نمای کلی"], ["brand", "هویت برند"], ["appearance", "رنگ و ظاهر"], ["home", "صفحه اصلی"],
-    ["server", "محصولات و مقصدها"], ["map", "نقشه و مکان‌ها"], ["operations", "عملیات و محتوا"], ["seo", "سئو و اطلاعات"], ["backup", "پشتیبان‌گیری"]
-  ];
-  const exportSettings = () => {
-    const blob = new Blob([JSON.stringify({ format: "kojachee-admin-backup", version: 2, exportedAt: new Date().toISOString(), settings, products: catalog, destinations: destinationCatalog }, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "kojachee-admin-backup.json"; a.click(); URL.revokeObjectURL(url);
-    setNotice("فایل پشتیبان تنظیمات دانلود شد.");
-  };
-  const importSettings = () => {
-    const input = document.createElement("input"); input.type = "file"; input.accept = "application/json,.json";
-    input.onchange = async () => { const file = input.files?.[0]; if (!file) return; try {
-      const parsed = JSON.parse(await file.text());
-      if (parsed.format === "kojachee-site-settings" && parsed.settings && typeof parsed.settings === "object") { onChange({ ...defaultSiteSettings, ...parsed.settings }); setNotice("تنظیمات قدیمی بازیابی شد؛ کاتالوگ بدون تغییر ماند."); return; }
-      if (parsed.format !== "kojachee-admin-backup" || parsed.version !== 2 || !parsed.settings || typeof parsed.settings !== "object" || !Array.isArray(parsed.products) || !Array.isArray(parsed.destinations)) throw new Error();
-      const validProducts = parsed.products.every((item: unknown) => !!item && typeof item === "object" && typeof (item as Record<string, unknown>).id === "number" && typeof (item as Record<string, unknown>).name === "string" && typeof (item as Record<string, unknown>).category === "string" && typeof (item as Record<string, unknown>).price === "number" && typeof (item as Record<string, unknown>).tag === "string" && typeof (item as Record<string, unknown>).image === "string");
-      const validDestinations = parsed.destinations.every((item: unknown) => !!item && typeof item === "object" && typeof (item as Record<string, unknown>).id === "number" && typeof (item as Record<string, unknown>).name === "string" && typeof (item as Record<string, unknown>).province === "string" && typeof (item as Record<string, unknown>).region === "string" && typeof (item as Record<string, unknown>).tag === "string" && typeof (item as Record<string, unknown>).description === "string" && typeof (item as Record<string, unknown>).image === "string");
-      if (!validProducts || !validDestinations || parsed.products.length > 2000 || parsed.destinations.length > 5000) throw new Error();
-      onChange({ ...defaultSiteSettings, ...parsed.settings }); onProductsChange(parsed.products); onDestinationsChange(parsed.destinations); setNotice("پشتیبان کامل سایت بازیابی شد؛ تنظیمات، کالاها و مقصدها جایگزین شدند.");
-    } catch { setNotice("فایل انتخاب‌شده معتبر نیست."); } }; input.click();
-  };
-  const uploadLogo = () => {
-    const input = document.createElement("input"); input.type = "file"; input.accept = "image/png,image/jpeg,image/webp,image/svg+xml";
-    input.onchange = async () => { const file = input.files?.[0]; if (!file) return; if (file.size > 900000) { setNotice("حجم لوگو باید کمتر از ۹۰۰ کیلوبایت باشد."); return; }
-      const reader = new FileReader(); reader.onload = () => { if (typeof reader.result === "string") update("logoUrl", reader.result); setNotice("لوگو در همین مرورگر ذخیره شد."); }; reader.readAsDataURL(file);
-    }; input.click();
-  };
-  type StringSettingKey = { [K in keyof SiteSettings]: SiteSettings[K] extends string ? K : never }[keyof SiteSettings];
-  const field = (label: string, key: StringSettingKey, multiline = false, hint = "") => <label className="admin-field"><span>{label}</span>{multiline ? <textarea value={settings[key]} onChange={e => update(key, e.target.value)} rows={3}/> : <input value={settings[key]} onChange={e => update(key, e.target.value)}/ >}{hint && <small>{hint}</small>}</label>;
-  return <section className="admin-console">
-    <div className="admin-console-head"><div><span className="eyebrow">مدیریت قابل ویرایش</span><h2>مرکز فرمان کجاچی</h2><p>کنترل هویت برند، ظاهر، صفحه اصلی، محصولات، مقصدها، نقشه، رسانه، عملیات و تنظیمات مرکزی.</p></div><div className="admin-console-head-actions"><span className="admin-demo-badge">ADMIN AUTHENTICATED</span><button className="admin-action" type="button" onClick={()=>void saveCentralSettings()} disabled={savingSettings}>{savingSettings?"در حال ذخیره…":"ذخیره تنظیمات مرکزی"}</button></div></div>
-    <div className="admin-warning"><ShieldCheck size={18}/><span><b>مدیریت مرکزی:</b> تنظیمات عمومی اپ را در «عملیات و محتوا ← تنظیمات اپ» و کاتالوگ واقعی را در «داده‌های سرور» مدیریت کن. اطلاعات حساس، کلیدهای خصوصی و رمزها نباید در تنظیمات عمومی ذخیره شوند.</span></div>
-    <div className="admin-tabs" role="tablist">{tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={section === id} className={section === id ? "active" : ""} onClick={() => setSection(id)}>{label}</button>)}</div>
-    {section === "overview" && <div className="admin-overview"><div className="admin-overview-card"><b>هویت برند</b><strong>{settings.brandName}</strong><small>نام و لوگوی سربرگ</small></div><div className="admin-overview-card"><b>رنگ اصلی</b><strong className="color-preview"><i style={{ background: settings.primaryColor }}/>{settings.primaryColor}</strong><small>رنگ دکمه‌ها و اجزای اصلی</small></div><div className="admin-overview-card"><b>کالاهای قابل مدیریت</b><strong>{catalog.length} کالا</strong><small>فهرست محلی فروشگاه</small></div><div className="admin-overview-card"><b>مقصدهای گردشگری</b><strong>{destinationCatalog.length} مقصد</strong><small>فهرست محلی گردشگری</small></div><div className="admin-overview-card"><b>محتوای خانه</b><strong>{settings.heroButton}</strong><small>عنوان و پیام صفحه نخست</small></div><div className="admin-overview-card"><b>تنظیمات</b><strong>پایگاه داده مرکزی</strong><small>تنظیمات قابل انتشار برای همه کاربران</small></div><button className="admin-action" onClick={() => setSection("brand")}>ویرایش هویت برند</button><button className="admin-action" onClick={() => setSection("appearance")}>تغییر رنگ و ظاهر</button><button className="admin-action" onClick={() => setSection("home")}>ویرایش صفحه اصلی</button><button className="admin-action" onClick={() => setSection("server")}>مدیریت محصولات و مقصدها</button><button className="admin-action" onClick={() => setSection("map")}>مدیریت نقشه و گزارش‌ها</button><button className="admin-action" onClick={() => setSection("operations")}>عملیات و محتوا</button><button className="admin-action" onClick={() => setSection("seo")}>تنظیمات سئو</button><button className="admin-action" onClick={() => setSection("backup")}>پشتیبان‌گیری</button></div>}
-    {section === "catalog" && <div className="admin-catalog">
-      <div className="admin-catalog-head"><div><h3>مدیریت محصولات فروشگاه</h3><p>افزودن، ویرایش و حذف کالاها؛ تغییرات فوراً در کاتالوگ همین مرورگر نمایش داده می‌شود.</p></div><button className="admin-action" onClick={() => { setEditingProductId(null); setDraftProduct({ name: "", category: "تجهیزات سفر", price: "0", tag: "جدید", image: "" }); }}>+ محصول جدید</button></div>
-      <form className="admin-product-form" onSubmit={event => { event.preventDefault(); const price = Math.max(0, Math.round(Number(draftProduct.price))); if (!draftProduct.name.trim() || !draftProduct.image.trim() || !Number.isFinite(price)) { setNotice("نام، تصویر و قیمت معتبر را وارد کن."); return; } if (editingProductId !== null) onProductsChange(catalog.map(p => p.id === editingProductId ? { ...p, ...draftProduct, name: draftProduct.name.trim(), price } : p)); else onProductsChange([{ id: Math.max(0, ...catalog.map(p => p.id)) + 1, ...draftProduct, name: draftProduct.name.trim(), price }, ...catalog]); setEditingProductId(null); setDraftProduct({ name: "", category: "تجهیزات سفر", price: "0", tag: "جدید", image: "" }); setNotice("کاتالوگ در این مرورگر به‌روزرسانی شد."); }}>
-        <label className="admin-field"><span>نام محصول</span><input value={draftProduct.name} onChange={e => setDraftProduct(v => ({...v,name:e.target.value}))} required/></label>
-        <label className="admin-field"><span>دسته‌بندی</span><input value={draftProduct.category} onChange={e => setDraftProduct(v => ({...v,category:e.target.value}))} required/></label>
-        <label className="admin-field"><span>قیمت نمونه (تومان)</span><input type="number" min="0" value={draftProduct.price} onChange={e => setDraftProduct(v => ({...v,price:e.target.value}))} required/></label>
-        <label className="admin-field"><span>برچسب</span><input value={draftProduct.tag} onChange={e => setDraftProduct(v => ({...v,tag:e.target.value}))}/></label>
-        <label className="admin-field admin-product-image-field"><span>آدرس تصویر محصول</span><input value={draftProduct.image} onChange={e => setDraftProduct(v => ({...v,image:e.target.value}))} placeholder="https://..." required/></label>
-        <div className="admin-product-form-actions"><button className="admin-action" type="submit">{editingProductId === null ? "افزودن به فروشگاه" : "ذخیره ویرایش"}</button>{editingProductId !== null && <button className="admin-secondary" type="button" onClick={() => { setEditingProductId(null); setDraftProduct({ name: "", category: "تجهیزات سفر", price: "0", tag: "جدید", image: "" }); }}>انصراف</button>}</div>
-      </form>
-      <div className="admin-product-list">{catalog.map(p => <article className="admin-product-row" key={p.id}>{p.image && <img src={p.image} alt="" loading="lazy" decoding="async"/>}<div><b>{p.name}</b><small>{p.category} · {new Intl.NumberFormat("fa-IR").format(p.price)} تومان · {p.tag}</small></div><button className="admin-secondary" onClick={() => { setEditingProductId(p.id); setDraftProduct({ name:p.name, category:p.category, price:String(p.price), tag:p.tag, image:p.image }); }}>ویرایش</button><button className="admin-secondary danger" onClick={() => { if (window.confirm("این محصول از کاتالوگ محلی حذف شود؟")) onProductsChange(catalog.filter(x => x.id !== p.id)); }}>حذف</button></article>)}</div>
-      <p className="admin-save-note">توجه: تغییرات کاتالوگ فعلاً فقط در حافظه محلی همین مرورگر ذخیره می‌شود؛ قیمت‌ها و تصاویر باید پیش از فروش واقعی تأیید شوند.</p>
-    </div>}
-    {section === "server" && <Suspense fallback={<p className="admin-save-note">در حال بارگذاری مدیریت کاتالوگ…</p>}><AdminServerCatalog/></Suspense>}
-    {section === "map" && <Suspense fallback={<p className="admin-save-note">در حال بارگذاری ابزار نقشه…</p>}><MapExplorer adminMode/></Suspense>}
-    {section === "operations" && <Suspense fallback={<p className="admin-save-note">در حال بارگذاری عملیات و محتوا…</p>}><AdminOperations settings={settings} onSettingsChange={onChange}/></Suspense>}
-    {section === "brand" && <div className="admin-form-grid">{field("نام برند", "brandName")}{field("شعار کوتاه زیر نام", "tagline")}{field("آدرس لوگو (URL)", "logoUrl", false, "می‌توانی لینک مستقیم تصویر را وارد کنی یا فایل لوگو را بارگذاری کنی.")}<div className="admin-field"><span>بارگذاری فایل لوگو</span><button className="admin-secondary" onClick={uploadLogo}>انتخاب تصویر لوگو</button><small>PNG، JPG، WebP یا SVG؛ حداکثر ۹۰۰ کیلوبایت. فایل در مرورگر ذخیره می‌شود.</small></div>{settings.logoUrl && <div className="admin-logo-preview"><img src={settings.logoUrl} alt="پیش‌نمایش لوگو"/><button className="admin-secondary" onClick={() => update("logoUrl", "")}>حذف لوگو و بازگشت به نشان متنی</button></div>}</div>}
-    {section === "appearance" && <div className="admin-form-grid">{(["primaryColor","accentColor","pageBackground"] as const).map((key) => <label className="admin-field color-field" key={key}><span>{key === "primaryColor" ? "رنگ اصلی برند" : key === "accentColor" ? "رنگ تأکیدی" : "رنگ پس‌زمینه صفحه"}</span><div><input type="color" value={settings[key]} onChange={e => update(key, e.target.value)}/><input value={settings[key]} onChange={e => update(key, e.target.value)} aria-label="کد رنگ HEX"/></div></label>)}<div className="admin-color-preview" style={{ background: settings.pageBackground, borderColor: settings.primaryColor }}><b style={{ color: settings.primaryColor }}>پیش‌نمایش رنگ‌های انتخابی</b><span className="admin-color-preview-button" style={{ background: settings.primaryColor }}>دکمه اصلی</span><span style={{ color: settings.accentColor }}>رنگ تأکیدی</span></div></div>}
-    {section === "destinations" && <div className="admin-catalog">
-      <div className="admin-catalog-head"><div><h3>مدیریت مقصدهای گردشگری</h3><p>افزودن، ویرایش و حذف مقصدها؛ تغییرات در فهرست گردشگری و نقشه منطقه‌ای همین مرورگر اعمال می‌شود.</p></div><button className="admin-action" type="button" onClick={() => { setEditingDestinationId(null); setDraftDestination({ name: "", province: "", region: "مرکز", tag: "", description: "", image: "", bestSeason: "", duration: "", difficulty: "", featured: false }); }}>+ مقصد جدید</button></div>
-      <form className="admin-product-form" onSubmit={event => { event.preventDefault(); const name = draftDestination.name.trim(); const image = draftDestination.image.trim(); if (!name || !draftDestination.province.trim() || !draftDestination.tag.trim() || !draftDestination.description.trim() || !/^https?:\/\//i.test(image)) { setNotice("نام، استان، نوع جاذبه، توضیح و نشانی معتبر تصویر (https://) الزامی است."); return; } const item = { ...draftDestination, name, province: draftDestination.province.trim(), tag: draftDestination.tag.trim(), description: draftDestination.description.trim(), image }; if (editingDestinationId !== null) onDestinationsChange(destinationCatalog.map(d => d.id === editingDestinationId ? { ...d, ...item } : d)); else onDestinationsChange([{ id: Math.max(0, ...destinationCatalog.map(d => d.id)) + 1, ...item }, ...destinationCatalog]); setEditingDestinationId(null); setDraftDestination({ name: "", province: "", region: "مرکز", tag: "", description: "", image: "", bestSeason: "", duration: "", difficulty: "", featured: false }); setNotice("فهرست مقصدهای گردشگری در این مرورگر به‌روزرسانی شد."); }}>
-        <label className="admin-field"><span>نام مقصد</span><input value={draftDestination.name} onChange={e => setDraftDestination(v => ({...v,name:e.target.value}))} required/></label>
-        <label className="admin-field"><span>استان</span><input value={draftDestination.province} onChange={e => setDraftDestination(v => ({...v,province:e.target.value}))} required/></label>
-        <label className="admin-field"><span>منطقه</span><select value={draftDestination.region} onChange={e => setDraftDestination(v => ({...v,region:e.target.value}))}><option>شمال</option><option>غرب</option><option>مرکز</option><option>جنوب</option><option>شرق</option><option>شمال‌غرب</option></select></label>
-        <label className="admin-field"><span>نوع جاذبه / برچسب</span><input value={draftDestination.tag} onChange={e => setDraftDestination(v => ({...v,tag:e.target.value}))} required/></label>
-        <label className="admin-field"><span>بهترین فصل</span><input value={draftDestination.bestSeason} onChange={e => setDraftDestination(v => ({...v,bestSeason:e.target.value}))}/></label>
-        <label className="admin-field"><span>مدت بازدید پیشنهادی</span><input value={draftDestination.duration} onChange={e => setDraftDestination(v => ({...v,duration:e.target.value}))}/></label>
-        <label className="admin-field"><span>سطح دشواری</span><input value={draftDestination.difficulty} onChange={e => setDraftDestination(v => ({...v,difficulty:e.target.value}))}/></label>
-        <label className="admin-field admin-product-image-field"><span>آدرس تصویر مقصد</span><input value={draftDestination.image} onChange={e => setDraftDestination(v => ({...v,image:e.target.value}))} placeholder="https://..." required/></label>
-        <label className="admin-field admin-product-image-field"><span>توضیحات مقصد</span><textarea rows={3} value={draftDestination.description} onChange={e => setDraftDestination(v => ({...v,description:e.target.value}))} required/></label>
-        <label className="admin-field"><span><input type="checkbox" checked={draftDestination.featured} onChange={e => setDraftDestination(v => ({...v,featured:e.target.checked}))}/> مقصد منتخب صفحه گردشگری</span></label>
-        <div className="admin-product-form-actions"><button className="admin-action" type="submit">{editingDestinationId === null ? "افزودن مقصد" : "ذخیره ویرایش مقصد"}</button>{editingDestinationId !== null && <button className="admin-secondary" type="button" onClick={() => { setEditingDestinationId(null); setDraftDestination({ name: "", province: "", region: "مرکز", tag: "", description: "", image: "", bestSeason: "", duration: "", difficulty: "", featured: false }); }}>انصراف</button>}</div>
-      </form>
-      <div className="admin-product-list">{destinationCatalog.map(d => <article className="admin-product-row" key={d.id}><img src={d.image} alt="" loading="lazy" decoding="async"/><div><b>{d.name}</b><small>{d.province} · {d.region} · {d.tag}</small></div><button className="admin-secondary" type="button" onClick={() => { setEditingDestinationId(d.id); setDraftDestination({ name:d.name, province:d.province, region:d.region, tag:d.tag, description:d.description, image:d.image, bestSeason:d.bestSeason || "", duration:d.duration || "", difficulty:d.difficulty || "", featured:d.featured === true }); }}>ویرایش</button><button className="admin-secondary danger" type="button" onClick={() => { if (window.confirm("این مقصد از فهرست محلی گردشگری حذف شود؟")) onDestinationsChange(destinationCatalog.filter(x => x.id !== d.id)); }}>حذف</button></article>)}</div>
-      <p className="admin-save-note">اطلاعات مقصدها در این نسخه فقط روی همین مرورگر ذخیره می‌شود. پیش از انتشار عمومی، متن‌ها و تصاویر باید راستی‌آزمایی شوند.</p>
-    </div>}
-    {section === "home" && <div className="admin-form-grid">{field("متن بالای عنوان", "heroEyebrow")}{field("عنوان اصلی صفحه نخست", "heroTitle", true, "برای رفتن به خط بعدی از Enter استفاده کن.")}{field("توضیح زیر عنوان", "heroDescription", true)}{field("متن دکمه اصلی", "heroButton")}{field("نوار اطلاع‌رسانی بالای صفحه نخست", "announcement", false, "خالی بگذاری نمایش داده نمی‌شود.")}{field("متن پایین سایت", "footerText", true)}</div>}
-    {section === "seo" && <div className="admin-form-grid">{field("عنوان صفحه و تب مرورگر", "seoTitle")}{field("توضیحات متا", "seoDescription", true, "این مقدار فعلاً عنوان مرورگر را به‌روزرسانی می‌کند؛ متای ایندکس‌شده باید در نسخه سروری/استاتیک هم تنظیم شود.")}</div>}
-    {section === "backup" && <div className="admin-backup"><h3>پشتیبان تنظیمات ظاهری و محتوایی</h3><p>از هویت برند، رنگ‌ها، متن‌ها، کاتالوگ محصولات و مقصدهای گردشگری یک فایل پشتیبان کامل JSON بساز یا آن را بازیابی کن.</p><div><button className="admin-action" onClick={exportSettings}>خروجی گرفتن از تنظیمات</button><button className="admin-secondary" onClick={importSettings}>بازیابی تنظیمات از فایل</button><button className="admin-secondary danger" onClick={() => { onChange(defaultSiteSettings); setNotice("تنظیمات به حالت اولیه برگشت."); }}>بازنشانی همه تنظیمات</button></div></div>}
-    {notice && <p className="admin-inline-notice" role="status">{notice}</p>}
-    <div className="admin-save-note">تغییرات فرم‌ها ابتدا پیش‌نمایش می‌شوند؛ برای انتشار تنظیمات ظاهری و محتوایی برای همه کاربران، «ذخیره تنظیمات مرکزی» را بزن.</div>
-  </section>;
-}
+function AdminConsole({ settings, onChange, products: catalog, onProductsChange, destina
