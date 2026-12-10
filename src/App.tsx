@@ -29,7 +29,7 @@ import type { TripPlan, PackingItem } from "./components/TripPlannerPage";
 type PublicContentPage = { title: string; slug: string; summary: string | null; content: unknown; seo_title: string | null; seo_description: string | null };
 const defaultSiteSettings: SiteSettings = {
   brandName: "کجاچی", tagline: "سفر از اینجا شروع می‌شود", logoUrl: "",
-  primaryColor: "#214b3a", accentColor: "#c7a86c", pageBackground: "#f6f5ef",
+  primaryColor: "#123a2c", accentColor: "#d8b56e", pageBackground: "#082b23",
   heroEyebrow: "ایران، هزاران راه برای کشف", heroTitle: "راهی شو؛\nایران منتظر توست.",
   heroDescription: "مقصد بعدی‌ات را پیدا کن، سفرت را برنامه‌ریزی کن و برای ماجراجویی آماده شو.",
   heroButton: "کشف مقصدها", heroButtonTarget: "tourism",
@@ -430,7 +430,7 @@ export default function App() {
   }, []);
 
   useEffect(() => { persist("adminDestinations", catalogDestinations); }, [catalogDestinations]);
-  useEffect(() => { persist("siteSettings", siteSettings); document.documentElement.style.setProperty("--green", siteSettings.primaryColor); document.documentElement.style.setProperty("--gold", siteSettings.accentColor); document.documentElement.style.setProperty("--cream", siteSettings.pageBackground); document.body.style.backgroundColor = siteSettings.pageBackground; document.title = publicPage ? (publicPage.seo_title || (publicPage.title + " | " + siteSettings.brandName)) : (siteSettings.seoTitle || defaultSiteSettings.seoTitle); const descriptionMeta = document.querySelector<HTMLMetaElement>('meta[name="description"]') ?? document.createElement("meta"); if (!descriptionMeta.isConnected) { descriptionMeta.name = "description"; document.head.appendChild(descriptionMeta); } descriptionMeta.content = publicPage ? (publicPage.seo_description || publicPage.summary || "") : (siteSettings.seoDescription || defaultSiteSettings.seoDescription); }, [siteSettings, publicPage]);
+  useEffect(() => { persist("siteSettings", siteSettings); document.documentElement.style.setProperty("--green", siteSettings.heroTone || siteSettings.primaryColor); document.documentElement.style.setProperty("--gold", siteSettings.goldTone || siteSettings.accentColor); document.documentElement.style.setProperty("--cream", siteSettings.luxuryBackground || siteSettings.pageBackground); document.body.style.backgroundColor = siteSettings.luxuryBackground || siteSettings.pageBackground; document.title = publicPage ? (publicPage.seo_title || (publicPage.title + " | " + siteSettings.brandName)) : (siteSettings.seoTitle || defaultSiteSettings.seoTitle); const descriptionMeta = document.querySelector<HTMLMetaElement>('meta[name="description"]') ?? document.createElement("meta"); if (!descriptionMeta.isConnected) { descriptionMeta.name = "description"; document.head.appendChild(descriptionMeta); } descriptionMeta.content = publicPage ? (publicPage.seo_description || publicPage.summary || "") : (siteSettings.seoDescription || defaultSiteSettings.seoDescription); }, [siteSettings, publicPage]);
 
   useEffect(() => { persist("cart", cart); }, [cart]);
   useEffect(() => { persist("saved", saved); }, [saved]);
