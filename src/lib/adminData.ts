@@ -228,6 +228,35 @@ export async function listPurchaseOrders() {
   const {data,error}=await client().from("purchase_orders").select("*,suppliers(name),purchase_order_items(*,products(name,sku))").order("created_at",{ascending:false}).limit(200);
   if(error)throw error;return data??[];
 }
+
+export type SupplierPurchaseBalance = {
+  purchase_order_id: string;
+  supplier_id: string;
+  supplier_name: string;
+  total_toman: number;
+  paid_toman: number;
+  outstanding_toman: number;
+};
+
+export async function listSupplierPurchaseBalances(): Promise<SupplierPurchaseBalance[]> {
+  const {data,error}=await client().rpc("get_supplier_purchase_balances");
+  if(error)throw error;
+  return (data??[]) as SupplierPurchaseBalance[];
+}
+
+export async function recordSupplierPayment(input:{purchase_order_id:string;account_id:string;amount_toman:number;description?:string}) {
+  if(!Number.isSafeInteger(input.amount_toman)||input.amount_toman<=0||input.amount_toman>1000000000000) {
+    throw new Error("مبلغ پرداخت باید عدد صحیح و مثبت باشد.");
+  }
+  const {data,error}=await client().rpc("record_supplier_payment",{
+    p_purchase_order_id:input.purchase_order_id,
+    p_account_id:input.account_id,
+    p_amount_toman:input.amount_toman,
+    p_description:input.description?.trim()||null
+  });
+  if(error)throw error;
+  return Number(data);
+}
 export async function createPurchaseOrder(input:{supplier_id:string;expected_at:string|null;notes:string;items:Array<{product_id:string;quantity:number;unit_cost_toman:number}>}) {
   const {data,error}=await client().rpc("create_purchase_order",{p_supplier_id:input.supplier_id,p_expected_at:input.expected_at,p_notes:input.notes||null,p_items:input.items});
   if(error)throw error;return data;
