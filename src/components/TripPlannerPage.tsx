@@ -263,7 +263,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
         <div className="trip-member-balances">{memberBalances.map(member => <div key={member.id}><b>{member.name}</b><small>سهم: {toman(member.share)}</small><small>پرداخت کرده: {toman(member.paid)}</small><strong className={member.balance > 0 ? "balance-owes" : member.balance < 0 ? "balance-credit" : ""}>{member.balance > 0 ? "بدهکار " : member.balance < 0 ? "طلبکار " : "تسویه "} {toman(Math.abs(member.balance))}</strong></div>)}</div>
         {settlements.length > 0 && <section className="trip-settlement-panel"><div className="trip-budget-head"><div><span className="eyebrow">تسویه پیشنهادی</span><b>کمترین تعداد انتقال بین هم‌سفران</b></div><Wallet size={18}/></div>{settlements.map((item,index) => <div className="trip-settlement-row" key={item.fromMemberId + "-" + item.toMemberId + "-" + index}><span><b>{item.fromName}</b> به <b>{item.toName}</b></span><strong>{toman(item.amountToman)}</strong></div>)}</section>}
         <p className="trip-detail-hint">هزینه فقط بین افراد مشمول همان ردیف تقسیم می‌شود. پرداخت‌کننده هزینه‌های پرداخت‌شده را مشخص کن تا مانده هر نفر محاسبه شود.</p>
-      </section>
+      </section>}
       {activeWorkspaceTab === "checklist" && <section className="trip-checklist-panel">
             <div className="trip-budget-head"><div><span className="eyebrow">آماده‌سازی اختصاصی همین سفر</span><b>چک‌لیست وسایل و کارها</b></div><Backpack size={20}/></div>
             <div className="trip-checklist-progress"><span>{checklistDone} از {checklist.length} مورد آماده شده</span><div><i style={{width:(checklist.length ? checklistDone / checklist.length * 100 : 0) + "%"}}/></div></div>
@@ -276,7 +276,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
               <label><input type="checkbox" checked={item.checked} onChange={() => toggleChecklistItem(item.id)}/><span><b>{item.title}</b><small className={"trip-checklist-category trip-checklist-category-" + Math.max(0, checklistCategories.indexOf(item.category))}>{item.category}</small><small>آخرین تغییر: {new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.updatedAt))}</small></span></label>
               <button type="button" aria-label="حذف مورد چک‌لیست" onClick={() => deleteChecklistItem(item.id)}><X size={14}/></button>
             </div>)}</div> : <p className="trip-detail-empty">چک‌لیست اختصاصی این سفر خالی است؛ وسایل و کارهای موردنیاز را اضافه کن.</p>}
-      }
+      </section>}
       {activeWorkspaceTab === "overview" && <section className="trip-overview-panel">
         <div className="trip-budget-head"><div><span className="eyebrow">خلاصه پرونده</span><b>وضعیت کلی این سفر</b></div><Backpack size={20}/></div>
         <div className="trip-overview-grid">
@@ -341,7 +341,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
                 {item.cost > 0 && <strong>{toman(item.cost)}</strong>}<button type="button" aria-label="حذف فعالیت" onClick={() => removeActivity(item.id)}><X size={15}/></button>
               </div>)}
             </section>)}</div> : <p className="trip-detail-empty">هنوز فعالیتی ثبت نشده؛ با افزودن توقف‌ها، برنامه روزانه و برآورد هزینه سفر شکل می‌گیرد.</p>}
-      }
+      </section>}
     </div>
   </article>;
 }
