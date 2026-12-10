@@ -72,7 +72,8 @@ function normalizeChecklistItem(value: unknown, index: number): TripChecklistIte
   const item = value as Record<string, unknown>;
   const title = safeText(item.title, 120);
   if (!title) return null;
-  const createdAt = safeTimestamp(item.createdAt);\n  return { id: safeText(item.id, 120) || "check-" + index, title, category: safeText(item.category, 60) || "ضروری", checked: item.checked === true, createdAt, updatedAt: safeTimestamp(item.updatedAt) === new Date(0).toISOString() ? createdAt : safeTimestamp(item.updatedAt) };
+  const createdAt = safeTimestamp(item.createdAt);
+  return { id: safeText(item.id, 120) || "check-" + index, title, category: safeText(item.category, 60) || "ضروری", checked: item.checked === true, createdAt, updatedAt: safeTimestamp(item.updatedAt) === new Date(0).toISOString() ? createdAt : safeTimestamp(item.updatedAt) };
 }
 
 function normalizeExpense(value: unknown, index: number): TripExpense | null {
