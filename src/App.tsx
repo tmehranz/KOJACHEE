@@ -672,8 +672,8 @@ export default function App() {
         setTrips(current => [...uniqueTrips.filter(trip => !current.some(existing => existing.id === trip.id)), ...current]);
         setSaved(current => Array.from(new Set([...current, ...importedSaved])));
         setPackingItems(current => [...uniquePacking.filter(item => !current.some(existing => existing.id === item.id)), ...current]);
-        setDeletedTrips(current => [...new Map<string, {id:string;deletedAt:string}>([...current, ...normalizedBackup.deletedTrips].map(item => [item.id, item] as const)).values()].slice(-2000));
-        setDeletedPackingItems(current => [...new Map<string, {id:string;deletedAt:string}>([...current, ...normalizedBackup.deletedPackingItems].map(item => [item.id, item] as const)).values()].slice(-2000));
+        setDeletedTrips(current => [...new globalThis.Map<string, {id:string;deletedAt:string}>([...current, ...normalizedBackup.deletedTrips].map(item => [item.id, item] as const)).values()].slice(-2000));
+        setDeletedPackingItems(current => [...new globalThis.Map<string, {id:string;deletedAt:string}>([...current, ...normalizedBackup.deletedPackingItems].map(item => [item.id, item] as const)).values()].slice(-2000));
         setToast("بازیابی انجام شد؛ " + uniqueTrips.length + " سفر، " + (nextSaved.length - saved.length) + " مقصد و " + uniquePacking.length + " مورد چک‌لیست اضافه شد.");
       } catch { setToast("فایل پشتیبان قابل خواندن نیست یا ساختار معتبری ندارد."); }
     };
