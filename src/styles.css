@@ -4426,3 +4426,13 @@ html[data-motion-modals="off"] .toast{animation:none!important}
 .destinationmodal,.cartmodal,.modulemodal,.productmodal,.accountmodal,.checkoutmodal,.menupanel{animation-duration:calc(.38s * var(--kojachee-motion-speed))!important}
 .toast{animation-duration:calc(.35s * var(--kojachee-motion-speed))!important}
 .categorychips button.selected,.planner-main-tabs button.active,.trip-workspace-tabs button.active,.admin-tabs button.active{animation-duration:calc(.32s * var(--kojachee-motion-speed))!important}
+
+/* Per-section admin history and independent save controls */
+.admin-section-history{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:14px 0 20px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--kojachee-gold) 55%,transparent);border-radius:calc(16px * var(--kojachee-radius,1));background:linear-gradient(125deg,color-mix(in srgb,var(--kojachee-panel) 94%,var(--kojachee-gold)),var(--kojachee-bg));box-shadow:0 10px 28px rgba(0,0,0,.18),0 0 22px color-mix(in srgb,var(--kojachee-gold) 9%,transparent)}
+.admin-history-status{display:grid;gap:4px;color:var(--kojachee-text)}
+.admin-history-status b{font-size:.92rem}
+.admin-history-status small{font-size:.76rem;opacity:.76}
+.admin-history-actions{display:flex;gap:8px;flex-wrap:wrap}
+.admin-history-actions button{min-height:40px}
+.admin-history-actions button:disabled{opacity:.42;cursor:not-allowed;filter:grayscale(.4)}
+@media(max-width:620px){.admin-section-history{align-items:stretch}.admin-history-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}.admin-history-actions button:last-child{grid-column:1/-1}}
