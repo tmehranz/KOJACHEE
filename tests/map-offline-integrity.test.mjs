@@ -41,3 +41,12 @@ test("legacy packs without a tile index never trigger unsafe shared-cache deleti
   assert.match(source, /hasLegacyPackWithoutTileIndex/);
   assert.match(source, /if \(!hasLegacyPackWithoutTileIndex\)/);
 });
+
+
+test("offline map manager exposes safe deletion for each downloaded pack", async () => {
+  const ui = await readFile(new URL("../src/components/MapExplorer.tsx", import.meta.url), "utf8");
+  assert.match(ui, /removeOfflineTilePack/);
+  assert.match(ui, /deleteOfflineTilePack=async/);
+  assert.match(ui, /کاشی‌های مشترک با بسته‌های دیگر حفظ شدند/);
+  assert.match(ui, /حذف بسته/);
+});
