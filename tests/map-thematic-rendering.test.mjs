@@ -314,3 +314,12 @@ test("intermediate route stops can be removed and reordered without leaving an o
   assert.ok(map.includes("onClick={()=>removeRouteStop(index)}"));
   assert.ok(map.includes("aria-label={\"انتقال توقفگاه \"+(index+1)+\" به بالا\"}"));
 });
+
+ 
+test("scheduled traffic route ignores stale failures after the route is edited", () => {
+  const start = map.indexOf("const calculateScheduledRoute=async");
+  const end = map.indexOf("const toggleTrackRecording=", start);
+  const scheduled = map.slice(start, end);
+  assert.ok(scheduled.includes('catch(error){if(requestId===routeRequestSequence.current)setRouteError('));
+  assert.ok(scheduled.includes('finally{if(requestId===routeRequestSequence.current)setRouteLoading(false);}'));
+});
