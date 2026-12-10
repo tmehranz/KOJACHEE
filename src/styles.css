@@ -2294,3 +2294,22 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .planner-history-item small{color:#7b887e;font-size:10px}
 .planner-history-item .secondary-action{min-height:34px;padding:7px 10px;flex-shrink:0}
 @media(max-width:600px){.planner-history-item{align-items:flex-start}.planner-history-item .secondary-action{font-size:10px;padding:7px 8px}}
+
+/* Trip workspace: independent, task-focused sections */
+.trip-workspace-tabs{display:flex;gap:7px;overflow-x:auto;padding:12px 0;margin:12px 0;border-top:1px solid #edf0e9;border-bottom:1px solid #edf0e9;scrollbar-width:thin}
+.trip-workspace-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:0 0 auto;min-height:42px;padding:9px 13px;border:1px solid #e4eae1;border-radius:12px;background:#fff;color:#5d7061;font:inherit;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap}
+.trip-workspace-tabs button.active{background:#eaf2e9;border-color:#9bb99e;color:#2e6240;box-shadow:0 2px 8px #315b3510}
+.trip-workspace-tabs button small{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 4px;border-radius:20px;background:#f0f3ee;color:#617465;font-size:9px}
+.trip-workspace-tabs button.active small{background:#d7e8d6;color:#315b3b}
+.trip-overview-panel{padding:16px;border:1px solid #e7ece3;border-radius:15px;background:#fffefa}
+.trip-overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}
+.trip-overview-grid>div{display:grid;gap:6px;padding:12px;border-radius:11px;background:#f6f8f3}
+.trip-overview-grid small{font-size:10px;color:#7a897d}.trip-overview-grid strong{font-size:14px;color:#315b3b}
+.trip-overview-panel>p{font-size:11px;line-height:1.9;color:#728074}
+.trip-overview-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.trip-overview-actions button{display:inline-flex;align-items:center;gap:6px;padding:9px 11px;border:1px solid #e1e9de;border-radius:10px;background:#fff;color:#42634a;font:inherit;font-size:10px;font-weight:800;cursor:pointer}
+.trip-members-panel,.trip-checklist-panel,.trip-budget-panel,.trip-itinerary-panel{margin-top:0}
+.trip-budget-panel{padding:16px;border:1px solid #e7ece3;border-radius:15px;background:#fffefa}
+.trip-itinerary-panel{padding:16px;border:1px solid #e7ece3;border-radius:15px;background:#fffefa}
+.trip-checklist-panel{padding:16px;border:1px solid #e7ece3;border-radius:15px;background:#fffefa}
+@media(max-width:650px){.trip-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trip-workspace-tabs{margin-inline:-2px}.trip-workspace-tabs button{padding:8px 10px;font-size:10px}.trip-overview-actions button{flex:1 1 calc(50% - 8px);justify-content:center}}
