@@ -13,9 +13,9 @@ const SETTINGS_GROUPS: Record<string, string[]> = {
   appearance: ["primaryColor","accentColor","pageBackground","luxuryBackground","luxuryPanel","luxuryText","headerTone","heroTone","cardTone","searchSurface","buttonTone","goldTone","borderTone","radiusScale","glowIntensity","backgroundTexture"],
   design: ["luxuryBackground","luxuryPanel","luxuryText","headerTone","heroTone","cardTone","searchSurface","buttonTone","goldTone","borderTone","forestTabTone","turquoiseTabTone","cherryTabTone","carbonTabTone","jadeTabTone","roseTabTone","goldTabTone","radiusScale","glowIntensity","backgroundTexture"],
   motion: ["motionEnabled","motionPage","motionScroll","motionHover","motionButtons","motionModals","motionSpeed"],
-  home: ["heroTitle","heroSubtitle","heroButton","heroImage","homeIntro","homeSections","tourismIntro","storeIntro"],
-  seo: ["seoTitle","seoDescription","seoKeywords","canonicalUrl","socialImage"],
-  operations: ["footerText","contactPhone","whatsapp","supportEmail","instagramUrl","maintenanceMode","maintenanceMessage","enableStore","enableTourism"]
+  home: ["heroEyebrow","heroTitle","heroDescription","heroButton","heroButtonTarget","heroImageUrl","homeSearchPlaceholder","homeSearchButton","homeDestinationsEyebrow","homeDestinationsTitle","homeDestinationsButton","homeFeature1Title","homeFeature1Description","homeFeature2Title","homeFeature2Description","homeFeature3Title","homeFeature3Description","homeShopEyebrow","homeShopTitle","homeShopDescription","homeShopButton","homePlannerEyebrow","homePlannerTitle","homePlannerDescription","homePlannerButton","tourismIntro","mapIntro","storeIntro","homeSectionOrder","showHomeHero","showHomeSearch","showHomeDestinations","showHomeFeatures","showHomeStore","showHomePlanner"],
+  seo: ["seoTitle","seoDescription"],
+  operations: ["footerText","announcement","contactPhone","whatsapp","supportEmail","instagramUrl","maintenanceMode","maintenanceMessage","enableStore","enableTourism","enableMap","enableTrips","navHomeLabel","navTourismLabel","navMapLabel","navStoreLabel","navTripsLabel","navOrder"]
 };
 function pickSettings(settings: SiteSettings, keys: string[]) {
   return Object.fromEntries(keys.filter(key => key in settings).map(key => [key, settings[key as keyof SiteSettings]]));
@@ -86,7 +86,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     try {
       const savedSettings = await savePublicSiteSettings(settings);
       onChange({ ...defaultSettings, ...savedSettings });
-      setNotice("تنظیمات بخش «" + (tabs.find(([id]) => id === section)?.[1] || section) + "» در پایگاه داده مرکزی ذخیره شد.");
+      setNotice("تنظیمات بخش «" + ({brand:"هویت برند",appearance:"رنگ و ظاهر",design:"طراحی اجزا",motion:"موشن‌گرافی",home:"صفحه اصلی",seo:"سئو و اطلاعات",operations:"عملیات و محتوا"}[section] || section) + "» در پایگاه داده مرکزی ذخیره شد.");
     } catch (error) {
       setNotice("ذخیره این بخش انجام نشد: " + (error instanceof Error ? error.message : "خطای نامشخص"));
     } finally { setSavingSettings(false); }
