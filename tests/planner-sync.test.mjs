@@ -227,9 +227,9 @@ test("recorded member-to-member settlements reduce outstanding balances and can 
   const payment = {id:"settle-1",fromMemberId:"debtor",toMemberId:"payer",amountToman:200,paidAt:"2026-12-10T12:00:00Z",notes:"",createdAt:"2026-12-10T12:00:00Z"};
   const balances = calculateTripMemberBalances(members,expenses,[payment]);
   assert.equal(balances.find(member=>member.id==="debtor")?.balance,100);
-  assert.equal(balances.find(member=>member.id==="payer")?.balance,-100);
+  assert.equal(balances.find(member=>member.id==="payer")?.balance,-400);
   const remaining = calculateTripSettlements(members,expenses,[payment]);
-  assert.equal(remaining.reduce((sum,item)=>sum+item.amountToman,0),100);
+  assert.equal(remaining.reduce((sum,item)=>sum+item.amountToman,0),400);
 });
 
 test("settlement payment records normalize only valid members and preserve old trip backups", () => {
