@@ -120,6 +120,8 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const [showTaskAdd, setShowTaskAdd] = useState(false);
   const [taskTitle, setTaskTitle] = useState("");
   const [taskCategory, setTaskCategory] = useState("قبل از حرکت");
+  const [taskPriority, setTaskPriority] = useState<TripTask["priority"]>("normal");
+  const [taskFilter, setTaskFilter] = useState<"all" | "open" | "done" | "overdue">("all");
   const [taskDate, setTaskDate] = useState(trip.startDate || localDate());
   const [taskTime, setTaskTime] = useState("");
   const [taskReminder, setTaskReminder] = useState("");
@@ -143,6 +145,9 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const filteredChecklist = checklist.filter(item => checklistStatusFilter === "all" || (checklistStatusFilter === "have" ? item.checked : !item.checked));
   const checklistCategories = ["عمومی", "مدارک و ارتباطات", "پوشاک", "کمپ و خواب", "آشپزی", "ایمنی و امداد", "خودرو و جاده", "تفریح و عکاسی", "کودکان", "متفرقه"];
   const tasks = trip.tasks || [];
+  const todayKey = localDate();
+  const filteredTasks = tasks.filter(item => taskFilter === "all" || (taskFilter === "open" ? !item.done : taskFilter === "done" ? item.done : !item.done && !!item.dueDate && item.dueDate < todayKey));
+  const overdueTaskCount = tasks.filter(item=>!item.done && !!item.dueDate && item.dueDate < todayKey).length;
   const stays = trip.stays || [];
   const expenses = trip.expenses || [];
   const activityCost = activities.reduce((sum, item) => sum + item.cost, 0);
@@ -232,10 +237,10 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
     event.preventDefault();
     const clean = taskTitle.trim(); if (!clean) return;
     const now = new Date().toISOString();
-    const task: TripTask = { id: makeId(), title: clean.slice(0,160), category: taskCategory, dueDate: taskDate, dueTime: taskTime,
+    const task: TripTask = { id: makeId(), title: clean.slice(0,160), category: taskCategory, priority: taskPriority, dueDate: taskDate, dueTime: taskTime,
       reminderAt: taskReminder ? new Date(taskReminder).toISOString() : "", notes: taskNotes.trim().slice(0,500), done: false, createdAt: now, updatedAt: now };
     updateTrip({ ...trip, tasks: [...tasks, task].sort((a,b)=>(a.dueDate||"9999").localeCompare(b.dueDate||"9999") || a.dueTime.localeCompare(b.dueTime)) });
-    setTaskTitle(""); setTaskNotes(""); setTaskTime(""); setTaskReminder(""); setShowTaskAdd(false);
+    setTaskTitle(""); setTaskNotes(""); setTaskTime(""); setTaskReminder(""); setTaskPriority("normal"); setShowTaskAdd(false);
   };
   const updateTask = (id: string, patch: Partial<TripTask>) => updateTrip({ ...trip, tasks: tasks.map(item => item.id === id ? { ...item, ...patch, updatedAt: new Date().toISOString() } : item) });
   const addStay = (event: FormEvent<HTMLFormElement>) => {
@@ -358,6 +363,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
         {showTaskAdd && <form className="trip-activity-form planner-entity-form" onSubmit={addTask}>
           <label className="trip-activity-title"><span>عنوان کار *</span><input value={taskTitle} onChange={e=>setTaskTitle(e.target.value)} maxLength={160} required placeholder="مثلاً تهیه بیمه مسافرتی"/></label>
           <label><span>دسته‌بندی</span><select value={taskCategory} onChange={e=>setTaskCategory(e.target.value)}>{["قبل از حرکت","حین سفر","بعد از سفر","رزرو و هماهنگی","ایمنی","عمومی"].map(x=><option key={x}>{x}</option>)}</select></label>
+          <label><span>اولویت</span><select value={taskPriority} onChange={e=>setTaskPriority(e.target.value as TripTask["priority"])}><option value="low">کم</option><option value="normal">معمولی</option><option value="high">زیاد</option><option value="urgent">فوری</option></select></label>
           <label><span>تاریخ سررسید</span><input type="date" value={taskDate} onChange={e=>setTaskDate(e.target.value)}/></label>
           <label><span>ساعت</span><input type="time" value={taskTime} onChange={e=>setTaskTime(e.target.value)}/></label>
           <label><span>یادآوری</span><input type="datetime-local" value={taskReminder} onChange={e=>setTaskReminder(e.target.value)}/></label>
@@ -366,13 +372,15 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
         </form>}
         <div className="trip-task-shortcuts"><button type="button" className="secondary-action" onClick={()=>onWorkspaceTabChange("checklist")}><Backpack size={15}/>چک‌لیست وسایل</button><button type="button" className="secondary-action" onClick={()=>onWorkspaceTabChange("itinerary")}><CalendarDays size={15}/>برنامه روزانه</button></div>
         <div className="trip-overview-grid"><div><small>کارهای باز</small><strong>{tasks.filter(x=>!x.done).length}</strong></div><div><small>وسایل باید تهیه کنم</small><strong>{checklist.filter(x=>!x.checked).length}</strong></div><div><small>فعالیت‌های باقی‌مانده</small><strong>{activities.filter(x=>!x.done).length}</strong></div></div>
-        {tasks.length ? <div className="planner-record-list">{tasks.map(item=><article className={"planner-record-card "+(item.done?"is-complete":"")} key={item.id}>
-          <label className="planner-record-check"><input type="checkbox" checked={item.done} onChange={()=>updateTask(item.id,{done:!item.done})}/><span><b>{item.title}</b><small>{item.category} · {item.dueDate||"بدون سررسید"} {item.dueTime} {item.reminderAt?"· یادآور "+new Date(item.reminderAt).toLocaleString("fa-IR"):""}</small></span></label>
+        <div className="planner-task-filters" role="group" aria-label="فیلتر کارها">{([{id:"all",label:"همه",count:tasks.length},{id:"open",label:"باز",count:tasks.filter(x=>!x.done).length},{id:"overdue",label:"عقب‌افتاده",count:overdueTaskCount},{id:"done",label:"انجام‌شده",count:tasks.filter(x=>x.done).length}] as const).map(item=><button type="button" key={item.id} className={taskFilter===item.id?"is-active":""} onClick={()=>setTaskFilter(item.id)}>{item.label}<b>{item.count}</b></button>)}</div>
+        {tasks.length ? <div className="planner-record-list">{filteredTasks.map(item=><article className={"planner-record-card "+(item.done?"is-complete":"")} key={item.id}>
+          <label className="planner-record-check"><input type="checkbox" checked={item.done} onChange={()=>updateTask(item.id,{done:!item.done})}/><span><b>{item.title}</b><small>{item.category} · {item.dueDate||"بدون سررسید"} {item.dueTime} {item.reminderAt?"· یادآور "+new Date(item.reminderAt).toLocaleString("fa-IR"):""}</small><span className={"planner-priority planner-priority-"+item.priority}>{({low:"اولویت کم",normal:"معمولی",high:"اولویت زیاد",urgent:"فوری"} as const)[item.priority]}</span>{!item.done && item.dueDate && item.dueDate < todayKey && <span className="planner-overdue-label">عقب‌افتاده</span>}</span></label>
           <button type="button" className="secondary-action" onClick={()=>setEditingTaskId(editingTaskId===item.id?null:item.id)}>{editingTaskId===item.id?"بستن ویرایش":"ویرایش"}</button>
           <button type="button" className="secondary-action" onClick={()=>updateTrip({...trip,tasks:tasks.filter(x=>x.id!==item.id)})}><X size={14}/>حذف</button>
           {editingTaskId===item.id && <div className="planner-inline-editor">
             <label>عنوان<input value={item.title} onChange={e=>updateTask(item.id,{title:e.target.value})}/></label>
             <label>دسته<select value={item.category} onChange={e=>updateTask(item.id,{category:e.target.value})}>{["قبل از حرکت","حین سفر","بعد از سفر","رزرو و هماهنگی","ایمنی","عمومی"].map(x=><option key={x}>{x}</option>)}</select></label>
+            <label>اولویت<select value={item.priority} onChange={e=>updateTask(item.id,{priority:e.target.value as TripTask["priority"]})}><option value="low">کم</option><option value="normal">معمولی</option><option value="high">زیاد</option><option value="urgent">فوری</option></select></label>
             <label>تاریخ<input type="date" value={item.dueDate} onChange={e=>updateTask(item.id,{dueDate:e.target.value})}/></label>
             <label>ساعت<input type="time" value={item.dueTime} onChange={e=>updateTask(item.id,{dueTime:e.target.value})}/></label>
             <label>یادآوری<input type="datetime-local" value={item.reminderAt?new Date(item.reminderAt).toISOString().slice(0,16):""} onChange={e=>updateTask(item.id,{reminderAt:e.target.value?new Date(e.target.value).toISOString():""})}/></label>
