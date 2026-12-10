@@ -11,7 +11,7 @@ test("tourism and store pages are split from the initial application bundle", ()
     assert.ok(app.includes("<Suspense fallback="), name + " should have a loading boundary");
     assert.ok(pages.includes("export function " + name + "("), name + " should be exported");
   }
-  assert.ok(pages.includes("list of published"));
+  assert.ok(pages.includes("منتشرشده کجاچی"));
   assert.ok(pages.includes("loading=\"lazy\""));
   assert.ok(!app.includes('tab === "tourism" && <>'));
   assert.ok(!app.includes('tab === "store" && <>'));
