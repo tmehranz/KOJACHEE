@@ -8,7 +8,7 @@ import {
   X, Tent, Route, Upload, ChartNoAxesCombined
 } from "lucide-react";
 import { destinations, products, toman } from "./data";
-import { CustomerAccountModal } from "./components/PublicModals";
+import { CustomerAccountModal } from "./components/CustomerAccountModal";
 const AdminAuthGate = lazy(() => import("./components/AdminAuthGate"));
 const AdminConsole = lazy(() => import("./components/AdminConsole"));
 const MapExplorer = lazy(() => import("./components/MapExplorer"));
