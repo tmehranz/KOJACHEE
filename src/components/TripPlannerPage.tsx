@@ -151,7 +151,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const [stayCheckIn, setStayCheckIn] = useState(trip.startDate || "");
   const [stayCheckOut, setStayCheckOut] = useState(trip.endDate || "");
   const [stayAmount, setStayAmount] = useState("");
-  const [stayPaidAmount, setStayPaidAmount] = useState("");
+  const [stayPaidInput, setStayPaidInput] = useState("");
   const [stayCode, setStayCode] = useState("");
   const [stayNotes, setStayNotes] = useState("");
   const [checklistStatusFilter, setChecklistStatusFilter] = useState<"all" | "have" | "missing">("all");
@@ -319,13 +319,13 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
     const amount = stayAmount.trim() ? parseTomanInput(stayAmount) : 0;
     if (!clean || !Number.isSafeInteger(amount) || amount < 0 || amount > 1_000_000_000_000 || (stayCheckIn && stayCheckOut && stayCheckOut < stayCheckIn)) return;
     const now = new Date().toISOString();
-    const paidAmountToman = stayPaidAmount.trim() ? parseTomanInput(stayPaidAmount) : 0;
+    const paidAmountToman = stayPaidInput.trim() ? parseTomanInput(stayPaidInput) : 0;
     if (!Number.isSafeInteger(paidAmountToman) || paidAmountToman < 0 || paidAmountToman > amount) return;
     const stay: TripStay = { id: makeId(), title: clean.slice(0,160), provider: stayProvider.trim().slice(0,120), kind: stayKind,
       location: stayLocation.trim().slice(0,200), checkIn: stayCheckIn, checkOut: stayCheckOut, amountToman: amount, paidAmountToman,
       confirmationCode: stayCode.trim().slice(0,100), status: "planned", notes: stayNotes.trim().slice(0,500), createdAt: now, updatedAt: now };
     updateTrip({ ...trip, stays: [...stays, stay] });
-    setStayTitle(""); setStayProvider(""); setStayLocation(""); setStayAmount(""); setStayPaidAmount(""); setStayCode(""); setStayNotes(""); setShowStayAdd(false);
+    setStayTitle(""); setStayProvider(""); setStayLocation(""); setStayAmount(""); setStayPaidInput(""); setStayCode(""); setStayNotes(""); setShowStayAdd(false);
   };
   const updateStay = (id: string, patch: Partial<TripStay>) => updateTrip({ ...trip, stays: stays.map(item => item.id === id ? { ...item, ...patch, updatedAt: new Date().toISOString() } : item) });
   const exportTripReport = () => {
@@ -480,7 +480,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
           <label><span>ورود</span><input type="date" value={stayCheckIn} onChange={e=>setStayCheckIn(e.target.value)}/></label>
           <label><span>خروج</span><input type="date" value={stayCheckOut} onChange={e=>setStayCheckOut(e.target.value)}/></label>
           <label><span>مبلغ کل (تومان)</span><input inputMode="numeric" value={stayAmount} onChange={e=>setStayAmount(e.target.value)}/></label>
-          <label><span>مبلغ پرداخت‌شده (تومان)</span><input inputMode="numeric" value={stayPaidAmount} onChange={e=>setStayPaidAmount(e.target.value)} placeholder="بیعانه یا تسویه‌شده"/></label>
+          <label><span>مبلغ پرداخت‌شده (تومان)</span><input inputMode="numeric" value={stayPaidInput} onChange={e=>setStayPaidInput(e.target.value)} placeholder="بیعانه یا تسویه‌شده"/></label>
           <label><span>کد رزرو</span><input value={stayCode} onChange={e=>setStayCode(e.target.value)} maxLength={100}/></label>
           <label className="field-wide"><span>توضیحات</span><input value={stayNotes} onChange={e=>setStayNotes(e.target.value)} maxLength={500}/></label>
           <button type="submit" className="primary"><Plus size={15}/>ذخیره رزرو</button>
