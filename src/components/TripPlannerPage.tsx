@@ -2,7 +2,7 @@ import { useState, type ReactNode, type FormEvent } from "react";
 import { ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Download, MapPin, Plus, Route, Trash2, Upload, X, Wallet, Clock3, Users, CarFront, Tent, ChevronDown, ListChecks, BedDouble, PieChart, RotateCcw } from "lucide-react";
 import { toman } from "../data";
 import { calculateTripMemberBalances, calculateTripSettlements, splitTripExpense } from "../lib/planner-sync";
-import type { PlannerTrip, PlannerPackingItem, TripActivity, TripExpense, TripChecklistItem } from "../lib/planner-sync";
+import type { PlannerTrip, PlannerPackingItem, TripActivity, TripExpense, TripChecklistItem, TripTask, TripStay } from "../lib/planner-sync";
 export type { TripActivity } from "../lib/planner-sync";
 export type TripPlan = PlannerTrip;
 export type PackingItem = PlannerPackingItem;
@@ -111,14 +111,35 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const [editTripType, setEditTripType] = useState(trip.tripType);
   const [editTransport, setEditTransport] = useState(trip.transportMode);
   const [checklistTitle, setChecklistTitle] = useState("");
-  const [checklistCategory, setChecklistCategory] = useState("ضروری");
+  const [checklistCategory, setChecklistCategory] = useState("عمومی");
+  const [showChecklistAdd, setShowChecklistAdd] = useState(false);
+  const [showActivityAdd, setShowActivityAdd] = useState(false);
+  const [showTaskAdd, setShowTaskAdd] = useState(false);
+  const [taskTitle, setTaskTitle] = useState("");
+  const [taskCategory, setTaskCategory] = useState("قبل از حرکت");
+  const [taskDate, setTaskDate] = useState(trip.startDate || localDate());
+  const [taskTime, setTaskTime] = useState("");
+  const [taskReminder, setTaskReminder] = useState("");
+  const [taskNotes, setTaskNotes] = useState("");
+  const [showStayAdd, setShowStayAdd] = useState(false);
+  const [stayTitle, setStayTitle] = useState("");
+  const [stayProvider, setStayProvider] = useState("");
+  const [stayKind, setStayKind] = useState<TripStay["kind"]>("hotel");
+  const [stayLocation, setStayLocation] = useState("");
+  const [stayCheckIn, setStayCheckIn] = useState(trip.startDate || "");
+  const [stayCheckOut, setStayCheckOut] = useState(trip.endDate || "");
+  const [stayAmount, setStayAmount] = useState("");
+  const [stayCode, setStayCode] = useState("");
+  const [stayNotes, setStayNotes] = useState("");
   const [checklistStatusFilter, setChecklistStatusFilter] = useState<"all" | "have" | "missing">("all");
   const activities = trip.activities || [];
   const members = trip.members || [];
   const checklist = trip.checklist || [];
   const checklistDone = checklist.filter(item => item.checked).length;
   const filteredChecklist = checklist.filter(item => checklistStatusFilter === "all" || (checklistStatusFilter === "have" ? item.checked : !item.checked));
-  const checklistCategories = ["ضروری", "پوشاک", "کمپ و خواب", "آشپزی", "ایمنی", "متفرقه"];
+  const checklistCategories = ["عمومی", "مدارک و ارتباطات", "پوشاک", "کمپ و خواب", "آشپزی", "ایمنی و امداد", "خودرو و جاده", "تفریح و عکاسی", "کودکان", "متفرقه"];
+  const tasks = trip.tasks || [];
+  const stays = trip.stays || [];
   const expenses = trip.expenses || [];
   const activityCost = activities.reduce((sum, item) => sum + item.cost, 0);
   const expenseCost = expenses.reduce((sum, item) => sum + item.amountToman, 0);
@@ -200,13 +221,55 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const removeExpense = (id: string) => updateTrip({ ...trip, expenses: expenses.filter(item => item.id !== id) });
   const toggleActivity = (id: string) => updateTrip({ ...trip, activities: activities.map(item => item.id === id ? { ...item, done: !item.done, updatedAt: new Date().toISOString() } : item) });
   const removeActivity = (id: string) => updateTrip({ ...trip, activities: activities.filter(item => item.id !== id) });
+  const addTask = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const clean = taskTitle.trim(); if (!clean) return;
+    const now = new Date().toISOString();
+    const task: TripTask = { id: makeId(), title: clean.slice(0,160), category: taskCategory, dueDate: taskDate, dueTime: taskTime,
+      reminderAt: taskReminder ? new Date(taskReminder).toISOString() : "", notes: taskNotes.trim().slice(0,500), done: false, createdAt: now, updatedAt: now };
+    updateTrip({ ...trip, tasks: [...tasks, task].sort((a,b)=>(a.dueDate||"9999").localeCompare(b.dueDate||"9999") || a.dueTime.localeCompare(b.dueTime)) });
+    setTaskTitle(""); setTaskNotes(""); setTaskTime(""); setTaskReminder(""); setShowTaskAdd(false);
+  };
+  const updateTask = (id: string, patch: Partial<TripTask>) => updateTrip({ ...trip, tasks: tasks.map(item => item.id === id ? { ...item, ...patch, updatedAt: new Date().toISOString() } : item) });
+  const addStay = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const clean = stayTitle.trim();
+    const amount = stayAmount.trim() ? parseTomanInput(stayAmount) : 0;
+    if (!clean || !Number.isSafeInteger(amount) || amount < 0 || amount > 1_000_000_000_000 || (stayCheckIn && stayCheckOut && stayCheckOut < stayCheckIn)) return;
+    const now = new Date().toISOString();
+    const stay: TripStay = { id: makeId(), title: clean.slice(0,160), provider: stayProvider.trim().slice(0,120), kind: stayKind,
+      location: stayLocation.trim().slice(0,200), checkIn: stayCheckIn, checkOut: stayCheckOut, amountToman: amount,
+      confirmationCode: stayCode.trim().slice(0,100), status: "planned", notes: stayNotes.trim().slice(0,500), createdAt: now, updatedAt: now };
+    updateTrip({ ...trip, stays: [...stays, stay] });
+    setStayTitle(""); setStayProvider(""); setStayLocation(""); setStayAmount(""); setStayCode(""); setStayNotes(""); setShowStayAdd(false);
+  };
+  const updateStay = (id: string, patch: Partial<TripStay>) => updateTrip({ ...trip, stays: stays.map(item => item.id === id ? { ...item, ...patch, updatedAt: new Date().toISOString() } : item) });
+  const exportTripReport = () => {
+    const lines = [
+      "گزارش سفر کجاچی", "عنوان: " + trip.title, "مقصد: " + (destination ? destination.name + "، " + destination.province : "ثبت نشده"),
+      "تاریخ: " + (trip.startDate || "—") + " تا " + (trip.endDate || "—"), "نوع سفر: " + tripTypeLabels[trip.tripType],
+      "", "خلاصه", "هم‌سفران: " + members.length, "فعالیت‌ها: " + activities.length + " (انجام‌شده: " + completed + ")",
+      "کارها: " + tasks.length + " (انجام‌شده: " + tasks.filter(x=>x.done).length + ")",
+      "وسایل: " + checklist.length + " (داریمش: " + checklistDone + "، باید تهیه کنم: " + (checklist.length-checklistDone) + ")",
+      "رزروها: " + stays.length, "هزینه ثبت‌شده: " + toman(expenseCost), "پرداخت‌شده: " + toman(paidCost),
+      "بودجه: " + (trip.budgetToman === null ? "تعیین نشده" : toman(trip.budgetToman)),
+      "", "برنامه زمان‌بندی", ...activities.map(x=>x.date+" "+x.time+" | "+x.title+" | "+x.location+" | "+(x.done?"انجام شد":"در انتظار")),
+      "", "کارها و یادآورها", ...tasks.map(x=>x.title+" | "+x.category+" | "+x.dueDate+" "+x.dueTime+" | "+(x.done?"انجام شد":"باز")+" | "+x.notes),
+      "", "رزروها و اقامت", ...stays.map(x=>x.title+" | "+x.provider+" | "+x.location+" | "+x.checkIn+" تا "+x.checkOut+" | "+toman(x.amountToman)+" | "+x.status+" | کد: "+x.confirmationCode),
+      "", "هزینه‌ها", ...expenses.map(x=>(x.expenseDate||"")+" | "+x.title+" | "+x.category+" | "+toman(x.amountToman)+" | "+(x.paid?"پرداخت‌شده":"پرداخت‌نشده")),
+      "", "چک‌لیست", ...checklist.map(x=>x.title+" | "+x.category+" | "+(x.checked?"داریمش":"باید تهیه کنم"))
+    ];
+    const blob = new Blob(["\\uFEFF"+lines.join("\\n")], {type:"text/plain;charset=utf-8"});
+    const url = URL.createObjectURL(blob); const anchor = document.createElement("a");
+    anchor.href=url; anchor.download="kojachee-trip-report-"+trip.id+".txt"; document.body.appendChild(anchor); anchor.click(); anchor.remove(); window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
   const addChecklistItem = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); const clean = checklistTitle.trim();
     const normalized = (value: string) => value.normalize("NFKC").replace(/[يى]/g, "ی").replace(/ك/g, "ک").replace(/\\s+/g, " ").trim().toLocaleLowerCase("fa");
     if (!clean || checklist.some(item => normalized(item.title) === normalized(clean))) return;
     const now = new Date().toISOString();
     const item: TripChecklistItem = { id: "trip-pack-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), title: clean.slice(0, 120), category: checklistCategory, checked: false, createdAt: now, updatedAt: now };
-    updateTrip({ ...trip, checklist: [...checklist, item] }); setChecklistTitle("");
+    updateTrip({ ...trip, checklist: [...checklist, item] }); setChecklistTitle(""); setShowChecklistAdd(false);
   };
   const toggleChecklistItem = (id: string) => updateTrip({ ...trip, checklist: checklist.map(item => item.id === id ? { ...item, checked: !item.checked, updatedAt: new Date().toISOString() } : item) });
   const deleteChecklistItem = (id: string) => updateTrip({ ...trip, checklist: checklist.filter(item => item.id !== id) });
