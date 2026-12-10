@@ -23,7 +23,7 @@ test("map has a draggable access sheet and persistent bottom navigation", () => 
 test("map has a dedicated working tab to return to the main site", () => {
   assert.match(component, /className="kojachee-map-return-site"/);
   assert.match(component, /بازگشت به سایت اصلی کجاچی/);
-  assert.match(app, /<MapExplorer onExit=\{\(\) => go\("home"\)\}\/>/);
+  assert.match(app, /<MapExplorer onExit=\{goBack\}\/>/);
   assert.match(styles, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
 });
 
