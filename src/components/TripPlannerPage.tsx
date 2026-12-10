@@ -35,7 +35,8 @@ function calendarDateTime(date: string, time: string, addMinutes = 0): string {
     pad(value.getUTCHours()) + pad(value.getUTCMinutes()) + "00";
 }
 function exportTripCalendar(trip: TripPlan): void {
-  if (!trip.activities.length) return;
+  const scheduledTasks = (trip.tasks || []).filter(task => task.dueDate);
+  if (!trip.activities.length && !scheduledTasks.length) return;
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const lines = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//KOJACHEE//Trip Planner//FA",
@@ -54,6 +55,19 @@ function exportTripCalendar(trip: TripPlan): void {
       "LOCATION:" + escapeCalendarText(activity.location || ""),
       "DESCRIPTION:" + escapeCalendarText([activityLabels[activity.kind], activity.notes].filter(Boolean).join(" · ")),
       "STATUS:" + (activity.done ? "CONFIRMED" : "TENTATIVE"),
+      "END:VEVENT"
+    );
+  }
+  for (const task of scheduledTasks) {
+    lines.push(
+      "BEGIN:VEVENT",
+      "UID:" + escapeCalendarText(task.id) + "@tasks.kojachee.app",
+      "DTSTAMP:" + stamp,
+      "DTSTART;TZID=Asia/Tehran:" + calendarDateTime(task.dueDate, task.dueTime),
+      "DTEND;TZID=Asia/Tehran:" + calendarDateTime(task.dueDate, task.dueTime, 30),
+      "SUMMARY:" + escapeCalendarText(trip.title + " · کار: " + task.title),
+      "DESCRIPTION:" + escapeCalendarText([task.category, "اولویت: " + task.priority, task.assignedMemberId ? "مسئول: " + (trip.members || []).find(member=>member.id===task.assignedMemberId)?.name : "", task.notes].filter(Boolean).join(" · ")),
+      "STATUS:" + (task.done ? "CONFIRMED" : "TENTATIVE"),
       "END:VEVENT"
     );
   }
@@ -137,6 +151,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const [stayCheckIn, setStayCheckIn] = useState(trip.startDate || "");
   const [stayCheckOut, setStayCheckOut] = useState(trip.endDate || "");
   const [stayAmount, setStayAmount] = useState("");
+  const [stayPaidAmount, setStayPaidAmount] = useState("");
   const [stayCode, setStayCode] = useState("");
   const [stayNotes, setStayNotes] = useState("");
   const [checklistStatusFilter, setChecklistStatusFilter] = useState<"all" | "have" | "missing">("all");
@@ -206,6 +221,8 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const activityCost = activities.reduce((sum, item) => sum + item.cost, 0);
   const expenseCost = expenses.reduce((sum, item) => sum + item.amountToman, 0);
   const stayCost = stays.reduce((sum, item) => sum + item.amountToman, 0);
+  const stayPaidAmount = stays.reduce((sum, item) => sum + item.paidAmountToman, 0);
+  const stayRemainingAmount = Math.max(0, stayCost - stayPaidAmount);
   const estimatedCost = activityCost + expenseCost + stayCost;
   const paidCost = expenses.filter(item => item.paid).reduce((sum, item) => sum + item.amountToman, 0);
   const completed = activities.filter(item => item.done).length;
@@ -302,11 +319,13 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
     const amount = stayAmount.trim() ? parseTomanInput(stayAmount) : 0;
     if (!clean || !Number.isSafeInteger(amount) || amount < 0 || amount > 1_000_000_000_000 || (stayCheckIn && stayCheckOut && stayCheckOut < stayCheckIn)) return;
     const now = new Date().toISOString();
+    const paidAmountToman = stayPaidAmount.trim() ? parseTomanInput(stayPaidAmount) : 0;
+    if (!Number.isSafeInteger(paidAmountToman) || paidAmountToman < 0 || paidAmountToman > amount) return;
     const stay: TripStay = { id: makeId(), title: clean.slice(0,160), provider: stayProvider.trim().slice(0,120), kind: stayKind,
-      location: stayLocation.trim().slice(0,200), checkIn: stayCheckIn, checkOut: stayCheckOut, amountToman: amount,
+      location: stayLocation.trim().slice(0,200), checkIn: stayCheckIn, checkOut: stayCheckOut, amountToman: amount, paidAmountToman,
       confirmationCode: stayCode.trim().slice(0,100), status: "planned", notes: stayNotes.trim().slice(0,500), createdAt: now, updatedAt: now };
     updateTrip({ ...trip, stays: [...stays, stay] });
-    setStayTitle(""); setStayProvider(""); setStayLocation(""); setStayAmount(""); setStayCode(""); setStayNotes(""); setShowStayAdd(false);
+    setStayTitle(""); setStayProvider(""); setStayLocation(""); setStayAmount(""); setStayPaidAmount(""); setStayCode(""); setStayNotes(""); setShowStayAdd(false);
   };
   const updateStay = (id: string, patch: Partial<TripStay>) => updateTrip({ ...trip, stays: stays.map(item => item.id === id ? { ...item, ...patch, updatedAt: new Date().toISOString() } : item) });
   const exportTripReport = () => {
@@ -315,6 +334,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
       "تاریخ: " + (trip.startDate || "—") + " تا " + (trip.endDate || "—"), "نوع سفر: " + tripTypeLabels[trip.tripType],
       "", "خلاصه", "هم‌سفران: " + members.length, "فعالیت‌ها: " + activities.length + " (انجام‌شده: " + completed + ")",
       "کارها: " + tasks.length + " (انجام‌شده: " + tasks.filter(x=>x.done).length + ")",
+      "رزروها: " + stays.length + "، مبلغ کل: " + stayCost + " تومان، پرداخت‌شده: " + stayPaidAmount + " تومان، مانده: " + stayRemainingAmount + " تومان",
       "وسایل: " + checklist.length + " (داریمش: " + checklistDone + "، باید تهیه کنم: " + (checklist.length-checklistDone) + ")",
       "رزروها: " + stays.length, "هزینه ثبت‌شده: " + toman(expenseCost), "هزینه اقامت: " + toman(stayCost), "پرداخت‌شده: " + toman(paidCost),
       "بودجه: " + (trip.budgetToman === null ? "تعیین نشده" : toman(trip.budgetToman)),
@@ -460,13 +480,14 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
           <label><span>ورود</span><input type="date" value={stayCheckIn} onChange={e=>setStayCheckIn(e.target.value)}/></label>
           <label><span>خروج</span><input type="date" value={stayCheckOut} onChange={e=>setStayCheckOut(e.target.value)}/></label>
           <label><span>مبلغ کل (تومان)</span><input inputMode="numeric" value={stayAmount} onChange={e=>setStayAmount(e.target.value)}/></label>
+          <label><span>مبلغ پرداخت‌شده (تومان)</span><input inputMode="numeric" value={stayPaidAmount} onChange={e=>setStayPaidAmount(e.target.value)} placeholder="بیعانه یا تسویه‌شده"/></label>
           <label><span>کد رزرو</span><input value={stayCode} onChange={e=>setStayCode(e.target.value)} maxLength={100}/></label>
           <label className="field-wide"><span>توضیحات</span><input value={stayNotes} onChange={e=>setStayNotes(e.target.value)} maxLength={500}/></label>
           <button type="submit" className="primary"><Plus size={15}/>ذخیره رزرو</button>
         </form>}
         {stays.length ? <div className="planner-record-list">{stays.map(item=><article className="planner-record-card" key={item.id}>
           <div><b>{item.title}</b><small>{item.provider||"ارائه‌دهنده ثبت نشده"} · {item.location||"مکان ثبت نشده"} · {item.checkIn||"—"} تا {item.checkOut||"—"}</small></div>
-          <strong>{toman(item.amountToman)}</strong>
+          <div className="planner-stay-payment"><strong>{toman(item.amountToman)}</strong><small>پرداخت: {toman(item.paidAmountToman)} · مانده: {toman(Math.max(0,item.amountToman-item.paidAmountToman))}</small></div>
           <label><span>وضعیت</span><select value={item.status} onChange={e=>updateStay(item.id,{status:e.target.value as TripStay["status"]})}><option value="planned">در انتظار</option><option value="confirmed">تأییدشده</option><option value="cancelled">لغوشده</option><option value="completed">انجام‌شده</option></select></label>
           <button type="button" className="secondary-action" onClick={()=>setEditingStayId(editingStayId===item.id?null:item.id)}>{editingStayId===item.id?"بستن ویرایش":"ویرایش"}</button>
           <button type="button" className="secondary-action" onClick={()=>updateTrip({...trip,stays:stays.filter(x=>x.id!==item.id)})}><X size={14}/>حذف</button>
@@ -477,7 +498,8 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
             <label>مکان<input value={item.location} onChange={e=>updateStay(item.id,{location:e.target.value})}/></label>
             <label>ورود<input type="date" value={item.checkIn} onChange={e=>updateStay(item.id,{checkIn:e.target.value})}/></label>
             <label>خروج<input type="date" value={item.checkOut} onChange={e=>updateStay(item.id,{checkOut:e.target.value})}/></label>
-            <label>مبلغ<input inputMode="numeric" value={String(item.amountToman)} onChange={e=>updateStay(item.id,{amountToman:parseTomanInput(e.target.value)})}/></label>
+            <label>مبلغ کل<input inputMode="numeric" value={String(item.amountToman)} onChange={e=>updateStay(item.id,{amountToman:parseTomanInput(e.target.value),paidAmountToman:Math.min(item.paidAmountToman,parseTomanInput(e.target.value))})}/></label>
+            <label>پرداخت‌شده<input inputMode="numeric" value={String(item.paidAmountToman)} onChange={e=>updateStay(item.id,{paidAmountToman:Math.min(item.amountToman,Math.max(0,parseTomanInput(e.target.value)))})}/></label>
             <label>کد رزرو<input value={item.confirmationCode} onChange={e=>updateStay(item.id,{confirmationCode:e.target.value})}/></label>
             <label className="field-wide">توضیحات<input value={item.notes} onChange={e=>updateStay(item.id,{notes:e.target.value})}/></label>
           </div>}
@@ -486,7 +508,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
       {activeWorkspaceTab === "reports" && <section className="trip-reports-panel">
         <div className="trip-budget-head"><div><span className="eyebrow">گزارش سفر</span><b>داشبورد تحلیلی سفر</b></div><PieChart size={20}/></div>
         <div className="planner-create-action"><button type="button" className="primary" onClick={exportTripReport}><Download size={16}/>دریافت نسخه نوشتاری گزارش (TXT)</button></div>
-        <div className="trip-overview-grid"><div><small>بودجه مصوب</small><strong>{trip.budgetToman!==null?toman(trip.budgetToman):"تعیین نشده"}</strong></div><div><small>هزینه ثبت‌شده</small><strong>{toman(expenseCost)}</strong></div><div><small>پرداخت‌شده</small><strong>{toman(paidCost)}</strong></div><div><small>مانده بودجه</small><strong>{trip.budgetToman!==null?toman(budgetLeft):"—"}</strong></div><div><small>اعضا</small><strong>{members.length} نفر</strong></div><div><small>پیشرفت برنامه</small><strong>{activities.length?Math.round(completed/activities.length*100):0}٪</strong></div></div>
+        <div className="trip-overview-grid"><div><small>بودجه مصوب</small><strong>{trip.budgetToman!==null?toman(trip.budgetToman):"تعیین نشده"}</strong></div><div><small>هزینه ثبت‌شده</small><strong>{toman(expenseCost)}</strong></div><div><small>پرداخت‌شده</small><strong>{toman(paidCost+stayPaidAmount)}</strong></div><div><small>مانده پرداخت رزروها</small><strong>{toman(stayRemainingAmount)}</strong></div><div><small>مانده بودجه</small><strong>{trip.budgetToman!==null?toman(budgetLeft):"—"}</strong></div><div><small>اعضا</small><strong>{members.length} نفر</strong></div><div><small>پیشرفت برنامه</small><strong>{activities.length?Math.round(completed/activities.length*100):0}٪</strong></div></div>
         <div className="planner-report-charts">
           <section className="planner-report-chart"><h4>ترکیب هزینه‌ها</h4>{chartEntries.length ? chartEntries.map(([name,value])=><div className="planner-bar-row" key={name}><span>{name}</span><i><b style={{width:(value/Math.max(1,chartTotal)*100)+"%"}}/></i><strong>{toman(value)}</strong></div>) : <small>پس از ثبت هزینه، نمودار ساخته می‌شود.</small>}</section>
           <section className="planner-report-chart"><h4>پیشرفت برنامه</h4>{[["انجام‌شده",completed],["باقی‌مانده",activities.length-completed]].map(([name,value])=><div className="planner-bar-row" key={name}><span>{name}</span><i><b style={{width:(Number(value)/Math.max(1,activities.length)*100)+"%"}}/></i><strong>{value}</strong></div>)}</section>
@@ -568,7 +590,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
           </section>
       }
       {activeWorkspaceTab === "itinerary" && <section className="trip-itinerary-panel">
-            <div className="trip-budget-head"><div><span className="eyebrow">زمان‌بندی روزانه</span><b>فعالیت‌ها و توقف‌های سفر</b></div><button type="button" className="secondary-action trip-calendar-export" disabled={!activities.length} onClick={() => exportTripCalendar(trip)} title={activities.length ? "دریافت فایل تقویم برای Google Calendar و تقویم گوشی" : "ابتدا فعالیتی به برنامه سفر اضافه کن"}><Download size={15}/>دانلود تقویم</button></div>
+            <div className="trip-budget-head"><div><span className="eyebrow">زمان‌بندی روزانه</span><b>فعالیت‌ها و توقف‌های سفر</b></div><button type="button" className="secondary-action trip-calendar-export" disabled={!activities.length && !tasks.some(task=>task.dueDate)} onClick={() => exportTripCalendar(trip)} title={activities.length || tasks.some(task=>task.dueDate) ? "دریافت فعالیت‌ها و کارهای سررسیددار برای تقویم گوشی" : "ابتدا فعالیت یا کار سررسیددار ثبت کن"}><Download size={15}/>دانلود تقویم</button></div>
             <div className="planner-create-action"><button type="button" className="primary" onClick={()=>setShowActivityAdd(v=>!v)}><Plus size={16}/>{showActivityAdd?"بستن فرم فعالیت":"افزودن فعالیت جدید"}</button></div>
             {showActivityAdd && <form className="trip-activity-form" onSubmit={addActivity}>
               <label className="trip-activity-title"><span>عنوان فعالیت *</span><input value={title} onChange={event => setTitle(event.target.value)} maxLength={120} placeholder="مثلاً حرکت به سمت آبشار" required/></label>
