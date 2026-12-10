@@ -89,6 +89,10 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const [expenseDescription, setExpenseDescription] = useState("shared");
   const [expenseSplitMode, setExpenseSplitMode] = useState<"equal" | "child_half">("equal");
   const [expenseAmount, setExpenseAmount] = useState("");
+  const [expenseDate, setExpenseDate] = useState(localDate());
+  const [expensePaymentMethod, setExpensePaymentMethod] = useState<NonNullable<TripExpense["paymentMethod"]>>("cash");
+  const [expenseVendor, setExpenseVendor] = useState("");
+  const [expenseReference, setExpenseReference] = useState("");
   const [expenseNote, setExpenseNote] = useState("");
   const [expensePayer, setExpensePayer] = useState("");
   const [excludedMemberIds, setExcludedMemberIds] = useState<string[]>([]);
@@ -168,10 +172,11 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
       id: "expense-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8),
       title: expenseTitle.trim().slice(0, 120) || expenseCategory, category: expenseCategory, amountToman,
       note: expenseNote.trim().slice(0, 240), descriptionKey: expenseDescription, splitMode: expenseSplitMode, paid: false,
-      paidByMemberId: expensePayer, excludedMemberIds: [...excludedMemberIds], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+      paidByMemberId: expensePayer, excludedMemberIds: [...excludedMemberIds], expenseDate, paymentMethod: expensePaymentMethod,
+      vendor: expenseVendor.trim().slice(0,120), reference: expenseReference.trim().slice(0,120), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
     };
     updateTrip({ ...trip, expenses: [...expenses, expense] });
-    setExpenseTitle(""); setExpenseAmount(""); setExpenseNote(""); setExcludedMemberIds([]); setExpenseDescription("shared"); setExpenseSplitMode("equal");
+    setExpenseTitle(""); setExpenseAmount(""); setExpenseNote(""); setExpenseVendor(""); setExpenseReference(""); setExpenseDate(localDate()); setExpensePaymentMethod("cash"); setExpensePayer(""); setExcludedMemberIds([]); setExpenseDescription("shared"); setExpenseSplitMode("equal");
   };
   const updateExpense = (id: string, patch: Partial<TripExpense>) => updateTrip({ ...trip, expenses: expenses.map(item => item.id === id ? { ...item, ...patch, updatedAt: new Date().toISOString() } : item) });
   const addMember = (event: FormEvent<HTMLFormElement>) => {
@@ -301,6 +306,10 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
               <label><span>نام هزینه *</span><input value={expenseTitle} onChange={event => setExpenseTitle(event.target.value)} maxLength={120} placeholder="مثلاً خرید مواد غذایی" required/></label>
               <label><span>دسته هزینه</span><select value={expenseCategory} onChange={event => setExpenseCategory(event.target.value)}>{expenseCategories.map(item => <option key={item}>{item}</option>)}</select></label>
               <label><span>مبلغ کل (تومان)</span><input inputMode="numeric" value={expenseAmount} onChange={event => setExpenseAmount(event.target.value)} placeholder="مثلاً ۲۵۰۰۰۰" required/></label>
+              <label><span>تاریخ وقوع هزینه</span><input type="date" value={expenseDate} onChange={event => setExpenseDate(event.target.value)} required/></label>
+              <label><span>روش پرداخت</span><select value={expensePaymentMethod} onChange={event => setExpensePaymentMethod(event.target.value as NonNullable<TripExpense["paymentMethod"]>)}><option value="cash">نقدی</option><option value="card">کارت‌خوان / کارت‌به‌کارت</option><option value="transfer">انتقال بانکی</option><option value="online">پرداخت اینترنتی</option><option value="other">سایر</option></select></label>
+              <label><span>فروشگاه / ارائه‌دهنده</span><input value={expenseVendor} onChange={event => setExpenseVendor(event.target.value)} maxLength={120} placeholder="مثلاً پمپ‌بنزین یا اقامتگاه"/></label>
+              <label><span>شماره رسید / پیگیری</span><input value={expenseReference} onChange={event => setExpenseReference(event.target.value)} maxLength={120} placeholder="اختیاری"/></label>
               <label><span>توضیح هزینه</span><select value={expenseDescription} onChange={event => { const value = event.target.value; setExpenseDescription(value); if (value === "children") setExcludedMemberIds(members.filter(member => member.ageGroup !== "child").map(member => member.id)); else if (value === "adult") setExcludedMemberIds(members.filter(member => member.ageGroup !== "adult").map(member => member.id)); else if (value === "shared") setExcludedMemberIds([]); }}>{expenseDescriptions.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
               <label><span>پرداخت‌کننده</span><select value={expensePayer} onChange={event => setExpensePayer(event.target.value)}><option value="">هنوز مشخص نیست</option>{members.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}</select></label>
               <label><span>روش تقسیم سهم</span><select value={expenseSplitMode} onChange={event => setExpenseSplitMode(event.target.value as typeof expenseSplitMode)}><option value="equal">تقسیم مساوی بین افراد مشمول</option><option value="child_half">بزرگسال دو سهم، کودک یک سهم</option></select></label>
@@ -309,7 +318,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
               <button type="submit" className="primary" disabled={!members.length || members.every(member => excludedMemberIds.includes(member.id))}><Plus size={15}/>ثبت و تقسیم دنگ</button>
             </form>
             {expenses.length > 0 ? <div className="trip-expense-list">{expenses.map(item => <div className="trip-expense-row" key={item.id}>
-              <label className="trip-expense-paid"><input type="checkbox" checked={item.paid} onChange={event => updateExpense(item.id, { paid: event.target.checked })}/><span><b>{item.title}</b><small className={"trip-expense-category trip-expense-category-" + Math.max(0, expenseCategories.indexOf(item.category))}>{item.category}</small><small>{expenseDescriptions.find(option => option.value === item.descriptionKey)?.label || "سایر توضیحات"}</small><small>{item.note || "بدون توضیح تکمیلی"}</small></span></label>
+              <label className="trip-expense-paid"><input type="checkbox" checked={item.paid} onChange={event => updateExpense(item.id, { paid: event.target.checked })}/><span><b>{item.title}</b><small className={"trip-expense-category trip-expense-category-" + Math.max(0, expenseCategories.indexOf(item.category))}>{item.category}</small><small>{expenseDescriptions.find(option => option.value === item.descriptionKey)?.label || "سایر توضیحات"}</small><small>تاریخ: {item.expenseDate || item.createdAt.slice(0,10)} · {({cash:"نقدی",card:"کارت / کارت‌به‌کارت",transfer:"انتقال بانکی",online:"اینترنتی",other:"سایر"} as const)[item.paymentMethod || "other"]}</small><small>{item.vendor ? "فروشنده: " + item.vendor : "فروشنده ثبت نشده"}</small><small>{item.reference ? "رسید / پیگیری: " + item.reference : "شماره رسید ثبت نشده"}</small><small>{item.note || "بدون توضیح تکمیلی"}</small></span></label>
               <div className="trip-expense-amount"><strong>{toman(item.amountToman)}</strong><small>{item.splitMode === "child_half" ? "تقسیم وزنی: بزرگسال ۲ سهم، کودک ۱ سهم" : "تقسیم مساوی"}</small><small>{eligibleMembers(item).length} نفر · سهم هر نفر حدود {toman(Math.ceil(item.amountToman / Math.max(1, eligibleMembers(item).length)))}</small><small>{item.paidByMemberId ? "پرداخت‌کننده: " + (members.find(member => member.id === item.paidByMemberId)?.name || "نامشخص") : "پرداخت‌کننده مشخص نشده"}</small><small>{new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.createdAt))}</small><details className="trip-expense-share-details"><summary>سهم دقیق افراد</summary><div>{splitTripExpense(item, members).map(part => <span key={part.memberId}><b>{members.find(member => member.id === part.memberId)?.name || "هم‌سفر"}</b><strong>{toman(part.amountToman)}</strong></span>)}</div></details></div>
               <button type="button" aria-label="حذف هزینه" onClick={() => removeExpense(item.id)}><X size={15}/></button>
             </div>)}</div> : <p className="trip-detail-empty">هنوز هزینه مستقلی ثبت نشده است؛ می‌توانی هزینه‌ها را جدا از فعالیت‌ها ثبت کنی.</p>}
