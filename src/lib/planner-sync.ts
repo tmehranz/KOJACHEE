@@ -40,10 +40,13 @@ export type PlannerTrip = {
   checklist: TripChecklistItem[];
 };
 export type PlannerPackingItem = { id: string; title: string; category: string; checked: boolean; createdAt: string; updatedAt: string };
+export type PlannerDeletion = { id: string; deletedAt: string };
 export type UserTripPlannerState = {
   trips: PlannerTrip[];
   packingItems: PlannerPackingItem[];
   savedDestinationIds: number[];
+  deletedTrips: PlannerDeletion[];
+  deletedPackingItems: PlannerDeletion[];
 };
 
 const isValidIsoDate = (value: unknown): value is string => {
@@ -107,7 +110,7 @@ function normalizeActivity(value: unknown, index: number): TripActivity | null {
 }
 
 export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerState {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return { trips: [], packingItems: [], savedDestinationIds: [] };
+  if (!value || typeof value !== "object" || Array.isArray(value)) return { trips: [], packingItems: [], savedDestinationIds: [], deletedTrips: [], deletedPackingItems: [] };
   const input = value as Record<string, unknown>;
   const trips = Array.isArray(input.trips) ? input.trips.slice(0, 200).flatMap((raw): PlannerTrip[] => {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
@@ -169,7 +172,21 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
   const savedDestinationIds = Array.isArray(input.savedDestinationIds)
     ? [...new Set(input.savedDestinationIds.filter((id): id is number => Number.isSafeInteger(id) && id > 0))].slice(0, 1000)
     : [];
-  return { trips, packingItems, savedDestinationIds };
+  const normalizeDeletions = (raw: unknown): PlannerDeletion[] => {
+    if (!Array.isArray(raw)) return [];
+    const byId = new Map<string, PlannerDeletion>();
+    for (const entry of raw.slice(0, 2000)) {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+      const item = entry as Record<string, unknown>;
+      const id = safeText(item.id, 120);
+      if (!id) continue;
+      const deletion = { id, deletedAt: safeTimestamp(item.deletedAt) };
+      const current = byId.get(id);
+      if (!current || Date.parse(deletion.deletedAt) > Date.parse(current.deletedAt)) byId.set(id, deletion);
+    }
+    return [...byId.values()];
+  };
+  return { trips, packingItems, savedDestinationIds, deletedTrips: normalizeDeletions(input.deletedTrips), deletedPackingItems: normalizeDeletions(input.deletedPackingItems) };
 }
 
 export function splitTripExpense(expense: Pick<TripExpense, "amountToman" | "excludedMemberIds" | "splitMode">, members: TripMember[]): Array<{ memberId: string; amountToman: number }> {
@@ -213,6 +230,16 @@ export function calculateTripSettlements(members: TripMember[], expenses: TripEx
 export function mergeUserTripPlannerState(local: UserTripPlannerState, remote: UserTripPlannerState): UserTripPlannerState {
   const isNewer = (candidate: { updatedAt: string; createdAt: string }, current: { updatedAt: string; createdAt: string }) =>
     Date.parse(candidate.updatedAt || candidate.createdAt) >= Date.parse(current.updatedAt || current.createdAt);
+  const mergeDeletions = (left: PlannerDeletion[], right: PlannerDeletion[]) => {
+    const merged = new Map<string, PlannerDeletion>();
+    for (const item of [...left, ...right]) {
+      const current = merged.get(item.id);
+      if (!current || Date.parse(item.deletedAt) > Date.parse(current.deletedAt)) merged.set(item.id, item);
+    }
+    return [...merged.values()].sort((a, b) => Date.parse(b.deletedAt) - Date.parse(a.deletedAt)).slice(0, 2000);
+  };
+  const deletedTrips = mergeDeletions(local.deletedTrips || [], remote.deletedTrips || []);
+  const deletedPackingItems = mergeDeletions(local.deletedPackingItems || [], remote.deletedPackingItems || []);
   const trips = new Map<string, PlannerTrip>();
   for (const item of [...local.trips, ...remote.trips]) {
     const current = trips.get(item.id);
@@ -224,9 +251,14 @@ export function mergeUserTripPlannerState(local: UserTripPlannerState, remote: U
     const current = packing.get(key);
     if (!current || isNewer(item, current)) packing.set(key, item);
   }
+  const tripDeletions = new Map(deletedTrips.map(item => [item.id, Date.parse(item.deletedAt)]));
+  const packingDeletions = new Map(deletedPackingItems.map(item => [item.id, Date.parse(item.deletedAt)]));
+  const visibleTrips = [...trips.values()].filter(item => (tripDeletions.get(item.id) ?? -1) < Date.parse(item.updatedAt || item.createdAt));
+  const visiblePacking = [...packing.values()].filter(item => (packingDeletions.get(item.id) ?? -1) < Date.parse(item.updatedAt || item.createdAt));
   return {
-    trips: [...trips.values()].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 200),
-    packingItems: [...packing.values()].slice(0, 500),
-    savedDestinationIds: [...new Set([...local.savedDestinationIds, ...remote.savedDestinationIds])].slice(0, 1000)
+    trips: visibleTrips.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 200),
+    packingItems: visiblePacking.slice(0, 500),
+    savedDestinationIds: [...new Set([...local.savedDestinationIds, ...remote.savedDestinationIds])].slice(0, 1000),
+    deletedTrips, deletedPackingItems
   };
 }
