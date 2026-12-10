@@ -35,7 +35,7 @@ export type UserTripPlannerState = {
 };
 
 const isValidIsoDate = (value: unknown): value is string => {
-  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
@@ -69,7 +69,7 @@ function normalizeActivity(value: unknown, index: number): TripActivity | null {
   const item = value as Record<string, unknown>;
   const title = safeText(item.title, 120);
   const date = isValidIsoDate(item.date) ? item.date : "";
-  const time = typeof item.time === "string" && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(item.time) ? item.time : "";
+  const time = typeof item.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(item.time) ? item.time : "";
   if (!title || !date) return null;
   const kind = typeof item.kind === "string" && activityKinds.has(item.kind) ? item.kind as TripActivity["kind"] : "other";
   return {
