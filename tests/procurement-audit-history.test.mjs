@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const read=p=>readFile(new URL(p,import.meta.url),"utf8");
 test("procurement history captures quote and lifecycle changes with permission-gated RPCs",async()=>{
- const [sql,ui,helper,operations]=await Promise.all([
+ const [sql,ui,helper,operations,timeline]=await Promise.all([
   read("../supabase/migrations/20261210160000_procurement_audit_and_price_history.sql"),
   read("../src/components/AdminProcurementWorkbench.tsx"),
   read("../src/lib/adminProcurement.ts"),
-  read("../src/components/AdminOperations.tsx")
+  read("../src/components/AdminOperations.tsx"),
+  read("../src/components/AdminPurchaseOrderTimeline.tsx")
  ]);
  assert.ok(sql.includes("supplier_product_price_history"));
  assert.ok(sql.includes("capture_supplier_product_price_history"));
@@ -22,4 +23,8 @@ test("procurement history captures quote and lifecycle changes with permission-g
  assert.ok(ui.includes("تغییر قیمت"));
  assert.ok(ui.includes("درصد تغییر"));
  assert.ok(operations.includes("ثبت ارسال به تأمین‌کننده"));
+ assert.ok(timeline.includes("تاریخچه و پیگیری سفارش"));
+ assert.ok(timeline.includes("getPurchaseOrderTimeline"));
+ assert.ok(ui.includes("getSupplierProductPriceHistory"));
+ assert.ok(ui.includes("تغییر قیمت"));
 });
