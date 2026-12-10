@@ -341,15 +341,47 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
         <button type="button" className="secondary-action" onClick={()=>onWorkspaceTabChange("itinerary")}><Route size={15}/>افزودن توقف در برنامه</button>
       </section>}
       {activeWorkspaceTab === "tasks" && <section className="trip-tasks-panel">
-        <div className="trip-budget-head"><div><span className="eyebrow">کارها و یادآورها</span><b>کارهای باز این سفر</b></div><ListChecks size={20}/></div>
-        <div className="trip-overview-grid"><div><small>وسایل تهیه‌نشده</small><strong>{checklist.filter(item=>!item.checked).length} مورد</strong></div><div><small>فعالیت‌های انجام‌نشده</small><strong>{activities.filter(item=>!item.done).length} مورد</strong></div><div><small>کارهای تکمیل‌شده</small><strong>{checklist.filter(item=>item.checked).length+activities.filter(item=>item.done).length} مورد</strong></div></div>
-        <div className="trip-task-shortcuts"><button type="button" className="secondary-action" onClick={()=>onWorkspaceTabChange("checklist")}><Backpack size={15}/>مدیریت وسایل و کارها</button><button type="button" className="secondary-action" onClick={()=>onWorkspaceTabChange("itinerary")}><CalendarDays size={15}/>مدیریت فعالیت‌ها و زمان‌ها</button></div>
-        {[...activities.filter(item=>!item.done).map(item=>({id:item.id,title:item.title,detail:item.date+" · "+item.time,kind:"فعالیت"})),...checklist.filter(item=>!item.checked).map(item=>({id:item.id,title:item.title,detail:item.category,kind:"وسیله / کار"}))].length ? <div className="trip-route-stops">{[...activities.filter(item=>!item.done).map(item=>({id:item.id,title:item.title,detail:item.date+" · "+item.time,kind:"فعالیت"})),...checklist.filter(item=>!item.checked).map(item=>({id:item.id,title:item.title,detail:item.category,kind:"وسیله / کار"}))].map(item=><div className="trip-route-stop" key={item.kind+item.id}><span className="trip-route-stop-number">•</span><div><b>{item.title}</b><small>{item.detail}</small></div><span>{item.kind}</span></div>)}</div> : <p className="trip-detail-empty">همه کارهای ثبت‌شده انجام شده‌اند. 👌</p>}
+        <div className="trip-budget-head"><div><span className="eyebrow">کارها و یادآورها</span><b>دفتر مستقل کارهای سفر</b></div><ListChecks size={20}/></div>
+        <div className="planner-create-action"><button type="button" className="primary" onClick={()=>setShowTaskAdd(v=>!v)}><Plus size={16}/>{showTaskAdd?"بستن فرم کار":"افزودن کار یا یادآور"}</button></div>
+        {showTaskAdd && <form className="trip-activity-form planner-entity-form" onSubmit={addTask}>
+          <label className="trip-activity-title"><span>عنوان کار *</span><input value={taskTitle} onChange={e=>setTaskTitle(e.target.value)} maxLength={160} required placeholder="مثلاً تهیه بیمه مسافرتی"/></label>
+          <label><span>دسته‌بندی</span><select value={taskCategory} onChange={e=>setTaskCategory(e.target.value)}>{["قبل از حرکت","حین سفر","بعد از سفر","رزرو و هماهنگی","ایمنی","عمومی"].map(x=><option key={x}>{x}</option>)}</select></label>
+          <label><span>تاریخ سررسید</span><input type="date" value={taskDate} onChange={e=>setTaskDate(e.target.value)}/></label>
+          <label><span>ساعت</span><input type="time" value={taskTime} onChange={e=>setTaskTime(e.target.value)}/></label>
+          <label><span>یادآوری</span><input type="datetime-local" value={taskReminder} onChange={e=>setTaskReminder(e.target.value)}/></label>
+          <label className="field-wide"><span>توضیحات</span><input value={taskNotes} onChange={e=>setTaskNotes(e.target.value)} maxLength={500}/></label>
+          <button type="submit" className="primary"><Plus size={15}/>ثبت کار</button>
+        </form>}
+        {tasks.length ? <div className="planner-record-list">{tasks.map(item=><article className={"planner-record-card "+(item.done?"is-complete":"")} key={item.id}>
+          <label className="planner-record-check"><input type="checkbox" checked={item.done} onChange={()=>updateTask(item.id,{done:!item.done})}/><span><b>{item.title}</b><small>{item.category} · {item.dueDate||"بدون سررسید"} {item.dueTime} {item.reminderAt?"· یادآور "+new Date(item.reminderAt).toLocaleString("fa-IR"):""}</small></span></label>
+          <input aria-label="ویرایش عنوان کار" value={item.title} onChange={e=>updateTask(item.id,{title:e.target.value})}/>
+          <input aria-label="ویرایش تاریخ کار" type="date" value={item.dueDate} onChange={e=>updateTask(item.id,{dueDate:e.target.value})}/>
+          <button type="button" className="secondary-action" onClick={()=>updateTrip({...trip,tasks:tasks.filter(x=>x.id!==item.id)})}><X size={14}/>حذف</button>
+        </article>)}</div> : <p className="trip-detail-empty">هنوز کاری ثبت نشده است؛ اولین کار و یادآور را خودت بساز.</p>}
       </section>}
       {activeWorkspaceTab === "stays" && <section className="trip-stays-panel">
-        <div className="trip-budget-head"><div><span className="eyebrow">رزروها و اقامت</span><b>برنامه‌های اقامت ثبت‌شده</b></div><BedDouble size={20}/></div>
-        {activities.filter(item=>item.kind==="rest").length ? <div className="trip-route-stops">{activities.filter(item=>item.kind==="rest").sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time)).map(item=><div className="trip-route-stop" key={item.id}><span className="trip-route-stop-number"><BedDouble size={14}/></span><div><b>{item.title}</b><small>{item.date} · {item.time}{item.location?" · "+item.location:""}</small></div><span>{item.cost?toman(item.cost):"هزینه ثبت نشده"}</span></div>)}</div> : <p className="trip-detail-empty">هنوز اقامتگاهی در برنامه ثبت نشده است. برای ثبت زمان و محل اقامت، در تب «برنامه و زمان‌بندی» نوع فعالیت را «اقامت و استراحت» انتخاب کن.</p>}
-        <button type="button" className="secondary-action" onClick={()=>onWorkspaceTabChange("itinerary")}><Plus size={15}/>افزودن اقامت به برنامه</button>
+        <div className="trip-budget-head"><div><span className="eyebrow">رزروها و اقامت</span><b>دفتر مستقل رزرو و اقامت</b></div><BedDouble size={20}/></div>
+        <div className="planner-create-action"><button type="button" className="primary" onClick={()=>setShowStayAdd(v=>!v)}><Plus size={16}/>{showStayAdd?"بستن فرم رزرو":"ثبت رزرو یا اقامت"}</button></div>
+        {showStayAdd && <form className="trip-activity-form planner-entity-form" onSubmit={addStay}>
+          <label className="trip-activity-title"><span>عنوان اقامت / رزرو *</span><input value={stayTitle} onChange={e=>setStayTitle(e.target.value)} maxLength={160} required placeholder="مثلاً اقامتگاه بوم‌گردی"/></label>
+          <label><span>نوع</span><select value={stayKind} onChange={e=>setStayKind(e.target.value as TripStay["kind"])}><option value="hotel">هتل / اقامتگاه</option><option value="camp">کمپ / محل چادر</option><option value="rental">اجاره ویلا / سوئیت</option><option value="other">سایر رزروها</option></select></label>
+          <label><span>ارائه‌دهنده</span><input value={stayProvider} onChange={e=>setStayProvider(e.target.value)} maxLength={120} placeholder="نام میزبان یا مجموعه"/></label>
+          <label><span>مکان / نشانی</span><input value={stayLocation} onChange={e=>setStayLocation(e.target.value)} maxLength={200}/></label>
+          <label><span>ورود</span><input type="date" value={stayCheckIn} onChange={e=>setStayCheckIn(e.target.value)}/></label>
+          <label><span>خروج</span><input type="date" value={stayCheckOut} onChange={e=>setStayCheckOut(e.target.value)}/></label>
+          <label><span>مبلغ کل (تومان)</span><input inputMode="numeric" value={stayAmount} onChange={e=>setStayAmount(e.target.value)}/></label>
+          <label><span>کد رزرو</span><input value={stayCode} onChange={e=>setStayCode(e.target.value)} maxLength={100}/></label>
+          <label className="field-wide"><span>توضیحات</span><input value={stayNotes} onChange={e=>setStayNotes(e.target.value)} maxLength={500}/></label>
+          <button type="submit" className="primary"><Plus size={15}/>ذخیره رزرو</button>
+        </form>}
+        {stays.length ? <div className="planner-record-list">{stays.map(item=><article className="planner-record-card" key={item.id}>
+          <div><b>{item.title}</b><small>{item.provider||"ارائه‌دهنده ثبت نشده"} · {item.location||"مکان ثبت نشده"} · {item.checkIn||"—"} تا {item.checkOut||"—"}</small></div>
+          <strong>{toman(item.amountToman)}</strong>
+          <label><span>وضعیت</span><select value={item.status} onChange={e=>updateStay(item.id,{status:e.target.value as TripStay["status"]})}><option value="planned">در انتظار</option><option value="confirmed">تأییدشده</option><option value="cancelled">لغوشده</option><option value="completed">انجام‌شده</option></select></label>
+          <input aria-label="ویرایش عنوان رزرو" value={item.title} onChange={e=>updateStay(item.id,{title:e.target.value})}/>
+          <input aria-label="ویرایش مبلغ رزرو" inputMode="numeric" value={String(item.amountToman)} onChange={e=>updateStay(item.id,{amountToman:parseTomanInput(e.target.value)})}/>
+          <button type="button" className="secondary-action" onClick={()=>updateTrip({...trip,stays:stays.filter(x=>x.id!==item.id)})}><X size={14}/>حذف</button>
+        </article>)}</div> : <p className="trip-detail-empty">هنوز رزروی ثبت نشده است؛ اطلاعات اقامت و رزروها را اینجا مستقل مدیریت کن.</p>}
       </section>}
       {activeWorkspaceTab === "reports" && <section className="trip-reports-panel">
         <div className="trip-budget-head"><div><span className="eyebrow">گزارش سفر</span><b>خلاصه عملکرد و وضعیت مالی</b></div><PieChart size={20}/></div>
@@ -360,11 +392,12 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
       {activeWorkspaceTab === "checklist" && <section className="trip-checklist-panel">
             <div className="trip-budget-head"><div><span className="eyebrow">آماده‌سازی اختصاصی همین سفر</span><b>چک‌لیست وسایل و کارها</b></div><Backpack size={20}/></div>
             <div className="trip-checklist-progress"><span>{checklistDone} از {checklist.length} مورد آماده شده</span><div><i style={{width:(checklist.length ? checklistDone / checklist.length * 100 : 0) + "%"}}/></div></div>
-            <form className="trip-checklist-form" onSubmit={addChecklistItem}>
+            <div className="planner-create-action"><button type="button" className="primary" onClick={()=>setShowChecklistAdd(v=>!v)}><Plus size={16}/>{showChecklistAdd?"بستن فرم افزودن":"افزودن وسیله یا محصول"}</button></div>
+            {showChecklistAdd && <form className="trip-checklist-form" onSubmit={addChecklistItem}>
               <input aria-label="مورد جدید برای این سفر" value={checklistTitle} onChange={event => setChecklistTitle(event.target.value)} maxLength={120} placeholder="مثلاً کپسول گاز، نقشه آفلاین یا دارو..." required/>
               <select aria-label="دسته چک‌لیست سفر" value={checklistCategory} onChange={event => setChecklistCategory(event.target.value)}>{checklistCategories.map(item => <option key={item}>{item}</option>)}</select>
               <button type="submit" className="primary"><Plus size={15}/>افزودن</button>
-            </form>
+            </form>}
             {checklist.length ? <><div className="trip-checklist-filters" role="group" aria-label="فیلتر وضعیت وسایل">
               <button type="button" className={checklistStatusFilter === "all" ? "is-active" : ""} aria-pressed={checklistStatusFilter === "all"} onClick={() => setChecklistStatusFilter("all")}>همه ({checklist.length})</button>
               <button type="button" className={checklistStatusFilter === "have" ? "is-active" : ""} aria-pressed={checklistStatusFilter === "have"} onClick={() => setChecklistStatusFilter("have")}>داریمش ({checklistDone})</button>
@@ -425,7 +458,8 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
       }
       {activeWorkspaceTab === "itinerary" && <section className="trip-itinerary-panel">
             <div className="trip-budget-head"><div><span className="eyebrow">زمان‌بندی روزانه</span><b>فعالیت‌ها و توقف‌های سفر</b></div><button type="button" className="secondary-action trip-calendar-export" disabled={!activities.length} onClick={() => exportTripCalendar(trip)} title={activities.length ? "دریافت فایل تقویم برای Google Calendar و تقویم گوشی" : "ابتدا فعالیتی به برنامه سفر اضافه کن"}><Download size={15}/>دانلود تقویم</button></div>
-            <form className="trip-activity-form" onSubmit={addActivity}>
+            <div className="planner-create-action"><button type="button" className="primary" onClick={()=>setShowActivityAdd(v=>!v)}><Plus size={16}/>{showActivityAdd?"بستن فرم فعالیت":"افزودن فعالیت جدید"}</button></div>
+            {showActivityAdd && <form className="trip-activity-form" onSubmit={addActivity}>
               <label className="trip-activity-title"><span>عنوان فعالیت *</span><input value={title} onChange={event => setTitle(event.target.value)} maxLength={120} placeholder="مثلاً حرکت به سمت آبشار" required/></label>
               <label><span>تاریخ</span><input type="date" value={activityDate} min={trip.startDate || undefined} max={trip.endDate || undefined} onChange={event => setActivityDate(event.target.value)} required/></label>
               <label><span>ساعت</span><input type="time" value={activityTime} onChange={event => setActivityTime(event.target.value)}/></label>
@@ -434,7 +468,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
               <label className="trip-activity-location"><span>مکان / توقف</span><input value={activityLocation} onChange={event => setActivityLocation(event.target.value)} maxLength={180} placeholder="نام محل یا نشانی"/></label>
               <details className="trip-activity-notes trip-note-dropdown"><summary>توضیحات اجرایی (اختیاری) <ChevronDown size={14}/></summary><input value={notes} onChange={event => setNotes(event.target.value)} maxLength={500} placeholder="رزرو، شماره تماس یا وسیله لازم"/></details>
               <button type="submit" className="primary"><Plus size={15}/>افزودن فعالیت</button>
-            </form>
+            </form>}
             {days.length ? <div className="trip-agenda">{days.map(day => <section key={day} className="trip-agenda-day">
               <h4><CalendarDays size={15}/>{new Intl.DateTimeFormat("fa-IR", { dateStyle: "full" }).format(new Date(day + "T12:00:00"))}</h4>
               {activities.filter(item => item.date === day).map(item => <div className={"trip-agenda-item " + (item.done ? "is-done" : "")} key={item.id}>
@@ -463,7 +497,7 @@ function PackingCategoryGroup({ category, items, onToggle, onDelete, onAdd }: {
       <button type="submit" className="primary"><Plus size={14}/>ثبت</button>
     </form>}
     <div>{items.map(item => <div className={"packing-item " + (item.checked ? "packing-checked" : "")} key={item.id}>
-      <label><input type="checkbox" checked={item.checked} onChange={() => onToggle(item.id)}/><span>{item.title}<small>{item.checked ? "داریمش" : "نداریمش"} · آخرین تغییر: {new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.updatedAt))}</small></span></label>
+      <label><input type="checkbox" checked={item.checked} onChange={() => onToggle(item.id)}/><span>{item.title}<small>{item.checked ? "داریمش" : "باید تهیه کنم"} · آخرین تغییر: {new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.updatedAt))}</small></span></label>
       <button type="button" aria-label={"حذف " + item.title} onClick={() => onDelete(item.id)}><X size={15}/></button>
     </div>)}
     {!items.length && !adding && <small className="packing-category-empty">هنوز موردی در این دسته نیست؛ از دکمه افزودن استفاده کن.</small>}</div>
