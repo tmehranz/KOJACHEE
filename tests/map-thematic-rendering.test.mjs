@@ -295,3 +295,10 @@ test("a selected map point can be added directly as an intermediate route stop",
   assert.ok(map.includes("ثبت به‌عنوان توقفگاه"));
   assert.ok(map.includes("setMapPanelOpen(true)"));
 });
+
+test("a selected map point can be added directly as an intermediate route stop", () => {
+  assert.ok(map.includes('setRouteStops(current=>[...current,mapPointMenu])'));
+  assert.ok(map.includes('setNotice("نقطه به‌عنوان توقفگاه مسیر اضافه شد.")'));
+  assert.ok(map.includes("ثبت به‌عنوان توقفگاه"));
+  assert.ok(map.includes("setMapPanelOpen(true)"));
+});
