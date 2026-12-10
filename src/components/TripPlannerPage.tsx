@@ -1,5 +1,5 @@
 import { useState, type ReactNode, type FormEvent } from "react";
-import { ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Download, MapPin, Plus, Route, Trash2, Upload, X, Wallet, Clock3, Users, CarFront, Tent, ChevronDown, ListChecks, BedDouble } from "lucide-react";
+import { ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Download, MapPin, Plus, Route, Trash2, Upload, X, Wallet, Clock3, Users, CarFront, Tent, ChevronDown, ListChecks, BedDouble, PieChart } from "lucide-react";
 import { toman } from "../data";
 import type { PlannerTrip, PlannerPackingItem, TripActivity, TripExpense, TripChecklistItem } from "../lib/planner-sync";
 export type { TripActivity } from "../lib/planner-sync";
@@ -273,7 +273,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
               <button type="submit" className="primary"><Plus size={15}/>افزودن</button>
             </form>
             {checklist.length ? <div className="trip-checklist-items">{checklist.map(item => <div className={"trip-checklist-item " + (item.checked ? "is-checked" : "")} key={item.id}>
-              <label><input type="checkbox" checked={item.checked} onChange={() => toggleChecklistItem(item.id)}/><span><b>{item.title}</b><small>{item.category}</small></span></label>
+              <label><input type="checkbox" checked={item.checked} onChange={() => toggleChecklistItem(item.id)}/><span><b>{item.title}</b><small>{item.category}</small><small>آخرین تغییر: {new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.updatedAt))}</small></span></label>
               <button type="button" aria-label="حذف مورد چک‌لیست" onClick={() => deleteChecklistItem(item.id)}><X size={14}/></button>
             </div>)}</div> : <p className="trip-detail-empty">چک‌لیست اختصاصی این سفر خالی است؛ وسایل و کارهای موردنیاز را اضافه کن.</p>}
           </section>
@@ -293,7 +293,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
               <label><span>نام هزینه *</span><input value={expenseTitle} onChange={event => setExpenseTitle(event.target.value)} maxLength={120} placeholder="مثلاً خرید مواد غذایی" required/></label>
               <label><span>دسته هزینه</span><select value={expenseCategory} onChange={event => setExpenseCategory(event.target.value)}>{expenseCategories.map(item => <option key={item}>{item}</option>)}</select></label>
               <label><span>مبلغ کل (تومان)</span><input inputMode="numeric" value={expenseAmount} onChange={event => setExpenseAmount(event.target.value)} placeholder="مثلاً ۲۵۰۰۰۰" required/></label>
-              <label><span>توضیح هزینه</span><select value={expenseDescription} onChange={event => setExpenseDescription(event.target.value)}>{expenseDescriptions.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+              <label><span>توضیح هزینه</span><select value={expenseDescription} onChange={event => { const value = event.target.value; setExpenseDescription(value); if (value === "children") setExcludedMemberIds(members.filter(member => member.ageGroup !== "child").map(member => member.id)); else if (value === "adult") setExcludedMemberIds(members.filter(member => member.ageGroup !== "adult").map(member => member.id)); else if (value === "shared") setExcludedMemberIds([]); }}>{expenseDescriptions.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
               <label><span>پرداخت‌کننده</span><select value={expensePayer} onChange={event => setExpensePayer(event.target.value)}><option value="">هنوز مشخص نیست</option>{members.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}</select></label>
               <div className="trip-expense-included"><b>چه کسانی در این هزینه شریک‌اند؟</b><div>{members.map(member => <label key={member.id}><input type="checkbox" checked={!excludedMemberIds.includes(member.id)} onChange={event => setExcludedMemberIds(current => event.target.checked ? current.filter(id => id !== member.id) : [...current, member.id])}/>{member.name} <small>{member.ageGroup === "child" ? "کودک" : "بزرگسال"}</small></label>)}</div></div>
               <details className="trip-expense-extra"><summary>توضیحات تکمیلی هزینه <ChevronDown size={14}/></summary><textarea value={expenseNote} onChange={event => setExpenseNote(event.target.value)} maxLength={240} rows={2} placeholder="رسید، فروشگاه، جزئیات خرید یا توضیح دیگر..."/></details>
@@ -406,7 +406,7 @@ export function TripPlannerPage(props: {
       <label><span>تاریخ شروع</span><input type="date" min={localDate()} value={p.tripStart} onChange={event => p.setTripStart(event.target.value)}/></label>
       <label><span>تاریخ پایان</span><input type="date" min={p.tripStart || localDate()} value={p.tripEnd} onChange={event => p.setTripEnd(event.target.value)}/></label>
       <label><span>بودجه کل (تومان)</span><input inputMode="numeric" value={p.budgetToman} onChange={event => p.setBudgetToman(event.target.value)} placeholder="مثلاً ۱۵۰۰۰۰۰۰"/></label>
-      <label className="field-wide"><span>ملاحظات، رزروها و نکات ایمنی</span><textarea rows={3} maxLength={2000} value={p.tripNotes} onChange={event => p.setTripNotes(event.target.value)} placeholder="شرایط مسیر، محدودیت‌ها، رزروها، نکات آب‌وهوا و موارد مهم..."/></label>
+      <details className="field-wide trip-note-dropdown"><summary>توضیحات تکمیلی، رزروها و نکات ایمنی (اختیاری) <ChevronDown size={14}/></summary><textarea rows={3} maxLength={2000} value={p.tripNotes} onChange={event => p.setTripNotes(event.target.value)} placeholder="شرایط مسیر، محدودیت‌ها، رزروها، نکات آب‌وهوا و موارد مهم..."/></details>
       <div className="tripform-actions"><small>اطلاعات در دستگاه ذخیره و در صورت ورود به حساب همگام‌سازی می‌شود.</small><button className="primary" type="submit">ساخت پرونده سفر <Plus size={17}/></button></div>
     </form>
     <div className="sectionhead trips-head"><div><span className="eyebrow">پرونده‌های شخصی</span><h2>فهرست سفرها <span className="count-pill">{p.trips.length}</span></h2></div></div>
