@@ -7,7 +7,7 @@ const classLabel: Record<ProductProfitabilityRow["abc_class"], string> = {
   A: "A · حیاتی", B: "B · مهم", C: "C · عادی", LOSS: "زیان‌ده", UNCOSTED: "بهای ناقص", NO_SALES: "بدون فروش"
 };
 const nextAction = (row: ProductProfitabilityRow) => {
-  if (row.abc_class === "A") return row.stock_quantity <= 2 ? "اولویت فوری خرید و جلوگیری از اتمام موجودی" : "پایش موجودی و تثبیت تأمین‌کننده";
+  if (row.abc_class === "A") return row.reorder_threshold > 0 && row.stock_quantity <= row.reorder_threshold ? "اولویت فوری خرید؛ موجودی به حد سفارش رسیده" : "پایش موجودی و تثبیت تأمین‌کننده";
   if (row.abc_class === "B") return "حفظ سطح موجودی و بهبود حاشیه سود";
   if (row.abc_class === "LOSS") return "بازبینی قیمت، تخفیف و بهای تأمین پیش از فروش بیشتر";
   if (row.abc_class === "UNCOSTED") return "تکمیل سوابق بهای خرید؛ فعلاً تصمیم سودآوری نگیرید";
@@ -106,7 +106,7 @@ export default function AdminProductProfitability() {
               <td>{row.cost_of_goods_toman === null ? "نامشخص" : money(row.cost_of_goods_toman)}{row.uncosted_line_count > 0 && <small>{count(row.uncosted_line_count)} ردیف فاقد بهای خرید</small>}</td>
               <td className={row.gross_profit_toman === null ? "is-unknown" : row.gross_profit_toman >= 0 ? "is-profit" : "is-loss"}>{row.gross_profit_toman === null ? "قابل محاسبه نیست" : money(row.gross_profit_toman)}</td>
               <td>{row.gross_margin_percent === null ? "—" : count(row.gross_margin_percent) + "%"}</td>
-              <td>{count(row.stock_quantity)} عدد{row.sales_to_current_stock_ratio === null ? "" : <small>نسبت فروش به موجودی فعلی: {count(row.sales_to_current_stock_ratio)}</small>}</td>
+              <td>{count(row.stock_quantity)} عدد<small>حد سفارش مجدد: {count(row.reorder_threshold)}</small>{row.sales_to_current_stock_ratio === null ? "" : <small>نسبت فروش به موجودی فعلی: {count(row.sales_to_current_stock_ratio)}</small>}</td>
               <td>{row.profit_contribution_percent > 0 ? count(row.profit_contribution_percent) + "%" : "—"}</td>
               <td className="admin-profitability-action">{nextAction(row)}</td>
             </tr>)}</tbody></table></div>}
