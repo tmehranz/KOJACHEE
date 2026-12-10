@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
 const map = await readFile(new URL("../src/components/MapExplorer.tsx", import.meta.url), "utf8");
+const planner = await readFile(new URL("../src/components/TripPlannerPage.tsx", import.meta.url), "utf8");
 const css = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
 
 test("tourism and shop use normalized multi-token Persian search", () => {
@@ -22,8 +23,8 @@ test("packing checklist avoids Persian/Arabic duplicate titles", () => {
 });
 
 test("packing progress is exposed to assistive technology", () => {
-  assert.match(app, /role="progressbar" aria-label="پیشرفت آماده‌سازی سفر"/);
-  assert.match(app, /aria-valuenow=\{packingItems\.length/);
+  assert.match(planner, /role="progressbar" aria-label="پیشرفت آماده‌سازی سفر"/);
+  assert.match(planner, /aria-valuenow=\{progress/);
 });
 
 test("map source provenance distinguishes map style from POI data", () => {
