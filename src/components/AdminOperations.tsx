@@ -7,7 +7,7 @@ type Page = { id:string; title:string; slug:string; summary:string|null; content
 type Media = { id:string; file_name:string; public_url:string|null; alt_text:string|null; caption:string|null; size_bytes:number|null; created_at:string };
 type Order = { id:string; order_number:number; status:string; payment_status:string; payment_method:string|null; subtotal_toman:number; shipping_toman:number; total_toman:number; shipping_address:Record<string,unknown>|null; customer_note:string|null; created_at:string; order_items:Array<{id:string;product_name_snapshot:string;quantity:number;unit_price_toman:number;line_total_toman:number;shipping_toman:number}> };
 type InventoryProduct={id:string;sku:string|null;name:string;stock_quantity:number;low_stock_threshold:number;status:string};
-type InventoryMovement={id:string;product_id:string;movement_type:string;quantity_delta:number;reference_type:string|null;reference_id:string|null;note:string|null;created_at:string;products:{name:string;sku:string|null}|null};
+type InventoryMovement={id:string;product_id:string;movement_type:string;quantity_delta:number;reference_type:string|null;reference_id:string|null;note:string|null;created_at:string;products:{name:string;sku:string|null}[]};
 type ReorderRow={product_id:string;sku:string|null;product_name:string;stock_quantity:number;reorder_threshold:number;suggested_reorder_quantity:number};
 type FinanceAccount={id:string;name:string;account_type:"cash"|"bank"|"wallet"|"other";currency:string;opening_balance:number;is_active:boolean};
 type FinanceTransaction={id:string;account_id:string;direction:"in"|"out";amount_toman:number;category:string;reference_type:string|null;reference_id:string|null;description:string|null;occurred_at:string;financial_accounts?:{name:string}|null};
@@ -132,7 +132,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  const updateSetting=<K extends keyof SiteSettings,>(key:K,value:SiteSettings[K])=>setSettingsDraft(current=>({...current,[key]:value}));
  const settingsDirty=JSON.stringify(settingsDraft)!==JSON.stringify(settings);
  const inventoryMovementQuery=inventoryMovementSearch.trim().toLocaleLowerCase("fa-IR");
- const filteredInventoryMovements=inventoryMovements.filter(item=>[item.products?.name||"",item.products?.sku||"",item.movement_type,item.note||"",item.reference_type||"",item.reference_id||""].some(value=>value.toLocaleLowerCase("fa-IR").includes(inventoryMovementQuery)));
+ const filteredInventoryMovements=inventoryMovements.filter(item=>[item.products?.[0]?.name||"",item.products?.[0]?.sku||"",item.movement_type,item.note||"",item.reference_type||"",item.reference_id||""].some(value=>value.toLocaleLowerCase("fa-IR").includes(inventoryMovementQuery)));
  const movementLabels:Record<string,string>={opening:"موجودی اولیه",purchase_receipt:"رسید خرید",return:"مرجوعی",sale:"خروج بابت فروش",damage:"ضایعات",adjustment:"اصلاح موجودی"};
  const filteredMedia=media.filter(item=>[item.file_name,item.alt_text||"",item.caption||""].some(value=>value.toLocaleLowerCase("fa-IR").includes(mediaSearch.trim().toLocaleLowerCase("fa-IR"))));
  const activeOrders=orders.filter(order=>order.status!=="cancelled");
@@ -314,7 +314,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
     <div className="admin-inventory-ledger-head"><div><h4>دفتر گردش انبار</h4><p>آخرین ۲۰۰ گردش ثبت‌شده در دیتابیس؛ هر تغییر موجودی به‌صورت ثبت‌شده در دفتر گردش، با تاریخ و مرجع قابل پیگیری است.</p></div><span>{filteredInventoryMovements.length.toLocaleString("fa-IR")} از {inventoryMovements.length.toLocaleString("fa-IR")} گردش</span></div>
     <label className="admin-field"><span>جست‌وجو در گردش‌های انبار</span><input type="search" value={inventoryMovementSearch} onChange={e=>setInventoryMovementSearch(e.target.value)} placeholder="نام کالا، SKU، نوع گردش، یادداشت یا شناسه مرجع…"/></label>
     <div className="admin-inventory-ledger-list">{filteredInventoryMovements.length===0?<p className="admin-save-note">{inventoryMovements.length===0?"هنوز گردش انباری در دفتر ثبت نشده است.":"گردشی با این عبارت پیدا نشد."}</p>:filteredInventoryMovements.map(item=><article className="admin-inventory-movement" key={item.id}>
-      <div className="admin-inventory-movement-main"><b>{item.products?.name||"کالای حذف‌شده یا نامشخص"}</b><small>{item.products?.sku||"بدون SKU"} · {movementLabels[item.movement_type]||item.movement_type}</small>{item.note&&<small>{item.note}</small>}</div>
+      <div className="admin-inventory-movement-main"><b>{item.products?.[0]?.name||"کالای حذف‌شده یا نامشخص"}</b><small>{item.products?.sku||"بدون SKU"} · {movementLabels[item.movement_type]||item.movement_type}</small>{item.note&&<small>{item.note}</small>}</div>
       <strong className={item.quantity_delta>0?"is-increase":"is-decrease"}>{item.quantity_delta>0?"+":""}{item.quantity_delta.toLocaleString("fa-IR")}</strong>
       <div className="admin-inventory-movement-meta"><small>{new Date(item.created_at).toLocaleString("fa-IR")}</small>{item.reference_type&&<small>مرجع: {item.reference_type}{item.reference_id?" · "+item.reference_id.slice(0,8):""}</small>}</div>
     </article>)}</div>
