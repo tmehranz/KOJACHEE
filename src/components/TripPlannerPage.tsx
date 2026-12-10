@@ -87,7 +87,8 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const removeActivity = (id: string) => updateTrip({ ...trip, activities: activities.filter(item => item.id !== id) });
   const addChecklistItem = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); const clean = checklistTitle.trim();
-    if (!clean || checklist.some(item => item.title.trim().toLocaleLowerCase("fa") === clean.toLocaleLowerCase("fa"))) return;
+    const normalized = (value: string) => value.normalize("NFKC").replace(/[يى]/g, "ی").replace(/ك/g, "ک").replace(/\\s+/g, " ").trim().toLocaleLowerCase("fa");
+    if (!clean || checklist.some(item => normalized(item.title) === normalized(clean))) return;
     const item: TripChecklistItem = { id: "trip-pack-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), title: clean.slice(0, 120), category: checklistCategory, checked: false };
     updateTrip({ ...trip, checklist: [...checklist, item] }); setChecklistTitle("");
   };
