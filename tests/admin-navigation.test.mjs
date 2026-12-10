@@ -78,3 +78,25 @@ test("each editable settings section has isolated five-step undo/redo history an
   assert.ok(admin.includes("adminSettingsHistory"), "history must persist across reloads");
   assert.ok(admin.includes("ذخیره همین بخش"));
 });
+
+test("app back navigation returns to the previous tab and map exit uses app history", () => {
+  assert.ok(app.includes("const navigationHistory = useRef<Tab[]>((() =>"));
+  assert.ok(app.includes("const goBack = () =>"));
+  assert.ok(app.includes("window.history.back();"));
+  assert.ok(app.includes("<MapExplorer onExit={goBack}/>"));
+  assert.ok(!app.includes('<MapExplorer onExit={() => go("home")}/>'));
+});
+test("map launches with luxury black-gold palette and exposes a dedicated luxury layer", () => {
+  assert.ok(map.includes('useState("dark")'));
+  assert.ok(map.includes('useState("luxury")'));
+  assert.ok(map.includes('mapVisualLayer==="luxury"'));
+  assert.ok(map.includes("پوسته لوکس مشکی و طلایی کجاچی فعال شد"));
+});
+test("real page transitions and glossy jewel tabs are styled", async () => {
+  const styles = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
+  assert.ok(app.includes("startViewTransition"));
+  assert.ok(styles.includes("@keyframes kojachee-page-enter"));
+  assert.ok(styles.includes("desktop-nav button:nth-child(5n+1)"));
+  assert.ok(styles.includes(".kojachee-map-app{--map-gold"));
+  assert.ok(styles.includes(".kojachee-map-layer-grid button.kojachee-map-luxury-layer"));
+});
