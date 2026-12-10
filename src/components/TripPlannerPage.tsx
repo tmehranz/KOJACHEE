@@ -240,8 +240,8 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
     { value: "other", label: "سایر توضیحات" }
   ];
   const eligibleMembers = (expense: TripExpense) => members.filter(member => !expense.excludedMemberIds.includes(member.id));
-  const memberBalances = calculateTripMemberBalances(members, expenses);
-  const settlements = calculateTripSettlements(members, expenses);
+  const memberBalances = calculateTripMemberBalances(members, expenses, trip.settlementPayments || []);
+  const settlements = calculateTripSettlements(members, expenses, trip.settlementPayments || []);
   const costPalette = ["#39745b", "#d39a45", "#6486a5", "#9a79a8", "#c87963", "#7d9b54", "#6f8790", "#b58b63"];
   const categoryTotals = new Map<string, number>();
   for (const expense of expenses) categoryTotals.set(expense.category, (categoryTotals.get(expense.category) || 0) + expense.amountToman);
@@ -296,8 +296,15 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const removeMember = (id: string) => {
     const nextMembers = members.filter(member => member.id !== id);
     updateTrip({ ...trip, members: nextMembers, travelersCount: nextMembers.length,
-      expenses: expenses.map(expense => ({ ...expense, excludedMemberIds: expense.excludedMemberIds.filter(memberId => memberId !== id), paidByMemberId: expense.paidByMemberId === id ? "" : expense.paidByMemberId }))
+      expenses: expenses.map(expense => ({ ...expense, excludedMemberIds: expense.excludedMemberIds.filter(memberId => memberId !== id), paidByMemberId: expense.paidByMemberId === id ? "" : expense.paidByMemberId })),
+      settlementPayments: (trip.settlementPayments || []).filter(payment => payment.fromMemberId !== id && payment.toMemberId !== id)
     });
+  };
+  const recordSettlementPayment = (fromMemberId: string, toMemberId: string, amountToman: number) => {
+    if (!fromMemberId || !toMemberId || fromMemberId === toMemberId || !Number.isSafeInteger(amountToman) || amountToman <= 0) return;
+    const now = new Date().toISOString();
+    const payment = { id: "settlement-" + Date.now() + "-" + Math.random().toString(36).slice(2,8), fromMemberId, toMemberId, amountToman, paidAt: now, notes: "", createdAt: now };
+    updateTrip({ ...trip, settlementPayments: [...(trip.settlementPayments || []), payment] });
   };
   const removeExpense = (id: string) => updateTrip({ ...trip, expenses: expenses.filter(item => item.id !== id) });
   const toggleActivity = (id: string) => updateTrip({ ...trip, activities: activities.map(item => item.id === id ? { ...item, done: !item.done, updatedAt: new Date().toISOString() } : item) });
@@ -418,7 +425,8 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
       {activeWorkspaceTab === "deng" && <section className="trip-deng-panel">
         <div className="trip-budget-head"><div><span className="eyebrow">دنگ سفر</span><b>سهم هر نفر و تسویه حساب</b></div><Wallet size={20}/></div>
         <div className="trip-member-balances">{memberBalances.map(member => <div key={member.id}><b>{member.name}</b><small>سهم: {toman(member.share)}</small><small>پرداخت کرده: {toman(member.paid)}</small><strong className={member.balance > 0 ? "balance-owes" : member.balance < 0 ? "balance-credit" : ""}>{member.balance > 0 ? "بدهکار " : member.balance < 0 ? "طلبکار " : "تسویه "} {toman(Math.abs(member.balance))}</strong></div>)}</div>
-        {settlements.length > 0 && <section className="trip-settlement-panel"><div className="trip-budget-head"><div><span className="eyebrow">تسویه پیشنهادی</span><b>کمترین تعداد انتقال بین اعضا</b></div><Wallet size={18}/></div>{settlements.map((item,index) => <div className="trip-settlement-row" key={item.fromMemberId + "-" + item.toMemberId + "-" + index}><span><b>{item.fromName}</b> به <b>{item.toName}</b></span><strong>{toman(item.amountToman)}</strong></div>)}</section>}
+        {(trip.settlementPayments || []).length > 0 && <section className="trip-settlement-panel"><div className="trip-budget-head"><div><span className="eyebrow">سوابق پرداخت</span><b>تسویه‌های ثبت‌شده</b></div></div>{(trip.settlementPayments || []).slice().sort((a,b)=>Date.parse(b.paidAt)-Date.parse(a.paidAt)).map(payment=><div className="trip-settlement-row" key={payment.id}><span>{members.find(member=>member.id===payment.fromMemberId)?.name || "عضو حذف‌شده"} به {members.find(member=>member.id===payment.toMemberId)?.name || "عضو حذف‌شده"} · {new Date(payment.paidAt).toLocaleDateString("fa-IR")}</span><strong>{toman(payment.amountToman)}</strong><button type="button" className="secondary-action" onClick={()=>updateTrip({...trip,settlementPayments:(trip.settlementPayments||[]).filter(item=>item.id!==payment.id)})}>لغو ثبت</button></div>)}</section>}
+        {settlements.length > 0 && <section className="trip-settlement-panel"><div className="trip-budget-head"><div><span className="eyebrow">تسویه پیشنهادی</span><b>کمترین تعداد انتقال بین اعضا</b></div><Wallet size={18}/></div>{settlements.map((item,index) => <div className="trip-settlement-row" key={item.fromMemberId + "-" + item.toMemberId + "-" + index}><span><b>{item.fromName}</b> به <b>{item.toName}</b></span><strong>{toman(item.amountToman)}</strong><button type="button" className="secondary-action" onClick={()=>recordSettlementPayment(item.fromMemberId,item.toMemberId,item.amountToman)}>ثبت تسویه کامل</button></div>)}</section>}
         <p className="trip-detail-hint">مبنای محاسبه دنگ، افراد مشمول هر هزینه، مبلغ پرداخت‌شده و روش تقسیم است. برای تغییر ریز هزینه‌ها وارد تب هزینه‌ها شو.</p>
       </section>}
       {activeWorkspaceTab === "route" && <section className="trip-route-panel">
