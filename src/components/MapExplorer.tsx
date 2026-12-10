@@ -221,23 +221,24 @@ function withMapLoadTimeout<T>(promise:Promise<T>,milliseconds:number,message:st
   });
 }
 function ensureMapLibreCss():Promise<void>{
-  const id="kojachee-maplibre-core-css";let link=document.getElementById(id) as HTMLLinkElement|null;
-  if(link?.sheet)return Promise.resolve();
+  const id="kojachee-maplibre-core-css";let existing=document.getElementById(id) as HTMLLinkElement|null;
+  if(existing?.sheet)return Promise.resolve();
   const sources=[
     "https://cdn.jsdelivr.net/npm/maplibre-gl@6.21.0/dist/maplibre-gl.css",
     "https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.css"
   ];
   return new Promise(resolve=>{
-    let index=0,settled=false;
-    const finish=()=>{if(settled)return;settled=true;resolve();};
+    let index=0,settled=false,timer=0;
+    const finish=()=>{if(settled)return;settled=true;window.clearTimeout(timer);resolve();};
     const tryNext=()=>{
       if(settled)return;
       if(index>=sources.length){finish();return;}
-      if(!link){link=document.createElement("link");link.id=id;link.rel="stylesheet";document.head.appendChild(link);}
+      if(existing){existing.onload=null;existing.onerror=null;existing.remove();}
+      const link=document.createElement("link");existing=link;link.id=id;link.rel="stylesheet";
       link.onload=finish;
-      link.onerror=()=>{link?.remove();link=null;index++;tryNext();};
-      link.href=sources[index++];
-      window.setTimeout(finish,5000);
+      link.onerror=()=>{window.clearTimeout(timer);link.remove();existing=null;index++;tryNext();};
+      timer=window.setTimeout(()=>{link.remove();existing=null;index++;tryNext();},5000);
+      link.href=sources[index++];document.head.appendChild(link);
     };
     tryNext();
   });
@@ -248,16 +249,14 @@ async function loadOpenMapLibreSdk():Promise<any>{
     "https://cdn.jsdelivr.net/npm/maplibre-gl@6.21.0/+esm",
     "https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.mjs"
   ];
-  let lastError:unknown=null;
-  for(const url of urls){
-    try{
-      const loaded=await withMapLoadTimeout(import(/* @vite-ignore */ url),9000,"بارگذاری موتور نقشه از این منبع پاسخ نداد.");
-      const module=loaded?.default?.Map?loaded.default:loaded;
-      if(module?.Map&&module?.NavigationControl&&module?.ScaleControl)return module;
-      lastError=new Error("ماژول نقشه ناقص دریافت شد.");
-    }catch(error){lastError=error;}
-  }
-  throw lastError instanceof Error?lastError:new Error("هیچ‌یک از منابع جایگزین موتور نقشه در دسترس نیستند.");
+  const attempts=urls.map(async url=>{
+    const loaded=await withMapLoadTimeout(import(/* @vite-ignore */ url),9000,"بارگذاری موتور نقشه از این منبع پاسخ نداد.");
+    const module=loaded?.default?.Map?loaded.default:loaded;
+    if(module?.Map&&module?.NavigationControl&&module?.ScaleControl)return module;
+    throw new Error("ماژول نقشه ناقص دریافت شد.");
+  });
+  try{return await Promise.any(attempts);}
+  catch{throw new Error("هیچ‌یک از سه منبع جایگزین موتور نقشه در ۹ ثانیه پاسخ معتبر ندادند.");}
 }
 function loadNeshanMapSdk():Promise<any>{
   const existing=(window as any).maplibregl;
