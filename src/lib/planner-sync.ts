@@ -22,7 +22,7 @@ export type TripExpense = {
   createdAt: string; updatedAt: string;
 };
 export type TripChecklistItem = { id: string; title: string; category: string; checked: boolean; createdAt: string; updatedAt: string };
-export type TripTask = { id: string; title: string; category: string; priority: "low" | "normal" | "high" | "urgent"; dueDate: string; dueTime: string; reminderAt: string; notes: string; done: boolean; createdAt: string; updatedAt: string };
+export type TripTask = { id: string; title: string; category: string; priority: "low" | "normal" | "high" | "urgent"; assignedMemberId: string; dueDate: string; dueTime: string; reminderAt: string; notes: string; done: boolean; createdAt: string; updatedAt: string };
 export type TripStay = { id: string; title: string; provider: string; kind: "hotel" | "camp" | "rental" | "other"; location: string; checkIn: string; checkOut: string; amountToman: number; confirmationCode: string; status: "planned" | "confirmed" | "cancelled" | "completed"; notes: string; createdAt: string; updatedAt: string };
 export type PlannerTrip = {
   id: string;
@@ -93,6 +93,7 @@ function normalizeTask(value: unknown, index: number): TripTask | null {
   const createdAt = safeTimestamp(item.createdAt);
   return { id: safeText(item.id,120) || "task-" + index, title, category: safeText(item.category,60) || "عمومی",
     priority: ["low","normal","high","urgent"].includes(String(item.priority)) ? item.priority as TripTask["priority"] : "normal",
+    assignedMemberId: safeText(item.assignedMemberId, 120),
     dueDate: isValidIsoDate(item.dueDate) ? item.dueDate : "", dueTime: typeof item.dueTime === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(item.dueTime) ? item.dueTime : "",
     reminderAt: typeof item.reminderAt === "string" && Number.isFinite(Date.parse(item.reminderAt)) ? item.reminderAt.slice(0,40) : "",
     notes: safeText(item.notes,500), done: item.done === true, createdAt, updatedAt: safeTimestamp(item.updatedAt) === new Date(0).toISOString() ? createdAt : safeTimestamp(item.updatedAt) };
@@ -188,7 +189,7 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
       const checklistItem = normalizeChecklistItem(entry, index);
       return checklistItem && !/^(nature|road|camping|cultural|urban)-starter-\\d+$/.test(checklistItem.id) ? [checklistItem] : [];
     }) : [];
-    const tasks = Array.isArray(item.tasks) ? item.tasks.slice(0,500).flatMap((entry,index) => { const task = normalizeTask(entry,index); return task ? [task] : []; }) : [];
+    const tasks = Array.isArray(item.tasks) ? item.tasks.slice(0,500).flatMap((entry,index) => { const task = normalizeTask(entry,index); return task ? [{ ...task, assignedMemberId: members.some(member => member.id === task.assignedMemberId) ? task.assignedMemberId : "" }] : []; }) : [];
     const stays = Array.isArray(item.stays) ? item.stays.slice(0,300).flatMap((entry,index) => { const stay = normalizeStay(entry,index); return stay ? [stay] : []; }) : [];
     return [{
       id, title, destinationId, startDate, endDate, notes: safeText(item.notes, 2000),
