@@ -129,10 +129,17 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
     { value: "other", label: "سایر توضیحات" }
   ];
   const eligibleMembers = (expense: TripExpense) => members.filter(member => !expense.excludedMemberIds.includes(member.id));
-  const splitAmount = (expense: TripExpense) => {
+  const shareForMember = (expense: TripExpense, memberId: string) => {
     const eligible = eligibleMembers(expense);
-    return eligible.length ? Math.ceil(expense.amountToman / eligible.length) : 0;
+    const index = eligible.findIndex(member => member.id === memberId);
+    if (index < 0 || !eligible.length) return 0;
+    return Math.floor(expense.amountToman / eligible.length) + (index < expense.amountToman % eligible.length ? 1 : 0);
   };
+  const memberBalances = members.map(member => {
+    const share = expenses.reduce((sum, expense) => sum + shareForMember(expense, member.id), 0);
+    const paid = expenses.filter(expense => expense.paid && expense.paidByMemberId === member.id).reduce((sum, expense) => sum + expense.amountToman, 0);
+    return { ...member, share, paid, balance: share - paid };
+  });
   const costPalette = ["#39745b", "#d39a45", "#6486a5", "#9a79a8", "#c87963", "#7d9b54", "#6f8790", "#b58b63"];
   const categoryTotals = new Map<string, number>();
   for (const expense of expenses) categoryTotals.set(expense.category, (categoryTotals.get(expense.category) || 0) + expense.amountToman);
@@ -220,7 +227,8 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
       <div className="trip-meta-chips"><span><Tent size={13}/>{tripTypeLabels[trip.tripType]}</span><span><CarFront size={13}/>{transportLabels[trip.transportMode]}</span><span><Users size={13}/>{trip.travelersCount} نفر</span></div>
       {destination && <small className="trip-destination"><MapPin size={14}/>{destination.name} · {destination.province}</small>}
       {(trip.startDate || trip.endDate) && <small className="trip-dates"><CalendarDays size={14}/>{trip.startDate || "تاریخ شروع تعیین نشده"}{trip.endDate ? " تا " + trip.endDate : ""}</small>}
-      {trip.notes && <p>{trip.notes}</p>}
+      {trip.createdAt && <small className="trip-record-time"><Clock3 size={12}/>ایجاد پرونده: {new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(trip.createdAt))}</small>}
+      {trip.notes && <details className="trip-note-dropdown"><summary>توضیحات و ملاحظات سفر <ChevronDown size={14}/></summary><p>{trip.notes}</p></details>}
       <div className="trip-card-actions"><button type="button" onClick={() => setEditing(value => !value)}><ListChecks size={15}/>{editing ? "بستن ویرایش" : "ویرایش مشخصات"}</button><button type="button" onClick={changeStatus}><CheckCircle2 size={15}/>{trip.status === "completed" ? "بازگرداندن به برنامه" : "علامت‌گذاری انجام‌شده"}</button><button type="button" className="delete-trip" onClick={removeTrip}><Trash2 size={15}/>حذف</button></div>
       {editing && <form className="trip-edit-form" onSubmit={saveTripDetails}>
         <div className="trip-budget-head"><div><span className="eyebrow">ویرایش پرونده</span><b>مشخصات اصلی سفر</b></div></div>
@@ -235,6 +243,24 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
         {editError && <p className="trip-edit-error" role="alert">{editError}</p>}
         <div className="trip-edit-actions"><button type="button" className="secondary-action" onClick={cancelEdit}>انصراف</button><button type="submit" className="primary">ذخیره تغییرات</button></div>
       </form>}
+      <section className="trip-members-panel">
+        <div className="trip-budget-head"><div><span className="eyebrow">هم‌سفران و محاسبه دنگ</span><b>اعضای این سفر · {members.length} نفر</b></div><Users size={20}/></div>
+        <form className="trip-member-form" onSubmit={addMember}>
+          <label><span>نام فرد</span><input value={memberName} onChange={event => setMemberName(event.target.value)} maxLength={80} placeholder="نام و نام خانوادگی" required/></label>
+          <label><span>جنسیت</span><select value={memberGender} onChange={event => setMemberGender(event.target.value as typeof memberGender)}><option value="unspecified">ثبت نشده</option><option value="female">زن</option><option value="male">مرد</option></select></label>
+          <label><span>گروه سنی</span><select value={memberAgeGroup} onChange={event => setMemberAgeGroup(event.target.value as typeof memberAgeGroup)}><option value="adult">بزرگسال</option><option value="child">کودک</option></select></label>
+          <button type="submit" className="primary" disabled={members.length >= 100}><Plus size={15}/>افزودن فرد</button>
+        </form>
+        <div className="trip-member-list">{members.map(member => <div className="trip-member-row" key={member.id}>
+          <input aria-label="نام هم‌سفر" value={member.name} maxLength={80} onChange={event => updateMember(member.id, { name: event.target.value })}/>
+          <select aria-label="جنسیت هم‌سفر" value={member.gender} onChange={event => updateMember(member.id, { gender: event.target.value as typeof member.gender })}><option value="unspecified">ثبت نشده</option><option value="female">زن</option><option value="male">مرد</option></select>
+          <select aria-label="گروه سنی هم‌سفر" value={member.ageGroup} onChange={event => updateMember(member.id, { ageGroup: event.target.value as typeof member.ageGroup })}><option value="adult">بزرگسال</option><option value="child">کودک</option></select>
+          <small>{new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short" }).format(new Date(member.createdAt))}</small>
+          <button type="button" aria-label="حذف هم‌سفر" onClick={() => removeMember(member.id)}><X size={15}/></button>
+        </div>)}</div>
+        <div className="trip-member-balances">{memberBalances.map(member => <div key={member.id}><b>{member.name}</b><small>سهم: {toman(member.share)}</small><small>پرداخت کرده: {toman(member.paid)}</small><strong className={member.balance > 0 ? "balance-owes" : member.balance < 0 ? "balance-credit" : ""}>{member.balance > 0 ? "بدهکار " : member.balance < 0 ? "طلبکار " : "تسویه "} {toman(Math.abs(member.balance))}</strong></div>)}</div>
+        <p className="trip-detail-hint">هزینه فقط بین افراد مشمول همان ردیف تقسیم می‌شود. پرداخت‌کننده هزینه‌های پرداخت‌شده را مشخص کن تا مانده هر نفر محاسبه شود.</p>
+      </section>
       <details className="trip-detail-panel">
         <summary><span><ListChecks size={17}/> برنامه بازدید و جابه‌جایی و مدیریت مالی <small>{activities.length} فعالیت</small></span><ChevronDown size={17}/></summary>
         <div className="trip-detail-content">
