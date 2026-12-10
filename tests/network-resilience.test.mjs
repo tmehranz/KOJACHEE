@@ -15,3 +15,15 @@ test("catalog refresh failures preserve cached content instead of replacing it",
   assert.match(app, /Keep previously cached page links/);
   assert.match(app, /transient network error must not replace cached content/);
 });
+
+test("home shop imagery does not compete with first-screen startup resources", async () => {
+  const app = await read("../src/App.tsx");
+  assert.match(app, /homeShopImageUrl&&<img src=\{siteSettings\.homeShopImageUrl\} alt="تجهیزات کمپینگ در طبیعت" loading="lazy" decoding="async"\/>/);
+});
+
+test("external map SDK loading is bounded on slow or filtered networks", async () => {
+  const map = await read("../src/components/MapExplorer.tsx");
+  assert.match(map, /withMapLoadTimeout/);
+  assert.match(map, /12000/);
+  assert.match(map, /مهلت بارگذاری نقشه نشان تمام شد/);
+});
