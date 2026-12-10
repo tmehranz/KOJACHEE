@@ -13,11 +13,11 @@ export type TripActivity = {
   updatedAt: string;
 };
 export type TripMember = {
-  id: string; name: string; gender: "female" | "male" | "unspecified"; ageGroup: "child" | "adult"; createdAt: string;
+  id: string; name: string; gender: "female" | "male" | "unspecified"; ageGroup: "child" | "adult"; createdAt: string; updatedAt: string;
 };
 export type TripExpense = {
   id: string; title: string; category: string; amountToman: number; note: string; descriptionKey: string;
-  paid: boolean; paidByMemberId: string; excludedMemberIds: string[]; createdAt: string;
+  paid: boolean; paidByMemberId: string; excludedMemberIds: string[]; createdAt: string; updatedAt: string;
 };
 export type TripChecklistItem = { id: string; title: string; category: string; checked: boolean; createdAt: string; updatedAt: string };
 export type PlannerTrip = {
@@ -87,7 +87,7 @@ function normalizeExpense(value: unknown, index: number): TripExpense | null {
   return {
     id: safeText(item.id, 120) || "expense-" + index, title: safeText(item.title, 120) || category, category, amountToman, note: safeText(item.note, 240),
     descriptionKey: safeText(item.descriptionKey, 80) || "other", paid: item.paid === true,
-    paidByMemberId: safeText(item.paidByMemberId, 120), excludedMemberIds, createdAt: safeTimestamp(item.createdAt)
+    paidByMemberId: safeText(item.paidByMemberId, 120), excludedMemberIds, createdAt: safeTimestamp(item.createdAt), updatedAt: safeTimestamp(item.updatedAt)
   };
 }
 
@@ -145,7 +145,7 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
       return [{ id: safeText(member.id, 120) || "member-" + index, name, gender, ageGroup, createdAt: safeTimestamp(member.createdAt) }];
     });
     const normalizedMembers: TripMember[] = members.length ? members : Array.from({ length: Math.min(travelersCount, 100) }, (_, index) => ({
-      id: id + "-member-" + (index + 1), name: "هم‌سفر " + (index + 1), gender: "unspecified" as const, ageGroup: "adult" as const, createdAt
+      id: id + "-member-" + (index + 1), name: "هم‌سفر " + (index + 1), gender: "unspecified" as const, ageGroup: "adult" as const, createdAt, updatedAt: createdAt
     }));
     const checklist = Array.isArray(item.checklist) ? item.checklist.slice(0, 300).flatMap((entry, index) => {
       const checklistItem = normalizeChecklistItem(entry, index);
