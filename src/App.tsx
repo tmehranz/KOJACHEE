@@ -210,12 +210,12 @@ export default function App() {
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(() => ({ ...defaultSiteSettings, ...readStore<Partial<SiteSettings>>("siteSettings", {}) }));
   const [catalogProducts, setCatalogProducts] = useState<typeof products>(() => readStore("adminProducts", products));
   const [catalogDestinations, setCatalogDestinations] = useState<typeof destinations>(() => readStore("adminDestinations", destinations));
-  const [publicProducts, setPublicProducts] = useState<typeof products>(products);
-  const [publicDestinations, setPublicDestinations] = useState<typeof destinations>(destinations);
-  const [publicPages, setPublicPages] = useState<Array<{title:string;slug:string}>>([]);
+  const [publicProducts, setPublicProducts] = useState<typeof products>(() => readStore("publicCatalogProducts", products));
+  const [publicDestinations, setPublicDestinations] = useState<typeof destinations>(() => readStore("publicCatalogDestinations", destinations));
+  const [publicPages, setPublicPages] = useState<Array<{title:string;slug:string}>>(() => readStore("publicCatalogPages", []));
   const [publicProductsLive, setPublicProductsLive] = useState(false);
   const [publicDestinationsLive, setPublicDestinationsLive] = useState(false);
-  const [publicCatalogLoading, setPublicCatalogLoading] = useState(true);
+  const [publicCatalogLoading, setPublicCatalogLoading] = useState(() => !readStore("publicCatalogReady", false));
   const [publicPageSlug, setPublicPageSlug] = useState(() => new URLSearchParams(window.location.search).get("page") || "");
   const [publicPage, setPublicPage] = useState<PublicContentPage | null>(null);
   const [publicPageLoading, setPublicPageLoading] = useState(false);
@@ -321,6 +321,7 @@ export default function App() {
         if (productResult.status === "fulfilled") {
           const liveProducts = (productResult.value as unknown as PublishedProductRow[]).map(mapServerProduct);
           setPublicProducts(liveProducts);
+          persist("publicCatalogProducts", liveProducts);
           setPublicProductsLive(true);
         } else {
           setPublicProducts(products); setPublicProductsLive(false);
@@ -328,11 +329,17 @@ export default function App() {
         if (destinationResult.status === "fulfilled") {
           const liveDestinations = (destinationResult.value as unknown as PublishedDestinationRow[]).map(mapServerDestination);
           setPublicDestinations(liveDestinations);
+          persist("publicCatalogDestinations", liveDestinations);
           setPublicDestinationsLive(true);
         } else {
           setPublicDestinations(destinations); setPublicDestinationsLive(false);
         }
-        if (pageResult.status === "fulfilled") setPublicPages(pageResult.value as Array<{title:string;slug:string}>);
+        if (pageResult.status === "fulfilled") {
+          const pages = pageResult.value as Array<{title:string;slug:string}>;
+          setPublicPages(pages);
+          persist("publicCatalogPages", pages);
+        }
+        persist("publicCatalogReady", true);
         else setPublicPages([]);
       } catch {
         if (!active) return;
