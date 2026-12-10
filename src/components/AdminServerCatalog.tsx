@@ -111,11 +111,11 @@ export default function AdminServerCatalog() {
         gallery_urls: product.image.trim() ? [product.image.trim()] : [],
         published_at: product.status === "published" ? new Date().toISOString() : null
       };
-      const query = productId
-        ? supabase.from("products").update(payload).eq("id", productId)
-        : supabase.from("products").insert(payload);
-      const { error } = await query;
-      if (error) throw error;
+      const result = productId
+        ? await supabase.from("products").update(payload).eq("id", productId).select("id").single()
+        : await supabase.from("products").insert(payload).select("id").single();
+      if (result.error) throw result.error;
+      if (!result.data?.id) throw new Error("رکورد محصول ذخیره نشد یا مجوز ویرایش آن وجود ندارد.");
       setProductId(null); setProduct({ name: "", category: "تجهیزات سفر", price: "0", compareAtPrice: "", shippingFee: "0", shippingAdditionalUnitFee: "0", sku: "", brand: "", barcode: "", unit: "عدد", lowStockThreshold: "5", description: "", image: "", status: "draft" });
       setNotice("محصول در دیتابیس ذخیره شد."); await load();
     } catch (error) { setNotice("ذخیره محصول انجام نشد: " + errorText(error)); }
@@ -172,11 +172,11 @@ export default function AdminServerCatalog() {
         tags: destination.tags.split(/[،,]/).map(value => value.trim()).filter(Boolean).slice(0, 20),
         status: destination.status, is_demo: false
       };
-      const query = destinationId
-        ? supabase.from("destinations").update(payload).eq("id", destinationId)
-        : supabase.from("destinations").insert(payload);
-      const { error } = await query;
-      if (error) throw error;
+      const result = destinationId
+        ? await supabase.from("destinations").update(payload).eq("id", destinationId).select("id").single()
+        : await supabase.from("destinations").insert(payload).select("id").single();
+      if (result.error) throw result.error;
+      if (!result.data?.id) throw new Error("رکورد مقصد ذخیره نشد یا مجوز ویرایش آن وجود ندارد.");
       setDestinationId(null); setDestination({ name: "", province: "", region: "مرکز", description: "", image: "", seasons: "بهار، پاییز", difficulty: "easy", status: "draft", verificationStatus: "unverified", officialSourceUrl: "", latitude: "", longitude: "", visitDuration: "", accessNotes: "", safetyNotes: "", tags: "" });
       setNotice("مقصد در دیتابیس ذخیره شد."); await load();
     } catch (error) { setNotice("ذخیره مقصد انجام نشد: " + errorText(error)); }
@@ -187,8 +187,9 @@ export default function AdminServerCatalog() {
     if (!supabase || !window.confirm("این مورد بایگانی شود؟ از فهرست عمومی خارج می‌شود اما سابقه آن در دیتابیس باقی می‌ماند.")) return;
     setSaving(true); setNotice("");
     try {
-      const { error } = await supabase.from(table).update({ status: "archived" }).eq("id", id);
+      const { data, error } = await supabase.from(table).update({ status: "archived" }).eq("id", id).select("id").single();
       if (error) throw error;
+      if (!data?.id) throw new Error("هیچ رکوردی بایگانی نشد؛ ممکن است رکورد حذف شده یا مجوز تغییر آن وجود نداشته باشد.");
       setNotice("مورد با موفقیت بایگانی شد.");
       await load();
     } catch (error) {
