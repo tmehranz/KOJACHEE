@@ -324,7 +324,8 @@ export default function App() {
           persist("publicCatalogProducts", liveProducts);
           setPublicProductsLive(true);
         } else {
-          setPublicProducts(products); setPublicProductsLive(false);
+          // Keep the last successfully cached catalog on slow/offline networks.
+          setPublicProductsLive(false);
         }
         if (destinationResult.status === "fulfilled") {
           const liveDestinations = (destinationResult.value as unknown as PublishedDestinationRow[]).map(mapServerDestination);
@@ -338,12 +339,13 @@ export default function App() {
           const pages = pageResult.value as Array<{title:string;slug:string}>;
           setPublicPages(pages);
           persist("publicCatalogPages", pages);
-        } else setPublicPages([]);
+        } else {
+          // Keep previously cached page links until the network recovers.
+        }
         persist("publicCatalogReady", true);
       } catch {
         if (!active) return;
-        setPublicProducts(products);
-        setPublicDestinations(destinations);
+        // A transient network error must not replace cached content with demo data.
         setPublicProductsLive(false);
         setPublicDestinationsLive(false);
       } finally {
