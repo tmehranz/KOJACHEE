@@ -176,7 +176,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const addMember = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const name = memberName.trim();
-    if (!name || members.length >= 100 || members.some(member => member.name.toLocaleLowerCase("fa") === name.toLocaleLowerCase("fa"))) return;
+    if (!name || members.length >= 500 || members.some(member => member.name.toLocaleLowerCase("fa") === name.toLocaleLowerCase("fa"))) return;
     const member = { id: "member-" + Date.now() + "-" + Math.random().toString(36).slice(2,7), name: name.slice(0,80), gender: memberGender, ageGroup: memberAgeGroup, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
     updateTrip({ ...trip, members: [...members, member], travelersCount: members.length + 1 });
     setMemberName(""); setMemberGender("unspecified"); setMemberAgeGroup("adult");
@@ -209,7 +209,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
     if (!editTitle.trim() || editTitle.trim().length > 80) { setEditError("عنوان سفر را کامل و حداکثر ۸۰ نویسه وارد کن."); return; }
     if (!isValidDateRange(editStart, editEnd)) { setEditError("بازه تاریخ سفر معتبر نیست."); return; }
     if (budget !== null && (!Number.isSafeInteger(budget) || budget < 0 || budget > 1_000_000_000_000)) { setEditError("بودجه باید عدد معتبر و به تومان باشد."); return; }
-    if (!Number.isSafeInteger(people) || people < 1 || people > 100) { setEditError("تعداد هم‌سفران باید بین ۱ تا ۱۰۰ نفر باشد."); return; }
+    if (!Number.isSafeInteger(people) || people < 1 || people > 500) { setEditError("تعداد هم‌سفران باید بین ۱ تا ۱۰۰ نفر باشد."); return; }
     if (activities.some(item => editStart && item.date < editStart || editEnd && item.date > editEnd)) { setEditError("تاریخ شروع یا پایان جدید با فعالیت‌های ثبت‌شده تداخل دارد."); return; }
     const now = new Date().toISOString();
     const nextMembers = Array.from({ length: people }, (_, index) => members[index] || ({
@@ -233,7 +233,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
         <label className="trip-edit-wide"><span>عنوان سفر</span><input value={editTitle} onChange={event => setEditTitle(event.target.value)} maxLength={80} required/></label>
         <label><span>نوع سفر</span><select value={editTripType} onChange={event => setEditTripType(event.target.value as TripPlan["tripType"])}>{Object.entries(tripTypeLabels).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
         <label><span>وسیله جابه‌جایی</span><select value={editTransport} onChange={event => setEditTransport(event.target.value as TripPlan["transportMode"])}>{Object.entries(transportLabels).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-        <label><span>تعداد هم‌سفران</span><input type="number" min="1" max="100" value={editTravelers} onChange={event => setEditTravelers(event.target.value)}/></label>
+        <label><span>تعداد هم‌سفران</span><input type="number" min="1" max="500" value={editTravelers} onChange={event => setEditTravelers(event.target.value)}/></label>
         <label><span>بودجه کل (تومان)</span><input inputMode="numeric" value={editBudget} onChange={event => setEditBudget(event.target.value)} placeholder="بدون بودجه مشخص"/></label>
         <label><span>تاریخ شروع</span><input type="date" value={editStart} onChange={event => setEditStart(event.target.value)}/></label>
         <label><span>تاریخ پایان</span><input type="date" value={editEnd} onChange={event => setEditEnd(event.target.value)}/></label>
@@ -402,7 +402,7 @@ export function TripPlannerPage(props: {
       <label><span>مقصد</span><select value={p.tripDestination} onChange={event => p.setTripDestination(event.target.value)}><option value="">هنوز انتخاب نکرده‌ام</option>{p.publicDestinations.map(destination => <option key={destination.id} value={destination.id}>{destination.name} · {destination.province}</option>)}</select></label>
       <label><span>نوع سفر</span><select value={p.tripType} onChange={event => p.setTripType(event.target.value as TripPlan["tripType"])}>{Object.entries(tripTypeLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
       <label><span>وسیله جابه‌جایی</span><select value={p.transportMode} onChange={event => p.setTransportMode(event.target.value as TripPlan["transportMode"])}>{Object.entries(transportLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-      <label><span>تعداد هم‌سفران</span><input type="number" min="1" max="100" step="1" value={p.travelersCount} onChange={event => p.setTravelersCount(event.target.value)} required/></label>
+      <label><span>تعداد هم‌سفران</span><input type="number" min="1" max="500" step="1" value={p.travelersCount} onChange={event => p.setTravelersCount(event.target.value)} required/></label>
       <label><span>تاریخ شروع</span><input type="date" min={localDate()} value={p.tripStart} onChange={event => p.setTripStart(event.target.value)}/></label>
       <label><span>تاریخ پایان</span><input type="date" min={p.tripStart || localDate()} value={p.tripEnd} onChange={event => p.setTripEnd(event.target.value)}/></label>
       <label><span>بودجه کل (تومان)</span><input inputMode="numeric" value={p.budgetToman} onChange={event => p.setBudgetToman(event.target.value)} placeholder="مثلاً ۱۵۰۰۰۰۰۰"/></label>
