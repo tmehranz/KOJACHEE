@@ -1897,3 +1897,35 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .admin-sales-profit-error button{justify-self:start}
 @media(max-width:900px){.admin-sales-profit-row{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-sales-profit-order{grid-column:1/-1}}
 @media(max-width:520px){.admin-sales-profit-report{padding:12px}.admin-sales-profit-row{grid-template-columns:1fr;gap:9px}.admin-sales-profit-order{grid-column:auto}}
+
+
+.admin-product-profitability{display:grid;gap:14px;margin:20px 0;padding:16px;border:1px solid var(--border-color,#e2e8e2);border-radius:16px;background:var(--surface-subtle,rgba(30,90,55,.025))}
+.admin-profitability-toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.admin-profitability-period,.admin-profitability-class-filters{display:flex;gap:6px;flex-wrap:wrap}
+.admin-profitability-period button,.admin-profitability-class-filters button{border:1px solid var(--border-color,#dce5dc);border-radius:10px;padding:8px 12px;background:var(--surface,#fff);color:var(--text-color,inherit);font:inherit;font-size:.82rem;cursor:pointer}
+.admin-profitability-period button.is-active,.admin-profitability-class-filters button.is-active{border-color:var(--primary,#347a50);background:rgba(52,122,80,.1);color:var(--primary,#276b42);font-weight:700}
+.admin-profitability-toolbar input{flex:1;min-width:220px;max-width:380px;border:1px solid var(--border-color,#dce5dc);border-radius:10px;padding:10px 12px;background:var(--surface,#fff);color:var(--text-color,inherit);font:inherit;font-size:.86rem}
+.admin-profitability-category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.admin-profitability-category-grid article{display:grid;gap:6px;padding:12px;border:1px solid var(--border-color,#e1e8e1);border-radius:12px;background:var(--surface,#fff);min-width:0}
+.admin-profitability-category-grid article b{font-size:.9rem;overflow-wrap:anywhere}
+.admin-profitability-category-grid article strong{font-size:1rem;color:var(--primary,#276b42)}
+.admin-profitability-category-grid article small{font-size:.76rem;line-height:1.7;color:var(--muted,#68756d)}
+.admin-profitability-table-wrap{width:100%;overflow-x:auto;border:1px solid var(--border-color,#e1e8e1);border-radius:12px;background:var(--surface,#fff)}
+.admin-profitability-table{width:100%;min-width:960px;border-collapse:collapse;text-align:right;font-size:.82rem}
+.admin-profitability-table th,.admin-profitability-table td{padding:11px 12px;border-bottom:1px solid var(--border-color,#edf0ed);vertical-align:middle;white-space:nowrap}
+.admin-profitability-table th{position:sticky;top:0;background:var(--surface-subtle,#f8faf8);font-weight:700}
+.admin-profitability-table td:first-child{white-space:normal;min-width:180px;max-width:240px}
+.admin-profitability-table td:first-child b,.admin-profitability-table td small{display:block}
+.admin-profitability-table td small{margin-top:4px;font-size:.73rem;line-height:1.6;color:var(--muted,#68756d)}
+.admin-profitability-table .is-profit{color:#16834b;font-weight:700}
+.admin-profitability-table .is-loss{color:#bd4a3b;font-weight:700}
+.admin-profitability-table .is-unknown{color:#9a6b22;font-weight:600}
+.admin-profitability-badge{display:inline-flex;align-items:center;justify-content:center;padding:5px 8px;border-radius:8px;font-size:.75rem;font-weight:700}
+.admin-profitability-badge.class-a{background:#e2f4e8;color:#176b3b}
+.admin-profitability-badge.class-b{background:#e7f0fa;color:#315d8a}
+.admin-profitability-badge.class-c{background:#edf0ed;color:#56635a}
+.admin-profitability-badge.class-loss{background:#fae8e5;color:#a33d32}
+.admin-profitability-badge.class-uncosted{background:#fff1d9;color:#8b6118}
+.admin-profitability-badge.class-no_sales{background:#eee9f8;color:#66518b}
+@media(max-width:900px){.admin-profitability-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.admin-product-profitability{padding:12px}.admin-profitability-toolbar{align-items:stretch}.admin-profitability-toolbar input{max-width:none;min-width:100%}.admin-profitability-category-grid{grid-template-columns:1fr}.admin-profitability-period button,.admin-profitability-class-filters button{padding:7px 9px;font-size:.76rem}}
