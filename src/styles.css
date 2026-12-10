@@ -2384,3 +2384,14 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .planner-task-filters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.planner-task-filters button{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid var(--border,#dfe8e1);border-radius:999px;background:var(--surface,#fff);color:var(--text,#26352d);font:inherit;font-size:.8rem}.planner-task-filters button.is-active{border-color:#47765b;background:#eaf3ec;color:#28563c}.planner-task-filters b{font-variant-numeric:tabular-nums}.planner-priority,.planner-overdue-label{display:inline-flex;align-items:center;width:max-content;padding:3px 8px;border-radius:999px;font-size:.7rem;font-weight:700;background:#edf1ee;color:#4e6255}.planner-priority-high{background:#fff0d9;color:#875719}.planner-priority-urgent,.planner-overdue-label{background:#fde9e7;color:#9a3931}.planner-priority-low{background:#edf1f8;color:#52637d}.planner-notification-enabled{font-size:.78rem;color:#36704d;padding:7px 10px}
 
 .planner-route-map-link{display:inline-flex;align-items:center;gap:8px;width:max-content;text-decoration:none;margin:10px 0;padding:10px 14px;border:1px solid #d6e2d9;border-radius:12px;background:#f2f7f3;color:#315b43;font-weight:700;font-size:.82rem}
+
+
+/* Task ownership and team workload */
+.planner-task-assignee-filter{display:grid;grid-template-columns:minmax(180px,.7fr) minmax(0,1.3fr);gap:12px;align-items:start;margin:12px 0}
+.planner-task-assignee-filter>label{display:grid;gap:6px;color:var(--muted,#68756d);font-size:.8rem;font-weight:700}
+.planner-task-assignee-filter select{width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--border,#d9e2dc);border-radius:10px;background:var(--surface,#fff);color:var(--text,#26352d);font:inherit}
+.planner-task-workload{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:7px}
+.planner-task-workload>b{grid-column:1/-1;color:var(--text,#26352d);font-size:.82rem}
+.planner-task-workload>span{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--border,#dfe8e1);border-radius:10px;background:var(--surface,#fff);color:var(--muted,#68756d);font-size:.76rem}
+.planner-task-workload strong{color:var(--primary,#39745b);white-space:nowrap}
+@media(max-width:640px){.planner-task-assignee-filter{grid-template-columns:1fr}.planner-task-workload{grid-template-columns:repeat(2,minmax(0,1fr))}}
