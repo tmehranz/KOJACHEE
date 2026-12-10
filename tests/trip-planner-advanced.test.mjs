@@ -202,3 +202,8 @@ test("trip tasks persist priority and expose actionable overdue/open/done filter
   assert.ok(sync.includes('item.priority as TripTask["priority"] : "normal"'));
   for (const marker of ["taskPriority", "filteredTasks", "overdueTaskCount", "عقب‌افتاده", "اولویت زیاد", "editingTaskId"]) assert.ok(planner.includes(marker), "missing task-management capability: "+marker);
 });
+
+
+test("trip reminder notifications are permission-gated, deduplicated and disclose active-app limitation", () => {
+  for (const marker of ["Notification.requestPermission()", "Notification.permission !== \"granted\"", "kojachee-task-reminder:", "window.setInterval(checkDueReminders, 30000)", "حالت باز بودن برنامه", "serviceWorker.ready"]) assert.ok(planner.includes(marker), "missing reminder capability: "+marker);
+});
