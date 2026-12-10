@@ -21,3 +21,8 @@ test("community map report and map settings reads handle network failures", () =
   assert.match(map, /تنظیمات نقشه با موفقیت دریافت نشد/);
   assert.match(map, /if\(alive\)setNotice/);
 });
+
+test("map external data lookups have bounded network timeouts", () => {
+  assert.match(map, /air-quality-api\.open-meteo\.com[^\n]+AbortSignal\.timeout\(8000\)/);
+  assert.match(map, /photon\.komoot\.io\/reverse[^\n]+AbortSignal\.timeout\(6000\)/);
+});
