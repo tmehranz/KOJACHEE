@@ -66,3 +66,15 @@ test("design and motion controls are exposed as dedicated editable admin tabs", 
   assert.ok(admin.includes("ذخیره تنظیمات مرکزی"));
   assert.ok(styles.includes("--kojachee-tab-forest"));
 });
+
+test("each editable settings section has isolated five-step undo/redo history and its own save action", () => {
+  for (const id of ["brand","appearance","design","motion","home","seo","operations"]) {
+    assert.ok(admin.includes(id + ": ["), "missing history scope for " + id);
+  }
+  assert.ok(admin.includes('source.slice(-5)'), "history must retain at most five snapshots");
+  assert.ok(admin.includes('restoreSectionSnapshot(section,"undo")'));
+  assert.ok(admin.includes('restoreSectionSnapshot(section,"redo")'));
+  assert.ok(admin.includes('onClick={() => void saveCurrentSection()}'));
+  assert.ok(admin.includes("adminSettingsHistory"), "history must persist across reloads");
+  assert.ok(admin.includes("ذخیره همین بخش"));
+});
