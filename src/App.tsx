@@ -51,7 +51,10 @@ const defaultSiteSettings: SiteSettings = {
   homePlannerEyebrow: "از ایده تا حرکت", homePlannerTitle: "سفر بعدی‌ات را همین‌جا بچین.", homePlannerDescription: "مقصدها را ذخیره کن، برنامه سفر بساز و یادداشت‌هایت را یک‌جا نگه دار.", homePlannerButton: "برنامه‌ریزی سفر", homePlannerButtonTarget: "trips",
   tourismIntro: "از روستاهای آرام تا طبیعت بکر؛ مقصد بعدی‌ات را با جست‌وجو و فیلترهای کجاچی پیدا کن.",
   mapIntro: "نقشه تعاملی ایران، جست‌وجوی مکان، لایه‌های خدمات سفر و مسیریابی جاده‌ای کجاچی.",
-  storeIntro: "تجهیزات کاربردی سفر و طبیعت‌گردی را در یک‌جا ببین.", heroImageUrl: "", homeShopImageUrl: ""
+  storeIntro: "تجهیزات کاربردی سفر و طبیعت‌گردی را در یک‌جا ببین.", heroImageUrl: "", homeShopImageUrl: "",
+  luxuryBackground: "#082b23", luxuryPanel: "#123a2c", luxuryText: "#f5ecd8", searchSurface: "#f4ead5", goldTone: "#d8b56e", borderTone: "#d8b56e",
+  forestTabTone: "#176747", turquoiseTabTone: "#07848c", cherryTabTone: "#9b2e51", carbonTabTone: "#425563", jadeTabTone: "#08765f", roseTabTone: "#b77d75", goldTabTone: "#c69a4d",
+  motionEnabled: true, motionPage: true, motionScroll: true, motionHover: true, motionButtons: true, motionModals: true, motionSpeed: 1
 };
 
 type PublishedProductRow = {
@@ -318,6 +321,37 @@ export default function App() {
 
 
   useEffect(() => {
+    const root = document.documentElement;
+    const tokens: Record<string, string> = {
+      "--kojachee-bg": siteSettings.luxuryBackground || "#082b23",
+      "--kojachee-panel": siteSettings.luxuryPanel || "#123a2c",
+      "--kojachee-text": siteSettings.luxuryText || "#f5ecd8",
+      "--kojachee-search": siteSettings.searchSurface || "#f4ead5",
+      "--kojachee-gold": siteSettings.goldTone || "#d8b56e",
+      "--kojachee-border": siteSettings.borderTone || "#d8b56e",
+      "--kojachee-tab-forest": siteSettings.forestTabTone || "#176747",
+      "--kojachee-tab-turquoise": siteSettings.turquoiseTabTone || "#07848c",
+      "--kojachee-tab-cherry": siteSettings.cherryTabTone || "#9b2e51",
+      "--kojachee-tab-carbon": siteSettings.carbonTabTone || "#425563",
+      "--kojachee-tab-jade": siteSettings.jadeTabTone || "#08765f",
+      "--kojachee-tab-rose": siteSettings.roseTabTone || "#b77d75",
+      "--kojachee-tab-gold": siteSettings.goldTabTone || "#c69a4d",
+      "--kojachee-motion-speed": String(Math.min(1.6, Math.max(0.5, siteSettings.motionSpeed ?? 1)))
+    };
+    Object.entries(tokens).forEach(([key, value]) => root.style.setProperty(key, value));
+    root.dataset.motion = siteSettings.motionEnabled === false ? "off" : "on";
+    root.dataset.motionPage = siteSettings.motionPage === false ? "off" : "on";
+    root.dataset.motionScroll = siteSettings.motionScroll === false ? "off" : "on";
+    root.dataset.motionHover = siteSettings.motionHover === false ? "off" : "on";
+    root.dataset.motionButtons = siteSettings.motionButtons === false ? "off" : "on";
+    root.dataset.motionModals = siteSettings.motionModals === false ? "off" : "on";
+    return () => {
+      Object.keys(tokens).forEach(key => root.style.removeProperty(key));
+      ["motion","motionPage","motionScroll","motionHover","motionButtons","motionModals"].forEach(key => delete root.dataset[key]);
+    };
+  }, [siteSettings]);
+
+  useEffect(() => {
     if (!publicPageSlug) { setPublicPage(null); setPublicPageLoading(false); return; }
     let active = true;
     setPublicPageLoading(true);
@@ -479,7 +513,7 @@ export default function App() {
   };
   useEffect(() => {
     const root = document.querySelector(".page-stage");
-    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!root || siteSettings.motionEnabled === false || siteSettings.motionScroll === false || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const targets = root.querySelectorAll(".destination,.product,.feature-card,.region-card,.sectionhead,.pagetitle,.packing-group,.trip-card,.planner-home-card,.admin-overview-card,.admin-module-card,.stat,.tripform-advanced,.packing-panel,.backup-tools");
     targets.forEach((element, index) => {
       element.classList.add("motion-reveal");
@@ -499,7 +533,7 @@ export default function App() {
     }, { threshold: 0.08, rootMargin: "0px 0px -36px 0px" });
     targets.forEach(element => observer.observe(element));
     return () => observer.disconnect();
-  }, [tab]);
+  }, [tab, siteSettings.motionEnabled, siteSettings.motionScroll]);
   const toggleSaved = (id: number) => setSaved(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
   const addTrip = (destinationId?: number) => {
     if (destinationId) {
