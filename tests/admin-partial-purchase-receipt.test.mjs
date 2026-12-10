@@ -21,5 +21,5 @@ test("purchase orders support partial receipt quantities per line without over-r
   assert.match(operations, /فقط همین تعداد به موجودی انبار اضافه می‌شود/);
   assert.match(operations, /purchase-order-lines/);
   assert.match(styles, /\.purchase-order-line/);
-  assert.match(operations, /max={remaining}/);
+  assert.match(operations, /max={remaining}/);\n  assert.match(operations, /purchaseReceiptDrafts\\[item\\.id\\]\\?\\?"0"/);
 });
