@@ -122,10 +122,7 @@ test("back navigation falls back to the stored previous app tab when browser his
   assert.ok(admin.includes("kojacheeInternal:true"));
 });
 
-test("all nested operations, catalog, task and checklist filters receive the jewel tab theme", () => {
-  const stylesPath = new URL("../src/styles.css", import.meta.url);
-  return import(stylesPath.href).catch(() => readFile(stylesPath, "utf8")).then(value => {
-    const styles = typeof value === "string" ? value : "";
-    for (const selector of [".admin-operations-tabs button",".admin-catalog-filters button",".planner-task-filters button",".trip-checklist-filters button"]) assert.ok(styles.includes(selector), "missing jewel tab style: " + selector);
-  });
+test("all nested operations, catalog, task and checklist filters receive the jewel tab theme", async () => {
+  const styles = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
+  for (const selector of [".admin-operations-tabs button",".admin-catalog-filters button",".planner-task-filters button",".trip-checklist-filters button"]) assert.ok(styles.includes(selector), "missing jewel tab style: " + selector);
 });
