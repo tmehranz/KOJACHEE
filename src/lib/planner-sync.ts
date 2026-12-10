@@ -23,7 +23,7 @@ export type TripExpense = {
 };
 export type TripChecklistItem = { id: string; title: string; category: string; checked: boolean; createdAt: string; updatedAt: string };
 export type TripTask = { id: string; title: string; category: string; priority: "low" | "normal" | "high" | "urgent"; assignedMemberId: string; dueDate: string; dueTime: string; reminderAt: string; notes: string; done: boolean; createdAt: string; updatedAt: string };
-export type TripStay = { id: string; title: string; provider: string; kind: "hotel" | "camp" | "rental" | "other"; location: string; checkIn: string; checkOut: string; amountToman: number; confirmationCode: string; status: "planned" | "confirmed" | "cancelled" | "completed"; notes: string; createdAt: string; updatedAt: string };
+export type TripStay = { id: string; title: string; provider: string; kind: "hotel" | "camp" | "rental" | "other"; location: string; checkIn: string; checkOut: string; amountToman: number; paidAmountToman: number; confirmationCode: string; status: "planned" | "confirmed" | "cancelled" | "completed"; notes: string; createdAt: string; updatedAt: string };
 export type PlannerTrip = {
   id: string;
   title: string;
@@ -107,7 +107,7 @@ function normalizeStay(value: unknown, index: number): TripStay | null {
   const status = ["planned","confirmed","cancelled","completed"].includes(String(item.status)) ? item.status as TripStay["status"] : "planned";
   return { id: safeText(item.id,120) || "stay-" + index, title, provider: safeText(item.provider,120), kind,
     location: safeText(item.location,200), checkIn: isValidIsoDate(item.checkIn) ? item.checkIn : "", checkOut: isValidIsoDate(item.checkOut) ? item.checkOut : "",
-    amountToman: safeMoney(item.amountToman), confirmationCode: safeText(item.confirmationCode,100), status, notes: safeText(item.notes,500),
+    amountToman: safeMoney(item.amountToman), paidAmountToman: Math.min(safeMoney(item.amountToman), safeMoney(item.paidAmountToman)), confirmationCode: safeText(item.confirmationCode,100), status, notes: safeText(item.notes,500),
     createdAt, updatedAt: safeTimestamp(item.updatedAt) === new Date(0).toISOString() ? createdAt : safeTimestamp(item.updatedAt) };
 }
 
