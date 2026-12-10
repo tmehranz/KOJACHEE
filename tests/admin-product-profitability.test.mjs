@@ -5,8 +5,9 @@ import { readFile } from "node:fs/promises";
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("product profitability report provides guarded ABC classification and decision metrics", async () => {
-  const [migration, helper, component, operations, styles] = await Promise.all([
+  const [migration, refinement, helper, component, operations, styles] = await Promise.all([
     read("../supabase/migrations/20261210120008_product_profitability_abc_analysis.sql"),
+    read("../supabase/migrations/20261210120009_refine_abc_classification_and_cost_coverage.sql"),
     read("../src/lib/adminProductProfitability.ts"),
     read("../src/components/AdminProductProfitability.tsx"),
     read("../src/components/AdminOperations.tsx"),
@@ -16,8 +17,8 @@ test("product profitability report provides guarded ABC classification and decis
   assert.ok(migration.includes("o.status = 'delivered'"));
   assert.ok(migration.includes("unit_cost_snapshot_toman"));
   assert.ok(migration.includes("cumulative_positive_profit"));
-  assert.ok(migration.includes("r.cumulative_positive_profit - greatest(r.gross_profit_toman, 0) / 2.0"));
-  assert.ok(migration.includes("then null::numeric"));
+  assert.ok(refinement.includes("r.cumulative_positive_profit - greatest(r.gross_profit_toman, 0) / 2.0"));
+  assert.ok(refinement.includes("then null::numeric"));
   assert.ok(migration.includes("then 'UNCOSTED'"));
   assert.ok(migration.includes("then 'NO_SALES'"));
   assert.ok(migration.includes("then 'LOSS'"));
