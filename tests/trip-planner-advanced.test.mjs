@@ -21,6 +21,8 @@ test("each trip supports a day-by-day agenda and place-specific activity details
   }
   assert.ok(planner.includes("updateTrip({ ...trip, activities:"));
   assert.ok(planner.includes("item.done ? \"is-done\""));
+  assert.ok(planner.includes("function isValidDateRange(start: string, end: string)"));
+  assert.ok(planner.includes("/^\\\\d{4}-\\\\d{2}-\\\\d{2}$/.test(value)"));
 });
 
 test("trip expense ledger tracks categories, paid state, budget and per-person allocation", () => {
@@ -30,6 +32,20 @@ test("trip expense ledger tracks categories, paid state, budget and per-person a
   assert.ok(planner.includes("updateTrip({ ...trip, expenses:"));
   assert.ok(sync.includes("expenses: TripExpense[]"));
   assert.ok(sync.includes("normalizeExpense"));
+});
+
+test("trip profile can be edited without invalidating scheduled activities", () => {
+  for (const marker of ["ویرایش مشخصات", "saveTripDetails", "trip-edit-form", "editStart", "editEnd", "با فعالیت‌های ثبت‌شده تداخل دارد"]) {
+    assert.ok(planner.includes(marker), "missing trip profile editor capability: " + marker);
+  }
+});
+
+test("each trip has its own equipment and task checklist", () => {
+  for (const marker of ["چک‌لیست وسایل و کارها", "addChecklistItem", "toggleChecklistItem", "deleteChecklistItem", "trip-checklist-panel", "checklistDone"]) {
+    assert.ok(planner.includes(marker), "missing trip-specific checklist feature: " + marker);
+  }
+  assert.ok(sync.includes("checklist: TripChecklistItem[]"));
+  assert.ok(sync.includes("normalizeChecklistItem"));
 });
 
 test("local and cloud persistence normalize older trip records and keep advanced fields", () => {
