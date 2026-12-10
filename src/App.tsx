@@ -52,7 +52,7 @@ const defaultSiteSettings: SiteSettings = {
   tourismIntro: "از روستاهای آرام تا طبیعت بکر؛ مقصد بعدی‌ات را با جست‌وجو و فیلترهای کجاچی پیدا کن.",
   mapIntro: "نقشه تعاملی ایران، جست‌وجوی مکان، لایه‌های خدمات سفر و مسیریابی جاده‌ای کجاچی.",
   storeIntro: "تجهیزات کاربردی سفر و طبیعت‌گردی را در یک‌جا ببین.", heroImageUrl: "", homeShopImageUrl: "",
-  luxuryBackground: "#082b23", luxuryPanel: "#123a2c", luxuryText: "#f5ecd8", searchSurface: "#f4ead5", goldTone: "#d8b56e", borderTone: "#d8b56e",
+  luxuryBackground: "#082b23", luxuryPanel: "#123a2c", luxuryText: "#f5ecd8", searchSurface: "#f4ead5", goldTone: "#d8b56e", borderTone: "#d8b56e", headerTone: "#08271f", heroTone: "#123a2c", buttonTone: "#c79a4d", cardTone: "#123a2c", radiusScale: 1, glowIntensity: 0.6, backgroundTexture: true,
   forestTabTone: "#176747", turquoiseTabTone: "#07848c", cherryTabTone: "#9b2e51", carbonTabTone: "#425563", jadeTabTone: "#08765f", roseTabTone: "#b77d75", goldTabTone: "#c69a4d",
   motionEnabled: true, motionPage: true, motionScroll: true, motionHover: true, motionButtons: true, motionModals: true, motionSpeed: 1
 };
@@ -329,6 +329,12 @@ export default function App() {
       "--kojachee-search": siteSettings.searchSurface || "#f4ead5",
       "--kojachee-gold": siteSettings.goldTone || "#d8b56e",
       "--kojachee-border": siteSettings.borderTone || "#d8b56e",
+      "--kojachee-header": siteSettings.headerTone || "#08271f",
+      "--kojachee-hero": siteSettings.heroTone || "#123a2c",
+      "--kojachee-button": siteSettings.buttonTone || "#c79a4d",
+      "--kojachee-card": siteSettings.cardTone || "#123a2c",
+      "--kojachee-radius-scale": String(Math.min(1.4, Math.max(0.7, siteSettings.radiusScale ?? 1))),
+      "--kojachee-glow": String(Math.min(1, Math.max(0, siteSettings.glowIntensity ?? 0.6)),
       "--kojachee-tab-forest": siteSettings.forestTabTone || "#176747",
       "--kojachee-tab-turquoise": siteSettings.turquoiseTabTone || "#07848c",
       "--kojachee-tab-cherry": siteSettings.cherryTabTone || "#9b2e51",
@@ -339,6 +345,7 @@ export default function App() {
       "--kojachee-motion-speed": String(Math.min(1.6, Math.max(0.5, siteSettings.motionSpeed ?? 1)))
     };
     Object.entries(tokens).forEach(([key, value]) => root.style.setProperty(key, value));
+    root.dataset.backgroundTexture = siteSettings.backgroundTexture === false ? "off" : "on";
     root.dataset.motion = siteSettings.motionEnabled === false ? "off" : "on";
     root.dataset.motionPage = siteSettings.motionPage === false ? "off" : "on";
     root.dataset.motionScroll = siteSettings.motionScroll === false ? "off" : "on";
@@ -347,7 +354,7 @@ export default function App() {
     root.dataset.motionModals = siteSettings.motionModals === false ? "off" : "on";
     return () => {
       Object.keys(tokens).forEach(key => root.style.removeProperty(key));
-      ["motion","motionPage","motionScroll","motionHover","motionButtons","motionModals"].forEach(key => delete root.dataset[key]);
+      ["motion","motionPage","motionScroll","motionHover","motionButtons","motionModals","backgroundTexture"].forEach(key => delete root.dataset[key]);
     };
   }, [siteSettings]);
 
