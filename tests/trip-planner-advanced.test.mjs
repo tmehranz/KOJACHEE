@@ -133,13 +133,11 @@ test("planner history can be listed and restored with an atomic version check", 
   assert.ok(planner.includes("تا ۲۰ نسخه قبلی"));
 });
 
-test("trip workspace separates profile, travelers, expense ledger, itinerary and checklist into independent tabs", () => {
-  for (const marker of ["trip-workspace-tabs", 'activeWorkspaceTab === "members"', 'activeWorkspaceTab === "expenses"', 'activeWorkspaceTab === "itinerary"', 'activeWorkspaceTab === "checklist"', 'activeWorkspaceTab === "overview"', "مدیریت هم‌سفران و دنگ", "ثبت و بررسی هزینه‌ها"]) {
-    assert.ok(planner.includes(marker), "missing independent trip workspace tab: " + marker);
+test("trip workspace panels are controlled by the page-level independent tabs", () => {
+  for (const marker of ['workspaceTab: "overview" | "members" | "expenses" | "itinerary" | "route"', 'activeWorkspaceTab === "members"', 'activeWorkspaceTab === "expenses"', 'activeWorkspaceTab === "itinerary"', 'activeWorkspaceTab === "checklist"', 'activeWorkspaceTab === "overview"', 'activePlannerTab === "members"', 'activePlannerTab === "finance"', 'onWorkspaceTabChange']) {
+    assert.ok(planner.includes(marker), "missing page-level workspace integration: " + marker);
   }
-  assert.ok(planner.includes("aria-pressed={activeWorkspaceTab===tab.id}"));
 });
-
 
 test("expense ledger captures occurrence date, payment channel, merchant and receipt reference", () => {
   for (const marker of ["expenseDate", "expensePaymentMethod", "expenseVendor", "expenseReference", "تاریخ وقوع هزینه", "روش پرداخت", "فروشگاه / ارائه‌دهنده", "شماره رسید / پیگیری"]) {
