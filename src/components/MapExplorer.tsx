@@ -212,7 +212,7 @@ const mapReportTypes=[
   {id:"wrong_direction",label:"اشتباه در مسیر یا جهت",icon:"↪️",hours:24},
   {id:"new_road",label:"راه یا مسیر جدید",icon:"🆕",hours:24*30}
 ] as const;
-const defaultMapPalette={background:"#f3f1e7",water:"#b9d8d1",green:"#d7e5c8",road:"#e4c69a",majorRoad:"#c98e55",building:"#e8dfd0",text:"#385446",halo:"#f8f6ed"} as const;
+const defaultMapPalette={background:"#090a0d",water:"#102b36",green:"#142a20",road:"#59462c",majorRoad:"#d7ad59",building:"#28252a",text:"#f4e8cc",halo:"#090a0d"} as const;
 let neshanSdkPromise:Promise<any>|null=null;
 function withMapLoadTimeout<T>(promise:Promise<T>,milliseconds:number,message:string,onTimeout?:()=>void):Promise<T>{
   return new Promise((resolve,reject)=>{
@@ -509,13 +509,13 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const [mapReady,setMapReady]=useState(false);
   const [mapError,setMapError]=useState("");
   const [world,setWorld]=useState(false);
-  const [baseStyle,setBaseStyle]=useState("liberty");
+  const [baseStyle,setBaseStyle]=useState("dark");
   const [mapView3D,setMapView3D]=useState(false);
-  const [mapVisualLayer,setMapVisualLayer]=useState("kojachee");
+  const [mapVisualLayer,setMapVisualLayer]=useState("luxury");
   const [visualLayerNotice,setVisualLayerNotice]=useState("");
   const [neshanTrafficEnabled,setNeshanTrafficEnabled]=useState(true);
   const [neshanPoiEnabled,setNeshanPoiEnabled]=useState(true);
-  const [mapSettings,setMapSettings]=useState<any>({defaultStyle:"liberty",mapProvider:"neshan",neshanWebKey:"",neshanStyle:"light",mapHeight:420,panelWidth:340,markerSize:34,markerColor:"#214b3a",routeColor:"#d18b35",palette:defaultMapPalette,categories:categories.map(([id,label,icon])=>({id,label,icon,enabled:true}))});
+  const [mapSettings,setMapSettings]=useState<any>({defaultStyle:"liberty",mapProvider:"neshan",neshanWebKey:"",neshanStyle:"light",mapHeight:420,panelWidth:340,markerSize:34,markerColor:"#d8b56e",routeColor:"#d8b56e",palette:defaultMapPalette,categories:categories.map(([id,label,icon])=>({id,label,icon,enabled:true}))});
   const neshanWebKey=String(mapSettings.neshanWebKey||"").trim();
   const [appliedNeshanWebKey,setAppliedNeshanWebKey]=useState("");
   const useNeshanMap=mapSettings.mapProvider==="neshan"&&Boolean(appliedNeshanWebKey)&&!world&&navigator.onLine;
@@ -1891,6 +1891,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     {showLayers&&<section className="kojachee-map-layers kojachee-map-layer-drawer" aria-label="انتخاب لایه نمایشی"><div className="kojachee-map-layer-heading"><div><b>نمای نقشه</b><small>سبک نمایش و اطلاعات سفر</small></div><button type="button" onClick={()=>setShowLayers(false)} aria-label="بستن لایه‌ها"><X size={17}/></button></div>
       <div className="kojachee-map-view-toggle"><button type="button" className={!mapView3D?"selected":""} onClick={()=>{setMapView3D(false);mapRef.current?.easeTo({pitch:0,bearing:0,duration:450});}}>۲بعدی</button><button type="button" className={mapView3D?"selected":""} onClick={()=>{setMapView3D(true);mapRef.current?.easeTo({pitch:52,bearing:-12,duration:650});}}>۳بعدی</button></div>
       <div className="kojachee-map-layer-grid">
+        <button type="button" className={mapVisualLayer==="luxury"?"selected featured kojachee-map-luxury-layer": "kojachee-map-luxury-layer"} onClick={()=>{setMapVisualLayer("luxury");setBaseStyle("dark");setMapView3D(false);setCategoryFilter(["tourism","nature","camping","viewpoint","accommodation","picnic_site","historical","park","entertainment","garden","services"]);setFavoritesOnly(false);setShowLayers(false);mapRef.current?.easeTo({pitch:0,bearing:0,duration:500});setNotice("پوسته لوکس مشکی و طلایی کجاچی فعال شد.");}}><Compass size={19}/><b>لوکس مشکی و طلایی</b><small>پوسته شب با نشانگر و مسیر طلایی</small></button>
         <button type="button" className={mapVisualLayer==="kojachee"?"selected featured":""} onClick={()=>{const layerCategories=["tourism","nature","camping","viewpoint","accommodation","picnic_site","historical","park","entertainment","garden","services"];setMapVisualLayer("kojachee");setBaseStyle("liberty");setCategoryFilter(layerCategories);setExternalPlaces([]);setFavoritesOnly(false);setShowLayers(false);void findNearbyOSM(layerCategories);}}><Mountain size={19}/><b>گردشگری کجاچی</b><small>جاذبه‌ها، طبیعت و کمپ</small></button>
         <button type="button" className={mapVisualLayer==="streets"?"selected":""} onClick={()=>{setMapVisualLayer("streets");setBaseStyle("liberty");setCategoryFilter([]);setShowLayers(false);setNotice("نمای خیابان‌ها فعال شد؛ معابر اصلی با رنگ و ضخامت برجسته نمایش داده می‌شوند.");}}><MapIcon size={19}/><b>خیابان‌ها</b><small>معابر برجسته و خوانا</small></button>
         <button type="button" className={mapVisualLayer==="terrain"?"selected":""} onClick={()=>{setMapVisualLayer("terrain");setBaseStyle("fiord");setCategoryFilter([]);setMapView3D(true);setShowLayers(false);mapRef.current?.easeTo({pitch:62,bearing:-12,duration:650});setNotice("نمای عوارض زمین فعال شد؛ در صورت دسترسی به داده ارتفاع، برجستگی کوه‌ها و دره‌ها به‌صورت سه‌بعدی نمایش داده می‌شود.");}}><Mountain size={19}/><b>عوارض زمین</b><small>سایه‌روشن و برجستگی ارتفاعی</small></button>
@@ -1985,7 +1986,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         <button type="button" className={categoryPanelOpen?"active":""} onClick={()=>{setCategoryPanelOpen(value=>!value);setMapPanelOpen(false);setShowLayers(false);}}><Compass size={19}/><span>دسته‌ها</span></button>
         <button type="button" className={favoritesOnly?"active":""} onClick={()=>{setFavoritesOnly(value=>!value);setCategoryFilter([]);setMapPanelOpen(false);setShowLayers(false);setCategoryPanelOpen(false);}}><Heart size={19}/><span>ذخیره‌ها</span></button>
         <button type="button" onClick={locateMe}><LocateFixed size={19}/><span>موقعیت من</span></button>
-        <button type="button" className="kojachee-map-return-site" onClick={()=>onExit?.()} aria-label="بازگشت به سایت اصلی کجاچی"><Home size={19}/><span>سایت اصلی</span></button>
+        <button type="button" className="kojachee-map-return-site" onClick={()=>onExit?.()} aria-label="بازگشت به بخش قبلی"><Home size={19}/><span>بازگشت به بخش قبلی</span></button>
       </nav>}
     </div>
     {notice&&<p className="kojachee-map-notice" role="status">{notice}</p>}
