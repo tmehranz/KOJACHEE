@@ -76,6 +76,7 @@ const activityLabels: Record<TripActivity["kind"], string> = { visit: "بازد�
 function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination }: {
   trip: TripPlan; updateTrip: (trip: TripPlan) => void; changeStatus: () => void; removeTrip: () => void; destination?: Destination;
 }) {
+  const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<"overview" | "members" | "expenses" | "itinerary" | "checklist">("overview");
   const [title, setTitle] = useState("");
   const [activityDate, setActivityDate] = useState(trip.startDate || localDate());
   const [activityTime, setActivityTime] = useState("09:00");
@@ -241,7 +242,10 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
         {editError && <p className="trip-edit-error" role="alert">{editError}</p>}
         <div className="trip-edit-actions"><button type="button" className="secondary-action" onClick={cancelEdit}>انصراف</button><button type="submit" className="primary">ذخیره تغییرات</button></div>
       </form>}
-      <section className="trip-members-panel">
+      <nav className="trip-workspace-tabs" aria-label="بخش‌های پرونده سفر">
+        {([{id:"overview",label:"نمای کلی",icon:<Backpack size={15}/>},{id:"members",label:"هم‌سفران و دنگ",icon:<Users size={15}/>},{id:"expenses",label:"هزینه‌ها",icon:<Wallet size={15}/>},{id:"itinerary",label:"برنامه سفر",icon:<Route size={15}/>},{id:"checklist",label:"وسایل و کارها",icon:<ListChecks size={15}/>} ] as const).map(tab => <button key={tab.id} type="button" className={activeWorkspaceTab===tab.id?"active":""} aria-pressed={activeWorkspaceTab===tab.id} onClick={()=>setActiveWorkspaceTab(tab.id)}>{tab.icon}{tab.label}{tab.id==="members" ? <small>{members.length}</small> : tab.id==="expenses" ? <small>{expenses.length}</small> : tab.id==="itinerary" ? <small>{activities.length}</small> : tab.id==="checklist" ? <small>{checklistDone}/{checklist.length}</small> : null}</button>)}
+      </nav>
+      {activeWorkspaceTab === "members" && <section className="trip-members-panel">
         <div className="trip-budget-head"><div><span className="eyebrow">هم‌سفران و محاسبه دنگ</span><b>اعضای این سفر · {members.length} نفر</b></div><Users size={20}/></div>
         <form className="trip-member-form" onSubmit={addMember}>
           <label><span>نام فرد</span><input value={memberName} onChange={event => setMemberName(event.target.value)} maxLength={80} placeholder="نام و نام خانوادگی" required/></label>
@@ -260,10 +264,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
         {settlements.length > 0 && <section className="trip-settlement-panel"><div className="trip-budget-head"><div><span className="eyebrow">تسویه پیشنهادی</span><b>کمترین تعداد انتقال بین هم‌سفران</b></div><Wallet size={18}/></div>{settlements.map((item,index) => <div className="trip-settlement-row" key={item.fromMemberId + "-" + item.toMemberId + "-" + index}><span><b>{item.fromName}</b> به <b>{item.toName}</b></span><strong>{toman(item.amountToman)}</strong></div>)}</section>}
         <p className="trip-detail-hint">هزینه فقط بین افراد مشمول همان ردیف تقسیم می‌شود. پرداخت‌کننده هزینه‌های پرداخت‌شده را مشخص کن تا مانده هر نفر محاسبه شود.</p>
       </section>
-      <details className="trip-detail-panel">
-        <summary><span><ListChecks size={17}/> برنامه بازدید و جابه‌جایی و مدیریت مالی <small>{activities.length} فعالیت</small></span><ChevronDown size={17}/></summary>
-        <div className="trip-detail-content">
-          <section className="trip-checklist-panel">
+      {activeWorkspaceTab === "checklist" && <section className="trip-checklist-panel">
             <div className="trip-budget-head"><div><span className="eyebrow">آماده‌سازی اختصاصی همین سفر</span><b>چک‌لیست وسایل و کارها</b></div><Backpack size={20}/></div>
             <div className="trip-checklist-progress"><span>{checklistDone} از {checklist.length} مورد آماده شده</span><div><i style={{width:(checklist.length ? checklistDone / checklist.length * 100 : 0) + "%"}}/></div></div>
             <form className="trip-checklist-form" onSubmit={addChecklistItem}>
@@ -275,8 +276,16 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
               <label><input type="checkbox" checked={item.checked} onChange={() => toggleChecklistItem(item.id)}/><span><b>{item.title}</b><small className={"trip-checklist-category trip-checklist-category-" + Math.max(0, checklistCategories.indexOf(item.category))}>{item.category}</small><small>آخرین تغییر: {new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.updatedAt))}</small></span></label>
               <button type="button" aria-label="حذف مورد چک‌لیست" onClick={() => deleteChecklistItem(item.id)}><X size={14}/></button>
             </div>)}</div> : <p className="trip-detail-empty">چک‌لیست اختصاصی این سفر خالی است؛ وسایل و کارهای موردنیاز را اضافه کن.</p>}
-          </section>
-          <section className="trip-budget-panel">
+      }
+      {activeWorkspaceTab === "overview" && <section className="trip-overview-panel">
+        <div className="trip-budget-head"><div><span className="eyebrow">خلاصه پرونده</span><b>وضعیت کلی این سفر</b></div><Backpack size={20}/></div>
+        <div className="trip-overview-grid">
+          <div><small>هم‌سفران</small><strong>{members.length} نفر</strong></div><div><small>هزینه‌های ثبت‌شده</small><strong>{toman(expenseCost)}</strong></div><div><small>فعالیت‌های برنامه</small><strong>{activities.length} مورد</strong></div><div><small>وسایل آماده</small><strong>{checklistDone} از {checklist.length}</strong></div>
+        </div>
+        <p>هر بخش پرونده مستقل است؛ اطلاعات هم‌سفران، دفتر هزینه و دنگ، برنامه روزانه و چک‌لیست را از زبانه مربوط به خودش مدیریت کن.</p>
+        <div className="trip-overview-actions"><button type="button" onClick={()=>setActiveWorkspaceTab("members")}><Users size={15}/>مدیریت هم‌سفران و دنگ</button><button type="button" onClick={()=>setActiveWorkspaceTab("expenses")}><Wallet size={15}/>ثبت و بررسی هزینه‌ها</button><button type="button" onClick={()=>setActiveWorkspaceTab("itinerary")}><Route size={15}/>تنظیم برنامه روزانه</button><button type="button" onClick={()=>setActiveWorkspaceTab("checklist")}><ListChecks size={15}/>آماده‌سازی وسایل</button></div>
+      </section>}
+      {activeWorkspaceTab === "expenses" && <section className="trip-budget-panel">
             <div className="trip-budget-head"><div><span className="eyebrow">مدیریت مالی سفر</span><b>برآورد هزینه‌ها</b></div><Wallet size={20}/></div>
             <div className="trip-budget-metrics">
               <div><small>بودجه هدف</small><strong>{trip.budgetToman !== null ? toman(trip.budgetToman) : "تعیین نشده"}</strong></div>
@@ -311,7 +320,8 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
             </section>
             <small className="trip-budget-note">هزینه‌های ثبت‌شده و برآورد فعالیت‌ها در نمودار تفکیک می‌شوند. هزینه واقعی را برای جلوگیری از دوباره‌شماری فقط یک بار در دفتر هزینه ثبت کن.</small>
           </section>
-          <section className="trip-itinerary-panel">
+      }
+      {activeWorkspaceTab === "itinerary" && <section className="trip-itinerary-panel">
             <div className="trip-budget-head"><div><span className="eyebrow">زمان‌بندی روزانه</span><b>فعالیت‌ها و توقف‌های سفر</b></div><button type="button" className="secondary-action trip-calendar-export" disabled={!activities.length} onClick={() => exportTripCalendar(trip)} title={activities.length ? "دریافت فایل تقویم برای Google Calendar و تقویم گوشی" : "ابتدا فعالیتی به برنامه سفر اضافه کن"}><Download size={15}/>دانلود تقویم</button></div>
             <form className="trip-activity-form" onSubmit={addActivity}>
               <label className="trip-activity-title"><span>عنوان فعالیت *</span><input value={title} onChange={event => setTitle(event.target.value)} maxLength={120} placeholder="مثلاً حرکت به سمت آبشار" required/></label>
@@ -331,9 +341,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
                 {item.cost > 0 && <strong>{toman(item.cost)}</strong>}<button type="button" aria-label="حذف فعالیت" onClick={() => removeActivity(item.id)}><X size={15}/></button>
               </div>)}
             </section>)}</div> : <p className="trip-detail-empty">هنوز فعالیتی ثبت نشده؛ با افزودن توقف‌ها، برنامه روزانه و برآورد هزینه سفر شکل می‌گیرد.</p>}
-          </section>
-        </div>
-      </details>
+      }
     </div>
   </article>;
 }
