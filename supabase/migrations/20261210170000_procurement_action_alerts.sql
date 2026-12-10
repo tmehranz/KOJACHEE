@@ -82,7 +82,7 @@ begin
   union all select * from overdue_orders
   union all select * from purchase_price_alerts
  ) alerts
- order by case severity when 'critical' then 0 else 1 end,created_at desc;
+ order by case alerts.severity when 'critical' then 0 else 1 end,alerts.created_at desc;
 end $$;
 revoke all on function public.get_procurement_alerts() from public,anon;
 grant execute on function public.get_procurement_alerts() to authenticated,service_role;
