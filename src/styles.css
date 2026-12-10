@@ -4335,3 +4335,5 @@ input:focus,select:focus,textarea:focus{border-color:#e4c47d!important;box-shado
 @keyframes kojachee-breathe{from{opacity:.62}to{opacity:1}}
 @media(max-width:620px){.page-stage{animation-duration:.42s}.motion-reveal{transform:translate3d(0,16px,0) scale(.99);transition-duration:.48s;transition-delay:0ms}.hero{animation-duration:.62s}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.motion-reveal{opacity:1!important;transform:none!important;filter:none!important}}
+
+/* Release marker: luxury motion system shipped with page transitions and scroll reveals. */
