@@ -3806,3 +3806,290 @@ footer small{color:#8c7664}
 .result-count{font-weight:700;color:#60756e}
 @media(max-width:700px){.pagetitle{min-height:250px;padding:27px 23px;border-radius:23px;margin-bottom:22px}.pagetitle h1{font-size:2rem;max-width:90%}.pagetitle p{max-width:90%;font-size:.88rem}.pagetitle-orbit{right:-105px;opacity:.72}.pagetitle-index{left:23px;bottom:17px}.destination .destbody{padding:17px}.storetools{padding:14px;border-radius:18px}}
 @media(prefers-reduced-motion:reduce){.destination .destphoto img,.productvisual img,.product{transition:none!important}}
+
+
+/* KOJACHEE LUXE NATURE SYSTEM — velvet forest, brushed gold, jewel-tone modules */
+:root{
+  --k-velvet:#102c27;
+  --k-velvet-2:#173b34;
+  --k-velvet-3:#214a40;
+  --k-gold:#d6b36a;
+  --k-gold-bright:#f0d99b;
+  --k-cream:#f4eddd;
+  --k-cream-2:#fff9ed;
+  --k-ink:#171d1a;
+  --k-line:rgba(207,174,104,.42);
+  --k-jade:#087a65;
+  --k-turquoise:#087f89;
+  --k-cherry:#8c294b;
+  --k-carbon:#29333b;
+  --k-emerald:#145b43;
+  --k-rose:#a76b68;
+}
+html,body{background:#10231f}
+body{
+  color:var(--k-cream);
+  background:
+    radial-gradient(ellipse at 12% 8%,rgba(28,92,72,.30),transparent 34%),
+    radial-gradient(ellipse at 88% 22%,rgba(143,102,47,.16),transparent 30%),
+    radial-gradient(ellipse at 50% 100%,rgba(8,61,55,.30),transparent 45%),
+    linear-gradient(145deg,#0d211d 0%,#132e28 46%,#0b201d 100%);
+  background-attachment:fixed;
+}
+.app{background:transparent}
+.top{
+  background:linear-gradient(110deg,rgba(13,34,29,.96),rgba(24,56,48,.94));
+  border-bottom:1px solid rgba(218,184,111,.34);
+  box-shadow:0 8px 30px rgba(0,0,0,.24);
+}
+.brand,.brand b{color:#f5e8c9}
+.brand small{color:#c6b991}
+.brandmark{background:linear-gradient(145deg,#d9bc79,#80602c 55%,#173b32);color:#152a24;box-shadow:0 8px 24px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.55)}
+.iconbtn,.installbtn,.stafflink{background:rgba(238,222,184,.10);border:1px solid rgba(214,179,106,.28);color:#f2dfb2}
+.iconbtn:hover,.installbtn:hover,.stafflink:hover{background:rgba(214,179,106,.2);color:#fff3d4}
+.connection-state{background:rgba(20,103,75,.22);color:#a7dfbd;border:1px solid rgba(112,192,145,.24)}
+.connection-state.is-offline{background:rgba(143,47,57,.2);color:#ffb6ad}
+.cartbtn{background:linear-gradient(145deg,#e1c47f,#a57c3b);color:#1c3028;border:1px solid #f1d99c;box-shadow:0 5px 18px rgba(0,0,0,.2)}
+.cartbtn:hover{background:linear-gradient(145deg,#f2d994,#b88c49)}
+.app main{position:relative}
+.app main:before{
+  content:"";position:fixed;z-index:-1;pointer-events:none;inset:82px 0 0;
+  background:
+    radial-gradient(ellipse at 7% 36%,rgba(12,104,83,.12),transparent 24%),
+    radial-gradient(ellipse at 94% 67%,rgba(191,142,72,.10),transparent 26%);
+}
+.pagetitle{border-bottom:1px solid rgba(218,184,111,.35)}
+.pagetitle .eyebrow,.eyebrow{color:#d5b875}
+.pagetitle h1,.sectionhead h2{color:#f4e8cc;text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.pagetitle p,.sectionhead p{color:#c2c9bb}
+.hero{border:1px solid rgba(226,194,127,.5);box-shadow:0 28px 75px rgba(0,0,0,.32)}
+.hero-copy{background:
+  radial-gradient(ellipse at 84% 15%,rgba(218,180,99,.24),transparent 32%),
+  radial-gradient(ellipse at 8% 95%,rgba(11,121,94,.22),transparent 42%),
+  linear-gradient(135deg,#174638,#0c2824 76%)}
+.hero-image{background-image:
+  linear-gradient(135deg,rgba(7,35,29,.2),rgba(8,32,28,.48)),
+  radial-gradient(circle at 68% 24%,rgba(237,201,125,.30),transparent 28%),
+  linear-gradient(140deg,#286653,#163f38 56%,#102722)}
+.primary{
+  border:1px solid rgba(255,239,194,.72);
+  background:linear-gradient(135deg,#f1d99a 0%,#d1a957 48%,#a77b38 100%);
+  color:#18251f;
+  box-shadow:0 8px 24px rgba(0,0,0,.23),inset 0 1px 0 rgba(255,255,255,.65);
+}
+.primary:hover{filter:brightness(1.08) saturate(1.12);box-shadow:0 12px 30px rgba(0,0,0,.3),0 0 22px rgba(222,183,103,.18)}
+.searchbox{
+  background:linear-gradient(135deg,#fff8e9,#eee1c5);
+  border:1.5px solid #c9a65e;
+  box-shadow:0 12px 34px rgba(0,0,0,.25),inset 0 1px 0 #fff;
+  color:#20231f;
+}
+.searchbox>svg{color:#8e6d32}
+.searchbox input,.searchbox input::placeholder{color:#22251f}
+.searchbox input::placeholder{opacity:.62}
+.searchbox button:not(.clearsearch){background:linear-gradient(135deg,#174b3c,#0d3029);border:1px solid #c6a45e;color:#f7e9c6}
+.searchbox .clearsearch{background:#e5d6b7;color:#332b1d}
+.destination-filters,.storetools,.tripform-advanced,.packing-panel,.backup-tools,.planner-history,.trip-card,.destination,.product,.stat,.adminmodules button,.menupanel{
+  border-color:rgba(207,174,104,.35);
+  box-shadow:0 12px 34px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.6);
+}
+.destination-filters,.storetools,.tripform-advanced,.packing-panel,.planner-history,.trip-card,.destination,.product,.stat,.adminmodules button,.menupanel{
+  background:linear-gradient(145deg,#fff9ec,#eee5d2);
+}
+.destination-filters label span,.sort-select span,.filter-label{color:#3a382f}
+.destination-filters select,.sort-select select,.tripform-advanced select,.tripform-advanced input,.tripform-advanced textarea,
+.planner-tab-panel input,.planner-tab-panel select,.planner-tab-panel textarea{
+  border:1px solid #c6a45e!important;background:linear-gradient(145deg,#fffaf0,#f1e7d2)!important;color:#171c19!important;
+  box-shadow:inset 0 1px 2px rgba(78,57,23,.06);
+}
+.destination-filters select:focus,.tripform-advanced input:focus,.tripform-advanced textarea:focus,.tripform-advanced select:focus,
+.planner-tab-panel input:focus,.planner-tab-panel select:focus,.planner-tab-panel textarea:focus{
+  border-color:#96702f!important;box-shadow:0 0 0 3px rgba(214,179,106,.24)!important;
+}
+.categorychips button,.trip-checklist-filters button{
+  background:linear-gradient(145deg,#fff8e9,#eee2c8);border:1px solid #c9a65e;color:#25251f;
+}
+.categorychips button.selected,.trip-checklist-filters button.is-active{
+  background:linear-gradient(135deg,#164d3e,#0b3029);border-color:#e0bf76;color:#fff0c9;
+  box-shadow:0 6px 18px rgba(0,0,0,.2),0 0 15px rgba(214,179,106,.12);
+}
+.textbtn,.product-detail-btn{color:#e2c47f}
+.textbtn:hover,.product-detail-btn:hover{color:#fff0c9}
+.destination,.product{background:linear-gradient(145deg,#fffaf0,#eee4d0)}
+.destbody h3,.productbody h3,.productbody>b{color:#222a24}
+.destbody>small,.destbody p,.productbody>small{color:#6e7065}
+.productvisual{border-bottom:1px solid rgba(205,171,103,.42)}
+.addbtn{background:linear-gradient(135deg,#164c3c,#0c3028);border:1px solid #c9a65e;color:#f8e9c4}
+.addbtn:hover{background:linear-gradient(135deg,#206a52,#104538)}
+.checkout{background:rgba(18,45,38,.96);border:1px solid #c7a45e;color:#f4e6c5;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+.checkout b,.checkout strong{color:#f2d99d}
+.checkout small{color:#c4c5b7}
+footer{border-color:rgba(218,184,111,.3)}
+.footbrand{color:#f1d99d}
+footer>small,footer p{color:#c4c7b9}
+.bottomnav{background:rgba(13,37,32,.96);border:1px solid rgba(218,184,111,.55);box-shadow:0 14px 42px rgba(0,0,0,.4)}
+.bottomnav button{color:#b6b9a9}
+.bottomnav button.active{background:linear-gradient(135deg,#e8cf91,#b98d49);color:#192a23}
+.bottomnav button span{font-weight:800}
+.toast{background:linear-gradient(135deg,#174c3c,#0b2b26);border:1px solid #d5b36c;color:#fff0cb}
+
+/* Travel workspace: deep velvet canvas, gilded edges, jewel-tone module tabs */
+.planner-sync-status,.planner-module-toolbar{
+  background:linear-gradient(110deg,rgba(20,57,48,.94),rgba(13,39,34,.96));
+  border:1px solid rgba(214,179,106,.42);border-radius:15px;color:#e5d7b4;
+  box-shadow:0 10px 28px rgba(0,0,0,.18);
+}
+.planner-sync-status .connected{color:#a6e2b9}
+.planner-back-button,.planner-finance-actions button,.secondary-action,.trip-overview-actions button{
+  background:linear-gradient(145deg,#fff8e8,#e9d9b8);border:1px solid #c6a35c;color:#24271f;
+  box-shadow:0 6px 18px rgba(0,0,0,.13),inset 0 1px 0 #fff;
+}
+.planner-back-button:hover,.planner-finance-actions button:hover,.secondary-action:hover,.trip-overview-actions button:hover{
+  background:linear-gradient(145deg,#f9e9c2,#d8bb7c);border-color:#8f6c30;color:#151c18;
+}
+.planner-home-menu{
+  position:relative;isolation:isolate;overflow:hidden;padding:28px;
+  border:1px solid rgba(222,190,119,.62);border-radius:25px;
+  background:
+    radial-gradient(ellipse at 5% 90%,rgba(11,112,83,.24),transparent 38%),
+    radial-gradient(ellipse at 94% 8%,rgba(198,151,73,.17),transparent 34%),
+    linear-gradient(145deg,#183c33 0%,#102b26 58%,#0c241f 100%);
+  box-shadow:0 22px 58px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.08);
+}
+.planner-home-menu:before{
+  content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.22;
+  background:
+    repeating-linear-gradient(115deg,transparent 0 19px,rgba(231,204,147,.07) 20px,transparent 21px 38px),
+    radial-gradient(ellipse at 50% 110%,rgba(223,190,117,.2),transparent 48%);
+}
+.planner-home-heading{padding:0 0 18px;border-bottom:1px solid rgba(221,187,111,.32)}
+.planner-home-heading h2{color:#f4e6c5;font-size:clamp(22px,3vw,30px);text-shadow:0 3px 20px rgba(0,0,0,.3)}
+.planner-home-heading p{color:#c9cbb9}
+.planner-home-grid{gap:14px}
+.planner-home-card{
+  min-height:130px;overflow:hidden;position:relative;isolation:isolate;
+  border:1px solid rgba(238,213,160,.55);border-radius:19px;
+  color:#fff5df;box-shadow:0 10px 24px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.18);
+  transition:transform .24s ease,filter .24s ease,box-shadow .24s ease;
+}
+.planner-home-card:after{
+  content:"";position:absolute;z-index:-1;width:150px;height:150px;left:-42px;bottom:-80px;
+  border:1px solid rgba(255,255,255,.16);border-radius:50%;
+  box-shadow:0 0 0 13px rgba(255,255,255,.035),0 0 0 27px rgba(255,255,255,.025);
+}
+.planner-home-card:nth-child(10n+1){background:radial-gradient(circle at 85% 12%,rgba(123,202,157,.24),transparent 40%),linear-gradient(145deg,#176044,#0c3329)}
+.planner-home-card:nth-child(10n+2){background:radial-gradient(circle at 85% 12%,rgba(94,218,211,.25),transparent 40%),linear-gradient(145deg,#087d80,#06434b)}
+.planner-home-card:nth-child(10n+3){background:radial-gradient(circle at 85% 12%,rgba(255,157,184,.22),transparent 40%),linear-gradient(145deg,#982d52,#501c39)}
+.planner-home-card:nth-child(10n+4){background:radial-gradient(circle at 85% 12%,rgba(164,184,198,.22),transparent 40%),linear-gradient(145deg,#3b4b58,#1b2832)}
+.planner-home-card:nth-child(10n+5){background:radial-gradient(circle at 85% 12%,rgba(104,222,190,.24),transparent 40%),linear-gradient(145deg,#08735f,#063c38)}
+.planner-home-card:nth-child(10n+6){background:radial-gradient(circle at 85% 12%,rgba(245,191,173,.28),transparent 40%),linear-gradient(145deg,#b77d75,#70494a)}
+.planner-home-card:nth-child(10n+7){background:radial-gradient(circle at 85% 12%,rgba(255,228,151,.28),transparent 40%),linear-gradient(145deg,#a77b32,#62451f)}
+.planner-home-card:nth-child(10n+8){background:radial-gradient(circle at 85% 12%,rgba(166,198,255,.2),transparent 40%),linear-gradient(145deg,#3e5e91,#202e58)}
+.planner-home-card:nth-child(10n+9){background:radial-gradient(circle at 85% 12%,rgba(181,226,149,.23),transparent 40%),linear-gradient(145deg,#647b3d,#344b29)}
+.planner-home-card:nth-child(10n+10){background:radial-gradient(circle at 85% 12%,rgba(230,199,147,.28),transparent 40%),linear-gradient(145deg,#765d48,#3d302a)}
+.planner-home-card:hover{transform:translateY(-5px);filter:brightness(1.13) saturate(1.12);border-color:#f4d68e;box-shadow:0 18px 38px rgba(0,0,0,.34),0 0 24px rgba(218,184,111,.15)}
+.planner-home-card:focus-visible,.planner-back-button:focus-visible{outline:2px solid #f1d48d;outline-offset:3px}
+.planner-home-card-icon{
+  width:49px;height:49px;flex-basis:49px;border:1px solid rgba(255,239,195,.58);border-radius:15px;
+  background:linear-gradient(145deg,rgba(255,255,255,.25),rgba(255,255,255,.07));color:#ffe8b1;
+  box-shadow:0 6px 18px rgba(0,0,0,.17),inset 0 1px 0 rgba(255,255,255,.22);
+}
+.planner-home-card-copy b{color:#fff1cf;font-size:14px;text-shadow:0 2px 8px rgba(0,0,0,.25)}
+.planner-home-card-copy small{color:rgba(255,245,222,.78);font-size:10px}
+.planner-home-card-count{background:rgba(8,25,21,.36);border:1px solid rgba(255,232,181,.35);color:#ffedc5}
+.planner-home-card-arrow{color:#f4d99e}
+.planner-main-tabs{
+  background:linear-gradient(110deg,rgba(13,38,33,.97),rgba(22,55,47,.97));
+  border:1px solid rgba(214,179,106,.5);border-radius:17px;padding:10px;
+  box-shadow:0 12px 30px rgba(0,0,0,.28);backdrop-filter:blur(16px);
+}
+.planner-main-tabs button,.planner-finance-actions button,.planner-finance-tabs button,.trip-workspace-tabs button{
+  min-height:43px;border:1px solid rgba(211,177,106,.68);border-radius:12px;
+  background:linear-gradient(145deg,#fff5df,#e9d7b4);color:#171d19;
+  font-weight:850;box-shadow:0 5px 13px rgba(0,0,0,.16),inset 0 1px 0 #fff;
+  transition:transform .2s ease,filter .2s ease,box-shadow .2s ease;
+}
+.planner-main-tabs button:nth-child(6n+1),.trip-workspace-tabs button:nth-child(6n+1){background:linear-gradient(145deg,#1d7653,#0d3d2e);color:#f7edce;border-color:#c8a75e}
+.planner-main-tabs button:nth-child(6n+2),.trip-workspace-tabs button:nth-child(6n+2){background:linear-gradient(145deg,#0b8990,#07505b);color:#e5fffa;border-color:#b4d7c8}
+.planner-main-tabs button:nth-child(6n+3),.trip-workspace-tabs button:nth-child(6n+3){background:linear-gradient(145deg,#a63c5d,#5d1d3d);color:#ffe8ee;border-color:#e0a6b3}
+.planner-main-tabs button:nth-child(6n+4),.trip-workspace-tabs button:nth-child(6n+4){background:linear-gradient(145deg,#4a5967,#202c36);color:#f1e9d7;border-color:#b4a57f}
+.planner-main-tabs button:nth-child(6n+5),.trip-workspace-tabs button:nth-child(6n+5){background:linear-gradient(145deg,#08775f,#06453d);color:#e4fff3;border-color:#a6d1b9}
+.planner-main-tabs button:nth-child(6n),.trip-workspace-tabs button:nth-child(6n){background:linear-gradient(145deg,#bd8d83,#805654);color:#fff0e6;border-color:#e5c1a8}
+.planner-main-tabs button.active,.planner-finance-actions button.active,.planner-finance-tabs button.active,.trip-workspace-tabs button.active{
+  background:linear-gradient(135deg,#f2dda4,#c69a4d 58%,#91682e)!important;
+  border-color:#fff0bd!important;color:#1b251e!important;
+  box-shadow:0 7px 20px rgba(0,0,0,.25),0 0 0 2px rgba(220,184,107,.2),inset 0 1px 0 #fff!important;
+  transform:translateY(-2px);
+}
+.planner-main-tabs button:hover,.trip-workspace-tabs button:hover,.planner-finance-actions button:hover,.planner-finance-tabs button:hover{filter:brightness(1.12);transform:translateY(-2px)}
+.planner-main-tabs button small,.planner-home-card-count{font-weight:900}
+.planner-tab-panel,.trip-overview-panel,.trip-budget-panel,.trip-itinerary-panel,.trip-checklist-panel,.trip-members-panel{
+  border:1px solid rgba(204,169,97,.52);border-radius:19px;
+  background:linear-gradient(145deg,#fff9ec,#eee3cd);
+  color:#242920;box-shadow:0 15px 38px rgba(0,0,0,.2),inset 0 1px 0 #fff;
+  padding:18px;
+}
+.trip-workspace{border:1px solid rgba(214,179,106,.55);border-radius:22px;background:linear-gradient(145deg,#153b32,#0e2b25);padding:16px;box-shadow:0 16px 38px rgba(0,0,0,.28)}
+.trip-workspace h2,.trip-workspace h3,.trip-workspace h4{color:#26342b}
+.trip-workspace .sectionhead h2{color:#f3e5c5}
+.trip-workspace .sectionhead .eyebrow{color:#d7b66e}
+.trip-workspace-tabs{border-color:rgba(219,185,112,.3)}
+.trip-overview-grid>div,.planner-report-chart,.trip-route-stop,.planner-record-card{
+  background:linear-gradient(145deg,#fff8e9,#eee2c9);border:1px solid rgba(199,162,88,.42);color:#252a22;
+}
+.trip-overview-grid small,.trip-route-stop small,.trip-route-stop>span:last-child,.planner-record-card small{color:#6d7065}
+.trip-overview-grid strong,.planner-record-card b,.planner-report-chart h4{color:#263c30}
+.trip-overview-panel>p{color:#626b60}
+.trip-checklist-filters button{border-radius:11px}
+.packing-panel,.tripform-advanced,.backup-tools,.planner-history{
+  border:1px solid rgba(211,175,102,.58);background:linear-gradient(145deg,#fff8e9,#eee2c9);
+  box-shadow:0 14px 36px rgba(0,0,0,.2),inset 0 1px 0 #fff;color:#25291f;
+}
+.packing-header h2,.backup-tools b,.planner-history b,.tripform-heading b{color:#233b2e}
+.packing-header p,.backup-tools small,.planner-history small,.tripform-heading small{color:#6d7164}
+.packing-group{background:linear-gradient(145deg,#fffdf5,#f0e5ce);border:1px solid rgba(196,158,83,.35)}
+.packing-group h3{color:#24533f}
+.packing-item{border-color:rgba(173,146,91,.22)}
+.packing-item label{color:#30382f}
+.packing-item input{accent-color:#08745d}
+.packing-item>button{color:#886b38}
+.planner-create-action .primary{border-radius:13px}
+.trip-card{background:linear-gradient(145deg,#fff9ed,#eee3cf)}
+.trip-card-title h3,.trip-card-main p{color:#26352c}
+.trip-card-main>small{color:#6f766b}
+.trip-card-actions button{color:#246448}
+.trip-card-actions .delete-trip{color:#9d3e50}
+.count-pill{background:linear-gradient(135deg,#f2dda5,#d1ad65);color:#1d2c22;border:1px solid #b68b43}
+.planner-history-item{border-color:rgba(180,147,83,.25)}
+.planner-history-item b{color:#2c4735}
+.planner-history-item small{color:#72776a}
+.trip-route-stop-number{background:linear-gradient(145deg,#d9bd7a,#a77b3a);color:#172a22}
+.trip-route-stop>div b{color:#263b30}
+.planner-record-card input,.planner-record-card select{background:#fff8e9;color:#171d19;border-color:#c6a35c}
+.planner-record-card.is-complete{opacity:.72}
+.planner-report-chart{border-radius:16px}
+.planner-bar-row>i{background:#e0d5bd}
+.planner-bar-row>i>b{background:linear-gradient(90deg,#0a755f,#d5ae63)}
+.planner-sync-status .textbtn{color:#f0d99d}
+.menupanel button{color:#26382d}
+@media(max-width:800px){
+  .planner-home-menu{padding:19px}
+  .planner-home-grid{gap:9px}
+  .planner-home-card{min-height:112px}
+}
+@media(max-width:620px){
+  body{background-attachment:scroll}
+  .planner-main-tabs{top:58px;margin:12px -5px 16px;padding:8px;gap:6px}
+  .planner-main-tabs button{min-height:40px;padding:8px 10px;font-size:10px}
+  .planner-home-menu{padding:15px;border-radius:19px}
+  .planner-home-card{min-height:108px;border-radius:15px}
+  .planner-home-card-icon{width:39px;height:39px;flex-basis:39px}
+  .planner-home-card-copy b{font-size:11px}
+  .planner-home-card-copy small{font-size:9px}
+  .trip-workspace{padding:10px;border-radius:17px}
+  .planner-tab-panel,.trip-overview-panel,.trip-budget-panel,.trip-itinerary-panel,.trip-checklist-panel,.trip-members-panel{padding:12px}
+  .planner-finance-actions button,.planner-finance-tabs button{flex:1;justify-content:center;padding:9px 10px;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .planner-home-card,.planner-main-tabs button,.trip-workspace-tabs button{transition:none!important}
+}
