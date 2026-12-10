@@ -22,7 +22,7 @@ test("each trip supports a day-by-day agenda and place-specific activity details
   assert.ok(planner.includes("updateTrip({ ...trip, activities:"));
   assert.ok(planner.includes("item.done ? \"is-done\""));
   assert.ok(planner.includes("function isValidDateRange(start: string, end: string)"));
-  assert.ok(planner.includes("/^\\\\d{4}-\\\\d{2}-\\\\d{2}$/.test(value)"));
+  assert.ok(planner.includes("/^\\d{4}-\\d{2}-\\d{2}$/.test(value)"));
 });
 
 test("trip expense ledger tracks categories, paid state, budget and per-person allocation", () => {
