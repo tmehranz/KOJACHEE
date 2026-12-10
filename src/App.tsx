@@ -1,4 +1,5 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import {
   ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Compass,
