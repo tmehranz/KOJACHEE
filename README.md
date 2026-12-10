@@ -95,3 +95,10 @@ npm run dev
 ## انتشار
 
 Workflow اصلی در `.github/workflows/deploy.yml` قرار دارد. فایل `package-lock.json` در مخزن ثبت شده و Workflow با `npm ci` وابستگی‌ها را به‌صورت تکرارپذیر نصب می‌کند. هر push به شاخه `main` اعتبارسنجی و build را اجرا می‌کند و در صورت موفقیت، GitHub Pages را به‌روزرسانی می‌کند.
+
+
+### انتشار جایگزین روی Edge/CDN
+- تنظیمات Cloudflare Pages در `wrangler.toml` و سیاست cache در `public/_headers` آماده شده‌اند.
+- برای میزبانی روی دامنه ریشه، متغیر `VITE_BASE_PATH=/` را تنظیم کن؛ مسیر GitHub Pages به‌صورت پیش‌فرض `/KOJACHEE/` باقی می‌ماند.
+- راهنمای کامل اتصال پروژه، متغیرهای امن و معیارهای پذیرش: [راهنمای انتشار Cloudflare](docs/DEPLOY_CLOUDFLARE_FA.md).
+- این تنظیمات به‌تنهایی به معنی انتقال سایت نیست؛ GitHub Pages تا زمان تست نسخه جایگزین، میزبان اصلی می‌ماند.
