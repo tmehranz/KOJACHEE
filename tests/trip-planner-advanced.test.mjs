@@ -115,7 +115,9 @@ test("personal backup import restores activities and expenses through the same s
 
 
 test("cloud planner writes reconcile against the latest remote snapshot before upsert", () => {
-  assert.ok(adminData.includes('select("state").eq("user_id", user.id).maybeSingle()'));
-  assert.ok(adminData.includes("mergeUserTripPlannerState(proposed, normalizeUserTripPlannerState(existing.state))"));
-  assert.ok(adminData.includes('.upsert({ user_id: user.id, state, updated_at: new Date().toISOString() }'));
+  assert.ok(adminData.includes('select("state,version").eq("user_id", user.id).maybeSingle()'));
+  assert.ok(adminData.includes('db.rpc("save_user_trip_planner_state"'));
+  assert.ok(adminData.includes("p_expected_version: current?.version ?? 0"));
+  assert.ok(adminData.includes("for (let attempt = 0; attempt < 5; attempt++)"));
+  assert.ok(adminData.includes("mergeUserTripPlannerState(candidate, current.state)"));
 });
