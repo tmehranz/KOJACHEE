@@ -323,7 +323,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
               <h4><CalendarDays size={15}/>{new Intl.DateTimeFormat("fa-IR", { dateStyle: "full" }).format(new Date(day + "T12:00:00"))}</h4>
               {activities.filter(item => item.date === day).map(item => <div className={"trip-agenda-item " + (item.done ? "is-done" : "")} key={item.id}>
                 <label className="trip-agenda-check"><input type="checkbox" checked={item.done} onChange={() => toggleActivity(item.id)}/></label>
-                <time>{item.time || "—"}</time><div><b>{item.title}</b><small>{activityLabels[item.kind]}{item.location ? " · " + item.location : ""}</small>{item.notes && <p>{item.notes}</p>}</div>
+                <time>{item.time || "—"}</time><div><b>{item.title}</b><small className={"trip-activity-kind trip-activity-kind-" + Object.keys(activityLabels).indexOf(item.kind)}>{activityLabels[item.kind]}{item.location ? " · " + item.location : ""}</small><small className="trip-record-audit">ثبت: {new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.createdAt))}</small>{item.notes && <p>{item.notes}</p>}</div>
                 {item.cost > 0 && <strong>{toman(item.cost)}</strong>}<button type="button" aria-label="حذف فعالیت" onClick={() => removeActivity(item.id)}><X size={15}/></button>
               </div>)}
             </section>)}</div> : <p className="trip-detail-empty">هنوز فعالیتی ثبت نشده؛ با افزودن توقف‌ها، برنامه روزانه و برآورد هزینه سفر شکل می‌گیرد.</p>}
@@ -349,7 +349,7 @@ function PackingCategoryGroup({ category, items, onToggle, onDelete, onAdd }: {
       <button type="submit" className="primary"><Plus size={14}/>ثبت</button>
     </form>}
     <div>{items.map(item => <div className={"packing-item " + (item.checked ? "packing-checked" : "")} key={item.id}>
-      <label><input type="checkbox" checked={item.checked} onChange={() => onToggle(item.id)}/><span>{item.title}</span></label>
+      <label><input type="checkbox" checked={item.checked} onChange={() => onToggle(item.id)}/><span>{item.title}<small>آخرین تغییر: {new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.updatedAt))}</small></span></label>
       <button type="button" aria-label={"حذف " + item.title} onClick={() => onDelete(item.id)}><X size={15}/></button>
     </div>)}
     {!items.length && !adding && <small className="packing-category-empty">هنوز موردی در این دسته نیست؛ از دکمه افزودن استفاده کن.</small>}</div>
