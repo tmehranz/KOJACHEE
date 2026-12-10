@@ -7,7 +7,9 @@ const IMAGE_CACHE_LIMIT = 250;
 
 function isMapRuntimeResource(url) {
   return (url.origin === self.location.origin && url.pathname.includes("/data/transit/")) || ["tiles.openfreemap.org","server.arcgisonline.com","tile.opentopomap.org","tiles.mapterhorn.com","static.neshan.org"].includes(url.hostname) ||
-    (url.hostname === "unpkg.com" && (url.pathname.includes("/maplibre-gl@6.21.0/dist/") || url.pathname.includes("/@neshan-maps-platform/maplibre-sdk@6.16.0/dist/")));
+    (url.hostname === "unpkg.com" && (url.pathname.includes("/maplibre-gl@6.21.0/dist/") || url.pathname.includes("/@neshan-maps-platform/maplibre-sdk@6.16.0/dist/"))) ||
+    (url.hostname === "cdn.jsdelivr.net" && url.pathname.includes("/maplibre-gl@6.21.0/")) ||
+    (url.hostname === "esm.sh" && url.pathname.startsWith("/maplibre-gl@6.21.0"));
 }
 
 async function trimMapCache(cache) {
