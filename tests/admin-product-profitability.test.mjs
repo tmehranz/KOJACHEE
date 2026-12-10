@@ -16,6 +16,8 @@ test("product profitability report provides guarded ABC classification and decis
   assert.ok(migration.includes("o.status = 'delivered'"));
   assert.ok(migration.includes("unit_cost_snapshot_toman"));
   assert.ok(migration.includes("cumulative_positive_profit"));
+  assert.ok(migration.includes("r.cumulative_positive_profit - greatest(r.gross_profit_toman, 0) / 2.0"));
+  assert.ok(migration.includes("then null::numeric"));
   assert.ok(migration.includes("then 'UNCOSTED'"));
   assert.ok(migration.includes("then 'NO_SALES'"));
   assert.ok(migration.includes("then 'LOSS'"));
