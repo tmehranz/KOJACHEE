@@ -136,7 +136,7 @@ function loadTrips(): TripPlan[] {
 function persist(key: string, value: unknown) {
   try { localStorage.setItem("kojachee:" + key, JSON.stringify(value)); } catch { /* Storage may be unavailable or full. */ }
 }
-const packingCategories = ["ضروری", "پوشاک و بهداشت", "کمپ و خواب", "آشپزی", "ایمنی"];
+const packingCategories = ["ضروری", "مدارک و ارتباطات", "پوشاک و بهداشت", "کمپ و خواب", "آشپزی", "ایمنی و امداد", "خودرو و جاده", "تفریح و عکاسی", "کودکان", "متفرقه"];
 const defaultPackingItems: PackingItem[] = [
   { id: "pack-water", title: "آب آشامیدنی و بطری", category: "ضروری", checked: false },
   { id: "pack-documents", title: "مدارک شناسایی و مدارک خودرو", category: "ضروری", checked: false },
@@ -148,7 +148,40 @@ const defaultPackingItems: PackingItem[] = [
   { id: "pack-cook", title: "ظرف و لوازم آشپزی سفر", category: "آشپزی", checked: false },
   { id: "pack-firstaid", title: "جعبه کمک‌های اولیه و داروهای شخصی", category: "ایمنی", checked: false },
   { id: "pack-weather", title: "بررسی پیش‌بینی هوا و شرایط مسیر", category: "ایمنی", checked: false },
-  { id: "pack-waste", title: "کیسه جمع‌آوری زباله و حفظ طبیعت", category: "ایمنی", checked: false }
+  { id: "pack-waste", title: "کیسه جمع‌آوری زباله و حفظ طبیعت", category: "ایمنی و امداد", checked: false },
+  { id: "pack-wallet", title: "کارت بانکی و مقداری وجه نقد", category: "مدارک و ارتباطات", checked: false },
+  { id: "pack-insurance", title: "بیمه‌نامه، کارت خودرو و گواهینامه", category: "مدارک و ارتباطات", checked: false },
+  { id: "pack-offline-map", title: "نقشه آفلاین و مسیرهای ذخیره‌شده", category: "مدارک و ارتباطات", checked: false },
+  { id: "pack-sim", title: "بررسی آنتن‌دهی و شارژ سیم‌کارت", category: "مدارک و ارتباطات", checked: false },
+  { id: "pack-sunglasses", title: "عینک آفتابی و ضدآفتاب", category: "پوشاک و بهداشت", checked: false },
+  { id: "pack-raincoat", title: "بارانی یا پانچو ضدآب", category: "پوشاک و بهداشت", checked: false },
+  { id: "pack-shoes", title: "کفش مناسب مسیر و جوراب اضافه", category: "پوشاک و بهداشت", checked: false },
+  { id: "pack-extra-clothes", title: "لباس اضافه و کیسه لباس خیس", category: "پوشاک و بهداشت", checked: false },
+  { id: "pack-tent", title: "چادر، میخ و زیرانداز", category: "کمپ و خواب", checked: false },
+  { id: "pack-sleepingbag", title: "کیسه‌خواب متناسب با دمای مقصد", category: "کمپ و خواب", checked: false },
+  { id: "pack-mat", title: "زیرانداز عایق و بالش سفری", category: "کمپ و خواب", checked: false },
+  { id: "pack-headlamp", title: "هدلامپ و باتری یدک", category: "کمپ و خواب", checked: false },
+  { id: "pack-stove", title: "اجاق سفری و سوخت مجاز", category: "آشپزی", checked: false },
+  { id: "pack-lighter", title: "کبریت ضدآب یا فندک ایمن", category: "آشپزی", checked: false },
+  { id: "pack-water-filter", title: "فیلتر یا قرص تصفیه آب", category: "آشپزی", checked: false },
+  { id: "pack-cooler", title: "کلمن یا کیف عایق غذا", category: "آشپزی", checked: false },
+  { id: "pack-firstaid-extra", title: "بانداژ، چسب زخم و ضدعفونی‌کننده", category: "ایمنی و امداد", checked: false },
+  { id: "pack-whistle", title: "سوت نجات و چراغ هشدار", category: "ایمنی و امداد", checked: false },
+  { id: "pack-fireblanket", title: "پتو نجات و پتوی اضطراری", category: "ایمنی و امداد", checked: false },
+  { id: "pack-sunscreen", title: "کرم ضدآفتاب و دفع‌کننده حشرات", category: "ایمنی و امداد", checked: false },
+  { id: "pack-tire", title: "زاپاس، جک و آچار چرخ", category: "خودرو و جاده", checked: false },
+  { id: "pack-compressor", title: "کمپرسور باد و فشارسنج لاستیک", category: "خودرو و جاده", checked: false },
+  { id: "pack-jump", title: "کابل باتری به باتری و چراغ هشدار", category: "خودرو و جاده", checked: false },
+  { id: "pack-fluids", title: "آب رادیاتور، روغن و مایعات ضروری", category: "خودرو و جاده", checked: false },
+  { id: "pack-camera", title: "دوربین، کارت حافظه و باتری اضافه", category: "تفریح و عکاسی", checked: false },
+  { id: "pack-binoculars", title: "دوربین دوچشمی و راهنمای طبیعت", category: "تفریح و عکاسی", checked: false },
+  { id: "pack-games", title: "بازی و سرگرمی گروهی", category: "تفریح و عکاسی", checked: false },
+  { id: "pack-child-seat", title: "صندلی ایمنی کودک خودرو", category: "کودکان", checked: false },
+  { id: "pack-child-food", title: "غذا، شیر و میان‌وعده کودک", category: "کودکان", checked: false },
+  { id: "pack-child-clothes", title: "لباس اضافه و وسایل بهداشت کودک", category: "کودکان", checked: false },
+  { id: "pack-pet", title: "وسایل و مدارک حیوان خانگی (در صورت همراهی)", category: "متفرقه", checked: false },
+  { id: "pack-binocular-clean", title: "دستمال و کیت تمیزکاری تجهیزات", category: "متفرقه", checked: false },
+  { id: "pack-reusable", title: "کیسه پارچه‌ای و ظروف چندبارمصرف", category: "متفرقه", checked: false }
 ];
 
 const defaultTripChecklist = (tripType: TripPlan["tripType"]): TripPlan["checklist"] => {
@@ -191,8 +224,9 @@ const defaultTripChecklist = (tripType: TripPlan["tripType"]): TripPlan["checkli
       { title: "کفش راحت و لباس متناسب با برنامه", category: "پوشاک" }
     ]
   };
+  const now = new Date().toISOString();
   return [...common, ...specific[tripType]].map((item, index) => ({
-    id: tripType + "-starter-" + index, title: item.title, category: item.category, checked: false
+    id: tripType + "-starter-" + index, title: item.title, category: item.category, checked: false, createdAt: now, updatedAt: now
   }));
 };
 
@@ -557,6 +591,13 @@ export default function App() {
     setPackingTitle("");
     setToast("مورد جدید به چک‌لیست اضافه شد.");
   };
+  const addPackingItemToCategory = (rawTitle: string, category: string) => {
+    const title = rawTitle.trim();
+    if (!title) return;
+    if (packingItems.some(item => normalizePackingTitle(item.title) === normalizePackingTitle(title))) { setToast("این مورد در چک‌لیست وجود دارد."); return; }
+    setPackingItems(current => [{ id: "custom-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6), title: title.slice(0, 80), category, checked: false }, ...current]);
+    setToast("مورد به دسته «" + category + "» اضافه شد.");
+  };
   const togglePackingItem = (id: string) => setPackingItems(current => current.map(item => item.id === id ? { ...item, checked: !item.checked } : item));
   const deletePackingItem = (id: string) => setPackingItems(current => current.filter(item => item.id !== id));
   const resetPackingChecks = () => { setPackingItems(current => current.map(item => ({ ...item, checked: false }))); setToast("علامت‌های چک‌لیست پاک شدند."); };
@@ -691,7 +732,7 @@ export default function App() {
         packingItems={packingItems} packingCategories={packingCategories}
         packingTitle={packingTitle} setPackingTitle={setPackingTitle}
         packingCategory={packingCategory} setPackingCategory={setPackingCategory}
-        addPackingItem={addPackingItem} togglePackingItem={togglePackingItem}
+        addPackingItem={addPackingItem} addPackingItemToCategory={addPackingItemToCategory} togglePackingItem={togglePackingItem}
         deletePackingItem={deletePackingItem} resetPackingChecks={resetPackingChecks}
         trips={trips} tripTitle={tripTitle} setTripTitle={setTripTitle}
         tripDestination={tripDestination} setTripDestination={setTripDestination}
