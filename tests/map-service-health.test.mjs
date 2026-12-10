@@ -52,3 +52,17 @@ test("structured quota and rate-limit errors are not retried", async () => {
   assert.equal(result.data.code, "RATE_LIMITED");
   assert.equal(calls, 1);
 });
+
+test("gateway EDGE_FUNCTION_ERROR 503 responses are retried while permanent configuration errors are not", async () => {
+  resetNeshanServiceCooldown();
+  let calls = 0;
+  const client = { functions: { invoke: async () => {
+    calls++;
+    return calls === 1
+      ? { data: { code: "EDGE_FUNCTION_ERROR" }, error: { context: { status: 503 } } }
+      : { data: { ok: true, data: {} }, error: null };
+  } } };
+  const result = await invokeNeshanService(client, { body: { action: "search" } });
+  assert.equal(calls, 2);
+  assert.equal(result.data.ok, true);
+});
