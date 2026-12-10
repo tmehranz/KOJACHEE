@@ -174,21 +174,21 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
       id: "expense-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8),
       title: expenseTitle.trim().slice(0, 120) || expenseCategory, category: expenseCategory, amountToman,
       note: expenseNote.trim().slice(0, 240), descriptionKey: expenseDescription, paid: false,
-      paidByMemberId: expensePayer, excludedMemberIds: [...excludedMemberIds], createdAt: new Date().toISOString()
+      paidByMemberId: expensePayer, excludedMemberIds: [...excludedMemberIds], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
     };
     updateTrip({ ...trip, expenses: [...expenses, expense] });
     setExpenseTitle(""); setExpenseAmount(""); setExpenseNote(""); setExcludedMemberIds([]); setExpenseDescription("shared");
   };
-  const updateExpense = (id: string, patch: Partial<TripExpense>) => updateTrip({ ...trip, expenses: expenses.map(item => item.id === id ? { ...item, ...patch } : item) });
+  const updateExpense = (id: string, patch: Partial<TripExpense>) => updateTrip({ ...trip, expenses: expenses.map(item => item.id === id ? { ...item, ...patch, updatedAt: new Date().toISOString() } : item) });
   const addMember = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const name = memberName.trim();
     if (!name || members.length >= 100 || members.some(member => member.name.toLocaleLowerCase("fa") === name.toLocaleLowerCase("fa"))) return;
-    const member = { id: "member-" + Date.now() + "-" + Math.random().toString(36).slice(2,7), name: name.slice(0,80), gender: memberGender, ageGroup: memberAgeGroup, createdAt: new Date().toISOString() };
+    const member = { id: "member-" + Date.now() + "-" + Math.random().toString(36).slice(2,7), name: name.slice(0,80), gender: memberGender, ageGroup: memberAgeGroup, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
     updateTrip({ ...trip, members: [...members, member], travelersCount: members.length + 1 });
     setMemberName(""); setMemberGender("unspecified"); setMemberAgeGroup("adult");
   };
-  const updateMember = (id: string, patch: Partial<TripPlan["members"][number]>) => updateTrip({ ...trip, members: members.map(member => member.id === id ? { ...member, ...patch } : member) });
+  const updateMember = (id: string, patch: Partial<TripPlan["members"][number]>) => updateTrip({ ...trip, members: members.map(member => member.id === id ? { ...member, ...patch, updatedAt: new Date().toISOString() } : member) });
   const removeMember = (id: string) => {
     const nextMembers = members.filter(member => member.id !== id);
     updateTrip({ ...trip, members: nextMembers, travelersCount: nextMembers.length,
@@ -196,7 +196,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
     });
   };
   const removeExpense = (id: string) => updateTrip({ ...trip, expenses: expenses.filter(item => item.id !== id) });
-  const toggleActivity = (id: string) => updateTrip({ ...trip, activities: activities.map(item => item.id === id ? { ...item, done: !item.done } : item) });
+  const toggleActivity = (id: string) => updateTrip({ ...trip, activities: activities.map(item => item.id === id ? { ...item, done: !item.done, updatedAt: new Date().toISOString() } : item) });
   const removeActivity = (id: string) => updateTrip({ ...trip, activities: activities.filter(item => item.id !== id) });
   const addChecklistItem = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); const clean = checklistTitle.trim();
