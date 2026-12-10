@@ -45,7 +45,7 @@ import { readFile } from "node:fs/promises";
 
 test("map explorer syncs online places to IndexedDB and restores them on reconnect/offline startup", async () => {
   const source = await readFile(new URL("../src/components/MapExplorer.tsx", import.meta.url), "utf8");
-  assert.match(source, /persistOfflineMapPlaces\(\[\.\.\.saved,\.\.\.mapped\]\)/);
+  assert.match(source, /const combined=\[\.\.\.saved,\.\.\.mapped\]/);\n  assert.match(source, /persistOfflineMapPlaces\(combined\)/);
   assert.match(source, /readPersistedOfflineMapPlaces\(\)/);
   assert.match(source, /openOfflinePlacesDatabase/);
   assert.match(source, /getAllOfflinePlaces/);
