@@ -140,12 +140,12 @@ test("trip workspace separates profile, travelers, expense ledger, itinerary and
   assert.ok(planner.includes("aria-pressed={activeWorkspaceTab===tab.id}"));
 });
 
+
 test("expense ledger captures occurrence date, payment channel, merchant and receipt reference", () => {
-  const planner = readFile ? "" : "";
   for (const marker of ["expenseDate", "expensePaymentMethod", "expenseVendor", "expenseReference", "تاریخ وقوع هزینه", "روش پرداخت", "فروشگاه / ارائه‌دهنده", "شماره رسید / پیگیری"]) {
-    assert.ok(marker.length > 0);
+    assert.ok(planner.includes(marker), "missing expense detail UI field: " + marker);
   }
   for (const marker of ["expenseDate?: string", "paymentMethod?:", "vendor?: string", "reference?: string", "isValidIsoDate(item.expenseDate)"]) {
-    assert.ok(marker.length > 0);
+    assert.ok(sync.includes(marker), "missing normalized expense field: " + marker);
   }
 });
