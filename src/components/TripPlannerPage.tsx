@@ -425,6 +425,13 @@ export function TripPlannerPage(props: {
   const [activePlannerTab, setActivePlannerTab] = useState<"trips" | "members" | "finance" | "schedule" | "route" | "equipment" | "tasks" | "stays" | "reports" | "backup">("trips");
   const [financeView, setFinanceView] = useState<"deng" | "expenses">("deng");
   const workspaceTab = activePlannerTab === "finance" ? financeView : ({trips:"overview",members:"members",schedule:"itinerary",route:"route",equipment:"checklist",tasks:"tasks",stays:"stays",reports:"reports"} as const)[activePlannerTab as Exclude<typeof activePlannerTab,"finance"|"backup">] || "overview";
+  const handleWorkspaceTabChange = (tab: "overview" | "members" | "deng" | "expenses" | "itinerary" | "route" | "checklist" | "tasks" | "stays" | "reports") => {
+    const target: Record<typeof tab, "trips" | "members" | "finance" | "schedule" | "route" | "equipment" | "tasks" | "stays" | "reports"> = {
+      overview: "trips", members: "members", deng: "finance", expenses: "finance", itinerary: "schedule",
+      route: "route", checklist: "equipment", tasks: "tasks", stays: "stays", reports: "reports"
+    };
+    setActivePlannerTab(target[tab]);
+  };
   const checkedCount = p.packingItems.filter(item => item.checked).length;
   const progress = p.packingItems.length ? Math.round(checkedCount / p.packingItems.length * 100) : 0;
   return <>
@@ -476,7 +483,7 @@ export function TripPlannerPage(props: {
       <details className="field-wide trip-note-dropdown"><summary>توضیحات تکمیلی، رزروها و نکات ایمنی (اختیاری) <ChevronDown size={14}/></summary><textarea rows={3} maxLength={2000} value={p.tripNotes} onChange={event => p.setTripNotes(event.target.value)} placeholder="شرایط مسیر، محدودیت‌ها، رزروها، نکات آب‌وهوا و موارد مهم..."/></details>
       <div className="tripform-actions"><small>اطلاعات در دستگاه ذخیره و در صورت ورود به حساب همگام‌سازی می‌شود.</small><button className="primary" type="submit">ساخت سفر <Plus size={17}/></button></div>
     </form>}
-    {activePlannerTab !== "backup" && activePlannerTab !== "equipment" && <><div className="sectionhead trips-head"><div><span className="eyebrow">سفرهای فعال و گذشته</span><h2>{activePlannerTab === "trips" ? "فهرست سفرها" : "اطلاعات سفرها"} <span className="count-pill">{p.trips.length}</span></h2></div></div>{p.trips.length ? <div className="triplist">{p.trips.map(trip => <TripWorkspace key={trip.id} trip={trip} updateTrip={p.updateTrip} changeStatus={() => p.changeTripStatus(trip.id)} removeTrip={() => p.deleteTrip(trip.id)} destination={p.publicDestinations.find(item => item.id === trip.destinationId)} workspaceTab={workspaceTab} onWorkspaceTabChange={tab=>setActivePlannerTab(({overview:"trips",members:"members",deng:"finance",expenses:"finance",itinerary:"schedule",route:"route",checklist:"equipment",tasks:"tasks",stays:"stays",reports:"reports"} as const)[tab])}/>)}</div> : <div className="empty"><Backpack/><b>هنوز برنامه سفری نداری</b><span>از تب پرونده‌ها اولین سفر را بساز.</span></div>}</>}
+    {activePlannerTab !== "backup" && activePlannerTab !== "equipment" && <><div className="sectionhead trips-head"><div><span className="eyebrow">سفرهای فعال و گذشته</span><h2>{activePlannerTab === "trips" ? "فهرست سفرها" : "اطلاعات سفرها"} <span className="count-pill">{p.trips.length}</span></h2></div></div>{p.trips.length ? <div className="triplist">{p.trips.map(trip => <TripWorkspace key={trip.id} trip={trip} updateTrip={p.updateTrip} changeStatus={() => p.changeTripStatus(trip.id)} removeTrip={() => p.deleteTrip(trip.id)} destination={p.publicDestinations.find(item => item.id === trip.destinationId)} workspaceTab={workspaceTab} onWorkspaceTabChange={handleWorkspaceTabChange}/>)}</div> : <div className="empty"><Backpack/><b>هنوز برنامه سفری نداری</b><span>از تب پرونده‌ها اولین سفر را بساز.</span></div>}</>}
     {activePlannerTab === "trips" && <><div className="sectionhead saved-head"><div><span className="eyebrow">برای بعداً نگه داشته‌ای</span><h2>مقصدهای ذخیره‌شده <span className="count-pill">{p.savedCount}</span></h2></div><button className="textbtn" onClick={p.goTourism}>کشف مقصدها <ArrowLeft size={16}/></button></div>
     {p.savedCount > 0 ? p.savedContent : <div className="saved-empty"><BookmarkCheck/><span>هنوز مقصدی ذخیره نکرده‌ای.</span><button className="textbtn" onClick={p.goTourism}>دیدن مقصدها</button></div></>}
   </>;
