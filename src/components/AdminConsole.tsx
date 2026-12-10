@@ -127,7 +127,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     const url = new URL(window.location.href);
     url.searchParams.set("tab", "management");
     url.searchParams.set("adminSection", next);
-    window.history.pushState({ ...(window.history.state || {}), tab:"management", adminSection:next }, "", url.pathname + url.search + url.hash);
+    window.history.pushState({ ...(window.history.state || {}), tab:"management", adminSection:next, kojacheeInternal:true }, "", url.pathname + url.search + url.hash);
     setSection(next);
   };
   const exportSettings = () => {
