@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateTripMemberBalances, mergeUserTripPlannerState, normalizeUserTripPlannerState, splitTripExpense } from "../src/lib/planner-sync.ts";
+import { calculateTripMemberBalances, calculateTripSettlements, mergeUserTripPlannerState, normalizeUserTripPlannerState, splitTripExpense } from "../src/lib/planner-sync.ts";
 
 test("planner cloud snapshot validates and bounds trip, activity, packing and saved destination data", () => {
   const state = normalizeUserTripPlannerState({
