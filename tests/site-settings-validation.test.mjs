@@ -22,3 +22,15 @@ test("admin settings still provide save and discard controls", () => {
   assert.match(adminUi, /ذخیره تنظیمات مرکزی اپ/);
   assert.match(adminUi, /بازگردانی تغییرات ذخیره‌نشده/);
 });
+
+
+test("admin settings provide an immediate brand preview and explicit unsaved-change state", () => {
+  assert.match(adminUi, /className="admin-live-preview"/);
+  assert.match(adminUi, /settingsDraft\.brandName/);
+  assert.match(adminUi, /settingsDraft\.logoUrl/);
+  assert.match(adminUi, /settingsDraft\.primaryColor/);
+  assert.match(adminUi, /settingsDraft\.accentColor/);
+  assert.match(adminUi, /settingsDraft\.heroTitle/);
+  assert.match(adminUi, /const settingsDirty=JSON\.stringify\(settingsDraft\)!==JSON\.stringify\(settings\)/);
+  assert.match(adminUi, /disabled=\{busy\|\|!settingsDirty\}/);
+});
