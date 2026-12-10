@@ -3422,3 +3422,21 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(198,166,106,.65);out
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* V2 alignment: use the real editorial caption elements, not a duplicate pseudo-caption */
+.hero-image:after{content:none!important;display:none!important}
+.hero-photo-caption{
+  position:absolute;z-index:3;right:34px;bottom:32px;left:auto;
+  display:flex;align-items:center;gap:12px;padding:13px 17px;
+  border:1px solid rgba(255,255,255,.32);border-radius:16px;
+  background:rgba(13,39,25,.5);color:#fff;backdrop-filter:blur(16px);
+}
+.hero-photo-caption b{color:#fff;font-size:12px;font-weight:900}
+.hero-photo-caption small{color:rgba(255,255,255,.78);font-size:10px}
+.hero-caption-mark{width:39px;height:39px;border-radius:13px;background:#e6d2a4;color:#173b29}
+.hero-photo-index{left:34px;top:32px;color:#fff}
+@media(max-width:700px){
+  .hero-photo-caption{right:18px;bottom:22px;padding:10px 12px}
+  .hero-photo-index{left:18px;top:20px}
+}
