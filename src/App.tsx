@@ -151,6 +151,51 @@ const defaultPackingItems: PackingItem[] = [
   { id: "pack-waste", title: "کیسه جمع‌آوری زباله و حفظ طبیعت", category: "ایمنی", checked: false }
 ];
 
+const defaultTripChecklist = (tripType: TripPlan["tripType"]): TripPlan["checklist"] => {
+  const common = [
+    { title: "مدارک شناسایی و مدارک ضروری", category: "ضروری" },
+    { title: "گوشی، شارژر و پاوربانک", category: "ضروری" },
+    { title: "آب آشامیدنی و بطری شخصی", category: "ضروری" },
+    { title: "جعبه کمک‌های اولیه و داروهای شخصی", category: "ایمنی" },
+    { title: "بررسی پیش‌بینی هوا و شرایط مسیر", category: "ایمنی" },
+    { title: "کیسه جمع‌آوری زباله و حفظ طبیعت", category: "ایمنی" }
+  ];
+  const specific: Record<TripPlan["tripType"], Array<{ title: string; category: string }>> = {
+    nature: [
+      { title: "کفش مناسب مسیر و جوراب اضافه", category: "پوشاک" },
+      { title: "لباس لایه‌ای و بادگیر", category: "پوشاک" },
+      { title: "نقشه آفلاین و پاوربانک اضافه", category: "ایمنی" }
+    ],
+    camping: [
+      { title: "چادر، زیرانداز و میخ چادر", category: "کمپ و خواب" },
+      { title: "کیسه خواب و زیرانداز عایق", category: "کمپ و خواب" },
+      { title: "چراغ پیشانی و باتری اضافه", category: "کمپ و خواب" },
+      { title: "اجاق سفری و سوخت مجاز", category: "آشپزی" },
+      { title: "ظروف و ابزار آشپزی", category: "آشپزی" }
+    ],
+    road: [
+      { title: "بررسی روغن، آب، باد و آج لاستیک", category: "ایمنی" },
+      { title: "زاپاس، جک و ابزار ضروری خودرو", category: "ایمنی" },
+      { title: "بیمه‌نامه، کارت خودرو و گواهینامه", category: "ضروری" },
+      { title: "شارژر فندکی و کابل اتصال", category: "ضروری" }
+    ],
+    cultural: [
+      { title: "بلیط، رزرو و ساعت بازدید اماکن", category: "ضروری" },
+      { title: "کفش راحت برای پیاده‌روی شهری", category: "پوشاک" },
+      { title: "پوشش متناسب با قوانین اماکن", category: "پوشاک" },
+      { title: "دوربین یا فضای ذخیره‌سازی عکس", category: "متفرقه" }
+    ],
+    urban: [
+      { title: "کارت بانکی و مقداری وجه نقد", category: "ضروری" },
+      { title: "کارت یا اپلیکیشن حمل‌ونقل شهری", category: "ضروری" },
+      { title: "کفش راحت و لباس متناسب با برنامه", category: "پوشاک" }
+    ]
+  };
+  return [...common, ...specific[tripType]].map((item, index) => ({
+    id: tripType + "-starter-" + index, title: item.title, category: item.category, checked: false
+  }));
+};
+
 const nav: { id: Tab; label: string; icon: typeof Mountain }[] = [
   { id: "home", label: "خانه", icon: Mountain },
   { id: "tourism", label: "گردشگری", icon: Compass },
@@ -476,7 +521,7 @@ export default function App() {
       title: tripTitle.trim(), destinationId: tripDestination ? Number(tripDestination) : null,
       startDate: tripStart, endDate: tripEnd, notes: tripNotes.trim(), status: "planning",
       createdAt: new Date().toISOString(), tripType, transportMode, travelersCount: people,
-      budgetToman: budget, activities: [], expenses: [], checklist: []
+      budgetToman: budget, activities: [], expenses: [], checklist: defaultTripChecklist(tripType)
     };
     setTrips(current => [plan, ...current]); setTripTitle(""); setTripDestination("");
     setTripStart(""); setTripEnd(""); setTripNotes(""); setBudgetToman(""); setTripType("nature");
