@@ -16,6 +16,7 @@ test("procurement alerts are permission-gated and based on real quote and receip
  assert.ok(sql.includes("purchase_price_above_last_cost"));
  assert.ok(sql.includes("cur.cost_toman>=prev.cost_toman*1.10"));
  assert.ok(sql.includes("po.expected_at<current_date"));
+ assert.ok(sql.includes("order by case alerts.severity"));
  assert.ok(sql.includes("poi.quantity_received>0"));
  assert.ok(sql.includes("revoke all on function public.get_procurement_alerts() from public,anon"));
  assert.ok(helper.includes('rpc("get_procurement_alerts"'));
