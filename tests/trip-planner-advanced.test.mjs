@@ -165,3 +165,13 @@ test("trip equipment checklist can be filtered by available and missing status w
     assert.ok(planner.includes(marker), "missing equipment status filter capability: " + marker);
   }
 });
+
+
+test("سفر من opens as a button-based launcher with no module tabs or forms expanded by default", () => {
+  assert.ok(planner.includes('useState<"home" | "trips"'), "planner must open on the home launcher");
+  assert.ok(planner.includes('activePlannerTab === "home" && <section className="planner-home-menu"'), "home launcher must be present");
+  assert.ok(planner.includes("planner-home-card"), "each module must be opened by a button");
+  assert.ok(planner.includes("بازگشت به منوی سفر من"), "modules need a clear button-based return path");
+  assert.ok(planner.includes("showTripCreate && <form"), "trip creation fields must stay collapsed until requested");
+  assert.ok(!planner.includes('className="planner-main-tabs"'), "tab strip must be removed");
+});
