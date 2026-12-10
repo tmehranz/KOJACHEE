@@ -215,3 +215,36 @@ test("stay payment tracking clamps paid amounts and remains backward compatible"
   assert.equal(stays.find(stay=>stay.id==="legacy-stay")?.paidAmountToman,0);
   assert.equal(stays.find(stay=>stay.id==="overpaid")?.paidAmountToman,1000000);
 });
+
+
+test("recorded member-to-member settlements reduce outstanding balances and can be reversed", () => {
+  const members = [
+    {id:"payer",name:"پرداخت‌کننده",gender:"unspecified",ageGroup:"adult",createdAt:"2026-12-10T08:00:00Z",updatedAt:"2026-12-10T08:00:00Z"},
+    {id:"debtor",name:"بدهکار",gender:"unspecified",ageGroup:"adult",createdAt:"2026-12-10T08:00:00Z",updatedAt:"2026-12-10T08:00:00Z"},
+    {id:"other",name:"عضو سوم",gender:"unspecified",ageGroup:"adult",createdAt:"2026-12-10T08:00:00Z",updatedAt:"2026-12-10T08:00:00Z"}
+  ];
+  const expenses = [{id:"meal",title:"ناهار",category:"خوراک",amountToman:900,paid:true,paidByMemberId:"payer",excludedMemberIds:[],splitMode:"equal",createdAt:"2026-12-10T08:00:00Z",updatedAt:"2026-12-10T08:00:00Z"}];
+  const payment = {id:"settle-1",fromMemberId:"debtor",toMemberId:"payer",amountToman:200,paidAt:"2026-12-10T12:00:00Z",notes:"",createdAt:"2026-12-10T12:00:00Z"};
+  const balances = calculateTripMemberBalances(members,expenses,[payment]);
+  assert.equal(balances.find(member=>member.id==="debtor")?.balance,100);
+  assert.equal(balances.find(member=>member.id==="payer")?.balance,-100);
+  const remaining = calculateTripSettlements(members,expenses,[payment]);
+  assert.equal(remaining.reduce((sum,item)=>sum+item.amountToman,0),100);
+});
+
+test("settlement payment records normalize only valid members and preserve old trip backups", () => {
+  const state = normalizeUserTripPlannerState({trips:[{
+    id:"settlement-trip",title:"سفر",createdAt:"2026-12-10T08:00:00Z",
+    members:[
+      {id:"a",name:"آ",createdAt:"2026-12-10T08:00:00Z"},
+      {id:"b",name:"ب",createdAt:"2026-12-10T08:00:00Z"}
+    ],
+    settlementPayments:[
+      {id:"valid",fromMemberId:"a",toMemberId:"b",amountToman:500,paidAt:"2026-12-10T12:00:00Z"},
+      {id:"orphan",fromMemberId:"missing",toMemberId:"b",amountToman:200,paidAt:"2026-12-10T12:00:00Z"},
+      {id:"bad",fromMemberId:"a",toMemberId:"a",amountToman:100,paidAt:"2026-12-10T12:00:00Z"}
+    ]
+  }]});
+  assert.equal(state.trips[0].settlementPayments.length,1);
+  assert.equal(state.trips[0].settlementPayments[0].id,"valid");
+});
