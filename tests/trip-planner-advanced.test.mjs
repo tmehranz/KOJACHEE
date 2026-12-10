@@ -56,11 +56,11 @@ test("each trip has its own equipment and task checklist", () => {
   assert.ok(sync.includes("normalizeChecklistItem"));
 });
 
-test("new trips receive a checklist tailored to their travel type", () => {
-  for (const marker of ["defaultTripChecklist", "specific[tripType]", "چادر، زیرانداز و میخ چادر", "زاپاس، جک و ابزار ضروری خودرو", "بلیط، رزرو و ساعت بازدید اماکن"]) {
-    assert.ok(app.includes(marker), "missing trip-type checklist seed: " + marker);
-  }
-  assert.ok(app.includes("checklist: defaultTripChecklist(tripType)"));
+test("new trips start with a blank user-owned checklist and independent task/stay collections", () => {
+  assert.ok(app.includes("checklist: [], tasks: [], stays: []"));
+  assert.ok(app.includes("const defaultPackingItems: PackingItem[] = [];"));
+  assert.ok(sync.includes("tasks: TripTask[]"));
+  assert.ok(sync.includes("stays: TripStay[]"));
 });
 
 test("trip däng supports named travelers, gender, age group, payer and per-expense exclusions", () => {
@@ -84,11 +84,12 @@ test("trip notes and optional details are collapsible across setup, activities a
   }
 });
 
-test("every fixed packing category supports custom items and the starter list is comprehensive", () => {
-  for (const marker of ["PackingCategoryGroup", "addPackingItemToCategory", "packing-category-add-toggle", "مدارک و ارتباطات", "خودرو و جاده", "کودکان"]) {
-    assert.ok(planner.includes(marker) || app.includes(marker), "missing category checklist capability: " + marker);
+test("equipment categories appear only in the add workflow and products are user-created", () => {
+  for (const marker of ["PackingCategoryGroup", "showPackingAdd && <form", "p.packingCategories.map(category", "Array.from(new Set(p.packingItems.map(item=>item.category)))"]) {
+    assert.ok(planner.includes(marker), "missing user-created equipment workflow: " + marker);
   }
-  assert.ok((app.match(/id: "pack-/g) || []).length >= 35, "expected a broad fixed packing checklist");
+  assert.ok(app.includes("const defaultPackingItems: PackingItem[] = [];"));
+  assert.ok(!app.includes('id: "pack-tent"'));
 });
 
 test("trip, participant, expense, activity and checklist records retain audit timestamps", () => {
@@ -174,4 +175,13 @@ test("سفر من opens as a button-based launcher with no module tabs or forms 
   assert.ok(planner.includes("بازگشت به منوی سفر من"), "modules need a clear button-based return path");
   assert.ok(planner.includes("showTripCreate && <form"), "trip creation fields must stay collapsed until requested");
   assert.ok(!planner.includes('className="planner-main-tabs"'), "tab strip must be removed");
+});
+
+test("trip tasks and accommodation bookings have separate normalized data and UI", () => {
+  for (const marker of ["TripTask", "TripStay", "normalizeTask", "normalizeStay", "tasks: TripTask[]", "stays: TripStay[]"]) assert.ok(sync.includes(marker), "missing normalized entity: "+marker);
+  for (const marker of ["addTask", "updateTask", "addStay", "updateStay", "ثبت رزرو یا اقامت", "افزودن کار یا یادآور"]) assert.ok(planner.includes(marker), "missing independent workflow: "+marker);
+});
+
+test("trip reports include operational charts and downloadable text output", () => {
+  for (const marker of ["planner-report-charts", "ترکیب هزینه‌ها", "وضعیت چک‌لیست وسایل", "کارها و یادآورها", "وضعیت رزروها", "exportTripReport", "text/plain;charset=utf-8", "دریافت نسخه نوشتاری گزارش"]) assert.ok(planner.includes(marker), "missing report feature: "+marker);
 });
