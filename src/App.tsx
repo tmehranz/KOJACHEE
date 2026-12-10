@@ -338,9 +338,8 @@ export default function App() {
           const pages = pageResult.value as Array<{title:string;slug:string}>;
           setPublicPages(pages);
           persist("publicCatalogPages", pages);
-        }
+        } else setPublicPages([]);
         persist("publicCatalogReady", true);
-        else setPublicPages([]);
       } catch {
         if (!active) return;
         setPublicProducts(products);
