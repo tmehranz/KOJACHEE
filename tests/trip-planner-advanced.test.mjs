@@ -158,3 +158,10 @@ test("سفر من exposes independent top-level workspaces for every requested d
   assert.ok(planner.includes('workspaceTab={workspaceTab}'));
   assert.ok(planner.includes('item.checked ? "داریمش" : "نداریمش"'));
 });
+
+
+test("trip equipment checklist can be filtered by available and missing status without changing item records", () => {
+  for (const marker of ["checklistStatusFilter", "filteredChecklist", "فیلتر وضعیت وسایل", "داریمش (", "نداریمش (", 'setChecklistStatusFilter("have")', 'setChecklistStatusFilter("missing")', 'aria-pressed={checklistStatusFilter === "have"}']) {
+    assert.ok(planner.includes(marker), "missing equipment status filter capability: " + marker);
+  }
+});
