@@ -1,5 +1,5 @@
 import { useState, type ReactNode, type FormEvent } from "react";
-import { ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Download, MapPin, Plus, Route, Trash2, Upload, X, Wallet, Clock3, Users, CarFront, Tent, ChevronDown, ListChecks, BedDouble, CircleCheck } from "lucide-react";
+import { ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Download, MapPin, Plus, Route, Trash2, Upload, X, Wallet, Clock3, Users, CarFront, Tent, ChevronDown, ListChecks, BedDouble } from "lucide-react";
 import { toman } from "../data";
 import type { PlannerTrip, PlannerPackingItem, TripActivity, TripExpense } from "../lib/planner-sync";
 export type { TripActivity } from "../lib/planner-sync";
@@ -12,6 +12,7 @@ function localDate(): string {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
 function makeId(): string { return "activity-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8); }
+function parseTomanInput(value: string): number { const normalized = value.replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).replace(/[٬,،\\s]/g, ""); return normalized ? Number(normalized) : 0; }
 function PageTitle({ eyebrow, title, desc }: { eyebrow: string; title: string; desc: string }) {
   return <div className="pagetitle"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{desc}</p></div>;
 }
@@ -37,7 +38,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const activityCost = activities.reduce((sum, item) => sum + item.cost, 0);
   const expenseCost = expenses.reduce((sum, item) => sum + item.amountToman, 0);
   const estimatedCost = activityCost + expenseCost;
-  const paidCost = expenses.filter(item => item.paid).reduce((sum, item) => sum + item.amountToman, 0) + activities.filter(item => item.done).reduce((sum, item) => sum + item.cost, 0);
+  const paidCost = expenses.filter(item => item.paid).reduce((sum, item) => sum + item.amountToman, 0);
   const completed = activities.filter(item => item.done).length;
   const budgetLeft = (trip.budgetToman ?? 0) - estimatedCost;
   const budgetRatio = trip.budgetToman ? Math.min(100, Math.round(estimatedCost / trip.budgetToman * 100)) : 0;
@@ -46,7 +47,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const addActivity = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const cleanTitle = title.trim();
-    const amount = cost.trim() ? Number(cost.replace(/[٬,،\\s]/g, "")) : 0;
+    const amount = cost.trim() ? parseTomanInput(cost) : 0;
     if (!cleanTitle || !/^\\d{4}-\\d{2}-\\d{2}$/.test(activityDate) || !Number.isSafeInteger(amount) || amount < 0 || amount > 1_000_000_000_000) return;
     if (trip.startDate && activityDate < trip.startDate || trip.endDate && activityDate > trip.endDate) return;
     const activity: TripActivity = {
@@ -58,7 +59,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   };
   const addExpense = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const amountToman = Number(expenseAmount.replace(/[٬,،\\s]/g, ""));
+    const amountToman = parseTomanInput(expenseAmount);
     if (!Number.isSafeInteger(amountToman) || amountToman <= 0 || amountToman > 1_000_000_000_000) return;
     const expense: TripExpense = { id: "expense-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8), category: expenseCategory, amountToman, note: expenseNote.trim().slice(0, 240), paid: false };
     updateTrip({ ...trip, expenses: [...expenses, expense] });
@@ -67,7 +68,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const updateExpense = (id: string, patch: Partial<TripExpense>) => updateTrip({ ...trip, expenses: expenses.map(item => item.id === id ? { ...item, ...patch } : item) });
   const removeExpense = (id: string) => updateTrip({ ...trip, expenses: expenses.filter(item => item.id !== id) });
   const toggleActivity = (id: string) => updateTrip({ ...trip, activities: activities.map(item => item.id === id ? { ...item, done: !item.done } : item) });
-  const deleteActivity = (id: string) => updateTrip({ ...trip, activities: activities.filter(item => item.id !== id) });
+  const removeActivity = (id: string) => updateTrip({ ...trip, activities: activities.filter(item => item.id !== id) });
   return <article className={"trip-card trip-workspace " + (trip.status === "completed" ? "trip-completed" : "")}>
     <div className="trip-card-icon"><Backpack/></div><div className="trip-card-main">
       <div className="trip-card-title"><h3>{trip.title}</h3><span className={trip.status === "completed" ? "status-done" : "status-planning"}>{trip.status === "completed" ? "انجام‌شده" : "در برنامه"}</span></div>
@@ -84,7 +85,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
             <div className="trip-budget-metrics">
               <div><small>بودجه هدف</small><strong>{trip.budgetToman !== null ? toman(trip.budgetToman) : "تعیین نشده"}</strong></div>
               <div><small>هزینه کل ثبت‌شده</small><strong>{toman(estimatedCost)}</strong></div>
-              <div><small>پرداخت‌شده / تکمیل‌شده</small><strong>{toman(paidCost)}</strong></div>
+              <div><small>هزینه‌های پرداخت‌شده</small><strong>{toman(paidCost)}</strong></div>
               <div><small>بودجه باقی‌مانده</small><strong className={trip.budgetToman !== null && budgetLeft < 0 ? "over-budget" : ""}>{trip.budgetToman !== null ? toman(budgetLeft) : "—"}</strong></div>
               <div><small>پیشرفت اجرا</small><strong>{activities.length ? Math.round(completed / activities.length * 100) + "٪" : "۰٪"}</strong></div>
             </div>
@@ -121,7 +122,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
               {activities.filter(item => item.date === day).map(item => <div className={"trip-agenda-item " + (item.done ? "is-done" : "")} key={item.id}>
                 <label className="trip-agenda-check"><input type="checkbox" checked={item.done} onChange={() => toggleActivity(item.id)}/></label>
                 <time>{item.time || "—"}</time><div><b>{item.title}</b><small>{activityLabels[item.kind]}{item.location ? " · " + item.location : ""}</small>{item.notes && <p>{item.notes}</p>}</div>
-                {item.cost > 0 && <strong>{toman(item.cost)}</strong>}<button type="button" aria-label="حذف فعالیت" onClick={() => deleteActivity(item.id)}><X size={15}/></button>
+                {item.cost > 0 && <strong>{toman(item.cost)}</strong>}<button type="button" aria-label="حذف فعالیت" onClick={() => removeActivity(item.id)}><X size={15}/></button>
               </div>)}
             </section>)}</div> : <p className="trip-detail-empty">هنوز فعالیتی ثبت نشده؛ با افزودن توقف‌ها، برنامه روزانه و برآورد هزینه سفر شکل می‌گیرد.</p>}
           </section>
