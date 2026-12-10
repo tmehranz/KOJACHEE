@@ -376,6 +376,14 @@ export async function getExpenseMonthlySummary() {
 }
 
 
+export async function listInventoryMovements() {
+  const { data, error } = await client().from("inventory_movements")
+    .select("id,product_id,movement_type,quantity_delta,reference_type,reference_id,note,created_at,products(name,sku)")
+    .order("created_at", { ascending: false }).limit(200);
+  if (error) throw error;
+  return data ?? [];
+}
+
 export async function listInventoryProducts() {
   const { data, error } = await client().from("products")
     .select("id,sku,name,stock_quantity,low_stock_threshold,status")
