@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { destinations, products } from "../data";
 import { savePublicSiteSettings, type SiteSettings } from "../lib/adminData";
@@ -7,6 +7,22 @@ const AdminServerCatalog = lazy(() => import("./AdminServerCatalog"));
 const MapExplorer = lazy(() => import("./MapExplorer"));
 const AdminOperations = lazy(() => import("./AdminOperations"));
 
+type AdminHistory = { past: Record<string, unknown>[]; future: Record<string, unknown>[] };
+const SETTINGS_GROUPS: Record<string, string[]> = {
+  brand: ["brandName","tagline","logoUrl"],
+  appearance: ["primaryColor","accentColor","pageBackground","luxuryBackground","luxuryPanel","luxuryText","headerTone","heroTone","cardTone","searchSurface","buttonTone","goldTone","borderTone","radiusScale","glowIntensity","backgroundTexture"],
+  design: ["luxuryBackground","luxuryPanel","luxuryText","headerTone","heroTone","cardTone","searchSurface","buttonTone","goldTone","borderTone","forestTabTone","turquoiseTabTone","cherryTabTone","carbonTabTone","jadeTabTone","roseTabTone","goldTabTone","radiusScale","glowIntensity","backgroundTexture"],
+  motion: ["motionEnabled","motionPage","motionScroll","motionHover","motionButtons","motionModals","motionSpeed"],
+  home: ["heroTitle","heroSubtitle","heroButton","heroImage","homeIntro","homeSections","tourismIntro","storeIntro"],
+  seo: ["seoTitle","seoDescription","seoKeywords","canonicalUrl","socialImage"],
+  operations: ["footerText","contactPhone","whatsapp","supportEmail","instagramUrl","maintenanceMode","maintenanceMessage","enableStore","enableTourism"]
+};
+function pickSettings(settings: SiteSettings, keys: string[]) {
+  return Object.fromEntries(keys.filter(key => key in settings).map(key => [key, settings[key as keyof SiteSettings]]));
+}
+function sameSnapshot(a: Record<string, unknown>, b: Record<string, unknown>) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
 function readStore<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem("kojachee:" + key);
@@ -19,12 +35,63 @@ function readStore<T>(key: string, fallback: T): T {
 export default function AdminConsole({ settings, onChange, products: catalog, onProductsChange, destinations: destinationCatalog, onDestinationsChange, defaultSettings }: { settings: SiteSettings; onChange: (value: SiteSettings) => void; products: typeof products; onProductsChange: (value: typeof products) => void; destinations: typeof destinations; onDestinationsChange: (value: typeof destinations) => void; defaultSettings: SiteSettings }) {
   const [section, setSection] = useState(() => { const requested = new URLSearchParams(window.location.search).get("adminSection"); const allowed = ["overview","brand","appearance","design","motion","home","server","map","operations","seo","backup"]; const stored = readStore<string>("adminSection","overview"); return allowed.includes(requested || "") ? requested! : allowed.includes(stored) ? stored : "overview"; });
   const [notice, setNotice] = useState("");
+  const [history, setHistory] = useState<Record<string, AdminHistory>>(() => readStore("adminSettingsHistory", {}));
+  const previousSettings = useRef(settings);
+  const skipHistoryCapture = useRef(false);
+
   const [savingSettings, setSavingSettings] = useState(false);
   const [editingProductId, setEditingProductId] = useState<number | null>(null);
   const [draftProduct, setDraftProduct] = useState({ name: "", category: "تجهیزات سفر", price: "0", tag: "جدید", image: "" });
   const [editingDestinationId, setEditingDestinationId] = useState<number | null>(null);
   const [draftDestination, setDraftDestination] = useState({ name: "", province: "", region: "مرکز", tag: "", description: "", image: "", bestSeason: "", duration: "", difficulty: "", featured: false });
   const update = (key: keyof SiteSettings, value: string) => onChange({ ...settings, [key]: value });
+  const historyFor = (id: string): AdminHistory => history[id] || { past: [], future: [] };
+  const changeHistory = (id: string, next: AdminHistory) => setHistory(current => {
+    const updated = { ...current, [id]: { past: next.past.slice(-5), future: next.future.slice(-5) } };
+    try { localStorage.setItem("kojachee:adminSettingsHistory", JSON.stringify(updated)); } catch { /* History remains available for this session. */ }
+    return updated;
+  });
+  useEffect(() => {
+    const before = previousSettings.current;
+    if (skipHistoryCapture.current) { skipHistoryCapture.current = false; previousSettings.current = settings; return; }
+    for (const [id, keys] of Object.entries(SETTINGS_GROUPS)) {
+      const oldSnapshot = pickSettings(before, keys);
+      const newSnapshot = pickSettings(settings, keys);
+      if (!sameSnapshot(oldSnapshot, newSnapshot)) {
+        const currentHistory = historyFor(id);
+        changeHistory(id, { past: [...currentHistory.past, oldSnapshot].slice(-5), future: [] });
+      }
+    }
+    previousSettings.current = settings;
+  }, [settings]);
+  const restoreSectionSnapshot = (id: string, direction: "undo" | "redo") => {
+    const currentHistory = historyFor(id);
+    const source = direction === "undo" ? currentHistory.past : currentHistory.future;
+    if (!source.length) return;
+    const target = source[source.length - 1];
+    const currentSnapshot = pickSettings(settings, SETTINGS_GROUPS[id] || []);
+    const nextHistory = direction === "undo"
+      ? { past: source.slice(0, -1), future: [...currentHistory.future, currentSnapshot].slice(-5) }
+      : { past: [...currentHistory.past, currentSnapshot].slice(-5), future: source.slice(0, -1) };
+    changeHistory(id, nextHistory);
+    skipHistoryCapture.current = true;
+    const restored = { ...settings, ...target } as SiteSettings;
+    previousSettings.current = restored;
+    onChange(restored);
+    setNotice(direction === "undo" ? "ویرایش قبلی این بخش بازیابی شد." : "ویرایش بعدی این بخش بازیابی شد.");
+  };
+  const saveCurrentSection = async () => {
+    if (savingSettings) return;
+    setSavingSettings(true); setNotice("");
+    try {
+      const savedSettings = await savePublicSiteSettings(settings);
+      onChange({ ...defaultSettings, ...savedSettings });
+      setNotice("تنظیمات بخش «" + (tabs.find(([id]) => id === section)?.[1] || section) + "» در پایگاه داده مرکزی ذخیره شد.");
+    } catch (error) {
+      setNotice("ذخیره این بخش انجام نشد: " + (error instanceof Error ? error.message : "خطای نامشخص"));
+    } finally { setSavingSettings(false); }
+  };
+
   useEffect(() => {
     const onAdminPopState = () => {
       const requested = new URLSearchParams(window.location.search).get("adminSection");
@@ -81,6 +148,14 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     <div className="admin-console-head"><div><span className="eyebrow">مدیریت قابل ویرایش</span><h2>مرکز فرمان کجاچی</h2><p>کنترل هویت برند، ظاهر، صفحه اصلی، محصولات، مقصدها، نقشه، رسانه، عملیات و تنظیمات مرکزی.</p></div><div className="admin-console-head-actions"><span className="admin-demo-badge">ADMIN AUTHENTICATED</span><button className="admin-action" type="button" onClick={()=>void saveCentralSettings()} disabled={savingSettings}>{savingSettings?"در حال ذخیره…":"ذخیره تنظیمات مرکزی"}</button></div></div>
     <div className="admin-warning"><ShieldCheck size={18}/><span><b>مدیریت مرکزی:</b> تنظیمات عمومی اپ را در «عملیات و محتوا ← تنظیمات اپ» و کاتالوگ واقعی را در «داده‌های سرور» مدیریت کن. اطلاعات حساس، کلیدهای خصوصی و رمزها نباید در تنظیمات عمومی ذخیره شوند.</span></div>
     <div className="admin-tabs" role="tablist">{tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={section === id} className={section === id ? "active" : ""} onClick={() => setSection(id)}>{label}</button>)}</div>
+    {SETTINGS_GROUPS[section] && <div className="admin-section-history" aria-label="تاریخچه و ذخیره تنظیمات این بخش">
+      <div className="admin-history-status"><b>مدیریت نسخه‌های این بخش</b><small>تا ۵ نسخه قبلی نگهداری می‌شود · {historyFor(section).past.length} نسخه قبل · {historyFor(section).future.length} نسخه بعد</small></div>
+      <div className="admin-history-actions">
+        <button className="admin-secondary" type="button" onClick={() => restoreSectionSnapshot(section,"undo")} disabled={!historyFor(section).past.length}>↶ بازگشت به قبل</button>
+        <button className="admin-secondary" type="button" onClick={() => restoreSectionSnapshot(section,"redo")} disabled={!historyFor(section).future.length}>بازگشت به بعد ↷</button>
+        <button className="admin-action" type="button" onClick={() => void saveCurrentSection()} disabled={savingSettings}>{savingSettings ? "در حال ذخیره…" : "ذخیره همین بخش"}</button>
+      </div>
+    </div>}
     {section === "overview" && <div className="admin-overview"><div className="admin-overview-card"><b>هویت برند</b><strong>{settings.brandName}</strong><small>نام و لوگوی سربرگ</small></div><div className="admin-overview-card"><b>رنگ اصلی</b><strong className="color-preview"><i style={{ background: settings.primaryColor }}/>{settings.primaryColor}</strong><small>رنگ دکمه‌ها و اجزای اصلی</small></div><div className="admin-overview-card"><b>کالاهای قابل مدیریت</b><strong>{catalog.length} کالا</strong><small>فهرست محلی فروشگاه</small></div><div className="admin-overview-card"><b>مقصدهای گردشگری</b><strong>{destinationCatalog.length} مقصد</strong><small>فهرست محلی گردشگری</small></div><div className="admin-overview-card"><b>محتوای خانه</b><strong>{settings.heroButton}</strong><small>عنوان و پیام صفحه نخست</small></div><div className="admin-overview-card"><b>تنظیمات</b><strong>پایگاه داده مرکزی</strong><small>تنظیمات قابل انتشار برای همه کاربران</small></div><button className="admin-action" onClick={() => setSection("brand")}>ویرایش هویت برند</button><button className="admin-action" onClick={() => setSection("appearance")}>تغییر رنگ و ظاهر</button><button className="admin-action" onClick={() => setSection("home")}>ویرایش صفحه اصلی</button><button className="admin-action" onClick={() => setSection("server")}>مدیریت محصولات و مقصدها</button><button className="admin-action" onClick={() => setSection("map")}>مدیریت نقشه و گزارش‌ها</button><button className="admin-action" onClick={() => setSection("operations")}>عملیات و محتوا</button><button className="admin-action" onClick={() => setSection("seo")}>تنظیمات سئو</button><button className="admin-action" onClick={() => setSection("backup")}>پشتیبان‌گیری</button></div>}
     {section === "catalog" && <div className="admin-catalog">
       <div className="admin-catalog-head"><div><h3>مدیریت محصولات فروشگاه</h3><p>افزودن، ویرایش و حذف کالاها؛ تغییرات فوراً در کاتالوگ همین مرورگر نمایش داده می‌شود.</p></div><button className="admin-action" onClick={() => { setEditingProductId(null); setDraftProduct({ name: "", category: "تجهیزات سفر", price: "0", tag: "جدید", image: "" }); }}>+ محصول جدید</button></div>
