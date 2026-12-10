@@ -117,3 +117,9 @@ test("settlement suggestions minimize transfers between debtors and creditors", 
   const result = calculateTripSettlements(members,expenses);
   assert.deepEqual(result.map(item=>[item.fromMemberId,item.toMemberId,item.amountToman]),[["b","a",300],["c","a",300]]);
 });
+
+test("planner supports large group rosters up to the documented safety limit", () => {
+  const state = normalizeUserTripPlannerState({trips:[{id:"large",title:"تور گروهی",travelersCount:500,createdAt:"2026-12-10T10:00:00Z"}]});
+  assert.equal(state.trips[0].members.length,500);
+  assert.equal(state.trips[0].travelersCount,500);
+});
