@@ -16,8 +16,8 @@ test("non-critical content images are lazy loaded while the hero remains eager",
   assert.ok((app.match(/loading="lazy" decoding="async"/g) || []).length >= 3);
 });
 
-test("service worker manifest lookup has a bounded timeout", async () => {
+test("service worker installs only the minimum app shell", async () => {
   const sw = await read("../public/sw.js");
-  assert.match(sw, /setTimeout\(\(\) => manifestController\.abort\(\), 3500\)/);
-  assert.match(sw, /signal: manifestController\.signal/);
+  assert.doesNotMatch(sw, /\.vite\/manifest\.json/);
+  assert.match(sw, /Install only the minimal shell/);
 });
