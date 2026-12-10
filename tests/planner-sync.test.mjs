@@ -140,3 +140,36 @@ test("planner supports large group rosters up to the documented safety limit", (
   assert.equal(state.trips[0].members.length,500);
   assert.equal(state.trips[0].travelersCount,500);
 });
+
+test("planner tombstones prevent deleted trips and packing items from being resurrected by stale cloud snapshots", () => {
+  const local = normalizeUserTripPlannerState({
+    trips: [], packingItems: [], savedDestinationIds: [],
+    deletedTrips: [{ id: "trip-gone", deletedAt: "2026-12-10T12:00:00Z" }],
+    deletedPackingItems: [{ id: "item-gone", deletedAt: "2026-12-10T12:05:00Z" }]
+  });
+  const staleRemote = normalizeUserTripPlannerState({
+    trips: [{ id: "trip-gone", title: "نسخه قدیمی", createdAt: "2026-12-10T10:00:00Z", updatedAt: "2026-12-10T11:00:00Z" }],
+    packingItems: [{ id: "item-gone", title: "چراغ قدیمی", createdAt: "2026-12-10T10:00:00Z", updatedAt: "2026-12-10T11:30:00Z" }],
+    savedDestinationIds: []
+  });
+  const merged = mergeUserTripPlannerState(local, staleRemote);
+  assert.equal(merged.trips.length, 0);
+  assert.equal(merged.packingItems.length, 0);
+  assert.equal(merged.deletedTrips[0].id, "trip-gone");
+  assert.equal(merged.deletedPackingItems[0].id, "item-gone");
+});
+
+test("planner merge permits an intentional newer restore while retaining deletion history", () => {
+  const deleted = normalizeUserTripPlannerState({
+    trips: [], packingItems: [], savedDestinationIds: [],
+    deletedTrips: [{ id: "trip-restore", deletedAt: "2026-12-10T10:00:00Z" }]
+  });
+  const restored = normalizeUserTripPlannerState({
+    trips: [{ id: "trip-restore", title: "نسخه بازیابی‌شده", createdAt: "2026-12-10T10:00:00Z", updatedAt: "2026-12-10T11:00:00Z" }],
+    packingItems: [], savedDestinationIds: []
+  });
+  const merged = mergeUserTripPlannerState(deleted, restored);
+  assert.equal(merged.trips.length, 1);
+  assert.equal(merged.trips[0].title, "نسخه بازیابی‌شده");
+  assert.equal(merged.deletedTrips.length, 1);
+});
