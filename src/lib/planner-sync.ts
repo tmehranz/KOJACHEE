@@ -211,10 +211,19 @@ export function calculateTripSettlements(members: TripMember[], expenses: TripEx
 }
 
 export function mergeUserTripPlannerState(local: UserTripPlannerState, remote: UserTripPlannerState): UserTripPlannerState {
+  const isNewer = (candidate: { updatedAt: string; createdAt: string }, current: { updatedAt: string; createdAt: string }) =>
+    Date.parse(candidate.updatedAt || candidate.createdAt) >= Date.parse(current.updatedAt || current.createdAt);
   const trips = new Map<string, PlannerTrip>();
-  for (const item of [...local.trips, ...remote.trips]) trips.set(item.id, item);
+  for (const item of [...local.trips, ...remote.trips]) {
+    const current = trips.get(item.id);
+    if (!current || isNewer(item, current)) trips.set(item.id, item);
+  }
   const packing = new Map<string, PlannerPackingItem>();
-  for (const item of [...local.packingItems, ...remote.packingItems]) packing.set(item.id || item.title.toLocaleLowerCase("fa"), item);
+  for (const item of [...local.packingItems, ...remote.packingItems]) {
+    const key = item.id || item.title.toLocaleLowerCase("fa");
+    const current = packing.get(key);
+    if (!current || isNewer(item, current)) packing.set(key, item);
+  }
   return {
     trips: [...trips.values()].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 200),
     packingItems: [...packing.values()].slice(0, 500),
