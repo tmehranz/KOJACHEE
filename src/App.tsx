@@ -25,7 +25,7 @@ import { buildMainAppTabUrl, isValidDateRange, isValidIsoDate, matchesSearch, no
 import { mergeUserTripPlannerState, normalizeUserTripPlannerState } from "./lib/planner-sync";
 
 type Tab = "home" | "tourism" | "map" | "store" | "trips" | "content" | "management";
-import type { TripPlan, TripActivity, PackingItem } from "./components/TripPlannerPage";
+import type { TripPlan, PackingItem } from "./components/TripPlannerPage";
 type PublicContentPage = { title: string; slug: string; summary: string | null; content: unknown; seo_title: string | null; seo_description: string | null };
 const defaultSiteSettings: SiteSettings = {
   brandName: "کجاچی", tagline: "سفر از اینجا شروع می‌شود", logoUrl: "",
@@ -195,9 +195,10 @@ export default function App() {
   const [tripStart, setTripStart] = useState("");
   const [tripEnd, setTripEnd] = useState("");
   const [tripNotes, setTripNotes] = useState("");
-  const [tripBudget, setTripBudget] = useState("");
-  const [tripTransport, setTripTransport] = useState("خودروی شخصی");
-  const [tripAccommodation, setTripAccommodation] = useState("");
+  const [tripType, setTripType] = useState<TripPlan["tripType"]>("nature");
+  const [transportMode, setTransportMode] = useState<TripPlan["transportMode"]>("car");
+  const [travelersCount, setTravelersCount] = useState("2");
+  const [budgetToman, setBudgetToman] = useState("");
   const [menu, setMenu] = useState(false);
   const [selectedDestination, setSelectedDestination] = useState<number | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<number | null>(null);
@@ -464,29 +465,25 @@ export default function App() {
     event.preventDefault();
     if (!tripTitle.trim()) { setToast("برای سفر یک عنوان بنویس."); return; }
     if (!isValidDateRange(tripStart, tripEnd)) { setToast("تاریخ‌ها معتبر نیستند یا تاریخ پایان قبل از شروع است."); return; }
+    const normalizedBudget = budgetToman.trim().replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).replace(/[٬,،\\s]/g, "");
+    const budget = normalizedBudget ? Number(normalizedBudget) : null;
+    const people = Number(travelersCount);
+    if (budget !== null && (!Number.isSafeInteger(budget) || budget < 0 || budget > 1_000_000_000_000)) { setToast("بودجه باید عددی معتبر و به تومان باشد."); return; }
+    if (!Number.isSafeInteger(people) || people < 1 || people > 100) { setToast("تعداد هم‌سفران باید بین ۱ تا ۱۰۰ نفر باشد."); return; }
     const plan: TripPlan = {
       id: String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8),
       title: tripTitle.trim(), destinationId: tripDestination ? Number(tripDestination) : null,
       startDate: tripStart, endDate: tripEnd, notes: tripNotes.trim(), status: "planning",
-      estimatedBudget: Math.max(0, Math.round(Number(tripBudget) || 0)), transport: tripTransport,
-      accommodation: tripAccommodation.trim(), itinerary: [], createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(), tripType, transportMode, travelersCount: people,
+      budgetToman: budget, activities: [], expenses: []
     };
     setTrips(current => [plan, ...current]); setTripTitle(""); setTripDestination("");
-    setTripStart(""); setTripEnd(""); setTripNotes(""); setTripBudget(""); setTripTransport("خودروی شخصی"); setTripAccommodation(""); setToast("برنامه سفر در همین دستگاه ذخیره شد.");
+    setTripStart(""); setTripEnd(""); setTripNotes(""); setBudgetToman(""); setTripType("nature");
+    setTransportMode("car"); setTravelersCount("2"); setToast("پرونده سفر ساخته شد؛ می‌توانی برنامه روزانه و هزینه‌ها را ثبت کنی.");
   };
-  const addTripActivity = (tripId: string, activity: Omit<TripActivity, "id" | "done">) => {
-    setTrips(current => current.map(trip => trip.id !== tripId ? trip : {
-      ...trip,
-      itinerary: [...(trip.itinerary || []), { ...activity, id: "activity-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), done: false }].slice(0, 150)
-    }));
-    setToast("فعالیت به برنامه روزانه سفر اضافه شد.");
+  const updateTrip = (updated: TripPlan) => {
+    setTrips(current => current.map(trip => trip.id === updated.id ? updated : trip));
   };
-  const toggleTripActivity = (tripId: string, activityId: string) => setTrips(current => current.map(trip => trip.id !== tripId ? trip : {
-    ...trip, itinerary: (trip.itinerary || []).map(item => item.id === activityId ? { ...item, done: !item.done } : item)
-  }));
-  const deleteTripActivity = (tripId: string, activityId: string) => setTrips(current => current.map(trip => trip.id !== tripId ? trip : {
-    ...trip, itinerary: (trip.itinerary || []).filter(item => item.id !== activityId)
-  }));
   const changeTripStatus = (id: string) => setTrips(current => current.map(trip => trip.id === id ? { ...trip, status: trip.status === "completed" ? "planning" : "completed" } : trip));
   const deleteTrip = (id: string) => { setTrips(current => current.filter(trip => trip.id !== id)); setToast("برنامه سفر حذف شد."); };
   const installApp = async () => {
@@ -537,46 +534,20 @@ export default function App() {
         const payload = JSON.parse(await file.text()) as { format?: string; version?: number; trips?: unknown; savedDestinationIds?: unknown; packingItems?: unknown };
         if (payload.format !== "kojachee-personal-backup" || payload.version !== 1 || !Array.isArray(payload.trips) || !Array.isArray(payload.savedDestinationIds)) throw new Error("Invalid backup schema");
         const allowedDestinations = new Set(catalogDestinations.map(destination => destination.id));
-        const importedTrips: TripPlan[] = payload.trips.slice(0, 1000).flatMap((raw): TripPlan[] => {
-          if (!raw || typeof raw !== "object") return [];
-          const item = raw as Record<string, unknown>;
-          if (typeof item.title !== "string" || !item.title.trim() || item.title.length > 80) return [];
-          const destinationId = typeof item.destinationId === "number" && allowedDestinations.has(item.destinationId) ? item.destinationId : null;
-          const startDate = typeof item.startDate === "string" && isValidIsoDate(item.startDate) ? item.startDate : "";
-          const endDate = typeof item.endDate === "string" && isValidIsoDate(item.endDate) ? item.endDate : "";
-          if (!isValidDateRange(startDate, endDate)) return [];
-          return [{
-            id: typeof item.id === "string" && item.id ? item.id.slice(0, 100) : "import-" + Math.random().toString(36).slice(2),
-            title: item.title.trim(), destinationId,
-            startDate,
-            endDate,
-            notes: typeof item.notes === "string" ? item.notes.slice(0, 600) : "",
-            status: item.status === "completed" ? "completed" : "planning",
-            estimatedBudget: Number.isSafeInteger(item.estimatedBudget) && Number(item.estimatedBudget) >= 0 ? Number(item.estimatedBudget) : 0,
-            transport: typeof item.transport === "string" ? item.transport.slice(0, 80) : "خودروی شخصی",
-            accommodation: typeof item.accommodation === "string" ? item.accommodation.slice(0, 160) : "",
-            itinerary: Array.isArray(item.itinerary) ? item.itinerary.slice(0, 150).flatMap((rawActivity: unknown): TripActivity[] => {
-              if (!rawActivity || typeof rawActivity !== "object") return [];
-              const activity = rawActivity as Record<string, unknown>;
-              if (typeof activity.title !== "string" || !activity.title.trim() || typeof activity.date !== "string" || !isValidIsoDate(activity.date)) return [];
-              return [{ id: typeof activity.id === "string" ? activity.id.slice(0, 100) : "activity-import-" + Math.random().toString(36).slice(2), title: activity.title.trim().slice(0, 120), date: activity.date, time: typeof activity.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(activity.time) ? activity.time : "", cost: Number.isSafeInteger(activity.cost) && Number(activity.cost) >= 0 ? Number(activity.cost) : 0, category: typeof activity.category === "string" ? activity.category.slice(0, 60) : "بازدید", notes: typeof activity.notes === "string" ? activity.notes.slice(0, 300) : "", done: activity.done === true }];
-            }) : [],
-            createdAt: typeof item.createdAt === "string" ? item.createdAt : new Date().toISOString()
-          }];
+        const normalizedBackup = normalizeUserTripPlannerState({
+          trips: payload.trips,
+          packingItems: payload.packingItems,
+          savedDestinationIds: payload.savedDestinationIds
         });
-        const importedSaved = payload.savedDestinationIds.filter((id): id is number => typeof id === "number" && allowedDestinations.has(id));
-        const importedPacking: PackingItem[] = Array.isArray(payload.packingItems)
-          ? payload.packingItems.slice(0, 500).flatMap((raw): PackingItem[] => {
-              if (!raw || typeof raw !== "object") return [];
-              const item = raw as Record<string, unknown>;
-              if (typeof item.title !== "string" || !item.title.trim() || item.title.length > 80) return [];
-              const category = typeof item.category === "string" && packingCategories.includes(item.category) ? item.category : "ضروری";
-              return [{
-                id: typeof item.id === "string" && item.id ? item.id.slice(0, 100) : "pack-import-" + Math.random().toString(36).slice(2),
-                title: item.title.trim(), category, checked: item.checked === true
-              }];
-            })
-          : [];
+        const importedTrips: TripPlan[] = normalizedBackup.trips.map(trip => ({
+          ...trip,
+          destinationId: trip.destinationId !== null && allowedDestinations.has(trip.destinationId) ? trip.destinationId : null
+        }));
+        const importedSaved = normalizedBackup.savedDestinationIds.filter(id => allowedDestinations.has(id));
+        const importedPacking: PackingItem[] = normalizedBackup.packingItems.map(item => ({
+          ...item,
+          category: packingCategories.includes(item.category) ? item.category : "ضروری"
+        }));
         const existingIds = new Set(trips.map(trip => trip.id));
         const uniqueTrips = importedTrips.filter(trip => {
           if (existingIds.has(trip.id)) return false;
@@ -680,10 +651,9 @@ export default function App() {
         tripDestination={tripDestination} setTripDestination={setTripDestination}
         tripStart={tripStart} setTripStart={setTripStart} tripEnd={tripEnd} setTripEnd={setTripEnd}
         tripNotes={tripNotes} setTripNotes={setTripNotes}
-        tripBudget={tripBudget} setTripBudget={setTripBudget} tripTransport={tripTransport} setTripTransport={setTripTransport}
-        tripAccommodation={tripAccommodation} setTripAccommodation={setTripAccommodation}
-        publicDestinations={publicDestinations} createTrip={createTrip}
-        addTripActivity={addTripActivity} toggleTripActivity={toggleTripActivity} deleteTripActivity={deleteTripActivity}
+        tripType={tripType} setTripType={setTripType} transportMode={transportMode} setTransportMode={setTransportMode}
+        travelersCount={travelersCount} setTravelersCount={setTravelersCount} budgetToman={budgetToman} setBudgetToman={setBudgetToman}
+        publicDestinations={publicDestinations} createTrip={createTrip} updateTrip={updateTrip}
         changeTripStatus={changeTripStatus} deleteTrip={deleteTrip}
         savedCount={saved.length}
         savedContent={saved.length > 0 ? <DestinationGrid items={publicDestinations.filter(destination => saved.includes(destination.id))} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/> : null}
