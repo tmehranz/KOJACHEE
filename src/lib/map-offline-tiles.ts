@@ -123,6 +123,7 @@ export async function downloadOfflineTilePack(options: {
   const progress: TileDownloadProgress = { completed: 0, total: urls.length, bytes: 0, cached: 0, failed: 0 };
   let cursor = 0;
   let exceeded = false;
+  let reservedBytes = 0;
   const newlyCachedUrls: string[] = [];
   const worker = async () => {
     while (true) {
@@ -143,14 +144,19 @@ export async function downloadOfflineTilePack(options: {
         } else {
           const clone = response.clone();
           const blob = await clone.blob();
-          if (progress.bytes + blob.size > OFFLINE_TILE_MAX_BYTES_PER_PACK) {
+          if (progress.bytes + reservedBytes + blob.size > OFFLINE_TILE_MAX_BYTES_PER_PACK) {
             exceeded = true;
             progress.failed++;
             throw new Error("حجم دانلود از سقف ایمن ۴۸ مگابایت عبور کرد؛ سطح بزرگ‌نمایی را کاهش بده.");
           }
-          await cache.put(request, response);
-          newlyCachedUrls.push(url);
-          progress.bytes += blob.size;
+          reservedBytes += blob.size;
+          try {
+            await cache.put(request, response);
+            newlyCachedUrls.push(url);
+            progress.bytes += blob.size;
+          } finally {
+            reservedBytes -= blob.size;
+          }
         }
       } catch (error) {
         if (error instanceof Error && error.message.includes("سقف ایمن")) throw error;
