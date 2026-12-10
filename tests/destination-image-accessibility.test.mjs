@@ -13,10 +13,10 @@ test("destination cards use lazy-loaded semantic images with meaningful alternat
   assert.match(app, /live=\{publicDestinationsLive\}/);
   assert.match(modals, /اطلاعات از کاتالوگ منتشرشده کجاچی دریافت شده است/);
   assert.match(modals, /destination\.verificationStatus === "verified"/);
-  assert.match(app, /destination\.officialSourceUrl/);
-  assert.match(app, /destination\.accessNotes/);
-  assert.match(app, /destination\.safetyNotes/);
-  assert.match(app, /این مقصد از فهرست نمونه اولیه نمایش داده می‌شود/);
+  assert.match(modals, /destination\.officialSourceUrl/);
+  assert.match(modals, /destination\.accessNotes/);
+  assert.match(modals, /destination\.safetyNotes/);
+  assert.match(modals, /این مقصد از فهرست نمونه اولیه نمایش داده می‌شود/);
   assert.match(app, /تصویر نمونه/);
 });
 
