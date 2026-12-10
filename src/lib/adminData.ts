@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import { normalizeUserTripPlannerState, type UserTripPlannerState } from "./planner-sync";
+import { mergeUserTripPlannerState, normalizeUserTripPlannerState, type UserTripPlannerState } from "./planner-sync";
 
 export type HomeSectionKey = "hero" | "search" | "destinations" | "features" | "store" | "planner";
 export type NavItemKey = "home" | "tourism" | "map" | "store" | "trips";
@@ -457,7 +457,15 @@ export async function saveUserTripPlannerState(value: unknown): Promise<void> {
   const { data: { user }, error: authError } = await db.auth.getUser();
   if (authError) throw authError;
   if (!user) throw new Error("برای همگام‌سازی برنامه سفر باید وارد حساب کاربری شوی.");
-  const state = normalizeUserTripPlannerState(value);
+  const proposed = normalizeUserTripPlannerState(value);
+  // Reconcile against the latest cloud snapshot before writing. This prevents a stale
+  // device from overwriting newer edits or resurrecting records deleted elsewhere.
+  const { data: existing, error: readError } = await db.from("user_trip_planner_state")
+    .select("state").eq("user_id", user.id).maybeSingle();
+  if (readError) throw readError;
+  const state = existing?.state
+    ? mergeUserTripPlannerState(proposed, normalizeUserTripPlannerState(existing.state))
+    : proposed;
   const serialized = JSON.stringify(state);
   if (new TextEncoder().encode(serialized).byteLength > 240 * 1024) {
     throw new Error("حجم اطلاعات برنامه سفر بیش از حد مجاز است؛ موارد قدیمی یا اضافی را حذف کن.");
