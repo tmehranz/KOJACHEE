@@ -3,7 +3,7 @@
   Cache-Control: public, max-age=31536000, immutable
 
 # Keep the app shell and PWA control files revalidated so updates arrive promptly.
-/ 
+/
   Cache-Control: no-cache
 /index.html
   Cache-Control: no-cache
