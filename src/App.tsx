@@ -330,10 +330,10 @@ export default function App() {
     let active = true;
     const syncSession = async (session: Session | null) => {
       if (!session?.user?.id) {
-        if (active) { setPlannerCloudUserId(null);setPlannerCloudReady(true);setPlannerSyncNotice("ذخیره محلی فعال است؛ برای همگام‌سازی بین دستگاه‌ها وارد حساب کاربری شو."); }
+        if (active) { setPlannerCloudUserId(null);setPlannerCloudReady(true);setPlannerHistory([]);setPlannerHistoryLoading(false);setPlannerSyncNotice("ذخیره محلی فعال است؛ برای همگام‌سازی بین دستگاه‌ها وارد حساب کاربری شو."); }
         return;
       }
-      setPlannerCloudReady(false);setPlannerSyncNotice("در حال دریافت برنامه‌های سفر و چک‌لیست از فضای ابری…");
+      setPlannerCloudReady(false);setPlannerHistory([]);setPlannerHistoryLoading(true);setPlannerSyncNotice("در حال دریافت برنامه‌های سفر و چک‌لیست از فضای ابری…");
       try {
         const remote = await getUserTripPlannerState();
         if (!active) return;
@@ -347,9 +347,12 @@ export default function App() {
           setDeletedPackingItems(mergedState.deletedPackingItems);
         }
         setPlannerCloudUserId(session.user.id);setPlannerCloudReady(true);setPlannerSyncNotice("برنامه‌های سفر و چک‌لیست به حساب کاربری متصل شدند.");
-        void listUserTripPlannerHistory().then(setPlannerHistory).catch(() => setPlannerHistory([]));
+        void listUserTripPlannerHistory()
+          .then(history => { if (active) setPlannerHistory(history); })
+          .catch(() => { if (active) setPlannerHistory([]); })
+          .finally(() => { if (active) setPlannerHistoryLoading(false); });
       } catch {
-        if (active) { setPlannerCloudUserId(session.user.id);setPlannerCloudReady(false);setPlannerSyncNotice("همگام‌سازی ابری در دسترس نیست؛ اطلاعات محلی حفظ شده‌اند. برای تلاش مجدد بزن."); }
+        if (active) { setPlannerCloudUserId(session.user.id);setPlannerCloudReady(false);setPlannerHistory([]);setPlannerHistoryLoading(false);setPlannerSyncNotice("همگام‌سازی ابری در دسترس نیست؛ اطلاعات محلی حفظ شده‌اند. برای تلاش مجدد بزن."); }
       }
     };
     void supabase.auth.getSession().then(({data})=>syncSession(data.session)).catch(()=>{if(active)setPlannerSyncNotice("دریافت وضعیت حساب ناموفق بود؛ اطلاعات محلی حفظ شده‌اند.");});
