@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
 const planner = await readFile(new URL("../src/components/TripPlannerPage.tsx", import.meta.url), "utf8");
+const adminData = await readFile(new URL("../src/lib/adminData.ts", import.meta.url), "utf8");
 const sync = await readFile(new URL("../src/lib/planner-sync.ts", import.meta.url), "utf8");
 
 test("trip workspace captures trip type, transport, party size and target budget", () => {
@@ -110,4 +111,11 @@ test("personal backup import restores activities and expenses through the same s
   assert.ok(app.includes("const normalizedBackup = normalizeUserTripPlannerState({"));
   assert.ok(app.includes("const importedTrips: TripPlan[] = normalizedBackup.trips.map"));
   assert.ok(sync.includes("const expenses = Array.isArray(item.expenses)"));
+});
+
+
+test("cloud planner writes reconcile against the latest remote snapshot before upsert", () => {
+  assert.ok(adminData.includes('select("state").eq("user_id", user.id).maybeSingle()'));
+  assert.ok(adminData.includes("mergeUserTripPlannerState(proposed, normalizeUserTripPlannerState(existing.state))"));
+  assert.ok(adminData.includes('.upsert({ user_id: user.id, state, updated_at: new Date().toISOString() }'));
 });
