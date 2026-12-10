@@ -137,98 +137,7 @@ function persist(key: string, value: unknown) {
   try { localStorage.setItem("kojachee:" + key, JSON.stringify(value)); } catch { /* Storage may be unavailable or full. */ }
 }
 const packingCategories = ["ضروری", "مدارک و ارتباطات", "پوشاک و بهداشت", "کمپ و خواب", "آشپزی", "ایمنی و امداد", "خودرو و جاده", "تفریح و عکاسی", "کودکان", "متفرقه"];
-const defaultPackingItems = [
-  { id: "pack-water", title: "آب آشامیدنی و بطری", category: "ضروری", checked: false },
-  { id: "pack-documents", title: "مدارک شناسایی و مدارک خودرو", category: "ضروری", checked: false },
-  { id: "pack-phone", title: "گوشی، شارژر و پاوربانک", category: "ضروری", checked: false },
-  { id: "pack-clothes", title: "لباس متناسب با آب‌وهوا", category: "پوشاک و بهداشت", checked: false },
-  { id: "pack-hygiene", title: "وسایل بهداشت شخصی", category: "پوشاک و بهداشت", checked: false },
-  { id: "pack-sleep", title: "کیسه‌خواب و زیرانداز (در صورت نیاز)", category: "کمپ و خواب", checked: false },
-  { id: "pack-light", title: "چراغ‌قوه یا هدلامپ", category: "کمپ و خواب", checked: false },
-  { id: "pack-cook", title: "ظرف و لوازم آشپزی سفر", category: "آشپزی", checked: false },
-  { id: "pack-firstaid", title: "جعبه کمک‌های اولیه و داروهای شخصی", category: "ایمنی و امداد", checked: false },
-  { id: "pack-weather", title: "بررسی پیش‌بینی هوا و شرایط مسیر", category: "ایمنی و امداد", checked: false },
-  { id: "pack-waste", title: "کیسه جمع‌آوری زباله و حفظ طبیعت", category: "ایمنی و امداد", checked: false },
-  { id: "pack-wallet", title: "کارت بانکی و مقداری وجه نقد", category: "مدارک و ارتباطات", checked: false },
-  { id: "pack-insurance", title: "بیمه‌نامه، کارت خودرو و گواهینامه", category: "مدارک و ارتباطات", checked: false },
-  { id: "pack-offline-map", title: "نقشه آفلاین و مسیرهای ذخیره‌شده", category: "مدارک و ارتباطات", checked: false },
-  { id: "pack-sim", title: "بررسی آنتن‌دهی و شارژ سیم‌کارت", category: "مدارک و ارتباطات", checked: false },
-  { id: "pack-sunglasses", title: "عینک آفتابی و ضدآفتاب", category: "پوشاک و بهداشت", checked: false },
-  { id: "pack-raincoat", title: "بارانی یا پانچو ضدآب", category: "پوشاک و بهداشت", checked: false },
-  { id: "pack-shoes", title: "کفش مناسب مسیر و جوراب اضافه", category: "پوشاک و بهداشت", checked: false },
-  { id: "pack-extra-clothes", title: "لباس اضافه و کیسه لباس خیس", category: "پوشاک و بهداشت", checked: false },
-  { id: "pack-tent", title: "چادر، میخ و زیرانداز", category: "کمپ و خواب", checked: false },
-  { id: "pack-sleepingbag", title: "کیسه‌خواب متناسب با دمای مقصد", category: "کمپ و خواب", checked: false },
-  { id: "pack-mat", title: "زیرانداز عایق و بالش سفری", category: "کمپ و خواب", checked: false },
-  { id: "pack-headlamp", title: "هدلامپ و باتری یدک", category: "کمپ و خواب", checked: false },
-  { id: "pack-stove", title: "اجاق سفری و سوخت مجاز", category: "آشپزی", checked: false },
-  { id: "pack-lighter", title: "کبریت ضدآب یا فندک ایمن", category: "آشپزی", checked: false },
-  { id: "pack-water-filter", title: "فیلتر یا قرص تصفیه آب", category: "آشپزی", checked: false },
-  { id: "pack-cooler", title: "کلمن یا کیف عایق غذا", category: "آشپزی", checked: false },
-  { id: "pack-firstaid-extra", title: "بانداژ، چسب زخم و ضدعفونی‌کننده", category: "ایمنی و امداد", checked: false },
-  { id: "pack-whistle", title: "سوت نجات و چراغ هشدار", category: "ایمنی و امداد", checked: false },
-  { id: "pack-fireblanket", title: "پتو نجات و پتوی اضطراری", category: "ایمنی و امداد", checked: false },
-  { id: "pack-sunscreen", title: "کرم ضدآفتاب و دفع‌کننده حشرات", category: "ایمنی و امداد", checked: false },
-  { id: "pack-tire", title: "زاپاس، جک و آچار چرخ", category: "خودرو و جاده", checked: false },
-  { id: "pack-compressor", title: "کمپرسور باد و فشارسنج لاستیک", category: "خودرو و جاده", checked: false },
-  { id: "pack-jump", title: "کابل باتری به باتری و چراغ هشدار", category: "خودرو و جاده", checked: false },
-  { id: "pack-fluids", title: "آب رادیاتور، روغن و مایعات ضروری", category: "خودرو و جاده", checked: false },
-  { id: "pack-camera", title: "دوربین، کارت حافظه و باتری اضافه", category: "تفریح و عکاسی", checked: false },
-  { id: "pack-binoculars", title: "دوربین دوچشمی و راهنمای طبیعت", category: "تفریح و عکاسی", checked: false },
-  { id: "pack-games", title: "بازی و سرگرمی گروهی", category: "تفریح و عکاسی", checked: false },
-  { id: "pack-child-seat", title: "صندلی ایمنی کودک خودرو", category: "کودکان", checked: false },
-  { id: "pack-child-food", title: "غذا، شیر و میان‌وعده کودک", category: "کودکان", checked: false },
-  { id: "pack-child-clothes", title: "لباس اضافه و وسایل بهداشت کودک", category: "کودکان", checked: false },
-  { id: "pack-pet", title: "وسایل و مدارک حیوان خانگی (در صورت همراهی)", category: "متفرقه", checked: false },
-  { id: "pack-binocular-clean", title: "دستمال و کیت تمیزکاری تجهیزات", category: "متفرقه", checked: false },
-  { id: "pack-reusable", title: "کیسه پارچه‌ای و ظروف چندبارمصرف", category: "متفرقه", checked: false }
-].map(item => ({ ...item, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }));
-
-const defaultTripChecklist = (tripType: TripPlan["tripType"]): TripPlan["checklist"] => {
-  const common = [
-    { title: "مدارک شناسایی و مدارک ضروری", category: "ضروری" },
-    { title: "گوشی، شارژر و پاوربانک", category: "ضروری" },
-    { title: "آب آشامیدنی و بطری شخصی", category: "ضروری" },
-    { title: "جعبه کمک‌های اولیه و داروهای شخصی", category: "ایمنی" },
-    { title: "بررسی پیش‌بینی هوا و شرایط مسیر", category: "ایمنی" },
-    { title: "کیسه جمع‌آوری زباله و حفظ طبیعت", category: "ایمنی" }
-  ];
-  const specific: Record<TripPlan["tripType"], Array<{ title: string; category: string }>> = {
-    nature: [
-      { title: "کفش مناسب مسیر و جوراب اضافه", category: "پوشاک" },
-      { title: "لباس لایه‌ای و بادگیر", category: "پوشاک" },
-      { title: "نقشه آفلاین و پاوربانک اضافه", category: "ایمنی" }
-    ],
-    camping: [
-      { title: "چادر، زیرانداز و میخ چادر", category: "کمپ و خواب" },
-      { title: "کیسه خواب و زیرانداز عایق", category: "کمپ و خواب" },
-      { title: "چراغ پیشانی و باتری اضافه", category: "کمپ و خواب" },
-      { title: "اجاق سفری و سوخت مجاز", category: "آشپزی" },
-      { title: "ظروف و ابزار آشپزی", category: "آشپزی" }
-    ],
-    road: [
-      { title: "بررسی روغن، آب، باد و آج لاستیک", category: "ایمنی" },
-      { title: "زاپاس، جک و ابزار ضروری خودرو", category: "ایمنی" },
-      { title: "بیمه‌نامه، کارت خودرو و گواهینامه", category: "ضروری" },
-      { title: "شارژر فندکی و کابل اتصال", category: "ضروری" }
-    ],
-    cultural: [
-      { title: "بلیط، رزرو و ساعت بازدید اماکن", category: "ضروری" },
-      { title: "کفش راحت برای پیاده‌روی شهری", category: "پوشاک" },
-      { title: "پوشش متناسب با قوانین اماکن", category: "پوشاک" },
-      { title: "دوربین یا فضای ذخیره‌سازی عکس", category: "متفرقه" }
-    ],
-    urban: [
-      { title: "کارت بانکی و مقداری وجه نقد", category: "ضروری" },
-      { title: "کارت یا اپلیکیشن حمل‌ونقل شهری", category: "ضروری" },
-      { title: "کفش راحت و لباس متناسب با برنامه", category: "پوشاک" }
-    ]
-  };
-  const now = new Date().toISOString();
-  return [...common, ...specific[tripType]].map((item, index) => ({
-    id: tripType + "-starter-" + index, title: item.title, category: item.category, checked: false, createdAt: now, updatedAt: now
-  }));
-};
+const defaultPackingItems: PackingItem[] = [];
 
 const nav: { id: Tab; label: string; icon: typeof Mountain }[] = [
   { id: "home", label: "خانه", icon: Mountain },
@@ -262,7 +171,7 @@ export default function App() {
   const [cart, setCart] = useState<Record<number, number>>(() => readStore("cart", {}));
   const [saved, setSaved] = useState<number[]>(() => readStore("saved", []));
   const [trips, setTrips] = useState<TripPlan[]>(loadTrips);
-  const [packingItems, setPackingItems] = useState<PackingItem[]>(() => readStore<PackingItem[]>("packingItems", defaultPackingItems).map(item => ({ ...item, createdAt: item.createdAt || new Date().toISOString(), updatedAt: item.updatedAt || item.createdAt || new Date().toISOString() })));
+  const [packingItems, setPackingItems] = useState<PackingItem[]>(() => readStore<PackingItem[]>("packingItems", defaultPackingItems).filter(item => !item.id.startsWith("pack-")).map(item => ({ ...item, createdAt: item.createdAt || new Date().toISOString(), updatedAt: item.updatedAt || item.createdAt || new Date().toISOString() })));
   const [deletedTrips, setDeletedTrips] = useState<{id:string;deletedAt:string}[]>(() => readStore("deletedTrips", []));
   const [deletedPackingItems, setDeletedPackingItems] = useState<{id:string;deletedAt:string}[]>(() => readStore("deletedPackingItems", []));
   const plannerStateRef = useRef({ trips, packingItems, savedDestinationIds: saved, deletedTrips, deletedPackingItems });
@@ -591,7 +500,7 @@ export default function App() {
       title: tripTitle.trim(), destinationId: tripDestination ? Number(tripDestination) : null,
       startDate: tripStart, endDate: tripEnd, notes: tripNotes.trim(), status: "planning",
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), tripType, transportMode, travelersCount: people,
-      budgetToman: budget, members: Array.from({ length: people }, (_, index) => ({ id: "member-" + Date.now() + "-" + index, name: "هم‌سفر " + (index + 1), gender: "unspecified" as const, ageGroup: "adult" as const, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() })), activities: [], expenses: [], checklist: defaultTripChecklist(tripType)
+      budgetToman: budget, members: Array.from({ length: people }, (_, index) => ({ id: "member-" + Date.now() + "-" + index, name: "هم‌سفر " + (index + 1), gender: "unspecified" as const, ageGroup: "adult" as const, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() })), activities: [], expenses: [], checklist: []
     };
     setTrips(current => [plan, ...current]); setTripTitle(""); setTripDestination("");
     setTripStart(""); setTripEnd(""); setTripNotes(""); setBudgetToman(""); setTripType("nature");
