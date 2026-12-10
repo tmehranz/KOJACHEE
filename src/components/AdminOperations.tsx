@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { listSuppliers, saveSupplier, listCustomers, saveCustomer, listContentPages, saveContentPage, listMediaAssets, updateMediaAsset, uploadMediaAsset, listOrders, updateOrderStatus, updateOrderShipping, cancelPendingOrder, listInventoryProducts, createInventoryMovement, getInventoryReorderReport, listFinancialAccounts, saveFinancialAccount, listFinancialTransactions, listExpenses, createFinancialTransaction, recordExpense, recordOrderPayment, listPurchaseOrders, createPurchaseOrder, receivePurchaseOrder, savePublicSiteSettings, type HomeSectionKey, type NavItemKey, type SiteSettings } from "../lib/adminData";
+import { listSuppliers, saveSupplier, listCustomers, saveCustomer, listContentPages, saveContentPage, listMediaAssets, updateMediaAsset, uploadMediaAsset, listOrders, updateOrderStatus, updateOrderShipping, cancelPendingOrder, listInventoryProducts, listInventoryMovements, createInventoryMovement, getInventoryReorderReport, listFinancialAccounts, saveFinancialAccount, listFinancialTransactions, listExpenses, createFinancialTransaction, recordExpense, recordOrderPayment, listPurchaseOrders, createPurchaseOrder, receivePurchaseOrder, savePublicSiteSettings, type HomeSectionKey, type NavItemKey, type SiteSettings } from "../lib/adminData";
 
 type Supplier = { id:string; name:string; phone:string|null; email:string|null; website:string|null; address:string|null; verification_status:"unverified"|"contacted"|"verified"|"rejected"; notes:string|null };
 type Customer = {id:string;profile_id:string|null;full_name:string;phone:string|null;email:string|null;notes:string|null;created_at:string};
@@ -7,6 +7,7 @@ type Page = { id:string; title:string; slug:string; summary:string|null; content
 type Media = { id:string; file_name:string; public_url:string|null; alt_text:string|null; caption:string|null; size_bytes:number|null; created_at:string };
 type Order = { id:string; order_number:number; status:string; payment_status:string; payment_method:string|null; subtotal_toman:number; shipping_toman:number; total_toman:number; shipping_address:Record<string,unknown>|null; customer_note:string|null; created_at:string; order_items:Array<{id:string;product_name_snapshot:string;quantity:number;unit_price_toman:number;line_total_toman:number;shipping_toman:number}> };
 type InventoryProduct={id:string;sku:string|null;name:string;stock_quantity:number;low_stock_threshold:number;status:string};
+type InventoryMovement={id:string;product_id:string;movement_type:string;quantity_delta:number;reference_type:string|null;reference_id:string|null;note:string|null;created_at:string;products:{name:string;sku:string|null}|null};
 type ReorderRow={product_id:string;sku:string|null;product_name:string;stock_quantity:number;reorder_threshold:number;suggested_reorder_quantity:number};
 type FinanceAccount={id:string;name:string;account_type:"cash"|"bank"|"wallet"|"other";currency:string;opening_balance:number;is_active:boolean};
 type FinanceTransaction={id:string;account_id:string;direction:"in"|"out";amount_toman:number;category:string;reference_type:string|null;reference_id:string|null;description:string|null;occurred_at:string;financial_accounts?:{name:string}|null};
@@ -58,6 +59,8 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  const [mediaCaptionDraft,setMediaCaptionDraft]=useState("");
  const [orders,setOrders]=useState<Order[]>([]);
  const [inventoryProducts,setInventoryProducts]=useState<InventoryProduct[]>([]);
+ const [inventoryMovements,setInventoryMovements]=useState<InventoryMovement[]>([]);
+ const [inventoryMovementSearch,setInventoryMovementSearch]=useState("");
  const [reorderRows,setReorderRows]=useState<ReorderRow[]>([]);
  const [financialAccounts,setFinancialAccounts]=useState<FinanceAccount[]>([]);
  const [financialTransactions,setFinancialTransactions]=useState<FinanceTransaction[]>([]);
@@ -91,10 +94,10 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   setLoading(true);
   const results=await Promise.allSettled([
    listSuppliers(),listCustomers(),listContentPages(),listMediaAssets(),listOrders(),
-   listInventoryProducts(),getInventoryReorderReport(),listFinancialAccounts(),
+   listInventoryProducts(),getInventoryReorderReport(),listInventoryMovements(),listFinancialAccounts(),
    listFinancialTransactions(),listExpenses(),listPurchaseOrders()
   ]);
-  const [s,c,p,m,o,ip,rr,fa,ft,ex,po]=results;
+  const [s,c,p,m,o,ip,rr,im,fa,ft,ex,po]=results;
   const suppliersData=s.status==="fulfilled"?s.value as Supplier[]:[];
   const customersData=c.status==="fulfilled"?c.value as Customer[]:[];
   const pagesData=p.status==="fulfilled"?p.value as Page[]:[];
@@ -102,13 +105,14 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   const ordersData=o.status==="fulfilled"?o.value as Order[]:[];
   const inventoryData=ip.status==="fulfilled"?ip.value as InventoryProduct[]:[];
   const reorderData=rr.status==="fulfilled"?rr.value as ReorderRow[]:[];
+  const movementData=im.status==="fulfilled"?im.value as InventoryMovement[]:[];
   const accountsData=fa.status==="fulfilled"?fa.value as FinanceAccount[]:[];
   const transactionsData=ft.status==="fulfilled"?ft.value as FinanceTransaction[]:[];
   const expensesData=ex.status==="fulfilled"?ex.value as Expense[]:[];
   const purchasesData=po.status==="fulfilled"?po.value as PurchaseOrder[]:[];
   setSuppliers(suppliersData);setCustomers(customersData);setPages(pagesData);setMedia(mediaData);
   setOrders(ordersData);setOrderStatus(Object.fromEntries(ordersData.map(order=>[order.id,order.status])));setOrderShippingDraft(Object.fromEntries(ordersData.map(order=>[order.id,String(order.shipping_toman)])));
-  setInventoryProducts(inventoryData);setReorderRows(reorderData);
+  setInventoryProducts(inventoryData);setReorderRows(reorderData);setInventoryMovements(movementData);
   setInventoryForm(v=>({...v,product_id:v.product_id||(inventoryData[0]?.id??"")}));
   setFinancialAccounts(accountsData);setFinancialTransactions(transactionsData);setExpenses(expensesData);setPurchaseOrders(purchasesData);
   setPurchaseDraft(v=>({...v,supplier_id:v.supplier_id||(suppliersData[0]?.id??"")}));
@@ -117,7 +121,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   setAccountDraft(v=>({...v,account_type:v.account_type||"bank"}));
   setTransactionDraft(v=>({...v,account_id:v.account_id||(accountsData[0]?.id??"")}));
   setExpenseDraft(v=>({...v,account_id:v.account_id||(accountsData[0]?.id??"")}));
-  const sectionNames=["تأمین‌کنندگان","مشتریان","صفحات محتوا","کتابخانه رسانه","سفارش‌ها","انبار","گزارش سفارش مجدد","حساب‌های مالی","تراکنش‌های مالی","هزینه‌ها","خرید و تأمین"];
+  const sectionNames=["تأمین‌کنندگان","مشتریان","صفحات محتوا","کتابخانه رسانه","سفارش‌ها","انبار","گزارش سفارش مجدد","دفتر گردش انبار","حساب‌های مالی","تراکنش‌های مالی","هزینه‌ها","خرید و تأمین"];
   const failedSections=results.map((result,index)=>result.status==="rejected"?sectionNames[index]:"").filter(Boolean);
   setLoadFailures(failedSections);
   setNotice(failedSections.length?("بارگذاری "+failedSections.length+" بخش از اطلاعات ناموفق بود؛ بخش‌های سالم همچنان در دسترس‌اند. بخش‌های ناموفق: "+failedSections.join("، ")+". داده خالی به معنی نبود رکورد نیست؛ اتصال و مجوزها را بررسی و دوباره بارگذاری کن."):"");
@@ -127,6 +131,9 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  useEffect(()=>{setSettingsDraft(settings);},[settings]);
  const updateSetting=<K extends keyof SiteSettings,>(key:K,value:SiteSettings[K])=>setSettingsDraft(current=>({...current,[key]:value}));
  const settingsDirty=JSON.stringify(settingsDraft)!==JSON.stringify(settings);
+ const inventoryMovementQuery=inventoryMovementSearch.trim().toLocaleLowerCase("fa-IR");
+ const filteredInventoryMovements=inventoryMovements.filter(item=>[item.products?.name||"",item.products?.sku||"",item.movement_type,item.note||"",item.reference_type||"",item.reference_id||""].some(value=>value.toLocaleLowerCase("fa-IR").includes(inventoryMovementQuery)));
+ const movementLabels:Record<string,string>={opening:"موجودی اولیه",purchase_receipt:"رسید خرید",return:"مرجوعی",sale:"خروج بابت فروش",damage:"ضایعات",adjustment:"اصلاح موجودی"};
  const filteredMedia=media.filter(item=>[item.file_name,item.alt_text||"",item.caption||""].some(value=>value.toLocaleLowerCase("fa-IR").includes(mediaSearch.trim().toLocaleLowerCase("fa-IR"))));
  const activeOrders=orders.filter(order=>order.status!=="cancelled");
  const orderValue=activeOrders.reduce((sum,order)=>sum+Number(order.total_toman||0),0);
@@ -303,6 +310,16 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
    </form>
    <h4>کالاهای نیازمند سفارش مجدد</h4>
    <div className="admin-product-list">{reorderRows.length===0?<p className="admin-save-note">در حال حاضر کالایی زیر آستانه سفارش مجدد نیست؛ یا هنوز آستانه/موجودی تعریف نشده است.</p>:reorderRows.map(p=><article className="admin-product-row" key={p.product_id}><div><b>{p.product_name}</b><small>موجودی: {p.stock_quantity} · آستانه: {p.reorder_threshold} · پیشنهاد سفارش: {p.suggested_reorder_quantity}</small></div></article>)}</div>
+   <section className="admin-inventory-ledger">
+    <div className="admin-inventory-ledger-head"><div><h4>دفتر گردش انبار</h4><p>آخرین ۲۰۰ گردش ثبت‌شده در دیتابیس؛ هر تغییر موجودی با تاریخ و مرجع قابل پیگیری است.</p></div><span>{filteredInventoryMovements.length.toLocaleString("fa-IR")} از {inventoryMovements.length.toLocaleString("fa-IR")} گردش</span></div>
+    <label className="admin-field"><span>جست‌وجو در گردش‌های انبار</span><input type="search" value={inventoryMovementSearch} onChange={e=>setInventoryMovementSearch(e.target.value)} placeholder="نام کالا، SKU، نوع گردش، یادداشت یا شناسه مرجع…"/></label>
+    <div className="admin-inventory-ledger-list">{filteredInventoryMovements.length===0?<p className="admin-save-note">{inventoryMovements.length===0?"هنوز گردش انباری در دفتر ثبت نشده است.":"گردشی با این عبارت پیدا نشد."}</p>:filteredInventoryMovements.map(item=><article className="admin-inventory-movement" key={item.id}>
+      <div className="admin-inventory-movement-main"><b>{item.products?.name||"کالای حذف‌شده یا نامشخص"}</b><small>{item.products?.sku||"بدون SKU"} · {movementLabels[item.movement_type]||item.movement_type}</small>{item.note&&<small>{item.note}</small>}</div>
+      <strong className={item.quantity_delta>0?"is-increase":"is-decrease"}>{item.quantity_delta>0?"+":""}{item.quantity_delta.toLocaleString("fa-IR")}</strong>
+      <div className="admin-inventory-movement-meta"><small>{new Date(item.created_at).toLocaleString("fa-IR")}</small>{item.reference_type&&<small>مرجع: {item.reference_type}{item.reference_id?" · "+item.reference_id.slice(0,8):""}</small>}</div>
+    </article>)}</div>
+    <p className="admin-save-note">نمایش محدود به ۲۰۰ گردش اخیر است. مجموع موجودی از ثبت‌های دفتر گردش در سمت پایگاه داده کنترل می‌شود.</p>
+   </section>
    <div className="admin-product-list">{inventoryProducts.map(p=><article className="admin-product-row" key={p.id}><div><b>{p.name}</b><small>{p.sku||"بدون SKU"} · موجودی فعلی: {p.stock_quantity} · آستانه: {p.low_stock_threshold}</small></div></article>)}</div>
   </>}
   {tab==="orders"&&<div className="admin-product-list">{orders.length===0?<p className="admin-save-note">هنوز سفارشی در دیتابیس ثبت نشده است. سفارش‌های آزمایشی ساخته نمی‌شوند.</p>:orders.map(order=>{const address=order.shipping_address||{};return <article className="admin-product-row" key={order.id}><div><b>سفارش #{new Intl.NumberFormat("fa-IR").format(order.order_number)}</b><small>{new Date(order.created_at).toLocaleString("fa-IR")} · {new Intl.NumberFormat("fa-IR").format(order.total_toman)} تومان · {order.payment_status==="paid"?"پرداخت‌شده":order.payment_status==="unpaid"?"پرداخت‌نشده":order.payment_status}</small><small>{String(address.recipient_name||"") } · {String(address.phone||"")} · {String(address.address||"")}</small><small>{order.order_items.map(item=>item.product_name_snapshot+" × "+item.quantity).join("، ")}</small><small>هزینه ارسال نهایی: {new Intl.NumberFormat("fa-IR").format(order.shipping_toman)} تومان · جمع کالاها: {new Intl.NumberFormat("fa-IR").format(order.subtotal_toman)} تومان</small>{["pending","confirmed","processing"].includes(order.status)&&<div className="admin-inline-actions"><label>هزینه ارسال این سفارش (تومان)<input type="number" min="0" step="1000" value={orderShippingDraft[order.id]??String(order.shipping_toman)} onChange={e=>setOrderShippingDraft(v=>({...v,[order.id]:e.target.value}))}/></label><button className="admin-secondary" type="button" disabled={busy} onClick={()=>void saveOrderShipping(order)}>ذخیره هزینه این سفارش</button></div>}{order.status==="delivered"&&order.payment_status!=="paid"&&<div className="admin-inline-actions"><select aria-label="حساب دریافت وجه" value={paymentAccountId} onChange={e=>setPaymentAccountId(e.target.value)}><option value="">انتخاب حساب مالی</option>{financialAccounts.filter(a=>a.is_active).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select><button className="admin-secondary" type="button" disabled={busy||!paymentAccountId} onClick={async()=>{if(!window.confirm("دریافت وجه این سفارش تأیید و در دفتر مالی ثبت شود؟"))return;setBusy(true);setNotice("");try{await recordOrderPayment(order.id,paymentAccountId);setNotice("دریافت وجه ثبت شد و تراکنش درآمدی به دفتر مالی اضافه شد.");await load();}catch(e){setNotice("ثبت دریافت وجه ناموفق بود: "+errorText(e));}finally{setBusy(false);}}}>ثبت دریافت وجه</button></div>}</div><select aria-label="وضعیت سفارش" value={orderStatus[order.id]||order.status} onChange={e=>setOrderStatus(v=>({...v,[order.id]:e.target.value}))}><option value="pending">در انتظار بررسی</option><option value="confirmed">تأییدشده</option><option value="processing">در حال آماده‌سازی</option><option value="shipped">ارسال‌شده</option><option value="delivered">تحویل‌شده</option><option value="cancelled" disabled>لغوشده</option><option value="refunded" disabled>مرجوع‌شده</option></select><button className="admin-secondary" type="button" disabled={busy||orderStatus[order.id]===order.status} onClick={async()=>{setBusy(true);setNotice("");try{await updateOrderStatus(order.id,orderStatus[order.id] as "confirmed"|"processing"|"shipped"|"delivered");setNotice("وضعیت سفارش به‌روزرسانی شد.");await load();}catch(e){setNotice("تغییر وضعیت سفارش ناموفق بود: "+errorText(e));}finally{setBusy(false);}}}>ذخیره وضعیت</button>{order.status==="pending"&&<button className="admin-secondary" type="button" disabled={busy} onClick={async()=>{if(!window.confirm("سفارش لغو شود و موجودی کالاها به انبار بازگردد؟"))return;setBusy(true);setNotice("");try{await cancelPendingOrder(order.id);setNotice("سفارش لغو شد و موجودی کالاها بازگردانده شد.");await load();}catch(e){setNotice("لغو سفارش ناموفق بود: "+errorText(e));}finally{setBusy(false);}}}>لغو سفارش و بازگشت موجودی</button>}</article>})}</div>}
