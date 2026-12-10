@@ -4337,3 +4337,54 @@ input:focus,select:focus,textarea:focus{border-color:#e4c47d!important;box-shado
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.motion-reveal{opacity:1!important;transform:none!important;filter:none!important}}
 
 /* Release marker: luxury motion system shipped with page transitions and scroll reveals. */
+
+/* ADMIN-CONTROLLED DESIGN TOKENS — persisted in site_settings */
+:root{--kojachee-bg:#082b23;--kojachee-panel:#123a2c;--kojachee-text:#f5ecd8;--kojachee-search:#f4ead5;--kojachee-gold:#d8b56e;--kojachee-border:#d8b56e;--kojachee-tab-forest:#176747;--kojachee-tab-turquoise:#07848c;--kojachee-tab-cherry:#9b2e51;--kojachee-tab-carbon:#425563;--kojachee-tab-jade:#08765f;--kojachee-tab-rose:#b77d75;--kojachee-tab-gold:#c69a4d;--kojachee-motion-speed:1}
+html,body{background-color:var(--kojachee-bg)!important;color:var(--kojachee-text)!important}
+body{background-image:radial-gradient(ellipse at 12% 8%,color-mix(in srgb,var(--kojachee-panel) 85%,transparent),transparent 30%),radial-gradient(ellipse at 92% 18%,color-mix(in srgb,var(--kojachee-gold) 18%,transparent),transparent 27%),linear-gradient(145deg,var(--kojachee-bg),color-mix(in srgb,var(--kojachee-bg) 70%,var(--kojachee-panel)) 48%,var(--kojachee-bg))!important}
+.hero,.hero-copy,.destination,.product,.feature-strip>.feature-card,.region-card,.home-shop-banner,.admin-console,.adminmodules,.admin-overview-card,.admin-action,.admin-secondary,.destinationmodal,.cartmodal,.modulemodal,.productmodal,.accountmodal,.checkoutmodal,.menupanel{border-color:color-mix(in srgb,var(--kojachee-border) 68%,transparent)!important}
+.hero,.hero-copy,.destination,.product,.feature-strip>.feature-card,.region-card,.home-shop-banner,.admin-console,.adminmodules,.admin-overview-card,.admin-action,.admin-secondary,.destinationmodal,.cartmodal,.modulemodal,.productmodal,.accountmodal,.checkoutmodal,.menupanel{color:var(--kojachee-text)!important}
+.searchbox,.destination-search,.storesearch,input:not([type=checkbox]):not([type=radio]),select,textarea,.admin-field input,.admin-field select,.admin-field textarea{background:linear-gradient(145deg,color-mix(in srgb,var(--kojachee-search) 100%,white),var(--kojachee-search))!important;border-color:var(--kojachee-gold)!important}
+.searchbox input,.storesearch input,.destination-search input,input:not([type=checkbox]):not([type=radio]),select,textarea{color:#17231c!important}
+.searchbox button:not(.clearsearch),.primary,.product-detail-btn,.secondary-action,.feature-card-action{border-color:var(--kojachee-gold)!important}
+.categorychips button.selected,.categorychips button.active{background:linear-gradient(145deg,var(--kojachee-gold),color-mix(in srgb,var(--kojachee-gold) 65%,#68451e))!important}
+.planner-main-tabs button:nth-child(6n+1){background:linear-gradient(145deg,var(--kojachee-tab-forest),color-mix(in srgb,var(--kojachee-tab-forest) 60%,#061d16))!important}
+.planner-main-tabs button:nth-child(6n+2){background:linear-gradient(145deg,var(--kojachee-tab-turquoise),color-mix(in srgb,var(--kojachee-tab-turquoise) 60%,#06282c))!important}
+.planner-main-tabs button:nth-child(6n+3){background:linear-gradient(145deg,var(--kojachee-tab-cherry),color-mix(in srgb,var(--kojachee-tab-cherry) 60%,#240d19))!important}
+.planner-main-tabs button:nth-child(6n+4){background:linear-gradient(145deg,var(--kojachee-tab-carbon),color-mix(in srgb,var(--kojachee-tab-carbon) 60%,#0d151c))!important}
+.planner-main-tabs button:nth-child(6n+5){background:linear-gradient(145deg,var(--kojachee-tab-jade),color-mix(in srgb,var(--kojachee-tab-jade) 60%,#06241e))!important}
+.planner-main-tabs button:nth-child(6n){background:linear-gradient(145deg,var(--kojachee-tab-rose),color-mix(in srgb,var(--kojachee-tab-rose) 60%,#2c171a))!important}
+.planner-finance-tabs button.active,.planner-finance-actions button.active,.trip-workspace-tabs button.active,.admin-tabs button.active{background:linear-gradient(135deg,var(--kojachee-gold),color-mix(in srgb,var(--kojachee-gold) 60%,#68451e))!important}
+.admin-visual-settings,.admin-motion-settings{display:grid;gap:18px}
+.admin-settings-intro h3{margin:0 0 7px;color:var(--kojachee-text)}
+.admin-settings-intro p,.admin-save-note{color:var(--kojachee-text);opacity:.78;line-height:1.9}
+.admin-visual-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.admin-theme-color{padding:13px;border:1px solid var(--kojachee-border);border-radius:16px;background:rgba(255,255,255,.035)}
+.admin-theme-color>div{display:grid;grid-template-columns:56px 1fr;gap:9px;align-items:center}
+.admin-theme-color input[type=color]{width:56px;height:42px;padding:3px;cursor:pointer}
+.admin-theme-preview{display:grid;gap:12px;padding:18px;border:1px solid;border-radius:20px;box-shadow:0 18px 45px rgba(0,0,0,.24)}
+.admin-theme-preview-panel{padding:18px;border:1px solid;border-radius:14px;display:flex;justify-content:space-between;gap:10px}
+.admin-theme-preview-search{padding:13px 16px;border:1px solid;border-radius:13px}
+.admin-theme-preview-tabs{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+.admin-theme-preview-tabs i{height:28px;border:1px solid rgba(255,255,255,.3);border-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.admin-motion-master,.admin-motion-option{display:flex;align-items:center;gap:13px;padding:15px;border:1px solid var(--kojachee-border);border-radius:15px;background:rgba(255,255,255,.035)}
+.admin-motion-master input,.admin-motion-option input{width:19px;height:19px;accent-color:var(--kojachee-gold);flex-shrink:0}
+.admin-motion-master span,.admin-motion-option span{display:grid;gap:4px}
+.admin-motion-master small,.admin-motion-option small,.admin-motion-speed small{opacity:.72;line-height:1.7}
+.admin-motion-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.admin-motion-speed{display:grid;grid-template-columns:1fr 2fr auto;align-items:center;gap:12px;padding:15px;border:1px solid var(--kojachee-border);border-radius:15px}
+.admin-motion-speed input{accent-color:var(--kojachee-gold)}
+.admin-motion-speed small{grid-column:1/-1}
+.admin-motion-demo{min-height:90px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px;border-radius:16px;border:1px solid var(--kojachee-border);background:var(--kojachee-panel);overflow:hidden}
+.admin-motion-demo i{width:22px;height:22px;border-radius:50%;background:var(--kojachee-gold);box-shadow:0 0 24px var(--kojachee-gold);animation:kojachee-admin-demo 2s ease-in-out infinite alternate}
+@keyframes kojachee-admin-demo{from{transform:translateX(-22px) scale(.8);opacity:.65}to{transform:translateX(22px) scale(1.25);opacity:1}}
+.page-stage{animation-duration:calc(.62s * var(--kojachee-motion-speed))!important}
+.motion-reveal{transition-duration:calc(.68s * var(--kojachee-motion-speed))!important}
+html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="off"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html[data-motion-page="off"] .page-stage{animation:none!important}
+html[data-motion-scroll="off"] .motion-reveal{opacity:1!important;transform:none!important;filter:none!important}
+html[data-motion-hover="off"] .destination:hover,html[data-motion-hover="off"] .product:hover,html[data-motion-hover="off"] .region-card:hover{transform:none!important}
+html[data-motion-buttons="off"] button:active,html[data-motion-buttons="off"] .admin-tabs button.active{animation:none!important;transform:none!important}
+html[data-motion-modals="off"] .modalback,html[data-motion-modals="off"] .destinationmodal,html[data-motion-modals="off"] .cartmodal,html[data-motion-modals="off"] .modulemodal,html[data-motion-modals="off"] .productmodal,html[data-motion-modals="off"] .accountmodal,html[data-motion-modals="off"] .checkoutmodal,html[data-motion-modals="off"] .menupanel{animation:none!important}
+@media(max-width:700px){.admin-visual-grid,.admin-motion-grid{grid-template-columns:1fr}.admin-motion-speed{grid-template-columns:1fr auto}.admin-motion-speed input{grid-column:1/-1;grid-row:2}.admin-motion-speed small{grid-row:3}}
+@media(prefers-reduced-motion:reduce){.admin-motion-demo i{animation:none!important}}
