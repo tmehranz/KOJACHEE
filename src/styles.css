@@ -2395,3 +2395,10 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .planner-task-workload>span{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--border,#dfe8e1);border-radius:10px;background:var(--surface,#fff);color:var(--muted,#68756d);font-size:.76rem}
 .planner-task-workload strong{color:var(--primary,#39745b);white-space:nowrap}
 @media(max-width:640px){.planner-task-assignee-filter{grid-template-columns:1fr}.planner-task-workload{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Reservation deposits and outstanding balance */
+.planner-stay-payment{display:grid;gap:4px;min-width:0}
+.planner-stay-payment>strong{font-size:.92rem;color:var(--primary,#39745b);white-space:nowrap}
+.planner-stay-payment>small{font-size:.72rem;color:var(--muted,#68756d);line-height:1.6}
+@media(max-width:640px){.planner-stay-payment{grid-column:1/-1}}
