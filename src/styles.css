@@ -3766,3 +3766,43 @@ footer small{color:#8c7664}
   .hero-copy .primary,.home-shop-content .secondary-action,.planner-home-card,.feature-strip>.feature-card,.product,.destination{transition:transform .28s ease,box-shadow .28s ease,border-color .28s ease,filter .28s ease}
   .primary:active,.planner-home-card:active,.feature-strip>.feature-card:active{transform:translateY(1px) scale(.99)}
 }
+
+/* ── KOJACHEE editorial page identities: tourism atlas / field-goods atelier ── */
+.pagetitle{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(245px,29vw,365px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:clamp(30px,5vw,68px);margin:8px 0 30px;border-radius:30px;border:1px solid rgba(255,255,255,.15);box-shadow:0 28px 75px rgba(18,34,43,.16),inset 0 1px rgba(255,255,255,.16)}
+.pagetitle:before,.pagetitle:after{content:"";position:absolute;z-index:-1;pointer-events:none}
+.pagetitle:before{width:430px;height:430px;border:1px solid rgba(245,224,184,.22);border-radius:50%;right:-105px;top:-185px;box-shadow:0 0 0 24px rgba(245,224,184,.035),0 0 0 62px rgba(245,224,184,.025),0 0 90px rgba(97,203,177,.15)}
+.pagetitle:after{inset:0;background:linear-gradient(90deg,rgba(8,24,34,.25),transparent 75%),radial-gradient(ellipse at 82% 80%,rgba(75,180,158,.18),transparent 38%)}
+.pagetitle .eyebrow{position:relative;z-index:1;color:#e5c998;letter-spacing:.11em;font-size:.72rem;font-weight:800}
+.pagetitle h1{position:relative;z-index:1;max-width:760px;margin:13px 0 12px;color:#fff;font-size:clamp(2rem,4.4vw,4.15rem);line-height:1.28;letter-spacing:-.045em;text-shadow:0 5px 25px rgba(0,0,0,.2)}
+.pagetitle p{position:relative;z-index:1;max-width:650px;margin:0;color:rgba(248,246,236,.82);font-size:clamp(.9rem,1.3vw,1.06rem);line-height:2.1}
+.pagetitle-orbit{position:absolute;width:clamp(210px,32vw,390px);height:clamp(210px,32vw,390px);right:7%;top:50%;transform:translateY(-50%);border:1px solid rgba(236,211,167,.18);border-radius:50%;box-shadow:0 0 0 18px rgba(255,255,255,.025),0 0 0 48px rgba(255,255,255,.018),inset 0 0 70px rgba(255,255,255,.035);pointer-events:none}
+.pagetitle-index{position:absolute;z-index:1;bottom:25px;left:clamp(25px,5vw,68px);font-size:9px;letter-spacing:.2em;color:rgba(255,255,255,.42);font-weight:800}
+.pagetitle-tourism{background:radial-gradient(ellipse at 76% 18%,rgba(87,196,165,.36),transparent 35%),radial-gradient(ellipse at 12% 100%,rgba(189,148,91,.22),transparent 34%),linear-gradient(118deg,#102b32 0%,#15534d 48%,#263d48 100%)}
+.pagetitle-tourism .pagetitle-orbit{right:10%;border-color:rgba(164,229,205,.27);box-shadow:0 0 45px rgba(75,196,160,.12),0 0 0 20px rgba(129,214,183,.045),0 0 0 55px rgba(129,214,183,.025)}
+.pagetitle-store{background:radial-gradient(ellipse at 84% 20%,rgba(217,159,106,.3),transparent 34%),radial-gradient(ellipse at 8% 95%,rgba(139,105,159,.28),transparent 37%),linear-gradient(118deg,#211f36 0%,#49364b 48%,#754d3b 100%)}
+.pagetitle-store:after{background:linear-gradient(90deg,rgba(17,18,32,.24),transparent 75%),radial-gradient(ellipse at 78% 78%,rgba(224,175,120,.2),transparent 42%)}
+.pagetitle-store .pagetitle-orbit{border-color:rgba(244,204,157,.3);box-shadow:0 0 55px rgba(228,169,112,.14),0 0 0 20px rgba(245,209,171,.045),0 0 0 55px rgba(245,209,171,.025)}
+.destination-search,.storetools{position:relative;border-radius:22px;border:1px solid rgba(91,146,132,.18);background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(229,241,235,.86));box-shadow:0 16px 42px rgba(22,67,59,.075),inset 0 1px #fff}
+.destination-filters{border-radius:20px;background:linear-gradient(120deg,#f3f5ef,#e7efeb 65%,#f2eade);border:1px solid rgba(75,128,111,.16);box-shadow:0 12px 30px rgba(28,66,59,.055)}
+.destgrid{gap:clamp(16px,2vw,26px)}
+.destination{overflow:hidden;border-radius:22px;border:1px solid rgba(73,119,104,.16);background:linear-gradient(155deg,#fff 0%,#f8f6ef 68%,#e7f0e9 100%);box-shadow:0 14px 36px rgba(24,61,55,.085)}
+.destination .destphoto{overflow:hidden}
+.destination .destphoto img{transition:transform .7s cubic-bezier(.2,.7,.2,1),filter .7s}
+.destination:hover .destphoto img{transform:scale(1.055);filter:saturate(1.12)}
+.destination .destbody{padding:21px 22px 23px}
+.destination .destbody h3{letter-spacing:-.025em}
+.storetools{padding:clamp(15px,2.4vw,26px);background:linear-gradient(145deg,#fffaf4,#f2e9e4 54%,#ece9f0);border-color:rgba(150,112,104,.19);box-shadow:0 18px 48px rgba(54,39,48,.085)}
+.storetools .categorychips button.selected{background:linear-gradient(120deg,#4c3651,#855c49);color:#fff;border-color:transparent;box-shadow:0 8px 20px rgba(71,49,66,.2)}
+.productgrid{gap:clamp(14px,1.8vw,24px)}
+.product{overflow:hidden;border-radius:23px;border:1px solid rgba(132,100,86,.16);background:linear-gradient(155deg,#fffdfa,#f7eee7 64%,#eeebf1);box-shadow:0 16px 38px rgba(56,43,48,.09);transition:transform .32s ease,box-shadow .32s ease}
+.product:hover{transform:translateY(-5px);box-shadow:0 24px 55px rgba(57,42,49,.15)}
+.productvisual{background:radial-gradient(ellipse at 50% 30%,#fff 0%,#f1e7df 72%,#e8e2eb 100%)}
+.productvisual img{transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.product:hover .productvisual img{transform:scale(1.045)}
+.productbody{padding:18px 19px 20px}
+.productbody>small{color:#896b58;letter-spacing:.04em}
+.productbody>b{color:#563e4b}
+.product-detail-btn{border-color:rgba(133,94,77,.2);color:#6b4c45;background:rgba(255,255,255,.6)}
+.result-count{font-weight:700;color:#60756e}
+@media(max-width:700px){.pagetitle{min-height:250px;padding:27px 23px;border-radius:23px;margin-bottom:22px}.pagetitle h1{font-size:2rem;max-width:90%}.pagetitle p{max-width:90%;font-size:.88rem}.pagetitle-orbit{right:-105px;opacity:.72}.pagetitle-index{left:23px;bottom:17px}.destination .destbody{padding:17px}.storetools{padding:14px;border-radius:18px}}
+@media(prefers-reduced-motion:reduce){.destination .destphoto img,.productvisual img,.product{transition:none!important}}
