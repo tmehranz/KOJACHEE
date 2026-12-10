@@ -192,6 +192,20 @@ export async function uploadMediaAsset(file: File, altText = "", caption = "") {
   return data;
 }
 
+export async function updateMediaAsset(id: string, input: { alt_text: string; caption: string }) {
+  const altText = input.alt_text.trim();
+  const caption = input.caption.trim();
+  if (!id.trim()) throw new Error("شناسه تصویر معتبر نیست.");
+  if (altText.length > 300) throw new Error("متن جایگزین حداکثر ۳۰۰ نویسه است.");
+  if (caption.length > 1000) throw new Error("شرح تصویر حداکثر ۱۰۰۰ نویسه است.");
+  const { data, error } = await client().from("media_assets")
+    .update({ alt_text: altText || null, caption: caption || null })
+    .eq("id", id).select("id,alt_text,caption").single();
+  if (error) throw error;
+  if (!data?.id) throw new Error("اطلاعات تصویر ذخیره نشد.");
+  return data;
+}
+
 export async function listCustomers() {
   const { data, error } = await client().from("customers")
     .select("*").order("created_at", { ascending: false }).limit(500);
