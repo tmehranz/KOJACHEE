@@ -27,3 +27,28 @@ test("an explicit admin diagnostic reset allows a fresh service request", async 
   assert.equal(result.data.ok, true);
   assert.equal(calls, 1);
 });
+
+test("transient Edge Function 503 failures retry with a bounded backoff and recover", async () => {
+  resetNeshanServiceCooldown();
+  let calls = 0;
+  const client = { functions: { invoke: async () => {
+    calls++;
+    if (calls < 2) return { data: null, error: { context: { status: 503 } } };
+    return { data: { ok: true, data: { formatted_address: "Tehran" } }, error: null };
+  } } };
+  const result = await invokeNeshanService(client, { body: { action: "reverse" } });
+  assert.equal(calls, 2);
+  assert.equal(result.data.ok, true);
+});
+
+test("structured quota and rate-limit errors are not retried", async () => {
+  resetNeshanServiceCooldown();
+  let calls = 0;
+  const client = { functions: { invoke: async () => {
+    calls++;
+    return { data: { ok: false, code: "RATE_LIMITED" }, error: { context: { status: 429 } } };
+  } } };
+  const result = await invokeNeshanService(client, { body: { action: "nearby" } });
+  assert.equal(result.data.code, "RATE_LIMITED");
+  assert.equal(calls, 1);
+});
