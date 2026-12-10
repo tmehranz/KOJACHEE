@@ -27,6 +27,8 @@ test("planner cloud snapshot validates and bounds trip, activity, packing and sa
   assert.equal(state.trips[0].expenses[0].paid,true);
   assert.equal(state.trips[0].checklist.length,1);
   assert.equal(state.trips[0].checklist[0].checked,true);
+  assert.equal(state.trips[0].checklist.length,1);
+  assert.equal(state.trips[0].checklist[0].checked,true);
   assert.equal(state.packingItems.length,1);
   assert.deepEqual(state.savedDestinationIds,[1,3]);
 });
