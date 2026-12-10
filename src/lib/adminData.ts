@@ -24,6 +24,9 @@ export type SiteSettings = {
   homeShopEyebrow: string; homeShopTitle: string; homeShopDescription: string; homeShopButton: string; homeShopButtonTarget: "tourism" | "map" | "store" | "trips";
   homePlannerEyebrow: string; homePlannerTitle: string; homePlannerDescription: string; homePlannerButton: string; homePlannerButtonTarget: "tourism" | "map" | "store" | "trips";
   tourismIntro: string; mapIntro: string; storeIntro: string; heroImageUrl: string; homeShopImageUrl: string;
+  luxuryBackground?: string; luxuryPanel?: string; luxuryText?: string; searchSurface?: string; goldTone?: string; borderTone?: string;
+  forestTabTone?: string; turquoiseTabTone?: string; cherryTabTone?: string; carbonTabTone?: string; jadeTabTone?: string; roseTabTone?: string; goldTabTone?: string;
+  motionEnabled?: boolean; motionPage?: boolean; motionScroll?: boolean; motionHover?: boolean; motionButtons?: boolean; motionModals?: boolean; motionSpeed?: number;
 };
 
 
