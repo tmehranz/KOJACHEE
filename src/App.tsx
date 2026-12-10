@@ -13,6 +13,7 @@ const AdminConsole = lazy(() => import("./components/AdminConsole"));
 const MapExplorer = lazy(() => import("./components/MapExplorer"));
 const TourismPage = lazy(() => import("./components/PublicCatalogPages").then(module => ({ default: module.TourismPage })));
 const StorePage = lazy(() => import("./components/PublicCatalogPages").then(module => ({ default: module.StorePage })));
+const TripPlannerPage = lazy(() => import("./components/TripPlannerPage").then(module => ({ default: module.TripPlannerPage })));
 const DestinationModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.DestinationModal })));
 const ProductModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.ProductModal })));
 const CartModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.CartModal })));
@@ -24,11 +25,7 @@ import { buildMainAppTabUrl, isValidDateRange, isValidIsoDate, matchesSearch, no
 import { mergeUserTripPlannerState, normalizeUserTripPlannerState } from "./lib/planner-sync";
 
 type Tab = "home" | "tourism" | "map" | "store" | "trips" | "content" | "management";
-type TripPlan = {
-  id: string; title: string; destinationId: number | null; startDate: string;
-  endDate: string; notes: string; status: "planning" | "completed"; createdAt: string;
-};
-type PackingItem = { id: string; title: string; category: string; checked: boolean };
+import type { TripPlan, PackingItem } from "./components/TripPlannerPage";
 type PublicContentPage = { title: string; slug: string; summary: string | null; content: unknown; seo_title: string | null; seo_description: string | null };
 const defaultSiteSettings: SiteSettings = {
   brandName: "کجاچی", tagline: "سفر از اینجا شروع می‌شود", logoUrl: "",
@@ -643,68 +640,26 @@ export default function App() {
         openCart={() => setCartOpen(true)}
       /></Suspense>}
 
-      {tab === "trips" && <>
-        <PageTitle eyebrow="برنامه‌ریز شخصی" title="سفرهای من" desc="ایده‌های سفرت را ثبت کن، مقصد انتخاب کن و تاریخ و یادداشت‌ها را کنار هم نگه دار."/>
-        <div className="planner-sync-status" role="status"><span className={plannerCloudUserId&&plannerCloudReady?"connected":""}>{plannerSyncBusy?"در حال همگام‌سازی…":plannerSyncNotice}</span>{!plannerCloudUserId&&<button type="button" className="textbtn" onClick={()=>setAccountOpen(true)}>ورود برای همگام‌سازی <ArrowLeft size={14}/></button>}{plannerCloudUserId&&!plannerCloudReady&&<button type="button" className="textbtn" onClick={()=>setPlannerSyncAttempt(value=>value+1)}>تلاش مجدد <ArrowLeft size={14}/></button>}</div>
-        <section className="backup-tools" aria-label="پشتیبان اطلاعات سفر">
-          <div><b>پشتیبان اطلاعات شخصی</b><small>سفرها و مقصدهای ذخیره‌شده را برای انتقال به دستگاه دیگر نگه دار.</small></div>
-          <div className="backup-actions">
-            <button type="button" className="secondary-action" onClick={exportPersonalBackup}><Download size={16}/>دانلود پشتیبان</button>
-            <button type="button" className="secondary-action" onClick={importPersonalBackup}><Upload size={16}/>بازیابی پشتیبان</button>
-          </div>
-        </section>
-        <section className="packing-panel" aria-label="چک‌لیست آماده سفر">
-          <div className="packing-header">
-            <div><span className="eyebrow">قبل از حرکت</span><h2>چک‌لیست سفر</h2><p>وسایل و کارهای مهم را علامت بزن و موردهای مخصوص سفر خودت را اضافه کن.</p></div>
-            <div className="packing-progress"><b>{packingItems.filter(item => item.checked).length} / {packingItems.length}</b><small>{packingItems.length ? Math.round(packingItems.filter(item => item.checked).length / packingItems.length * 100) + "٪ آماده سفر" : "هنوز موردی ثبت نشده"}</small><div className="progress-track" role="progressbar" aria-label="پیشرفت آماده‌سازی سفر" aria-valuemin={0} aria-valuemax={100} aria-valuenow={packingItems.length ? Math.round(packingItems.filter(item => item.checked).length / packingItems.length * 100) : 0}><span style={{ width: (packingItems.length ? Math.round(packingItems.filter(item => item.checked).length / packingItems.length * 100) : 0) + "%" }}/></div></div>
-          </div>
-          <form className="packing-add" onSubmit={addPackingItem}>
-            <input aria-label="مورد جدید چک‌لیست" value={packingTitle} onChange={event => setPackingTitle(event.target.value)} maxLength={80} placeholder="یک وسیله یا کار جدید بنویس..." required/>
-            <select aria-label="دسته‌بندی چک‌لیست" value={packingCategory} onChange={event => setPackingCategory(event.target.value)}>{packingCategories.map(category => <option key={category}>{category}</option>)}</select>
-            <button type="submit" className="primary"><Plus size={16}/>افزودن</button>
-          </form>
-          <div className="packing-groups">
-            {packingCategories.map(category => {
-              const items = packingItems.filter(item => item.category === category);
-              if (!items.length) return null;
-              return <section className="packing-group" key={category}>
-                <h3>{category}<span>{items.filter(item => item.checked).length}/{items.length}</span></h3>
-                <div>{items.map(item => <div className={"packing-item " + (item.checked ? "packing-checked" : "")} key={item.id}>
-                  <label><input type="checkbox" checked={item.checked} onChange={() => togglePackingItem(item.id)}/><span>{item.title}</span></label>
-                  <button type="button" aria-label={"حذف " + item.title} onClick={() => deletePackingItem(item.id)}><X size={15}/></button>
-                </div>)}</div>
-              </section>;
-            })}
-            {packingItems.length === 0 && <div className="packing-empty">چک‌لیست خالی است؛ اولین مورد را اضافه کن.</div>}
-          </div>
-          <div className="packing-footer"><small>این فهرست در همین مرورگر ذخیره می‌شود و در فایل پشتیبان سفر هم قرار می‌گیرد.</small><button type="button" onClick={resetPackingChecks}>پاک‌کردن همه تیک‌ها</button></div>
-        </section>
-
-        <form className="tripform tripform-advanced" onSubmit={createTrip}>
-          <div className="tripform-heading"><Route/><div><b>ساخت برنامه سفر</b><small>برنامه‌ها فقط روی همین دستگاه ذخیره می‌شوند.</small></div></div>
-          <label className="field-wide"><span>عنوان سفر *</span><input required maxLength={80} value={tripTitle} onChange={event => setTripTitle(event.target.value)} placeholder="مثلاً سفر سه‌روزه به جنگل‌های شمال"/></label>
-          <label><span>مقصد (اختیاری)</span><select value={tripDestination} onChange={event => setTripDestination(event.target.value)}><option value="">هنوز انتخاب نکرده‌ام</option>{publicDestinations.map(destination => <option key={destination.id} value={destination.id}>{destination.name} · {destination.province}</option>)}</select></label>
-          <label><span>تاریخ شروع</span><input type="date" min={localDate()} value={tripStart} onChange={event => setTripStart(event.target.value)}/></label>
-          <label><span>تاریخ پایان</span><input type="date" min={tripStart || localDate()} value={tripEnd} onChange={event => setTripEnd(event.target.value)}/></label>
-          <label className="field-wide"><span>یادداشت‌ها و کارهای لازم</span><textarea rows={3} maxLength={600} value={tripNotes} onChange={event => setTripNotes(event.target.value)} placeholder="وسایل موردنیاز، هم‌سفرها، مسیر یا نکته‌های مهم..."/></label>
-          <div className="tripform-actions"><small>اطلاعات در حافظه مرورگر ذخیره می‌شود.</small><button className="primary" type="submit">ذخیره برنامه سفر <Plus size={17}/></button></div>
-        </form>
-        <div className="sectionhead trips-head"><div><span className="eyebrow">برنامه‌های شخصی</span><h2>فهرست سفرها <span className="count-pill">{trips.length}</span></h2></div></div>
-        {trips.length > 0 ? <div className="triplist">{trips.map(trip => {
-          const destination = publicDestinations.find(item => item.id === trip.destinationId);
-          return <article className={"trip-card " + (trip.status === "completed" ? "trip-completed" : "")} key={trip.id}>
-            <div className="trip-card-icon"><Backpack/></div><div className="trip-card-main">
-              <div className="trip-card-title"><h3>{trip.title}</h3><span className={trip.status === "completed" ? "status-done" : "status-planning"}>{trip.status === "completed" ? "انجام‌شده" : "در برنامه"}</span></div>
-              {destination && <small className="trip-destination"><MapPin size={14}/>{destination.name} · {destination.province}</small>}
-              {(trip.startDate || trip.endDate) && <small className="trip-dates"><CalendarDays size={14}/>{trip.startDate || "تاریخ شروع تعیین نشده"}{trip.endDate ? " تا " + trip.endDate : ""}</small>}
-              {trip.notes && <p>{trip.notes}</p>}
-              <div className="trip-card-actions"><button onClick={() => changeTripStatus(trip.id)}><CheckCircle2 size={15}/>{trip.status === "completed" ? "بازگرداندن به برنامه" : "علامت‌گذاری انجام‌شده"}</button><button className="delete-trip" onClick={() => deleteTrip(trip.id)}><Trash2 size={15}/>حذف</button></div>
-            </div>
-          </article>;
-        })}</div> : <div className="empty"><Backpack/><b>هنوز برنامه سفری نداری</b><span>اولین سفر را با فرم بالا بساز یا از صفحه مقصدها یک مکان را انتخاب کن.</span></div>}
-        <div className="sectionhead saved-head"><div><span className="eyebrow">برای بعداً نگه داشته‌ای</span><h2>مقصدهای ذخیره‌شده <span className="count-pill">{saved.length}</span></h2></div><button className="textbtn" onClick={() => go("tourism")}>کشف مقصدها <ArrowLeft size={16}/></button></div>
-        {saved.length > 0 ? <DestinationGrid items={publicDestinations.filter(destination => saved.includes(destination.id))} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/> : <div className="saved-empty"><BookmarkCheck/><span>هنوز مقصدی ذخیره نکرده‌ای.</span><button className="textbtn" onClick={() => go("tourism")}>دیدن مقصدها</button></div>}
-      </>}
+      {tab === "trips" && <Suspense fallback={<section className="auth-gate" role="status">در حال بارگذاری برنامه‌ریز سفر…</section>}><TripPlannerPage
+        plannerCloudUserId={plannerCloudUserId} plannerCloudReady={plannerCloudReady}
+        plannerSyncBusy={plannerSyncBusy} plannerSyncNotice={plannerSyncNotice}
+        openAccount={() => setAccountOpen(true)} retrySync={() => setPlannerSyncAttempt(value => value + 1)}
+        exportBackup={exportPersonalBackup} importBackup={importPersonalBackup}
+        packingItems={packingItems} packingCategories={packingCategories}
+        packingTitle={packingTitle} setPackingTitle={setPackingTitle}
+        packingCategory={packingCategory} setPackingCategory={setPackingCategory}
+        addPackingItem={addPackingItem} togglePackingItem={togglePackingItem}
+        deletePackingItem={deletePackingItem} resetPackingChecks={resetPackingChecks}
+        trips={trips} tripTitle={tripTitle} setTripTitle={setTripTitle}
+        tripDestination={tripDestination} setTripDestination={setTripDestination}
+        tripStart={tripStart} setTripStart={setTripStart} tripEnd={tripEnd} setTripEnd={setTripEnd}
+        tripNotes={tripNotes} setTripNotes={setTripNotes}
+        publicDestinations={publicDestinations} createTrip={createTrip}
+        changeTripStatus={changeTripStatus} deleteTrip={deleteTrip}
+        savedCount={saved.length}
+        savedContent={saved.length > 0 ? <DestinationGrid items={publicDestinations.filter(destination => saved.includes(destination.id))} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/> : null}
+        goTourism={() => go("tourism")}
+      /></Suspense>}
 
       {tab === "content" && <section className="public-content-page">
         {publicPageLoading && <div className="empty" role="status">در حال بارگذاری صفحه…</div>}
