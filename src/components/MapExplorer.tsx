@@ -519,9 +519,11 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const neshanWebKey=String(mapSettings.neshanWebKey||"").trim();
   const [appliedNeshanWebKey,setAppliedNeshanWebKey]=useState("");
   const useNeshanMap=mapSettings.mapProvider==="neshan"&&Boolean(appliedNeshanWebKey)&&!world&&navigator.onLine;
-  const activeMapStyle=useNeshanMap?"neshan:"+(mapSettings.neshanStyle||"light"):"openfreemap:"+baseStyle;
-  const mapStyleUrl=useNeshanMap?"https://static.neshan.org/sdk/maplibre/styles/"+(mapSettings.neshanStyle||"light")+".json":"https://tiles.openfreemap.org/styles/"+baseStyle;
-  const mapPalette=useMemo(()=>({...defaultMapPalette,...(mapSettings.palette||{})}),[mapSettings.palette]);
+  const resolvedNeshanStyle=mapVisualLayer==="luxury"?"dark":(mapSettings.neshanStyle||"light");
+  const resolvedBaseStyle=mapVisualLayer==="luxury"?"dark":baseStyle;
+  const activeMapStyle=useNeshanMap?"neshan:"+resolvedNeshanStyle:"openfreemap:"+resolvedBaseStyle;
+  const mapStyleUrl=useNeshanMap?"https://static.neshan.org/sdk/maplibre/styles/"+resolvedNeshanStyle+".json":"https://tiles.openfreemap.org/styles/"+resolvedBaseStyle;
+  const mapPalette=useMemo(()=>mapVisualLayer==="luxury"?defaultMapPalette:{...defaultMapPalette,...(mapSettings.palette||{})},[mapSettings.palette,mapVisualLayer]);
   const [mapDataUpdatedAt,setMapDataUpdatedAt]=useState<string>("");
   const [refreshingMap,setRefreshingMap]=useState(false);
   const [reportOpen,setReportOpen]=useState(false);
