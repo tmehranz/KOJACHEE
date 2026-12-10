@@ -220,11 +220,13 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
     : routeStops.length === 1 ? "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(routeStops[0].location) : "";
   const activityCost = activities.reduce((sum, item) => sum + item.cost, 0);
   const expenseCost = expenses.reduce((sum, item) => sum + item.amountToman, 0);
-  const stayCost = stays.reduce((sum, item) => sum + item.amountToman, 0);
-  const stayPaidAmount = stays.reduce((sum, item) => sum + item.paidAmountToman, 0);
+  const activeStays = stays.filter(item => item.status !== "cancelled");
+  const stayCost = activeStays.reduce((sum, item) => sum + item.amountToman, 0);
+  const stayPaidAmount = activeStays.reduce((sum, item) => sum + item.paidAmountToman, 0);
   const stayRemainingAmount = Math.max(0, stayCost - stayPaidAmount);
   const estimatedCost = activityCost + expenseCost + stayCost;
   const paidCost = expenses.filter(item => item.paid).reduce((sum, item) => sum + item.amountToman, 0);
+  const totalPaidCost = paidCost + stayPaidAmount;
   const completed = activities.filter(item => item.done).length;
   const budgetLeft = (trip.budgetToman ?? 0) - estimatedCost;
   const budgetRatio = trip.budgetToman ? Math.min(100, Math.round(estimatedCost / trip.budgetToman * 100)) : 0;
@@ -324,7 +326,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
     event.preventDefault();
     const clean = stayTitle.trim();
     const amount = stayAmount.trim() ? parseTomanInput(stayAmount) : 0;
-    if (!clean || !Number.isSafeInteger(amount) || amount < 0 || amount > 1_000_000_000_000 || (stayCheckIn && stayCheckOut && stayCheckOut < stayCheckIn)) return;
+    if (!clean || !Number.isSafeInteger(amount) || amount < 0 || amount > 1_000_000_000_000 || !isValidDateRange(stayCheckIn, stayCheckOut)) return;
     const now = new Date().toISOString();
     const paidAmountToman = stayPaidInput.trim() ? parseTomanInput(stayPaidInput) : 0;
     if (!Number.isSafeInteger(paidAmountToman) || paidAmountToman < 0 || paidAmountToman > amount) return;
@@ -343,7 +345,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
       "کارها: " + tasks.length + " (انجام‌شده: " + tasks.filter(x=>x.done).length + ")",
       "رزروها: " + stays.length + "، مبلغ کل: " + stayCost + " تومان، پرداخت‌شده: " + stayPaidAmount + " تومان، مانده: " + stayRemainingAmount + " تومان",
       "وسایل: " + checklist.length + " (داریمش: " + checklistDone + "، باید تهیه کنم: " + (checklist.length-checklistDone) + ")",
-      "رزروها: " + stays.length, "هزینه ثبت‌شده: " + toman(expenseCost), "هزینه اقامت: " + toman(stayCost), "پرداخت‌شده: " + toman(paidCost),
+      "رزروها: " + stays.length, "هزینه ثبت‌شده: " + toman(expenseCost), "هزینه اقامت: " + toman(stayCost), "پرداخت‌شده: " + toman(totalPaidCost),
       "بودجه: " + (trip.budgetToman === null ? "تعیین نشده" : toman(trip.budgetToman)),
       "", "برنامه زمان‌بندی", ...activities.map(x=>x.date+" "+x.time+" | "+x.title+" | "+x.location+" | "+(x.done?"انجام شد":"در انتظار")),
       "", "کارها و یادآورها", ...tasks.map(x=>x.title+" | "+x.category+" | "+x.dueDate+" "+x.dueTime+" | "+(x.done?"انجام شد":"باز")+" | "+x.notes),
@@ -374,7 +376,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
     if (!editTitle.trim() || editTitle.trim().length > 80) { setEditError("عنوان سفر را کامل و حداکثر ۸۰ نویسه وارد کن."); return; }
     if (!isValidDateRange(editStart, editEnd)) { setEditError("بازه تاریخ سفر معتبر نیست."); return; }
     if (budget !== null && (!Number.isSafeInteger(budget) || budget < 0 || budget > 1_000_000_000_000)) { setEditError("بودجه باید عدد معتبر و به تومان باشد."); return; }
-    if (!Number.isSafeInteger(people) || people < 1 || people > 500) { setEditError("تعداد هم‌سفران باید بین ۱ تا ۱۰۰ نفر باشد."); return; }
+    if (!Number.isSafeInteger(people) || people < 1 || people > 500) { setEditError("تعداد هم‌سفران باید بین ۱ تا ۵۰۰ نفر باشد."); return; }
     if (activities.some(item => editStart && item.date < editStart || editEnd && item.date > editEnd)) { setEditError("تاریخ شروع یا پایان جدید با فعالیت‌های ثبت‌شده تداخل دارد."); return; }
     const now = new Date().toISOString();
     const nextMembers = Array.from({ length: people }, (_, index) => members[index] || ({
@@ -516,7 +518,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
       {activeWorkspaceTab === "reports" && <section className="trip-reports-panel">
         <div className="trip-budget-head"><div><span className="eyebrow">گزارش سفر</span><b>داشبورد تحلیلی سفر</b></div><PieChart size={20}/></div>
         <div className="planner-create-action"><button type="button" className="primary" onClick={exportTripReport}><Download size={16}/>دریافت نسخه نوشتاری گزارش (TXT)</button></div>
-        <div className="trip-overview-grid"><div><small>بودجه مصوب</small><strong>{trip.budgetToman!==null?toman(trip.budgetToman):"تعیین نشده"}</strong></div><div><small>هزینه ثبت‌شده</small><strong>{toman(expenseCost)}</strong></div><div><small>پرداخت‌شده</small><strong>{toman(paidCost+stayPaidAmount)}</strong></div><div><small>مانده پرداخت رزروها</small><strong>{toman(stayRemainingAmount)}</strong></div><div><small>مانده بودجه</small><strong>{trip.budgetToman!==null?toman(budgetLeft):"—"}</strong></div><div><small>اعضا</small><strong>{members.length} نفر</strong></div><div><small>پیشرفت برنامه</small><strong>{activities.length?Math.round(completed/activities.length*100):0}٪</strong></div></div>
+        <div className="trip-overview-grid"><div><small>بودجه مصوب</small><strong>{trip.budgetToman!==null?toman(trip.budgetToman):"تعیین نشده"}</strong></div><div><small>هزینه ثبت‌شده</small><strong>{toman(expenseCost)}</strong></div><div><small>پرداخت‌شده</small><strong>{toman(totalPaidCost)}</strong></div><div><small>مانده پرداخت رزروها</small><strong>{toman(stayRemainingAmount)}</strong></div><div><small>مانده بودجه</small><strong>{trip.budgetToman!==null?toman(budgetLeft):"—"}</strong></div><div><small>اعضا</small><strong>{members.length} نفر</strong></div><div><small>پیشرفت برنامه</small><strong>{activities.length?Math.round(completed/activities.length*100):0}٪</strong></div></div>
         <div className="planner-report-charts">
           <section className="planner-report-chart"><h4>ترکیب هزینه‌ها</h4>{chartEntries.length ? chartEntries.map(([name,value])=><div className="planner-bar-row" key={name}><span>{name}</span><i><b style={{width:(value/Math.max(1,chartTotal)*100)+"%"}}/></i><strong>{toman(value)}</strong></div>) : <small>پس از ثبت هزینه، نمودار ساخته می‌شود.</small>}</section>
           <section className="planner-report-chart"><h4>پیشرفت برنامه</h4>{[["انجام‌شده",completed],["باقی‌مانده",activities.length-completed]].map(([name,value])=><div className="planner-bar-row" key={name}><span>{name}</span><i><b style={{width:(Number(value)/Math.max(1,activities.length)*100)+"%"}}/></i><strong>{value}</strong></div>)}</section>
@@ -562,7 +564,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
             <div className="trip-budget-metrics">
               <div><small>بودجه هدف</small><strong>{trip.budgetToman !== null ? toman(trip.budgetToman) : "تعیین نشده"}</strong></div>
               <div><small>هزینه کل ثبت‌شده</small><strong>{toman(estimatedCost)}</strong></div>
-              <div><small>هزینه‌های پرداخت‌شده</small><strong>{toman(paidCost)}</strong></div>
+              <div><small>هزینه‌های پرداخت‌شده</small><strong>{toman(totalPaidCost)}</strong></div>
               <div><small>بودجه باقی‌مانده</small><strong className={trip.budgetToman !== null && budgetLeft < 0 ? "over-budget" : ""}>{trip.budgetToman !== null ? toman(budgetLeft) : "—"}</strong></div>
               <div><small>پیشرفت اجرا</small><strong>{activities.length ? Math.round(completed / activities.length * 100) + "٪" : "۰٪"}</strong></div>
             </div>
