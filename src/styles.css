@@ -2419,7 +2419,6 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
   --line:#e6e9e2;
   --white:#fffefa;
   --cream:#f6f5ef;
-  --gold:var(--gold,#c7a86c);
   --shadow:0 24px 70px rgba(20,43,30,.11);
   --shadow-soft:0 12px 34px rgba(20,43,30,.075);
   --radius-xl:30px;
