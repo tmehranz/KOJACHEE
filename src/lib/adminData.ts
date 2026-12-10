@@ -457,20 +457,43 @@ export async function saveUserTripPlannerState(value: unknown): Promise<void> {
   const { data: { user }, error: authError } = await db.auth.getUser();
   if (authError) throw authError;
   if (!user) throw new Error("برای همگام‌سازی برنامه سفر باید وارد حساب کاربری شوی.");
-  const proposed = normalizeUserTripPlannerState(value);
-  // Reconcile against the latest cloud snapshot before writing. This prevents a stale
-  // device from overwriting newer edits or resurrecting records deleted elsewhere.
-  const { data: existing, error: readError } = await db.from("user_trip_planner_state")
-    .select("state").eq("user_id", user.id).maybeSingle();
+
+  let candidate = normalizeUserTripPlannerState(value);
+  const { data: initial, error: readError } = await db.from("user_trip_planner_state")
+    .select("state,version").eq("user_id", user.id).maybeSingle();
   if (readError) throw readError;
-  const state = existing?.state
-    ? mergeUserTripPlannerState(proposed, normalizeUserTripPlannerState(existing.state))
-    : proposed;
-  const serialized = JSON.stringify(state);
-  if (new TextEncoder().encode(serialized).byteLength > 240 * 1024) {
-    throw new Error("حجم اطلاعات برنامه سفر بیش از حد مجاز است؛ موارد قدیمی یا اضافی را حذف کن.");
+
+  let current = initial
+    ? { state: normalizeUserTripPlannerState(initial.state), version: Number(initial.version) }
+    : null;
+
+  // Optimistic concurrency control: every write succeeds only against the exact
+  // version read by this device. Conflicts are merged and retried atomically.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const state = current
+      ? mergeUserTripPlannerState(candidate, current.state)
+      : candidate;
+    const serialized = JSON.stringify(state);
+    if (new TextEncoder().encode(serialized).byteLength > 240 * 1024) {
+      throw new Error("حجم اطلاعات برنامه سفر بیش از حد مجاز است؛ موارد قدیمی یا اضافی را حذف کن.");
+    }
+
+    const { data, error } = await db.rpc("save_user_trip_planner_state", {
+      p_state: state,
+      p_expected_version: current?.version ?? 0
+    });
+    if (error) throw error;
+    const result = Array.isArray(data) ? data[0] : data;
+    if (result?.saved === true) return;
+    if (!result || result.current_version == null || !result.current_state) {
+      throw new Error("پاسخ همگام‌سازی معتبر نیست؛ دوباره تلاش کن.");
+    }
+    current = {
+      state: normalizeUserTripPlannerState(result.current_state),
+      version: Number(result.current_version)
+    };
+    candidate = state;
   }
-  const { error } = await db.from("user_trip_planner_state")
-    .upsert({ user_id: user.id, state, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
-  if (error) throw error;
+
+  throw new Error("اطلاعات سفر هم‌زمان در دستگاه دیگری تغییر کرده است؛ اتصال را بررسی کن و دوباره ذخیره کن.");
 }
