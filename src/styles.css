@@ -2402,3 +2402,8 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .planner-stay-payment>strong{font-size:.92rem;color:var(--primary,#39745b);white-space:nowrap}
 .planner-stay-payment>small{font-size:.72rem;color:var(--muted,#68756d);line-height:1.6}
 @media(max-width:640px){.planner-stay-payment{grid-column:1/-1}}
+
+
+/* Recorded trip settlement actions */
+.trip-settlement-row{flex-wrap:wrap}
+.trip-settlement-row .secondary-action{min-height:30px;padding:6px 9px;font-size:.72rem}
