@@ -500,7 +500,7 @@ export default function App() {
       title: tripTitle.trim(), destinationId: tripDestination ? Number(tripDestination) : null,
       startDate: tripStart, endDate: tripEnd, notes: tripNotes.trim(), status: "planning",
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), tripType, transportMode, travelersCount: people,
-      budgetToman: budget, members: Array.from({ length: people }, (_, index) => ({ id: "member-" + Date.now() + "-" + index, name: "هم‌سفر " + (index + 1), gender: "unspecified" as const, ageGroup: "adult" as const, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() })), activities: [], expenses: [], checklist: [], tasks: [], stays: []
+      budgetToman: budget, members: Array.from({ length: people }, (_, index) => ({ id: "member-" + Date.now() + "-" + index, name: "هم‌سفر " + (index + 1), gender: "unspecified" as const, ageGroup: "adult" as const, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() })), activities: [], expenses: [], checklist: [], tasks: [], stays: [], settlementPayments: []
     };
     setTrips(current => [plan, ...current]); setTripTitle(""); setTripDestination("");
     setTripStart(""); setTripEnd(""); setTripNotes(""); setBudgetToman(""); setTripType("nature");
