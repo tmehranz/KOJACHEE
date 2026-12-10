@@ -35,7 +35,7 @@ function calendarDateTime(date: string, time: string, addMinutes = 0): string {
 }
 function exportTripCalendar(trip: TripPlan): void {
   if (!trip.activities.length) return;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\\.\\d{3}/, "");
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const lines = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//KOJACHEE//Trip Planner//FA",
     "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
@@ -57,7 +57,7 @@ function exportTripCalendar(trip: TripPlan): void {
     );
   }
   lines.push("END:VCALENDAR");
-  const blob = new Blob(["\\uFEFF" + lines.join("\\r\\n") + "\\r\\n"], { type: "text/calendar;charset=utf-8" });
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n") + "\r\n"], { type: "text/calendar;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
