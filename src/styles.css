@@ -1573,6 +1573,7 @@ footer{padding-bottom:112px}
 .kojachee-map-offline-list article b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kojachee-map-offline-list article button{padding:6px 8px;font-size:11px}
 .kojachee-map-offline-list article button:last-child{color:#a43d3d}
+.kojachee-map-offline-pack-actions{display:flex;align-items:center;gap:8px;white-space:nowrap}.kojachee-map-offline-pack-actions button{color:#a43d3d}
 @media(max-width:600px){.kojachee-map-offline-tools{padding:11px}.kojachee-map-offline-list article{grid-template-columns:minmax(0,1fr) auto auto}.kojachee-map-offline-list article button{padding:6px}}
 /* Cloud trip actions and synced itinerary list */
 .kojachee-map-trip-save-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
