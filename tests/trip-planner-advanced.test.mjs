@@ -190,3 +190,8 @@ test("trip reports include operational charts and downloadable text output", () 
 test("schedule, tasks, bookings and route share editable source records", () => {
   for (const marker of ["updateActivity", "editingActivityId", "updateTask", "editingTaskId", "updateStay", "editingStayId", "stayCost", "اقامت / رزرو"]) assert.ok(planner.includes(marker), "missing cross-module edit/sync: "+marker);
 });
+
+
+test("checklist items can be edited and backup summarizes every persisted module", () => {
+  for (const marker of ["updateChecklistItem", "editingChecklistId", "نام وسیله / محصول", "planner-backup-stats", "کارها و یادآورها", "رزروها و اقامت", "دانلود پشتیبان کامل"]) assert.ok(planner.includes(marker), "missing checklist/backup feature: "+marker);
+});
