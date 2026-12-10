@@ -1447,8 +1447,8 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       map?.fitBounds(bounds,{padding:70,duration:650});
       setRouteInfo({distance:primary.distance,time:primary.time,steps:primary.steps,maneuvers:primary.maneuvers});
       setNotice("مسیر با پیش‌بینی ترافیک نشان برای "+(routeScheduleType==="DepartAt"?"زمان حرکت":"زمان رسیدن")+" انتخاب‌شده محاسبه شد.");
-    }catch(error){setRouteError(error instanceof Error?error.message:"پیش‌بینی ترافیک مسیر ناموفق بود.");}
-    finally{setRouteLoading(false);}
+    }catch(error){if(requestId===routeRequestSequence.current)setRouteError(error instanceof Error?error.message:"پیش‌بینی ترافیک مسیر ناموفق بود.");}
+    finally{if(requestId===routeRequestSequence.current)setRouteLoading(false);}
   };
 
   const toggleTrackRecording=()=>{
