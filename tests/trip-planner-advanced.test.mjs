@@ -5,24 +5,37 @@ import { readFile } from "node:fs/promises";
 const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
 const planner = await readFile(new URL("../src/components/TripPlannerPage.tsx", import.meta.url), "utf8");
 
-test("trip planner exposes practical budget, transport and accommodation planning", () => {
-  for (const marker of ["tripBudget", "tripTransport", "tripAccommodation", "بودجه کل تخمینی", "وسیله نقلیه", "اقامتگاه / محل شب‌مانی"]) {
-    assert.ok(planner.includes(marker), "missing trip logistics field: " + marker);
+test("trip workspace captures trip type, transport, party size and target budget", () => {
+  for (const marker of ["tripType", "transportMode", "travelersCount", "budgetToman", "نوع سفر", "وسیله جابه‌جایی", "تعداد هم‌سفران", "بودجه کل"]) {
+    assert.ok(planner.includes(marker), "missing trip setup field: " + marker);
   }
-  assert.ok(app.includes("estimatedBudget: Math.max(0, Math.round(Number(tripBudget) || 0))"));
+  for (const marker of ["tripType, transportMode, travelersCount", "budgetToman: budget", "activities: [], expenses: []"]) {
+    assert.ok(app.includes(marker), "missing trip creation data: " + marker);
+  }
 });
 
-test("trip planner supports date-based activities, expense tracking and completion", () => {
-  for (const marker of ["export type TripActivity", "برنامه روزانه", "activityDate", "activityCost", "toggleTripActivity", "deleteTripActivity", "trip-budget-track", "toman(spent)"]) {
+test("each trip supports a day-by-day agenda and place-specific activity details", () => {
+  for (const marker of ["برنامه بازدید و جابه‌جایی", "activityDate", "activityLocation", "activityKind", "trip-agenda-day", "removeActivity"]) {
     assert.ok(planner.includes(marker), "missing itinerary capability: " + marker);
   }
-  for (const marker of ["addTripActivity", "toggleTripActivity", "deleteTripActivity", "itinerary: []"]) {
-    assert.ok(app.includes(marker), "missing persistent activity handler: " + marker);
-  }
+  assert.ok(planner.includes("updateTrip({ ...trip, activities:"));
 });
 
-test("personal backup import retains the advanced trip structure", () => {
-  assert.ok(app.includes("estimatedBudget: Number.isSafeInteger(item.estimatedBudget)"));
-  assert.ok(app.includes("itinerary: Array.isArray(item.itinerary)"));
-  assert.ok(app.includes("activity.done === true"));
+test("trip expense ledger tracks categories, paid state, budget and per-person allocation", () => {
+  for (const marker of ["expenseCategories", "amountToman", "paid", "مدیریت مالی سفر", "بودجه باقی‌مانده", "سهم بودجه هر نفر", "trip-expense-list"]) {
+    assert.ok(planner.includes(marker), "missing expense feature: " + marker);
+  }
+  assert.ok(planner.includes("updateTrip({ ...trip, expenses:"));
+});
+
+test("local and cloud persistence normalize older trip records and keep advanced fields", () => {
+  assert.ok(app.includes("normalizeUserTripPlannerState({ trips: modern }).trips"));
+  assert.ok(app.includes("saveUserTripPlannerState({trips,packingItems,savedDestinationIds:saved})"));
+  assert.ok(app.includes("updateTrip={updateTrip}"));
+  assert.ok(app.includes("const updateTrip = (updated: TripPlan)"));
+});
+
+test("personal backup import restores activities and expenses through the same safe schema", () => {
+  assert.ok(app.includes("const normalizedBackup = normalizeUserTripPlannerState({"));
+  assert.ok(app.includes("const importedTrips: TripPlan[] = normalizedBackup.trips.map"));
 });
