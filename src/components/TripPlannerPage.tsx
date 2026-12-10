@@ -424,7 +424,7 @@ export function TripPlannerPage(props: {
   const checkedCount = p.packingItems.filter(item => item.checked).length;
   const progress = p.packingItems.length ? Math.round(checkedCount / p.packingItems.length * 100) : 0;
   return <>
-    <PageTitle eyebrow="برنامه‌ریز تخصصی سفر" title="سفرهای من" desc="از آماده‌سازی وسایل تا زمان‌بندی روزانه، مدیریت توقف‌ها و کنترل بودجه؛ پرونده اجرایی هر سفر را یک‌جا بساز."/>
+    <PageTitle eyebrow="برنامه‌ریز تخصصی سفر" title="سفر من" desc="از آماده‌سازی وسایل تا زمان‌بندی روزانه، مدیریت توقف‌ها و کنترل بودجه؛ پرونده اجرایی هر سفر را یک‌جا بساز."/>
     <div className="planner-sync-status" role="status"><span className={p.plannerCloudUserId && p.plannerCloudReady ? "connected" : ""}>{p.plannerSyncBusy ? "در حال همگام‌سازی…" : p.plannerSyncNotice}</span>{!p.plannerCloudUserId && <button type="button" className="textbtn" onClick={p.openAccount}>ورود برای همگام‌سازی <ArrowLeft size={14}/></button>}{p.plannerCloudUserId && !p.plannerCloudReady && <button type="button" className="textbtn" onClick={p.retrySync}>تلاش مجدد <ArrowLeft size={14}/></button>}</div>
     <nav className="planner-main-tabs" aria-label="بخش‌های سفر من">
       {([
@@ -469,9 +469,8 @@ export function TripPlannerPage(props: {
       <label><span>تاریخ پایان</span><input type="date" min={p.tripStart || localDate()} value={p.tripEnd} onChange={event => p.setTripEnd(event.target.value)}/></label>
       <label><span>بودجه کل (تومان)</span><input inputMode="numeric" value={p.budgetToman} onChange={event => p.setBudgetToman(event.target.value)} placeholder="مثلاً ۱۵۰۰۰۰۰۰"/></label>
       <details className="field-wide trip-note-dropdown"><summary>توضیحات تکمیلی، رزروها و نکات ایمنی (اختیاری) <ChevronDown size={14}/></summary><textarea rows={3} maxLength={2000} value={p.tripNotes} onChange={event => p.setTripNotes(event.target.value)} placeholder="شرایط مسیر، محدودیت‌ها، رزروها، نکات آب‌وهوا و موارد مهم..."/></details>
-      <div className="tripform-actions"><small>اطلاعات در دستگاه ذخیره و در صورت ورود به حساب همگام‌سازی می‌شود.</small><button className="primary" type="submit">ساخت پرونده سفر <Plus size={17}/></button></div>
-    </form>
-    <div className="sectionhead trips-head"><div><span className="eyebrow">سفرهای شخصی</span><h2>فهرست سفرها <span className="count-pill">{p.trips.length}</span></h2></div></div>
+      <div className="tripform-actions"><small>اطلاعات در دستگاه ذخیره و در صورت ورود به حساب همگام‌سازی می‌شود.</small><button className="primary" type="submit">ساخت سفر <Plus size={17}/></button></div>
+    </form>}
     {activePlannerTab !== "backup" && activePlannerTab !== "equipment" && <><div className="sectionhead trips-head"><div><span className="eyebrow">سفرهای فعال و گذشته</span><h2>{activePlannerTab === "trips" ? "فهرست سفرها" : "اطلاعات سفرها"} <span className="count-pill">{p.trips.length}</span></h2></div></div>{p.trips.length ? <div className="triplist">{p.trips.map(trip => <TripWorkspace key={trip.id} trip={trip} updateTrip={p.updateTrip} changeStatus={() => p.changeTripStatus(trip.id)} removeTrip={() => p.deleteTrip(trip.id)} destination={p.publicDestinations.find(item => item.id === trip.destinationId)} workspaceTab={workspaceTab} onWorkspaceTabChange={tab=>setActivePlannerTab(({overview:"trips",members:"members",expenses:"finance",itinerary:"schedule",route:"route",checklist:"equipment",tasks:"tasks",stays:"stays",reports:"reports"} as const)[tab])}/>)}</div> : <div className="empty"><Backpack/><b>هنوز برنامه سفری نداری</b><span>از تب پرونده‌ها اولین سفر را بساز.</span></div>}</>}
     {activePlannerTab === "trips" && <><div className="sectionhead saved-head"><div><span className="eyebrow">برای بعداً نگه داشته‌ای</span><h2>مقصدهای ذخیره‌شده <span className="count-pill">{p.savedCount}</span></h2></div><button className="textbtn" onClick={p.goTourism}>کشف مقصدها <ArrowLeft size={16}/></button></div>
     {p.savedCount > 0 ? p.savedContent : <div className="saved-empty"><BookmarkCheck/><span>هنوز مقصدی ذخیره نکرده‌ای.</span><button className="textbtn" onClick={p.goTourism}>دیدن مقصدها</button></div></>}
