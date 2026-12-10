@@ -25,6 +25,13 @@ test("each trip supports a day-by-day agenda and place-specific activity details
   assert.ok(planner.includes("/^\\d{4}-\\d{2}-\\d{2}$/.test(value)"));
 });
 
+test("trip itinerary exports a standards-based calendar file for phone calendar apps", () => {
+  for (const marker of ["function exportTripCalendar(trip: TripPlan)", "BEGIN:VCALENDAR", "BEGIN:VEVENT", "TZID=Asia/Tehran", "DTSTART;TZID=Asia/Tehran:", "text/calendar;charset=utf-8", "دانلود تقویم"]) {
+    assert.ok(planner.includes(marker), "missing calendar export contract: " + marker);
+  }
+  assert.ok(planner.includes("escapeCalendarText"));
+});
+
 test("trip expense ledger tracks categories, paid state, budget and per-person allocation", () => {
   for (const marker of ["TripExpense", "expenseCategories", "amountToman", "paidCost", "مدیریت مالی سفر", "بودجه باقی‌مانده", "سهم بودجه هر نفر", "trip-expense-list"]) {
     assert.ok(planner.includes(marker), "missing expense feature: " + marker);
