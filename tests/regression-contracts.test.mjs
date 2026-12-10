@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
-const [app, adminConsole, catalog, operations, adminData, anonGrants, productGrants, demoReadPolicy, mapExplorer, mapMigration, mapPublicPolicy] = await Promise.all([
+const [app, modals, adminConsole, catalog, operations, adminData, anonGrants, productGrants, demoReadPolicy, mapExplorer, mapMigration, mapPublicPolicy] = await Promise.all([
   read("../src/App.tsx"),
+  read("../src/components/PublicModals.tsx"),
   read("../src/components/AdminConsole.tsx"),
   read("../src/components/AdminServerCatalog.tsx"),
   read("../src/components/AdminOperations.tsx"),
@@ -27,8 +28,8 @@ test("checkout calculates shipping from each product and extra quantities", () =
 });
 
 test("COD checkout sends the original database product UUID", () => {
-  assert.match(app, /product_id:product\.dbId/);
-  assert.match(app, /supabase\.rpc\("create_cod_order"/);
+  assert.match(modals, /product_id:product\.dbId/);
+  assert.match(modals, /supabase\.rpc\("create_cod_order"/);
 });
 
 test("catalog media picker uses the database file_name column", () => {
