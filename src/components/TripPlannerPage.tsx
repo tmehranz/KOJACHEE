@@ -1,5 +1,5 @@
 import { useState, type ReactNode, type FormEvent } from "react";
-import { ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Download, MapPin, Plus, Route, Trash2, Upload, X, Wallet, Clock3, Users, CarFront, Tent, ChevronDown, ListChecks, BedDouble, PieChart } from "lucide-react";
+import { ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Download, MapPin, Plus, Route, Trash2, Upload, X, Wallet, Clock3, Users, CarFront, Tent, ChevronDown, ListChecks, BedDouble, PieChart, RotateCcw } from "lucide-react";
 import { toman } from "../data";
 import { calculateTripMemberBalances, calculateTripSettlements, splitTripExpense } from "../lib/planner-sync";
 import type { PlannerTrip, PlannerPackingItem, TripActivity, TripExpense, TripChecklistItem } from "../lib/planner-sync";
@@ -363,6 +363,8 @@ function PackingCategoryGroup({ category, items, onToggle, onDelete, onAdd }: {
 export function TripPlannerPage(props: {
   plannerCloudUserId: string | null; plannerCloudReady: boolean; plannerSyncBusy: boolean; plannerSyncNotice: string;
   openAccount: () => void; retrySync: () => void; exportBackup: () => void; importBackup: () => void;
+  plannerHistory: Array<{version:number;createdAt:string;state:{trips:TripPlan[];packingItems:PackingItem[]}}>;
+  plannerHistoryLoading: boolean; restoreHistory: (version:number) => void;
   packingItems: PackingItem[]; packingCategories: string[]; packingTitle: string; setPackingTitle: (value: string) => void;
   packingCategory: string; setPackingCategory: (value: string) => void;
   addPackingItem: (event: FormEvent<HTMLFormElement>) => void; addPackingItemToCategory: (title: string, category: string) => void; togglePackingItem: (id: string) => void;
@@ -388,6 +390,17 @@ export function TripPlannerPage(props: {
     <section className="backup-tools" aria-label="پشتیبان اطلاعات سفر"><div><b>پشتیبان اطلاعات شخصی</b><small>پرونده‌ها، زمان‌بندی روزانه، برآورد هزینه‌ها و چک‌لیست را برای انتقال به دستگاه دیگر نگه دار.</small></div>
       <div className="backup-actions"><button type="button" className="secondary-action" onClick={p.exportBackup}><Download size={16}/>دانلود پشتیبان</button><button type="button" className="secondary-action" onClick={p.importBackup}><Upload size={16}/>بازیابی پشتیبان</button></div>
     </section>
+    <details className="planner-history">
+      <summary><span><b>تاریخچه و بازیابی نسخه‌ها</b><small>تا ۲۰ نسخه قبلی اطلاعات سفر و چک‌لیست نگهداری می‌شود.</small></span><span className="count-pill">{p.plannerHistory.length}</span></summary>
+      <div className="planner-history-list">
+        {p.plannerHistoryLoading && <small>در حال بارگذاری تاریخچه…</small>}
+        {!p.plannerHistoryLoading && !p.plannerHistory.length && <small>پس از اولین تغییر ابری، نسخه‌های قبلی اینجا ثبت می‌شوند.</small>}
+        {p.plannerHistory.map(entry => <div className="planner-history-item" key={entry.version}>
+          <div><b>نسخه {entry.version}</b><small>{new Date(entry.createdAt).toLocaleString("fa-IR")} · {entry.state.trips.length} سفر · {entry.state.packingItems.length} مورد چک‌لیست</small></div>
+          <button type="button" className="secondary-action" disabled={!p.plannerCloudReady || p.plannerHistoryLoading} onClick={() => p.restoreHistory(entry.version)}><RotateCcw size={15}/>بازیابی</button>
+        </div>)}
+      </div>
+    </details>
     <section className="packing-panel" aria-label="چک‌لیست آماده سفر">
       <div className="packing-header"><div><span className="eyebrow">قبل از حرکت</span><h2>چک‌لیست سفر</h2><p>وسایل و کارهای مهم را علامت بزن و موردهای مخصوص سفر خودت را اضافه کن.</p></div>
         <div className="packing-progress"><b>{checkedCount} / {p.packingItems.length}</b><small>{p.packingItems.length ? progress + "٪ آماده سفر" : "هنوز موردی ثبت نشده"}</small><div className="progress-track" role="progressbar" aria-label="پیشرفت آماده‌سازی سفر" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: progress + "%" }}/></div></div>
