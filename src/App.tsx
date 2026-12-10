@@ -535,7 +535,7 @@ export default function App() {
       const stack = [...navigationHistory.current];
       if (stack[stack.length - 1] !== next) stack.push(next);
       persistNavigationHistory(stack);
-      window.history.pushState({ tab: next, navigationStack: stack }, "", nextUrl);
+      window.history.pushState({ tab: next, navigationStack: stack, kojacheeInternal: true }, "", nextUrl);
     }
     const renderNextPage = () => { setTab(next); setMenu(false); window.scrollTo({ top: 0, behavior: "smooth" }); };
     const transitionDocument = document as Document & { startViewTransition?: (callback: () => void) => { finished: Promise<void> } };
@@ -545,7 +545,18 @@ export default function App() {
     } else renderNextPage();
   };
   const goBack = () => {
-    if (navigationHistory.current.length > 1) { window.history.back(); return; }
+    const stack = [...navigationHistory.current];
+    if (stack.length > 1) {
+      if (window.history.state?.kojacheeInternal === true) { window.history.back(); return; }
+      const previous = stack[stack.length - 2];
+      const nextStack = stack.slice(0, -1);
+      persistNavigationHistory(nextStack);
+      const previousUrl = buildMainAppTabUrl(window.location.href, previous, publicPageSlug);
+      window.history.pushState({ tab: previous, navigationStack: nextStack, kojacheeInternal: true }, "", previousUrl);
+      setTab(previous); setMenu(false); setSelectedDestination(null); setSelectedProduct(null); setCartOpen(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     if (tab !== "home") { go("home"); return; }
     setMenu(false);
   };
