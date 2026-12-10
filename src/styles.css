@@ -1869,3 +1869,12 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .purchase-order-payment-fields button{justify-self:start}
 .purchase-order-paid{color:var(--success,#287a45)}
 @media(max-width:620px){.purchase-order-payment-fields{grid-template-columns:1fr}.purchase-order-payment-fields .purchase-payment-description{grid-column:auto}.purchase-order-payment-fields button{width:100%}}
+
+.admin-inventory-cost-report{display:grid;gap:12px;margin:18px 0;padding:16px;border:1px solid var(--border-color,#e2e8e2);border-radius:16px;background:var(--surface-subtle,rgba(30,90,55,.025))}
+.admin-inventory-cost-list{display:grid;gap:8px}
+.admin-inventory-cost-row{display:grid;grid-template-columns:minmax(180px,1.4fr) repeat(3,minmax(130px,1fr));gap:14px;align-items:center;padding:12px;border:1px solid var(--border-color,#e5e7eb);border-radius:12px;background:var(--surface,#fff)}
+.admin-inventory-cost-row>div{display:grid;gap:4px;min-width:0}
+.admin-inventory-cost-row span,.admin-inventory-cost-row small{font-size:.82rem;opacity:.76;line-height:1.7}
+.admin-inventory-cost-row strong{font-size:.94rem;overflow-wrap:anywhere}
+@media(max-width:760px){.admin-inventory-cost-row{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-inventory-cost-row>div:first-child{grid-column:1/-1}}
+@media(max-width:420px){.admin-inventory-cost-row{grid-template-columns:1fr}.admin-inventory-cost-row>div:first-child{grid-column:auto}}
