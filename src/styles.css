@@ -2331,3 +2331,10 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .planner-finance-tabs{display:flex;gap:8px;margin:10px 0 16px}
 .planner-finance-tabs button{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid var(--line,#e5e7eb);border-radius:11px;background:var(--card,#fff);color:var(--text,#26352d);font:inherit;cursor:pointer}
 .planner-finance-tabs button.active{background:var(--primary-soft,#e9f2ec);border-color:var(--primary,#39745b);color:var(--primary,#285d43);font-weight:700}
+
+
+/* Trip checklist status filters */
+.trip-checklist-filters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 10px}
+.trip-checklist-filters button{border:1px solid var(--border,#d9e2dc);background:var(--surface,#fff);color:var(--text,#26352d);border-radius:999px;padding:8px 13px;font:inherit;font-size:.82rem;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.trip-checklist-filters button.is-active{background:var(--primary-soft,#e5f1e9);border-color:var(--primary,#39745b);color:var(--primary-strong,#24563e);font-weight:700}
+.trip-checklist-filters button:focus-visible{outline:2px solid var(--primary,#39745b);outline-offset:2px}
