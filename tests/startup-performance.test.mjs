@@ -27,3 +27,10 @@ test("public catalog data is restored from local cache before remote refresh", a
   assert.match(app, /persist\("publicCatalogProducts", liveProducts\)/);
   assert.match(app, /persist\("publicCatalogDestinations", liveDestinations\)/);
 });
+
+test("service worker installation does not precache every lazy route chunk", async () => {
+  const sw = await read("../public/sw.js");
+  assert.doesNotMatch(sw, /\.vite\/manifest\.json/);
+  assert.match(sw, /Install only the minimal shell/);
+  assert.match(sw, /kojachee-shell-v4/);
+});
