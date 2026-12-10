@@ -263,6 +263,8 @@ export default function App() {
   const [saved, setSaved] = useState<number[]>(() => readStore("saved", []));
   const [trips, setTrips] = useState<TripPlan[]>(loadTrips);
   const [packingItems, setPackingItems] = useState<PackingItem[]>(() => readStore<PackingItem[]>("packingItems", defaultPackingItems).map(item => ({ ...item, createdAt: item.createdAt || new Date().toISOString(), updatedAt: item.updatedAt || item.createdAt || new Date().toISOString() })));
+  const [deletedTrips, setDeletedTrips] = useState<{id:string;deletedAt:string}[]>(() => readStore("deletedTrips", []));
+  const [deletedPackingItems, setDeletedPackingItems] = useState<{id:string;deletedAt:string}[]>(() => readStore("deletedPackingItems", []));
   const [plannerCloudUserId, setPlannerCloudUserId] = useState<string | null>(null);
   const [plannerCloudReady, setPlannerCloudReady] = useState(false);
   const [plannerSyncAttempt, setPlannerSyncAttempt] = useState(0);
@@ -332,9 +334,13 @@ export default function App() {
         const remote = await getUserTripPlannerState();
         if (!active) return;
         if (remote) {
-          setTrips(current => mergeUserTripPlannerState(normalizeUserTripPlannerState({trips:current,packingItems:[],savedDestinationIds:[]}),remote).trips);
-          setPackingItems(current => mergeUserTripPlannerState(normalizeUserTripPlannerState({trips:[],packingItems:current,savedDestinationIds:[]}),remote).packingItems);
-          setSaved(current => mergeUserTripPlannerState(normalizeUserTripPlannerState({trips:[],packingItems:[],savedDestinationIds:current}),remote).savedDestinationIds);
+          const localState = normalizeUserTripPlannerState({trips,packingItems,savedDestinationIds:saved,deletedTrips,deletedPackingItems});
+          const mergedState = mergeUserTripPlannerState(localState, remote);
+          setTrips(mergedState.trips);
+          setPackingItems(mergedState.packingItems);
+          setSaved(mergedState.savedDestinationIds);
+          setDeletedTrips(mergedState.deletedTrips);
+          setDeletedPackingItems(mergedState.deletedPackingItems);
         }
         setPlannerCloudUserId(session.user.id);setPlannerCloudReady(true);setPlannerSyncNotice("برنامه‌های سفر و چک‌لیست به حساب کاربری متصل شدند.");
       } catch {
@@ -352,14 +358,14 @@ export default function App() {
     const timeout = window.setTimeout(async () => {
       setPlannerSyncBusy(true);
       try {
-        await saveUserTripPlannerState({trips,packingItems,savedDestinationIds:saved});
+        await saveUserTripPlannerState({trips,packingItems,savedDestinationIds:saved,deletedTrips,deletedPackingItems});
         if (active) setPlannerSyncNotice("آخرین تغییرات سفر و چک‌لیست در حساب کاربری ذخیره شد.");
       } catch {
         if (active) setPlannerSyncNotice("ذخیره ابری انجام نشد؛ نسخه محلی حفظ شد و پس از تغییر بعدی دوباره تلاش می‌شود.");
       } finally { if (active) setPlannerSyncBusy(false); }
     }, 850);
     return ()=>{active=false;window.clearTimeout(timeout);};
-  }, [plannerCloudReady,plannerCloudUserId,trips,packingItems,saved]);
+  }, [plannerCloudReady,plannerCloudUserId,trips,packingItems,saved,deletedTrips,deletedPackingItems]);
 
   useEffect(() => { persist("adminProducts", catalogProducts); }, [catalogProducts]);
 
@@ -452,6 +458,8 @@ export default function App() {
   useEffect(() => { persist("saved", saved); }, [saved]);
   useEffect(() => { persist("tripPlans", trips); }, [trips]);
   useEffect(() => { persist("packingItems", packingItems); }, [packingItems]);
+  useEffect(() => { persist("deletedTrips", deletedTrips); }, [deletedTrips]);
+  useEffect(() => { persist("deletedPackingItems", deletedPackingItems); }, [deletedPackingItems]);
   useEffect(() => {
     const onOnline = () => setOnline(true);
     const onOffline = () => setOnline(false);
@@ -565,7 +573,12 @@ export default function App() {
     setTrips(current => current.map(trip => trip.id === updated.id ? { ...updated, updatedAt: new Date().toISOString() } : trip));
   };
   const changeTripStatus = (id: string) => setTrips(current => current.map(trip => trip.id === id ? { ...trip, status: trip.status === "completed" ? "planning" : "completed", updatedAt: new Date().toISOString() } : trip));
-  const deleteTrip = (id: string) => { setTrips(current => current.filter(trip => trip.id !== id)); setToast("برنامه سفر حذف شد."); };
+  const deleteTrip = (id: string) => {
+    const deletedAt = new Date().toISOString();
+    setTrips(current => current.filter(trip => trip.id !== id));
+    setDeletedTrips(current => [...current.filter(item => item.id !== id), { id, deletedAt }].slice(-2000));
+    setToast("برنامه سفر حذف شد و حذف آن برای همگام‌سازی ثبت شد.");
+  };
   const installApp = async () => {
     if (!installPrompt) return;
     await installPrompt.prompt();
@@ -599,11 +612,15 @@ export default function App() {
     setToast("مورد به دسته «" + category + "» اضافه شد.");
   };
   const togglePackingItem = (id: string) => setPackingItems(current => current.map(item => item.id === id ? { ...item, checked: !item.checked, updatedAt: new Date().toISOString() } : item));
-  const deletePackingItem = (id: string) => setPackingItems(current => current.filter(item => item.id !== id));
+  const deletePackingItem = (id: string) => {
+    const deletedAt = new Date().toISOString();
+    setPackingItems(current => current.filter(item => item.id !== id));
+    setDeletedPackingItems(current => [...current.filter(item => item.id !== id), { id, deletedAt }].slice(-2000));
+  };
   const resetPackingChecks = () => { setPackingItems(current => current.map(item => ({ ...item, checked: false, updatedAt: new Date().toISOString() }))); setToast("علامت‌های چک‌لیست پاک شدند."); };
 
   const exportPersonalBackup = () => {
-    const payload = { format: "kojachee-personal-backup", version: 2, exportedAt: new Date().toISOString(), trips, savedDestinationIds: saved, packingItems };
+    const payload = { format: "kojachee-personal-backup", version: 3, exportedAt: new Date().toISOString(), trips, savedDestinationIds: saved, packingItems, deletedTrips, deletedPackingItems };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -618,13 +635,15 @@ export default function App() {
       const file = input.files?.[0]; if (!file) return;
       if (file.size > 2 * 1024 * 1024) { setToast("حجم فایل پشتیبان بیش از حد مجاز است."); return; }
       try {
-        const payload = JSON.parse(await file.text()) as { format?: string; version?: number; trips?: unknown; savedDestinationIds?: unknown; packingItems?: unknown };
-        if (payload.format !== "kojachee-personal-backup" || ![1, 2].includes(payload.version ?? 0) || !Array.isArray(payload.trips) || !Array.isArray(payload.savedDestinationIds)) throw new Error("Invalid backup schema");
+        const payload = JSON.parse(await file.text()) as { format?: string; version?: number; trips?: unknown; savedDestinationIds?: unknown; packingItems?: unknown; deletedTrips?: unknown; deletedPackingItems?: unknown };
+        if (payload.format !== "kojachee-personal-backup" || ![1, 2, 3].includes(payload.version ?? 0) || !Array.isArray(payload.trips) || !Array.isArray(payload.savedDestinationIds)) throw new Error("Invalid backup schema");
         const allowedDestinations = new Set(catalogDestinations.map(destination => destination.id));
         const normalizedBackup = normalizeUserTripPlannerState({
           trips: payload.trips,
           packingItems: payload.packingItems,
-          savedDestinationIds: payload.savedDestinationIds
+          savedDestinationIds: payload.savedDestinationIds,
+          deletedTrips: payload.deletedTrips,
+          deletedPackingItems: payload.deletedPackingItems
         });
         const importedTrips: TripPlan[] = normalizedBackup.trips.map(trip => ({
           ...trip,
@@ -651,6 +670,8 @@ export default function App() {
         setTrips(current => [...uniqueTrips.filter(trip => !current.some(existing => existing.id === trip.id)), ...current]);
         setSaved(current => Array.from(new Set([...current, ...importedSaved])));
         setPackingItems(current => [...uniquePacking.filter(item => !current.some(existing => existing.id === item.id)), ...current]);
+        setDeletedTrips(current => [...new Map([...current, ...normalizedBackup.deletedTrips].map(item => [item.id, item])).values()].slice(-2000));
+        setDeletedPackingItems(current => [...new Map([...current, ...normalizedBackup.deletedPackingItems].map(item => [item.id, item])).values()].slice(-2000));
         setToast("بازیابی انجام شد؛ " + uniqueTrips.length + " سفر، " + (nextSaved.length - saved.length) + " مقصد و " + uniquePacking.length + " مورد چک‌لیست اضافه شد.");
       } catch { setToast("فایل پشتیبان قابل خواندن نیست یا ساختار معتبری ندارد."); }
     };
