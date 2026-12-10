@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { listSuppliers, saveSupplier, listCustomers, saveCustomer, listContentPages, saveContentPage, listMediaAssets, updateMediaAsset, uploadMediaAsset, listOrders, updateOrderStatus, updateOrderShipping, cancelPendingOrder, listInventoryProducts, listInventoryMovements, createInventoryMovement, getInventoryReorderReport, listFinancialAccounts, saveFinancialAccount, listFinancialTransactions, listExpenses, createFinancialTransaction, recordExpense, recordOrderPayment, listPurchaseOrders, createPurchaseOrder, receivePurchaseOrder, savePublicSiteSettings, type HomeSectionKey, type NavItemKey, type SiteSettings } from "../lib/adminData";
+import { listSuppliers, saveSupplier, listCustomers, saveCustomer, listContentPages, saveContentPage, listMediaAssets, updateMediaAsset, uploadMediaAsset, listOrders, updateOrderStatus, updateOrderShipping, cancelPendingOrder, listInventoryProducts, listInventoryMovements, createInventoryMovement, getInventoryReorderReport, listFinancialAccounts, saveFinancialAccount, listFinancialTransactions, listExpenses, createFinancialTransaction, recordExpense, recordOrderPayment, listPurchaseOrders, listSupplierPurchaseBalances, recordSupplierPayment, createPurchaseOrder, receivePurchaseOrder, savePublicSiteSettings, type HomeSectionKey, type NavItemKey, type SiteSettings } from "../lib/adminData";
 
 type Supplier = { id:string; name:string; phone:string|null; email:string|null; website:string|null; address:string|null; verification_status:"unverified"|"contacted"|"verified"|"rejected"; notes:string|null };
 type Customer = {id:string;profile_id:string|null;full_name:string;phone:string|null;email:string|null;notes:string|null;created_at:string};
@@ -14,6 +14,7 @@ type FinanceTransaction={id:string;account_id:string;direction:"in"|"out";amount
 type Expense={id:string;title:string;category:string;amount_toman:number;expense_date:string;receipt_url:string|null;notes:string|null};
 type PurchaseOrderItem={id:string;product_id:string;quantity_ordered:number;quantity_received:number;unit_cost_toman:number;products?:{name:string;sku:string|null}|null};
 type PurchaseOrder={id:string;supplier_id:string;status:"draft"|"sent"|"partially_received"|"received"|"cancelled";total_toman:number;expected_at:string|null;notes:string|null;created_at:string;suppliers?:{name:string}|null;purchase_order_items:PurchaseOrderItem[]};
+type SupplierPurchaseBalance={purchase_order_id:string;supplier_id:string;supplier_name:string;total_toman:number;paid_toman:number;outstanding_toman:number};
 type PurchaseDraft={supplier_id:string;expected_at:string;notes:string};
 type PurchaseLine={product_id:string;quantity:string;unit_cost_toman:string};
 const emptyPurchase:PurchaseDraft={supplier_id:"",expected_at:"",notes:""};
@@ -66,6 +67,8 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  const [financialTransactions,setFinancialTransactions]=useState<FinanceTransaction[]>([]);
  const [expenses,setExpenses]=useState<Expense[]>([]);
  const [purchaseOrders,setPurchaseOrders]=useState<PurchaseOrder[]>([]);
+ const [supplierPurchaseBalances,setSupplierPurchaseBalances]=useState<SupplierPurchaseBalance[]>([]);
+ const [supplierPaymentDrafts,setSupplierPaymentDrafts]=useState<Record<string,{account_id:string;amount_toman:string;description:string}>>({});
  const [purchaseDraft,setPurchaseDraft]=useState<PurchaseDraft>(emptyPurchase);
  const [purchaseLines,setPurchaseLines]=useState<PurchaseLine[]>([{...emptyPurchaseLine}]);
  const [purchaseReceiptDrafts,setPurchaseReceiptDrafts]=useState<Record<string,string>>({});
@@ -96,9 +99,9 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   const results=await Promise.allSettled([
    listSuppliers(),listCustomers(),listContentPages(),listMediaAssets(),listOrders(),
    listInventoryProducts(),getInventoryReorderReport(),listInventoryMovements(),listFinancialAccounts(),
-   listFinancialTransactions(),listExpenses(),listPurchaseOrders()
+   listFinancialTransactions(),listExpenses(),listPurchaseOrders(),listSupplierPurchaseBalances()
   ]);
-  const [s,c,p,m,o,ip,rr,im,fa,ft,ex,po]=results;
+  const [s,c,p,m,o,ip,rr,im,fa,ft,ex,po,spb]=results;
   const suppliersData=s.status==="fulfilled"?s.value as Supplier[]:[];
   const customersData=c.status==="fulfilled"?c.value as Customer[]:[];
   const pagesData=p.status==="fulfilled"?p.value as Page[]:[];
@@ -111,18 +114,19 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   const transactionsData=ft.status==="fulfilled"?ft.value as FinanceTransaction[]:[];
   const expensesData=ex.status==="fulfilled"?ex.value as Expense[]:[];
   const purchasesData=po.status==="fulfilled"?po.value as PurchaseOrder[]:[];
+  const supplierBalancesData=spb.status==="fulfilled"?spb.value as SupplierPurchaseBalance[]:[];
   setSuppliers(suppliersData);setCustomers(customersData);setPages(pagesData);setMedia(mediaData);
   setOrders(ordersData);setOrderStatus(Object.fromEntries(ordersData.map(order=>[order.id,order.status])));setOrderShippingDraft(Object.fromEntries(ordersData.map(order=>[order.id,String(order.shipping_toman)])));
   setInventoryProducts(inventoryData);setReorderRows(reorderData);setInventoryMovements(movementData);
   setInventoryForm(v=>({...v,product_id:v.product_id||(inventoryData[0]?.id??"")}));
-  setFinancialAccounts(accountsData);setFinancialTransactions(transactionsData);setExpenses(expensesData);setPurchaseOrders(purchasesData);
+  setFinancialAccounts(accountsData);setFinancialTransactions(transactionsData);setExpenses(expensesData);setPurchaseOrders(purchasesData);setSupplierPurchaseBalances(supplierBalancesData);
   setPurchaseDraft(v=>({...v,supplier_id:v.supplier_id||(suppliersData[0]?.id??"")}));
   setPurchaseLines(v=>v.map(line=>({...line,product_id:line.product_id||(inventoryData[0]?.id??"")})));
   setPaymentAccountId(v=>v||(accountsData.find(a=>a.is_active)?.id??""));
   setAccountDraft(v=>({...v,account_type:v.account_type||"bank"}));
   setTransactionDraft(v=>({...v,account_id:v.account_id||(accountsData[0]?.id??"")}));
   setExpenseDraft(v=>({...v,account_id:v.account_id||(accountsData[0]?.id??"")}));
-  const sectionNames=["تأمین‌کنندگان","مشتریان","صفحات محتوا","کتابخانه رسانه","سفارش‌ها","انبار","گزارش سفارش مجدد","دفتر گردش انبار","حساب‌های مالی","تراکنش‌های مالی","هزینه‌ها","خرید و تأمین"];
+  const sectionNames=["تأمین‌کنندگان","مشتریان","صفحات محتوا","کتابخانه رسانه","سفارش‌ها","انبار","گزارش سفارش مجدد","دفتر گردش انبار","حساب‌های مالی","تراکنش‌های مالی","هزینه‌ها","خرید و تأمین","مانده بدهی تأمین‌کنندگان"];
   const failedSections=results.map((result,index)=>result.status==="rejected"?sectionNames[index]:"").filter(Boolean);
   setLoadFailures(failedSections);
   setNotice(failedSections.length?("بارگذاری "+failedSections.length+" بخش از اطلاعات ناموفق بود؛ بخش‌های سالم همچنان در دسترس‌اند. بخش‌های ناموفق: "+failedSections.join("، ")+". داده خالی به معنی نبود رکورد نیست؛ اتصال و مجوزها را بررسی و دوباره بارگذاری کن."):"");
@@ -155,7 +159,18 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   finally{setBusy(false);}
  };
  const savePurchaseForm=async(e:FormEvent)=>{e.preventDefault();if(busy)return;if(!purchaseDraft.supplier_id){setNotice("ابتدا یک تأمین‌کننده ثبت کن.");return;}const items=purchaseLines.map(line=>({product_id:line.product_id,quantity:Math.round(Number(line.quantity)),unit_cost_toman:Math.round(Number(line.unit_cost_toman))}));if(items.some(item=>!item.product_id||!Number.isSafeInteger(item.quantity)||item.quantity<1||!Number.isSafeInteger(item.unit_cost_toman)||item.unit_cost_toman<0)){setNotice("هر ردیف خرید باید کالا، تعداد معتبر و بهای واحد غیرمنفی داشته باشد.");return;}setBusy(true);setNotice("");try{await createPurchaseOrder({supplier_id:purchaseDraft.supplier_id,expected_at:purchaseDraft.expected_at||null,notes:purchaseDraft.notes,items});setPurchaseDraft(v=>({...emptyPurchase,supplier_id:v.supplier_id}));setPurchaseLines([{...emptyPurchaseLine,product_id:inventoryProducts[0]?.id??""}]);setNotice("سفارش خرید ایجاد شد. با ثبت رسید، موجودی انبار افزایش پیدا می‌کند.");await load();}catch(e){setNotice("ایجاد سفارش خرید ناموفق بود: "+errorText(e));}finally{setBusy(false);}};
- const receivePurchaseSelection=async(order:PurchaseOrder)=>{
+ const saveSupplierPayment=async(order:PurchaseOrder,balance:SupplierPurchaseBalance)=>{
+   const draft=supplierPaymentDrafts[order.id]??{account_id:financialAccounts.find(a=>a.is_active)?.id??"",amount_toman:"",description:""};
+   const amount=Number(draft.amount_toman);
+   if(!draft.account_id){setNotice("برای ثبت پرداخت، حساب مالی فعال انتخاب کن.");return;}
+   if(!Number.isSafeInteger(amount)||amount<=0||amount>balance.outstanding_toman){setNotice("مبلغ پرداخت باید عدد صحیح، مثبت و حداکثر برابر مانده بدهی سفارش باشد.");return;}
+   if(!window.confirm("پرداخت "+money(amount)+" به "+balance.supplier_name+" از حساب انتخاب‌شده ثبت شود؟"))return;
+   setBusy(true);setNotice("");
+   try{const remaining=await recordSupplierPayment({purchase_order_id:order.id,account_id:draft.account_id,amount_toman:amount,description:draft.description});setSupplierPaymentDrafts(v=>({...v,[order.id]:{...draft,amount_toman:"",description:""}}));setNotice("پرداخت تأمین‌کننده به‌صورت اتمیک در دفتر مالی ثبت شد. مانده بدهی این سفارش: "+money(remaining)+".");await load();}
+   catch(e){setNotice("ثبت پرداخت تأمین‌کننده ناموفق بود: "+errorText(e));}
+   finally{setBusy(false);}
+  };
+  const receivePurchaseSelection=async(order:PurchaseOrder)=>{
   const items=order.purchase_order_items.map(item=>({purchase_order_item_id:item.id,quantity:Number(purchaseReceiptDrafts[item.id]??0)})).filter(item=>item.quantity>0);
   if(!items.length){setNotice("برای ثبت رسید، مقدار دریافتی حداقل یک قلم را وارد کن.");return;}
   const invalid=items.some(receipt=>{const line=order.purchase_order_items.find(item=>item.id===receipt.purchase_order_item_id);return !line||!Number.isSafeInteger(receipt.quantity)||receipt.quantity<=0||receipt.quantity>line.quantity_ordered-line.quantity_received;});
