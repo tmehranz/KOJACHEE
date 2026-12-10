@@ -8,6 +8,7 @@ import {
   X, Tent, Route, Upload, ChartNoAxesCombined
 } from "lucide-react";
 import { destinations, products, toman } from "./data";
+import { CustomerAccountModal } from "./components/PublicModals";
 const AdminAuthGate = lazy(() => import("./components/AdminAuthGate"));
 const AdminConsole = lazy(() => import("./components/AdminConsole"));
 const MapExplorer = lazy(() => import("./components/MapExplorer"));
@@ -18,7 +19,7 @@ const DestinationModal = lazy(() => import("./components/PublicModals").then(mod
 const ProductModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.ProductModal })));
 const CartModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.CartModal })));
 const CheckoutModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.CheckoutModal })));
-const CustomerAccountModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.CustomerAccountModal })));
+
 const ModuleModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.ModuleModal })));
 import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, listPublishedContentPages, getPublishedContentPage, getUserTripPlannerState, saveUserTripPlannerState, listUserTripPlannerHistory, restoreUserTripPlannerHistory, type UserTripPlannerHistoryEntry, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
 import { buildMainAppTabUrl, isValidDateRange, isValidIsoDate, matchesSearch, normalizePackingTitle, resolveMainAppTab } from "./lib/app-utils";
@@ -743,7 +744,7 @@ export default function App() {
       <div className={"connection-state " + (online ? "is-online" : "is-offline")} title={online ? "اتصال اینترنت برقرار است" : "اتصال اینترنت قطع است"}>{online ? <Wifi size={15}/> : <WifiOff size={15}/>}<span>{online ? "آنلاین" : "آفلاین"}</span></div>
       {installPrompt && <button className="installbtn" onClick={installApp}><Download size={16}/> نصب اپ</button>}
       <button className="stafflink" onClick={() => go("management")}>مدیریت کسب‌وکار</button>
-      {!siteSettings.maintenanceMode && <button className="accountbtn" type="button" onClick={() => setAccountOpen(true)}><Users size={18}/>حساب من</button>}
+      {!siteSettings.maintenanceMode && <button className="accountbtn" type="button" aria-haspopup="dialog" aria-expanded={accountOpen} aria-controls="kojachee-customer-account" onClick={() => { setMenu(false); setAccountOpen(true); }}><Users size={18}/>حساب من</button>}
       {!siteSettings.maintenanceMode && siteSettings.enableStore && publicProductsLive && publicProducts.some(product => (product.stockQuantity ?? 0) > 0) && <button className="cartbtn" onClick={() => { go("store"); setCartOpen(true); }} aria-label={"سبد خرید، " + count + " کالا"}><ShoppingBag size={19}/>{count > 0 && <i>{count}</i>}</button>}
     </header>
     {menu && <div className="menupanel" role="menu">{visibleNav.map(item => <button key={item.id} role="menuitem" onClick={() => go(item.id)}><item.icon size={18}/>{item.label}</button>)}<button role="menuitem" onClick={() => go("management")}><ShieldCheck size={18}/>پنل مدیریت</button></div>}
@@ -855,7 +856,7 @@ export default function App() {
     {selectedProduct !== null && <Suspense fallback={<div className="modalback" role="status"><section className="empty">در حال آماده‌سازی…</section></div>}><ProductModal product={publicProducts.find(product => product.id === selectedProduct)!} live={publicProductsLive} available={(publicProducts.find(product => product.id === selectedProduct)?.stockQuantity ?? 0) > 0} close={() => setSelectedProduct(null)} add={() => { setCart(current => ({ ...current, [selectedProduct]: (current[selectedProduct] || 0) + 1 })); setSelectedProduct(null); setToast("محصول به سبد خرید اضافه شد."); }}/></Suspense>}
     {cartOpen && <Suspense fallback={<div className="modalback" role="status"><section className="empty">در حال آماده‌سازی…</section></div>}><CartModal items={publicProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} live={publicProductsLive} shippingFee={shippingTotal} change={(id, delta) => setCart(current => ({ ...current, [id]: Math.min(publicProducts.find(product => product.id === id)?.stockQuantity ?? 0, 20, Math.max(0, (current[id] || 0) + delta)) }))} total={total} checkout={() => { setCartOpen(false); setCheckoutOpen(true); }} close={() => setCartOpen(false)} clear={() => { setCart({}); setCartOpen(false); setToast("سبد خرید پاک شد."); }}/></Suspense>}
     {checkoutOpen && <Suspense fallback={<div className="modalback" role="status"><section className="empty">در حال آماده‌سازی…</section></div>}><CheckoutModal items={publicProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} shippingFee={shippingTotal} close={() => setCheckoutOpen(false)} onSuccess={orderNumber => { setCheckoutOpen(false); setCart({}); setToast("سفارش شماره "+orderNumber+" با موفقیت ثبت شد."); }}/></Suspense>}
-    {accountOpen && <Suspense fallback={<div className="modalback" role="status"><section className="empty">در حال آماده‌سازی…</section></div>}><CustomerAccountModal close={() => setAccountOpen(false)}/></Suspense>}
+    {accountOpen && <CustomerAccountModal close={() => setAccountOpen(false)}/>}
     {selectedModule && <Suspense fallback={<div className="modalback" role="status"><section className="empty">در حال آماده‌سازی…</section></div>}><ModuleModal module={adminModules.find(item => item.name === selectedModule)!} close={() => setSelectedModule(null)}/></Suspense>}
     {toast && <div className="toast" role="status">{toast}</div>}
     {(!siteSettings.maintenanceMode || tab === "management") && <nav className="bottomnav" aria-label="ناوبری اصلی">{visibleNav.map(item => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => go(item.id)} aria-current={tab === item.id ? "page" : undefined}><item.icon size={20}/><span>{item.label}</span></button>)}</nav>}
