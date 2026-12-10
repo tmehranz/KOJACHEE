@@ -112,10 +112,12 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const [editTransport, setEditTransport] = useState(trip.transportMode);
   const [checklistTitle, setChecklistTitle] = useState("");
   const [checklistCategory, setChecklistCategory] = useState("ضروری");
+  const [checklistStatusFilter, setChecklistStatusFilter] = useState<"all" | "have" | "missing">("all");
   const activities = trip.activities || [];
   const members = trip.members || [];
   const checklist = trip.checklist || [];
   const checklistDone = checklist.filter(item => item.checked).length;
+  const filteredChecklist = checklist.filter(item => checklistStatusFilter === "all" || (checklistStatusFilter === "have" ? item.checked : !item.checked));
   const checklistCategories = ["ضروری", "پوشاک", "کمپ و خواب", "آشپزی", "ایمنی", "متفرقه"];
   const expenses = trip.expenses || [];
   const activityCost = activities.reduce((sum, item) => sum + item.cost, 0);
@@ -300,10 +302,15 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
               <select aria-label="دسته چک‌لیست سفر" value={checklistCategory} onChange={event => setChecklistCategory(event.target.value)}>{checklistCategories.map(item => <option key={item}>{item}</option>)}</select>
               <button type="submit" className="primary"><Plus size={15}/>افزودن</button>
             </form>
-            {checklist.length ? <div className="trip-checklist-items">{checklist.map(item => <div className={"trip-checklist-item " + (item.checked ? "is-checked" : "")} key={item.id}>
+            {checklist.length ? <><div className="trip-checklist-filters" role="group" aria-label="فیلتر وضعیت وسایل">
+              <button type="button" className={checklistStatusFilter === "all" ? "is-active" : ""} aria-pressed={checklistStatusFilter === "all"} onClick={() => setChecklistStatusFilter("all")}>همه ({checklist.length})</button>
+              <button type="button" className={checklistStatusFilter === "have" ? "is-active" : ""} aria-pressed={checklistStatusFilter === "have"} onClick={() => setChecklistStatusFilter("have")}>داریمش ({checklistDone})</button>
+              <button type="button" className={checklistStatusFilter === "missing" ? "is-active" : ""} aria-pressed={checklistStatusFilter === "missing"} onClick={() => setChecklistStatusFilter("missing")}>نداریمش ({checklist.length - checklistDone})</button>
+            </div>
+            {filteredChecklist.length ? <div className="trip-checklist-items">{filteredChecklist.map(item => <div className={"trip-checklist-item " + (item.checked ? "is-checked" : "")} key={item.id}>
               <label><input type="checkbox" checked={item.checked} onChange={() => toggleChecklistItem(item.id)}/><span><b>{item.title}</b><small className={"trip-checklist-category trip-checklist-category-" + Math.max(0, checklistCategories.indexOf(item.category))}>{item.category}</small><small>آخرین تغییر: {new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.updatedAt))}</small></span></label>
               <button type="button" aria-label="حذف مورد چک‌لیست" onClick={() => deleteChecklistItem(item.id)}><X size={14}/></button>
-            </div>)}</div> : <p className="trip-detail-empty">چک‌لیست اختصاصی این سفر خالی است؛ وسایل و کارهای موردنیاز را اضافه کن.</p>}
+            </div>)}</div> : <p className="trip-detail-empty">{checklistStatusFilter === "have" ? "هنوز موردی در وضعیت داریمش نیست." : "همه موارد این فیلتر وضعیت ندارند."}</p>}</> : <p className="trip-detail-empty">چک‌لیست اختصاصی این سفر خالی است؛ وسایل و کارهای موردنیاز را اضافه کن.</p>}
       </section>}
       {activeWorkspaceTab === "overview" && <section className="trip-overview-panel">
         <div className="trip-budget-head"><div><span className="eyebrow">خلاصه سفر</span><b>وضعیت کلی این سفر</b></div><Backpack size={20}/></div>
