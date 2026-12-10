@@ -195,3 +195,10 @@ test("schedule, tasks, bookings and route share editable source records", () => 
 test("checklist items can be edited and backup summarizes every persisted module", () => {
   for (const marker of ["updateChecklistItem", "editingChecklistId", "نام وسیله / محصول", "planner-backup-stats", "کارها و یادآورها", "رزروها و اقامت", "دانلود پشتیبان کامل"]) assert.ok(planner.includes(marker), "missing checklist/backup feature: "+marker);
 });
+
+
+test("trip tasks persist priority and expose actionable overdue/open/done filters", () => {
+  assert.ok(sync.includes('priority: "low" | "normal" | "high" | "urgent"'));
+  assert.ok(sync.includes('item.priority as TripTask["priority"] : "normal"'));
+  for (const marker of ["taskPriority", "filteredTasks", "overdueTaskCount", "عقب‌افتاده", "اولویت زیاد", "editingTaskId"]) assert.ok(planner.includes(marker), "missing task-management capability: "+marker);
+});
