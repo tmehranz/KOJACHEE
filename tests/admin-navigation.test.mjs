@@ -113,3 +113,11 @@ test("saving an admin section merges only that section into the latest central s
   assert.ok(admin.includes("onChange({ ...settings, ...pickSettings(savedSettings, keys) } as SiteSettings)"));
   assert.ok(admin.includes("فقط تنظیمات بخش"));
 });
+
+test("back navigation falls back to the stored previous app tab when browser history state is unavailable", () => {
+  assert.ok(app.includes("window.history.state?.kojacheeInternal === true"));
+  assert.ok(app.includes("const previous = stack[stack.length - 2]"));
+  assert.ok(app.includes("const nextStack = stack.slice(0, -1)"));
+  assert.ok(app.includes("kojacheeInternal: true"));
+  assert.ok(admin.includes("kojacheeInternal:true"));
+});
