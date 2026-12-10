@@ -101,7 +101,7 @@ test("trip, participant, expense, activity and checklist records retain audit ti
 
 test("local and cloud persistence normalize older trip records and keep advanced fields", () => {
   assert.ok(app.includes("normalizeUserTripPlannerState({ trips: modern }).trips"));
-  assert.ok(app.includes("saveUserTripPlannerState({trips,packingItems,savedDestinationIds:saved})"));
+  assert.ok(app.includes("saveUserTripPlannerState({trips,packingItems,savedDestinationIds:saved,deletedTrips,deletedPackingItems})"));
   assert.ok(app.includes("updateTrip={updateTrip}"));
   assert.ok(app.includes("const updateTrip = (updated: TripPlan)"));
 });
