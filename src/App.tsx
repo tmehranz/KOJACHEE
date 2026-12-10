@@ -559,7 +559,7 @@ export default function App() {
               if (!rawActivity || typeof rawActivity !== "object") return [];
               const activity = rawActivity as Record<string, unknown>;
               if (typeof activity.title !== "string" || !activity.title.trim() || typeof activity.date !== "string" || !isValidIsoDate(activity.date)) return [];
-              return [{ id: typeof activity.id === "string" ? activity.id.slice(0, 100) : "activity-import-" + Math.random().toString(36).slice(2), title: activity.title.trim().slice(0, 120), date: activity.date, time: typeof activity.time === "string" && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(activity.time) ? activity.time : "", cost: Number.isSafeInteger(activity.cost) && Number(activity.cost) >= 0 ? Number(activity.cost) : 0, category: typeof activity.category === "string" ? activity.category.slice(0, 60) : "بازدید", notes: typeof activity.notes === "string" ? activity.notes.slice(0, 300) : "", done: activity.done === true }];
+              return [{ id: typeof activity.id === "string" ? activity.id.slice(0, 100) : "activity-import-" + Math.random().toString(36).slice(2), title: activity.title.trim().slice(0, 120), date: activity.date, time: typeof activity.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(activity.time) ? activity.time : "", cost: Number.isSafeInteger(activity.cost) && Number(activity.cost) >= 0 ? Number(activity.cost) : 0, category: typeof activity.category === "string" ? activity.category.slice(0, 60) : "بازدید", notes: typeof activity.notes === "string" ? activity.notes.slice(0, 300) : "", done: activity.done === true }];
             }) : [],
             createdAt: typeof item.createdAt === "string" ? item.createdAt : new Date().toISOString()
           }];
