@@ -123,6 +123,7 @@ export async function downloadOfflineTilePack(options: {
   const progress: TileDownloadProgress = { completed: 0, total: urls.length, bytes: 0, cached: 0, failed: 0 };
   let cursor = 0;
   let exceeded = false;
+  const newlyCachedUrls: string[] = [];
   const worker = async () => {
     while (true) {
       const index = cursor++;
@@ -148,6 +149,7 @@ export async function downloadOfflineTilePack(options: {
             throw new Error("حجم دانلود از سقف ایمن ۴۸ مگابایت عبور کرد؛ سطح بزرگ‌نمایی را کاهش بده.");
           }
           await cache.put(request, response);
+          newlyCachedUrls.push(url);
           progress.bytes += blob.size;
         }
       } catch (error) {
@@ -162,7 +164,12 @@ export async function downloadOfflineTilePack(options: {
   try {
     await Promise.all(Array.from({ length: Math.min(OFFLINE_TILE_CONCURRENCY, urls.length) }, () => worker()));
   } catch (error) {
+    await Promise.all(newlyCachedUrls.map(url => cache.delete(url)));
     throw error;
+  }
+  if (progress.failed > 0) {
+    await Promise.all(newlyCachedUrls.map(url => cache.delete(url)));
+    throw new Error(`دانلود بسته کامل نشد؛ ${progress.failed} کاشی ناموفق بود. بسته ناقص ذخیره نشد؛ دوباره تلاش کن.`);
   }
   if (progress.bytes === 0 && progress.cached === 0) throw new Error("دانلود کاشی‌های نقشه انجام نشد؛ اتصال اینترنت یا دسترسی سرویس نقشه را بررسی کن.");
   const pack: OfflineTilePack = {
