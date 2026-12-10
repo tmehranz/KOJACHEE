@@ -2327,3 +2327,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .trip-route-stop-number{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:50%;background:var(--primary-soft,#e9f2ec);color:var(--primary,#39745b);font-weight:700}
 .trip-task-shortcuts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 @media(max-width:700px){.planner-main-tabs{top:54px;margin-inline:-8px;padding-inline:8px}.planner-main-tabs button{font-size:.8rem;padding:8px 10px}.trip-route-stop{align-items:flex-start}}
+
+.planner-finance-tabs{display:flex;gap:8px;margin:10px 0 16px}
+.planner-finance-tabs button{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid var(--line,#e5e7eb);border-radius:11px;background:var(--card,#fff);color:var(--text,#26352d);font:inherit;cursor:pointer}
+.planner-finance-tabs button.active{background:var(--primary-soft,#e9f2ec);border-color:var(--primary,#39745b);color:var(--primary,#285d43);font-weight:700}
