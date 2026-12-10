@@ -5,9 +5,10 @@ import { readFile } from "node:fs/promises";
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("product profitability report provides guarded ABC classification and decision metrics", async () => {
-  const [migration, refinement, helper, component, operations, styles] = await Promise.all([
+  const [migration, refinement, reorderThreshold, helper, component, operations, styles] = await Promise.all([
     read("../supabase/migrations/20261210120008_product_profitability_abc_analysis.sql"),
     read("../supabase/migrations/20261210120009_refine_abc_classification_and_cost_coverage.sql"),
+    read("../supabase/migrations/20261210120010_use_configured_reorder_threshold_in_profitability.sql"),
     read("../src/lib/adminProductProfitability.ts"),
     read("../src/components/AdminProductProfitability.tsx"),
     read("../src/components/AdminOperations.tsx"),
@@ -33,6 +34,7 @@ test("product profitability report provides guarded ABC classification and decis
   assert.ok(component.includes("[30, 90, 365]"));
   assert.ok(component.includes("اقدام پیشنهادی"));
   assert.ok(component.includes("تکمیل سوابق بهای خرید"));
+  assert.ok(component.includes("row.reorder_threshold"));
   assert.ok(operations.includes("AdminProductProfitability"));
   assert.ok(styles.includes(".admin-profitability-table"));
   assert.ok(styles.includes("@media(max-width:900px)"));
