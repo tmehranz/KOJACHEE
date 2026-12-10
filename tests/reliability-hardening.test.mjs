@@ -45,6 +45,17 @@ test("map runtime fallback CDNs are included in the offline runtime cache allowl
   assert.match(sw, /url\.pathname\.includes\("\/maplibre-gl@6\.21\.0\/"\)/);
 });
 
+test("legacy saved palettes are migrated to the requested luxury palette on startup", async () => {
+  const app = await read("../src/App.tsx");
+  assert.match(app, /luxuryBackground: "#080d0c"/);
+  assert.match(app, /luxuryPanel: "#142820"/);
+  assert.match(app, /goldTone: "#e0bd72"/);
+  assert.match(app, /forestTabTone: "#237b54"/);
+  assert.match(app, /function normalizeSiteSettings\(input: Partial<SiteSettings> = \{\}\)/);
+  assert.match(app, /setSiteSettings\(normalizeSiteSettings\(remote\)\)/);
+  assert.match(app, /normalizeSiteSettings\(readStore<Partial<SiteSettings>>\("siteSettings", \{\}\)\)/);
+});
+
 test("dark luxury theme is consistent across browser chrome and installed PWA metadata", async () => {
   const html = await read("../index.html");
   const manifest = await read("../public/manifest.webmanifest");
