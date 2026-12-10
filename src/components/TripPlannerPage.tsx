@@ -13,7 +13,15 @@ function localDate(): string {
 }
 function makeId(): string { return "activity-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8); }
 function parseTomanInput(value: string): number { const normalized = value.replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).replace(/[٬,،\s]/g, ""); return normalized ? Number(normalized) : 0; }
-function isValidDateRange(start: string, end: string): boolean { const valid = (value: string) => !value || /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(value + "T00:00:00").toISOString().slice(0, 10) === value; return valid(start) && valid(end) && !(start && end && start > end); }
+function isValidDateRange(start: string, end: string): boolean {
+  const valid = (value: string) => {
+    if (!value) return true;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(value + "T00:00:00");
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  };
+  return valid(start) && valid(end) && !(start && end && start > end);
+}
 function PageTitle({ eyebrow, title, desc }: { eyebrow: string; title: string; desc: string }) {
   return <div className="pagetitle"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{desc}</p></div>;
 }
