@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("inventory cost report derives weighted cost from received purchase ledger entries", async () => {
-  const [data, operations, migration, styles] = await Promise.all([
+  const [data, operations, migration, tieBreakMigration, styles] = await Promise.all([
     read("../src/lib/adminData.ts"),
     read("../src/components/AdminOperations.tsx"),
     read("../supabase/migrations/20261210120002_inventory_cost_report.sql"),
