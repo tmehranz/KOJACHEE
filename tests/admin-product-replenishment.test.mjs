@@ -33,7 +33,8 @@ test("smart replenishment uses delivered demand, committed inbound stock and per
   assert.ok(component.includes("ذخیره پارامترها"));
   assert.ok(component.includes("حداقل مقدار سفارش"));
   assert.ok(component.includes("مضرب بسته‌بندی"));
-  assert.ok(component.includes("سفارش قطعی نیست"));
+  assert.ok(component.includes("نه سفارش قطعی"));
+  assert.ok(migration.includes("ceil(greatest(m.raw_qty, m.moq)::numeric / m.order_multiple)"));
   assert.ok(operations.includes("<AdminProductReplenishment />"));
   assert.ok(styles.includes(".admin-product-replenishment"));
   assert.ok(styles.includes("@media(max-width:520px)"));
