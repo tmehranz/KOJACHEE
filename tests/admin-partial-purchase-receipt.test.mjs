@@ -14,7 +14,7 @@ test("purchase orders support partial receipt quantities per line without over-r
   assert.match(data, /export async function receivePurchaseOrder/);
   assert.match(operations, /purchaseReceiptDrafts/);
   assert.match(operations, /receivePurchaseSelection/);
-  assert.match(operations, /quantity>line\.quantity_ordered-line\.quantity_received/);
+  assert.match(operations, /!Number\.isSafeInteger\(receipt\.quantity\)/);\n  assert.match(operations, /receipt\.quantity>line\.quantity_ordered-line\.quantity_received/);
   assert.match(operations, /ثبت رسید مقدار واردشده/);
   assert.match(operations, /دریافت این مرحله/);
   assert.match(operations, /رسید مرحله‌ای ثبت شد/);
