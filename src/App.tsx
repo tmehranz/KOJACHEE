@@ -11,7 +11,7 @@ import { destinations, products, toman } from "./data";
 const AdminAuthGate = lazy(() => import("./components/AdminAuthGate"));
 const AdminConsole = lazy(() => import("./components/AdminConsole"));
 const MapExplorer = lazy(() => import("./components/MapExplorer"));
-import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, listPublishedContentPages, getPublishedContentPage, getMyOrders, cancelPendingOrder, savePublicSiteSettings, getUserTripPlannerState, saveUserTripPlannerState, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
+import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, listPublishedContentPages, getPublishedContentPage, getMyOrders, cancelPendingOrder, getUserTripPlannerState, saveUserTripPlannerState, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
 import { buildMainAppTabUrl, isValidDateRange, isValidIsoDate, matchesSearch, normalizePackingTitle, resolveMainAppTab } from "./lib/app-utils";
 import { mergeUserTripPlannerState, normalizeUserTripPlannerState } from "./lib/planner-sync";
 
@@ -986,5 +986,3 @@ function ModuleModal({ module, close }: { module: { name: string; text: string; 
 function Stat({ icon: Icon, label, value }: { icon: typeof Package; label: string; value: string }) {
   return <div className="stat"><Icon/><small>{label}</small><b>{value}</b></div>;
 }
-
-function AdminConsole({ settings, onChange, products: catalog, onProductsChange, destina
