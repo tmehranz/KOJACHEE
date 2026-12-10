@@ -220,11 +220,11 @@ test("touch long press selects a geographic point with movement cancellation and
   assert.ok(map.includes('canvasContainer.removeEventListener("pointercancel",onPointerEnd)'));
 });
 
-test("map POI markers are viewport-bounded and capped to protect pan and zoom performance", () => {
-  assert.ok(map.includes('const bounds=map.getBounds();const center=map.getCenter();const zoom=map.getZoom()'));
-  assert.ok(map.includes('const deviceMarkerCap=deviceMemoryGb<=2?120:deviceMemoryGb<=4?200:280'));
-  assert.ok(map.includes('Math.min(deviceMarkerCap,zoom<8?80:zoom<11?160:280)'));
-  assert.ok(map.includes('visiblePlaces.filter(place=>Number.isFinite(Number(place.latitude))'));
-  assert.ok(map.includes('candidates.slice(0,maxMarkers)'));
-  assert.ok(map.includes('map.on("moveend",renderMarkers);map.on("zoomend",renderMarkers)'));
+test("map POIs use native GeoJSON clustering to reduce per-marker DOM overhead", () => {
+  assert.ok(map.includes('cluster:true,clusterMaxZoom:13,clusterRadius:48'));
+  assert.ok(map.includes('id:clusterLayer,type:"circle",source:sourceId'));
+  assert.ok(map.includes('id:pointLayer,type:"circle",source:sourceId'));
+  assert.ok(map.includes('visiblePlacesRef.current=visiblePlaces'));
+  assert.ok(map.includes('visiblePlacesRef.current.find(item=>item.id===id)'));
+  assert.ok(!map.includes('const renderMarkers=()=>{'));
 });
