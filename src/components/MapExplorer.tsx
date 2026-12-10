@@ -214,6 +214,12 @@ const mapReportTypes=[
 ] as const;
 const defaultMapPalette={background:"#f3f1e7",water:"#b9d8d1",green:"#d7e5c8",road:"#e4c69a",majorRoad:"#c98e55",building:"#e8dfd0",text:"#385446",halo:"#f8f6ed"} as const;
 let neshanSdkPromise:Promise<any>|null=null;
+function withMapLoadTimeout<T>(promise:Promise<T>,milliseconds:number,message:string,onTimeout?:()=>void):Promise<T>{
+  return new Promise((resolve,reject)=>{
+    const timer=window.setTimeout(()=>{onTimeout?.();reject(new Error(message));},milliseconds);
+    promise.then(value=>{window.clearTimeout(timer);resolve(value);},error=>{window.clearTimeout(timer);reject(error);});
+  });
+}
 function ensureMapLibreCss():Promise<void>{
   const id="kojachee-maplibre-core-css";let link=document.getElementById(id) as HTMLLinkElement|null;
   if(link?.sheet)return Promise.resolve();
@@ -249,7 +255,7 @@ function loadNeshanMapSdk():Promise<any>{
       }
     });
   }
-  return neshanSdkPromise;
+  return withMapLoadTimeout(neshanSdkPromise,12000,"مهلت بارگذاری نقشه نشان تمام شد؛ نقشه را دوباره باز کن یا از نقشه پایه استفاده کن.",()=>{neshanSdkPromise=null;});
 }
 function ensureIsochroneLayers(map:any){
   if(!map.getSource("kojachee-isochrone"))map.addSource("kojachee-isochrone",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
@@ -831,7 +837,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       try{
         const mapLibreModuleUrl="https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.mjs";
         await ensureMapLibreCss();
-        const lib=useNeshanMap?await loadNeshanMapSdk():await import(/* @vite-ignore */ mapLibreModuleUrl);
+        const lib=useNeshanMap?await loadNeshanMapSdk():await withMapLoadTimeout(import(/* @vite-ignore */ mapLibreModuleUrl),12000,"مهلت بارگذاری موتور نقشه تمام شد؛ سایر بخش‌های کجاچی همچنان قابل استفاده‌اند.");
         if(cancelled||!mapElement.current)return;
         mapLibrary.current=lib;
         const map=new lib.Map({
