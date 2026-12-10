@@ -75,7 +75,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
       const reader = new FileReader(); reader.onload = () => { if (typeof reader.result === "string") update("logoUrl", reader.result); setNotice("لوگو در همین مرورگر ذخیره شد."); }; reader.readAsDataURL(file);
     }; input.click();
   };
-  type StringSettingKey = { [K in keyof SiteSettings]: SiteSettings[K] extends string ? K : never }[keyof SiteSettings];
+  type StringSettingKey = Exclude<{ [K in keyof SiteSettings]: SiteSettings[K] extends string ? K : never }[keyof SiteSettings], undefined>;
   const field = (label: string, key: StringSettingKey, multiline = false, hint = "") => <label className="admin-field"><span>{label}</span>{multiline ? <textarea value={settings[key]} onChange={e => update(key, e.target.value)} rows={3}/> : <input value={settings[key]} onChange={e => update(key, e.target.value)}/ >}{hint && <small>{hint}</small>}</label>;
   return <section className="admin-console">
     <div className="admin-console-head"><div><span className="eyebrow">مدیریت قابل ویرایش</span><h2>مرکز فرمان کجاچی</h2><p>کنترل هویت برند، ظاهر، صفحه اصلی، محصولات، مقصدها، نقشه، رسانه، عملیات و تنظیمات مرکزی.</p></div><div className="admin-console-head-actions"><span className="admin-demo-badge">ADMIN AUTHENTICATED</span><button className="admin-action" type="button" onClick={()=>void saveCentralSettings()} disabled={savingSettings}>{savingSettings?"در حال ذخیره…":"ذخیره تنظیمات مرکزی"}</button></div></div>
