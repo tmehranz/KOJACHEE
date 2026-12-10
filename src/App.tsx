@@ -20,7 +20,7 @@ const CartModal = lazy(() => import("./components/PublicModals").then(module => 
 const CheckoutModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.CheckoutModal })));
 const CustomerAccountModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.CustomerAccountModal })));
 const ModuleModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.ModuleModal })));
-import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, listPublishedContentPages, getPublishedContentPage, getUserTripPlannerState, saveUserTripPlannerState, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
+import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, listPublishedContentPages, getPublishedContentPage, getUserTripPlannerState, saveUserTripPlannerState, listUserTripPlannerHistory, restoreUserTripPlannerHistory, type UserTripPlannerHistoryEntry, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
 import { buildMainAppTabUrl, isValidDateRange, isValidIsoDate, matchesSearch, normalizePackingTitle, resolveMainAppTab } from "./lib/app-utils";
 import { mergeUserTripPlannerState, normalizeUserTripPlannerState } from "./lib/planner-sync";
 
@@ -272,6 +272,8 @@ export default function App() {
   const [plannerSyncAttempt, setPlannerSyncAttempt] = useState(0);
   const [plannerSyncBusy, setPlannerSyncBusy] = useState(false);
   const [plannerSyncNotice, setPlannerSyncNotice] = useState("برنامه‌ها و چک‌لیست در این دستگاه ذخیره می‌شوند.");
+  const [plannerHistory, setPlannerHistory] = useState<UserTripPlannerHistoryEntry[]>([]);
+  const [plannerHistoryLoading, setPlannerHistoryLoading] = useState(false);
   const [packingTitle, setPackingTitle] = useState("");
   const [packingCategory, setPackingCategory] = useState("ضروری");
   const [tripTitle, setTripTitle] = useState("");
@@ -345,6 +347,7 @@ export default function App() {
           setDeletedPackingItems(mergedState.deletedPackingItems);
         }
         setPlannerCloudUserId(session.user.id);setPlannerCloudReady(true);setPlannerSyncNotice("برنامه‌های سفر و چک‌لیست به حساب کاربری متصل شدند.");
+        void listUserTripPlannerHistory().then(setPlannerHistory).catch(() => setPlannerHistory([]));
       } catch {
         if (active) { setPlannerCloudUserId(session.user.id);setPlannerCloudReady(false);setPlannerSyncNotice("همگام‌سازی ابری در دسترس نیست؛ اطلاعات محلی حفظ شده‌اند. برای تلاش مجدد بزن."); }
       }
@@ -353,6 +356,25 @@ export default function App() {
     const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{queueMicrotask(()=>{void syncSession(session);});});
     return ()=>{active=false;subscription.unsubscribe();};
   }, [plannerSyncAttempt]);
+
+  const restorePlannerHistory = async (version: number) => {
+    if (!window.confirm("نسخه انتخاب‌شده جایگزین اطلاعات فعلی سفر و چک‌لیست شود؟ نسخه فعلی نیز در تاریخچه نگهداری می‌شود.")) return;
+    setPlannerHistoryLoading(true);
+    try {
+      const restored = await restoreUserTripPlannerHistory(version);
+      setTrips(restored.trips);
+      setPackingItems(restored.packingItems);
+      setSaved(restored.savedDestinationIds);
+      setDeletedTrips(restored.deletedTrips);
+      setDeletedPackingItems(restored.deletedPackingItems);
+      setPlannerHistory(await listUserTripPlannerHistory());
+      setPlannerSyncNotice("نسخه " + version + " با موفقیت بازیابی شد.");
+    } catch (error) {
+      setPlannerSyncNotice(error instanceof Error ? error.message : "بازیابی نسخه قبلی انجام نشد.");
+    } finally {
+      setPlannerHistoryLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (!plannerCloudReady || !plannerCloudUserId) return;
@@ -752,6 +774,7 @@ export default function App() {
         plannerSyncBusy={plannerSyncBusy} plannerSyncNotice={plannerSyncNotice}
         openAccount={() => setAccountOpen(true)} retrySync={() => setPlannerSyncAttempt(value => value + 1)}
         exportBackup={exportPersonalBackup} importBackup={importPersonalBackup}
+        plannerHistory={plannerHistory} plannerHistoryLoading={plannerHistoryLoading} restoreHistory={restorePlannerHistory}
         packingItems={packingItems} packingCategories={packingCategories}
         packingTitle={packingTitle} setPackingTitle={setPackingTitle}
         packingCategory={packingCategory} setPackingCategory={setPackingCategory}
