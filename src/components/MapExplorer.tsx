@@ -776,7 +776,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     setAirQualityLoading(true);setAirQualityOpen(true);
     try{
       const params=new URLSearchParams({latitude:String(center.lat),longitude:String(center.lon),current:"us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide",timezone:"auto"});
-      const response=await fetch("https://air-quality-api.open-meteo.com/v1/air-quality?"+params.toString(),{headers:{Accept:"application/json"}});
+      const response=await fetch("https://air-quality-api.open-meteo.com/v1/air-quality?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8000)});
       if(!response.ok)throw new Error(response.status===429?"سرویس کیفیت هوا موقتاً محدود شده است.":"داده کیفیت هوا در دسترس نیست.");
       const result=await response.json();const current=result.current||{};
       setAirQuality({aqi:Number.isFinite(Number(current.us_aqi))?Number(current.us_aqi):null,pm25:Number.isFinite(Number(current.pm2_5))?Number(current.pm2_5):null,pm10:Number.isFinite(Number(current.pm10))?Number(current.pm10):null,ozone:Number.isFinite(Number(current.ozone))?Number(current.ozone):null,no2:Number.isFinite(Number(current.nitrogen_dioxide))?Number(current.nitrogen_dioxide):null,time:String(current.time||new Date().toISOString())});
@@ -813,7 +813,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       }catch{/* Open reverse geocoder fallback. */}
     }
     try{
-      const response=await fetch("https://photon.komoot.io/reverse?"+new URLSearchParams({lat:String(point.lat),lon:String(point.lon),lang:"fa"}).toString(),{headers:{Accept:"application/json"}});
+      const response=await fetch("https://photon.komoot.io/reverse?"+new URLSearchParams({lat:String(point.lat),lon:String(point.lon),lang:"fa"}).toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(6000)});
       if(response.ok){const item=(await response.json()).features?.[0];const p=item?.properties||{};const label=[p.name,p.street,p.city||p.locality,p.state].filter(Boolean).join("، ");if(label)return {...point,label};}
     }catch{/* Keep the coordinate label. */}
     return point;
