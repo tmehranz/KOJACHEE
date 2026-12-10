@@ -72,7 +72,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   const uploadLogo = () => {
     const input = document.createElement("input"); input.type = "file"; input.accept = "image/png,image/jpeg,image/webp,image/svg+xml";
     input.onchange = async () => { const file = input.files?.[0]; if (!file) return; if (file.size > 900000) { setNotice("حجم لوگو باید کمتر از ۹۰۰ کیلوبایت باشد."); return; }
-      const reader = new FileReader(); reader.onload = () => { if (typeof reader.result === "string") update("logoUrl", reader.result); setNotice("لوگو در همین مرورگر ذخیره شد."); }; reader.readAsDataURL(file);
+      const reader = new FileReader(); reader.onload = () => { if (typeof reader.result === "string") update("logoUrl", reader.result); setNotice("لوگو آماده شد؛ برای انتشار آن روی همه دستگاه‌ها «ذخیره تنظیمات مرکزی» را بزن."); }; reader.readAsDataURL(file);
     }; input.click();
   };
   type StringSettingKey = Exclude<{ [K in keyof SiteSettings]: SiteSettings[K] extends string ? K : never }[keyof SiteSettings], undefined>;
