@@ -1878,3 +1878,22 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .admin-inventory-cost-row strong{font-size:.94rem;overflow-wrap:anywhere}
 @media(max-width:760px){.admin-inventory-cost-row{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-inventory-cost-row>div:first-child{grid-column:1/-1}}
 @media(max-width:420px){.admin-inventory-cost-row{grid-template-columns:1fr}.admin-inventory-cost-row>div:first-child{grid-column:auto}}
+
+
+.admin-sales-profit-report{display:grid;gap:14px;margin:18px 0;padding:16px;border:1px solid var(--border-color,#e2e8e2);border-radius:16px;background:var(--surface-subtle,rgba(30,90,55,.025))}
+.admin-sales-profit-list{display:grid;gap:9px}
+.admin-sales-profit-row{display:grid;grid-template-columns:minmax(190px,1.35fr) repeat(3,minmax(130px,1fr)) minmax(100px,.7fr);gap:12px;align-items:center;padding:13px;border:1px solid var(--border-color,#e5e9e5);border-radius:13px;background:var(--surface,#fff)}
+.admin-sales-profit-row>div{display:grid;gap:5px;min-width:0}
+.admin-sales-profit-row span,.admin-sales-profit-row small{font-size:.8rem;line-height:1.7;color:var(--muted,#68756d)}
+.admin-sales-profit-row strong{font-size:.9rem;overflow-wrap:anywhere}
+.admin-sales-profit-order b{font-size:1rem}
+.admin-sales-profit-row .is-profit{color:#16834b}
+.admin-sales-profit-row .is-loss{color:#bd4a3b}
+.admin-sales-profit-row .is-unknown{color:#9a6b22}
+.admin-sales-profit-coverage b{font-size:.95rem}
+.admin-sales-profit-error{display:grid;gap:8px;padding:14px;border:1px solid #e8d6c6;border-radius:12px;background:#fffaf4}
+.admin-sales-profit-error p{margin:0;font-size:12px}
+.admin-sales-profit-error small{color:var(--muted,#68756d);overflow-wrap:anywhere}
+.admin-sales-profit-error button{justify-self:start}
+@media(max-width:900px){.admin-sales-profit-row{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-sales-profit-order{grid-column:1/-1}}
+@media(max-width:520px){.admin-sales-profit-report{padding:12px}.admin-sales-profit-row{grid-template-columns:1fr;gap:9px}.admin-sales-profit-order{grid-column:auto}}
