@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type FormEvent } from "react";
+import { useEffect, useState, type ReactNode, type FormEvent } from "react";
 import { ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Download, MapPin, Plus, Route, Trash2, Upload, X, Wallet, Clock3, Users, CarFront, Tent, ChevronDown, ListChecks, BedDouble, PieChart, RotateCcw } from "lucide-react";
 import { toman } from "../data";
 import { calculateTripMemberBalances, calculateTripSettlements, splitTripExpense } from "../lib/planner-sync";
@@ -122,6 +122,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const [taskCategory, setTaskCategory] = useState("قبل از حرکت");
   const [taskPriority, setTaskPriority] = useState<TripTask["priority"]>("normal");
   const [taskFilter, setTaskFilter] = useState<"all" | "open" | "done" | "overdue">("all");
+  const [taskNotificationState, setTaskNotificationState] = useState<NotificationPermission | "unsupported">("default");
   const [taskDate, setTaskDate] = useState(trip.startDate || localDate());
   const [taskTime, setTaskTime] = useState("");
   const [taskReminder, setTaskReminder] = useState("");
@@ -138,6 +139,46 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const [stayNotes, setStayNotes] = useState("");
   const [checklistStatusFilter, setChecklistStatusFilter] = useState<"all" | "have" | "missing">("all");
   const [editingChecklistId, setEditingChecklistId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      setTaskNotificationState("unsupported");
+      return;
+    }
+    setTaskNotificationState(Notification.permission);
+  }, []);
+  useEffect(() => {
+    if (typeof window === "undefined" || !("Notification" in window) || Notification.permission !== "granted") return;
+    const checkDueReminders = () => {
+      const now = Date.now();
+      for (const task of trip.tasks || []) {
+        if (task.done || !task.reminderAt || !Number.isFinite(Date.parse(task.reminderAt)) || Date.parse(task.reminderAt) > now) continue;
+        const key = "kojachee-task-reminder:" + trip.id + ":" + task.id + ":" + task.reminderAt;
+        try {
+          if (window.localStorage.getItem(key)) continue;
+          window.localStorage.setItem(key, "shown");
+        } catch { continue; }
+        const title = "یادآور سفر کجاچی";
+        const options = { body: task.title + (task.dueDate ? " · سررسید " + task.dueDate : ""), tag: key };
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.ready.then(registration => registration.showNotification(title, options)).catch(() => {
+            try { new Notification(title, options); } catch { /* notification blocked */ }
+          });
+        } else {
+          try { new Notification(title, options); } catch { /* notification blocked */ }
+        }
+      }
+    };
+    checkDueReminders();
+    const timer = window.setInterval(checkDueReminders, 30000);
+    return () => window.clearInterval(timer);
+  }, [trip.id, trip.tasks]);
+  const enableTaskNotifications = async () => {
+    if (!("Notification" in window)) { setTaskNotificationState("unsupported"); return; }
+    const permission = await Notification.requestPermission();
+    setTaskNotificationState(permission);
+  };
+
   const activities = trip.activities || [];
   const members = trip.members || [];
   const checklist = trip.checklist || [];
@@ -359,7 +400,12 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
       </section>}
       {activeWorkspaceTab === "tasks" && <section className="trip-tasks-panel">
         <div className="trip-budget-head"><div><span className="eyebrow">کارها و یادآورها</span><b>دفتر مستقل کارهای سفر</b></div><ListChecks size={20}/></div>
-        <div className="planner-create-action"><button type="button" className="primary" onClick={()=>setShowTaskAdd(v=>!v)}><Plus size={16}/>{showTaskAdd?"بستن فرم کار":"افزودن کار یا یادآور"}</button></div>
+
+        <div className="planner-create-action">
+          <button type="button" className="primary" onClick={()=>setShowTaskAdd(v=>!v)}><Plus size={16}/>{showTaskAdd?"بستن فرم کار":"افزودن کار یا یادآور"}</button>
+          {taskNotificationState!=="granted" && <button type="button" className="secondary-action" onClick={enableTaskNotifications} disabled={taskNotificationState==="unsupported" || taskNotificationState==="denied"}>{taskNotificationState==="unsupported"?"اعلان در این مرورگر پشتیبانی نمی‌شود":taskNotificationState==="denied"?"اجازه اعلان مسدود شده":"فعال‌سازی اعلان یادآورها"}</button>}
+          {taskNotificationState==="granted" && <span className="planner-notification-enabled">اعلان یادآورها فعال است</span>}
+        </div>
         {showTaskAdd && <form className="trip-activity-form planner-entity-form" onSubmit={addTask}>
           <label className="trip-activity-title"><span>عنوان کار *</span><input value={taskTitle} onChange={e=>setTaskTitle(e.target.value)} maxLength={160} required placeholder="مثلاً تهیه بیمه مسافرتی"/></label>
           <label><span>دسته‌بندی</span><select value={taskCategory} onChange={e=>setTaskCategory(e.target.value)}>{["قبل از حرکت","حین سفر","بعد از سفر","رزرو و هماهنگی","ایمنی","عمومی"].map(x=><option key={x}>{x}</option>)}</select></label>
@@ -372,6 +418,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
         </form>}
         <div className="trip-task-shortcuts"><button type="button" className="secondary-action" onClick={()=>onWorkspaceTabChange("checklist")}><Backpack size={15}/>چک‌لیست وسایل</button><button type="button" className="secondary-action" onClick={()=>onWorkspaceTabChange("itinerary")}><CalendarDays size={15}/>برنامه روزانه</button></div>
         <div className="trip-overview-grid"><div><small>کارهای باز</small><strong>{tasks.filter(x=>!x.done).length}</strong></div><div><small>وسایل باید تهیه کنم</small><strong>{checklist.filter(x=>!x.checked).length}</strong></div><div><small>فعالیت‌های باقی‌مانده</small><strong>{activities.filter(x=>!x.done).length}</strong></div></div>
+        <p className="trip-detail-hint">یادآورها در زمان باز بودن برنامه و پس از فعال‌سازی اعلان مرورگر بررسی می‌شوند؛ برای اعلان زمان‌بندی‌شده در حالت بسته بودن برنامه، اتصال سرویس Push سمت سرور لازم است.</p>
         <div className="planner-task-filters" role="group" aria-label="فیلتر کارها">{([{id:"all",label:"همه",count:tasks.length},{id:"open",label:"باز",count:tasks.filter(x=>!x.done).length},{id:"overdue",label:"عقب‌افتاده",count:overdueTaskCount},{id:"done",label:"انجام‌شده",count:tasks.filter(x=>x.done).length}] as const).map(item=><button type="button" key={item.id} className={taskFilter===item.id?"is-active":""} onClick={()=>setTaskFilter(item.id)}>{item.label}<b>{item.count}</b></button>)}</div>
         {tasks.length ? <div className="planner-record-list">{filteredTasks.map(item=><article className={"planner-record-card "+(item.done?"is-complete":"")} key={item.id}>
           <label className="planner-record-check"><input type="checkbox" checked={item.done} onChange={()=>updateTask(item.id,{done:!item.done})}/><span><b>{item.title}</b><small>{item.category} · {item.dueDate||"بدون سررسید"} {item.dueTime} {item.reminderAt?"· یادآور "+new Date(item.reminderAt).toLocaleString("fa-IR"):""}</small><span className={"planner-priority planner-priority-"+item.priority}>{({low:"اولویت کم",normal:"معمولی",high:"اولویت زیاد",urgent:"فوری"} as const)[item.priority]}</span>{!item.done && item.dueDate && item.dueDate < todayKey && <span className="planner-overdue-label">عقب‌افتاده</span>}</span></label>
