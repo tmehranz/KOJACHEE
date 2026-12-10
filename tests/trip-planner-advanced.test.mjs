@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
 const planner = await readFile(new URL("../src/components/TripPlannerPage.tsx", import.meta.url), "utf8");
+const sync = await readFile(new URL("../src/lib/planner-sync.ts", import.meta.url), "utf8");
 
 test("trip workspace captures trip type, transport, party size and target budget", () => {
   for (const marker of ["tripType", "transportMode", "travelersCount", "budgetToman", "نوع سفر", "وسیله جابه‌جایی", "تعداد هم‌سفران", "بودجه کل"]) {
@@ -15,17 +16,20 @@ test("trip workspace captures trip type, transport, party size and target budget
 });
 
 test("each trip supports a day-by-day agenda and place-specific activity details", () => {
-  for (const marker of ["برنامه بازدید و جابه‌جایی", "activityDate", "activityLocation", "activityKind", "trip-agenda-day", "removeActivity"]) {
+  for (const marker of ["برنامه بازدید و جابه‌جایی و مدیریت مالی", "date, setDate", "location, setLocation", "kind, setKind", "trip-agenda-day", "deleteActivity"]) {
     assert.ok(planner.includes(marker), "missing itinerary capability: " + marker);
   }
   assert.ok(planner.includes("updateTrip({ ...trip, activities:"));
+  assert.ok(planner.includes("item.done ? \"is-done\""));
 });
 
 test("trip expense ledger tracks categories, paid state, budget and per-person allocation", () => {
-  for (const marker of ["expenseCategories", "amountToman", "paid", "مدیریت مالی سفر", "بودجه باقی‌مانده", "سهم بودجه هر نفر", "trip-expense-list"]) {
+  for (const marker of ["TripExpense", "expenseCategories", "amountToman", "paidCost", "مدیریت مالی سفر", "بودجه باقی‌مانده", "سهم بودجه هر نفر", "trip-expense-list"]) {
     assert.ok(planner.includes(marker), "missing expense feature: " + marker);
   }
   assert.ok(planner.includes("updateTrip({ ...trip, expenses:"));
+  assert.ok(sync.includes("expenses: TripExpense[]"));
+  assert.ok(sync.includes("normalizeExpense"));
 });
 
 test("local and cloud persistence normalize older trip records and keep advanced fields", () => {
@@ -38,4 +42,5 @@ test("local and cloud persistence normalize older trip records and keep advanced
 test("personal backup import restores activities and expenses through the same safe schema", () => {
   assert.ok(app.includes("const normalizedBackup = normalizeUserTripPlannerState({"));
   assert.ok(app.includes("const importedTrips: TripPlan[] = normalizedBackup.trips.map"));
+  assert.ok(sync.includes("const expenses = Array.isArray(item.expenses)"));
 });
