@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
-const [app, catalog, operations, adminData, anonGrants, productGrants, demoReadPolicy, mapExplorer, mapMigration, mapPublicPolicy] = await Promise.all([
+const [app, adminConsole, catalog, operations, adminData, anonGrants, productGrants, demoReadPolicy, mapExplorer, mapMigration, mapPublicPolicy] = await Promise.all([
   read("../src/App.tsx"),
+  read("../src/components/AdminConsole.tsx"),
   read("../src/components/AdminServerCatalog.tsx"),
   read("../src/components/AdminOperations.tsx"),
   read("../src/lib/adminData.ts"),
@@ -92,7 +93,7 @@ test("admin can override shipping on an order only before shipment", async () =>
 
 test("travel map provides Iran/world tabs, geolocation, route modes and map editing", () => {
   assert.match(app, /<MapExplorer(?: onExit=\{\(\) => go\("home"\)\})?\/>/);
-  assert.match(app, /<MapExplorer adminMode\/>/);
+  assert.match(adminConsole, /<MapExplorer adminMode\/>/);
   assert.match(app, /\["map", "نقشه و مکان‌ها"\]/);
   assert.match(mapExplorer, /نقشه ایران/);
   assert.match(mapExplorer, /نقشه جهان/);
