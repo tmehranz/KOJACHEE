@@ -1846,3 +1846,5 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .admin-destination-filters{grid-template-columns:repeat(3,minmax(0,1fr))}
 .admin-destination-filters .admin-catalog-result-count{grid-column:1/-1}
 @media(max-width:600px){.admin-catalog-filters,.admin-destination-filters{grid-template-columns:1fr}.admin-catalog-result-count,.admin-destination-filters .admin-catalog-result-count{grid-column:auto}}
+
+.admin-media-card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.admin-media-edit-form{display:grid;gap:10px;margin-top:12px;padding:12px;border:1px solid var(--border,#d9e2dc);border-radius:12px;background:var(--surface-soft,#f7faf8)}.admin-media-edit-form .admin-field{min-width:0}.admin-media-edit-form textarea{width:100%;resize:vertical}
