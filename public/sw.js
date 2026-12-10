@@ -1,4 +1,4 @@
-const CACHE_NAME = "kojachee-shell-v3";
+const CACHE_NAME = "kojachee-shell-v4";
 const MAP_CACHE_NAME = "kojachee-map-runtime-v1";
 const MAP_CACHE_LIMIT = 12000;
 const OFFLINE_TILE_CACHE_NAME = "kojachee-offline-map-tiles-v1";
@@ -25,29 +25,8 @@ self.addEventListener("install", event => {
       scope + "kojachee.svg"
     ];
 
-    // Vite emits a manifest containing the hashed JS/CSS bundle paths.
-    // Precache those local assets so the first successful online visit
-    // can be followed by a usable offline app shell.
-    try {
-      const manifestController = new AbortController();
-      const manifestTimeout = setTimeout(() => manifestController.abort(), 3500);
-      const response = await fetch(scope + ".vite/manifest.json", { cache: "no-store", signal: manifestController.signal }).finally(() => clearTimeout(manifestTimeout));
-      if (response.ok) {
-        const manifest = await response.json();
-        for (const entry of Object.values(manifest)) {
-          if (entry.file) files.push(new URL(entry.file, scope).href);
-          if (Array.isArray(entry.css)) {
-            for (const file of entry.css) files.push(new URL(file, scope).href);
-          }
-          if (Array.isArray(entry.assets)) {
-            for (const file of entry.assets) files.push(new URL(file, scope).href);
-          }
-        }
-      }
-    } catch {
-      // Keep the basic shell available if the build manifest cannot be read.
-    }
-
+    // Install only the minimal shell. Lazy route chunks (map/admin) are
+    // cached on first use by the runtime fetch handler, not during install.
     await Promise.all([...new Set(files)].map(async file => {
       try { await cache.add(file); } catch { /* Skip optional or unavailable assets. */ }
     }));
