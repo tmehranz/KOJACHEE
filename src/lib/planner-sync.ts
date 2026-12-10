@@ -29,6 +29,7 @@ export type PlannerTrip = {
   notes: string;
   status: "planning" | "completed";
   createdAt: string;
+  updatedAt: string;
   tripType: "nature" | "road" | "camping" | "cultural" | "urban";
   transportMode: "car" | "motorcycle" | "public" | "walking";
   travelersCount: number;
@@ -38,7 +39,7 @@ export type PlannerTrip = {
   expenses: TripExpense[];
   checklist: TripChecklistItem[];
 };
-export type PlannerPackingItem = { id: string; title: string; category: string; checked: boolean };
+export type PlannerPackingItem = { id: string; title: string; category: string; checked: boolean; createdAt: string; updatedAt: string };
 export type UserTripPlannerState = {
   trips: PlannerTrip[];
   packingItems: PlannerPackingItem[];
@@ -152,7 +153,7 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
     }) : [];
     return [{
       id, title, destinationId, startDate, endDate, notes: safeText(item.notes, 2000),
-      status: item.status === "completed" ? "completed" : "planning", createdAt,
+      status: item.status === "completed" ? "completed" : "planning", createdAt, updatedAt: safeTimestamp(item.updatedAt) === new Date(0).toISOString() ? createdAt : safeTimestamp(item.updatedAt),
       tripType, transportMode, travelersCount: normalizedMembers.length, members: normalizedMembers, budgetToman, activities, expenses, checklist
     }];
   }) : [];
@@ -161,7 +162,8 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
     const item = raw as Record<string, unknown>;
     const id = safeText(item.id, 120), title = safeText(item.title, 160);
     if (!id || !title) return [];
-    return [{ id, title, category: safeText(item.category, 60) || "ضروری", checked: item.checked === true }];
+    const createdAt = safeTimestamp(item.createdAt);
+    return [{ id, title, category: safeText(item.category, 60) || "ضروری", checked: item.checked === true, createdAt, updatedAt: safeTimestamp(item.updatedAt) === new Date(0).toISOString() ? createdAt : safeTimestamp(item.updatedAt) }];
   }) : [];
   const savedDestinationIds = Array.isArray(input.savedDestinationIds)
     ? [...new Set(input.savedDestinationIds.filter((id): id is number => Number.isSafeInteger(id) && id > 0))].slice(0, 1000)
