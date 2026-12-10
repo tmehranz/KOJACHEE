@@ -334,7 +334,7 @@ export default function App() {
       "--kojachee-button": siteSettings.buttonTone || "#c79a4d",
       "--kojachee-card": siteSettings.cardTone || "#123a2c",
       "--kojachee-radius-scale": String(Math.min(1.4, Math.max(0.7, siteSettings.radiusScale ?? 1))),
-      "--kojachee-glow": String(Math.min(1, Math.max(0, siteSettings.glowIntensity ?? 0.6)),
+      "--kojachee-glow": String(Math.min(1, Math.max(0, siteSettings.glowIntensity ?? 0.6))),
       "--kojachee-tab-forest": siteSettings.forestTabTone || "#176747",
       "--kojachee-tab-turquoise": siteSettings.turquoiseTabTone || "#07848c",
       "--kojachee-tab-cherry": siteSettings.cherryTabTone || "#9b2e51",
