@@ -864,8 +864,8 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
             setDraft(current=>({...current,latitude:point.lat.toFixed(6),longitude:point.lon.toFixed(6)}));
             setFormOpen(true);setSelected(null);return;
           }
-          if(routePickRef.current==="start"){invalidateCalculatedRoute("مبدأ تغییر کرد؛ مقصد را بررسی و دوباره مسیریابی کن.");setRouteStart(point);setRoutePick(null);void enrichMapPoint(point).then(enriched=>setRouteStart(enriched));}
-          else if(routePickRef.current==="end"){invalidateCalculatedRoute("مقصد تغییر کرد؛ مسیر قبلی پاک شد.");setRouteEnd(point);setRoutePick(null);void enrichMapPoint(point).then(enriched=>setRouteEnd(enriched));}
+          if(routePickRef.current==="start"){invalidateCalculatedRoute("مبدأ تغییر کرد؛ مقصد را بررسی و دوباره مسیریابی کن.");setRouteStart(point);setRoutePick(null);void enrichMapPoint(point).then(enriched=>setRouteStart(current=>current&&current.lat===point.lat&&current.lon===point.lon?enriched:current));}
+          else if(routePickRef.current==="end"){invalidateCalculatedRoute("مقصد تغییر کرد؛ مسیر قبلی پاک شد.");setRouteEnd(point);setRoutePick(null);void enrichMapPoint(point).then(enriched=>setRouteEnd(current=>current&&current.lat===point.lat&&current.lon===point.lon?enriched:current));}
           else if(routePickRef.current==="stop"){invalidateCalculatedRoute("توقفگاه جدید اضافه شد؛ مسیر قبلی پاک شد.");setRouteStops(current=>[...current,point]);setRoutePick(null);setMapPanelOpen(true);setNotice("توقفگاه روی نقشه انتخاب شد.");void enrichMapPoint(point).then(enriched=>setRouteStops(current=>current.map(stop=>stop.lat===point.lat&&stop.lon===point.lon?enriched:stop)));}
           else {setMapPointMenu(point);setNotice("نقطه روی نقشه انتخاب شد؛ می‌توانی آن را مبدأ یا مقصد قرار بدهی.");void enrichMapPoint(point).then(enriched=>setMapPointMenu(current=>current&&current.lat===point.lat&&current.lon===point.lon?enriched:current));}
         });
@@ -873,8 +873,8 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         const handleLongPress=(point:Coordinate)=>{
           if(reportModeRef.current){setReportPoint(point);setReportMode(false);setReportOpen(true);setNotice("نقطه گزارش روی نقشه انتخاب شد.");return;}
           if(adminMode&&editModeRef.current){setDraft(current=>({...current,latitude:point.lat.toFixed(6),longitude:point.lon.toFixed(6)}));setFormOpen(true);setSelected(null);return;}
-          if(routePickRef.current==="start"){invalidateCalculatedRoute("مبدأ تغییر کرد؛ مقصد را بررسی و دوباره مسیریابی کن.");setRouteStart(point);setRoutePick(null);setMapPanelOpen(true);void enrichMapPoint(point).then(enriched=>setRouteStart(enriched));setNotice("مبدأ با لمس طولانی انتخاب شد.");}
-          else if(routePickRef.current==="end"){invalidateCalculatedRoute("مقصد تغییر کرد؛ مسیر قبلی پاک شد.");setRouteEnd(point);setRoutePick(null);setMapPanelOpen(true);void enrichMapPoint(point).then(enriched=>setRouteEnd(enriched));setNotice("مقصد با لمس طولانی انتخاب شد.");}
+          if(routePickRef.current==="start"){invalidateCalculatedRoute("مبدأ تغییر کرد؛ مقصد را بررسی و دوباره مسیریابی کن.");setRouteStart(point);setRoutePick(null);setMapPanelOpen(true);void enrichMapPoint(point).then(enriched=>setRouteStart(current=>current&&current.lat===point.lat&&current.lon===point.lon?enriched:current));setNotice("مبدأ با لمس طولانی انتخاب شد.");}
+          else if(routePickRef.current==="end"){invalidateCalculatedRoute("مقصد تغییر کرد؛ مسیر قبلی پاک شد.");setRouteEnd(point);setRoutePick(null);setMapPanelOpen(true);void enrichMapPoint(point).then(enriched=>setRouteEnd(current=>current&&current.lat===point.lat&&current.lon===point.lon?enriched:current));setNotice("مقصد با لمس طولانی انتخاب شد.");}
           else if(routePickRef.current==="stop"){invalidateCalculatedRoute("توقفگاه جدید اضافه شد؛ مسیر قبلی پاک شد.");setRouteStops(current=>[...current,point]);setRoutePick(null);setMapPanelOpen(true);void enrichMapPoint(point).then(enriched=>setRouteStops(current=>current.map(stop=>stop.lat===point.lat&&stop.lon===point.lon?enriched:stop)));setNotice("توقفگاه با لمس طولانی افزوده شد.");}
           else {setMapPointMenu(point);void enrichMapPoint(point).then(setMapPointMenu);}
         };
