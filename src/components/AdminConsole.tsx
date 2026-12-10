@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { destinations, products } from "../data";
-import { savePublicSiteSettings, type SiteSettings } from "../lib/adminData";
+import { getPublicSiteSettings, savePublicSiteSettings, type SiteSettings } from "../lib/adminData";
 
 const AdminServerCatalog = lazy(() => import("./AdminServerCatalog"));
 const MapExplorer = lazy(() => import("./MapExplorer"));
@@ -84,9 +84,12 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     if (savingSettings) return;
     setSavingSettings(true); setNotice("");
     try {
-      const savedSettings = await savePublicSiteSettings(settings);
-      onChange({ ...defaultSettings, ...savedSettings });
-      setNotice("تنظیمات بخش «" + ({brand:"هویت برند",appearance:"رنگ و ظاهر",design:"طراحی اجزا",motion:"موشن‌گرافی",home:"صفحه اصلی",seo:"سئو و اطلاعات",operations:"عملیات و محتوا"}[section] || section) + "» در پایگاه داده مرکزی ذخیره شد.");
+      const keys = SETTINGS_GROUPS[section] || [];
+      const latestRemote = await getPublicSiteSettings();
+      const mergedSettings = { ...defaultSettings, ...(latestRemote || {}), ...pickSettings(settings, keys) } as SiteSettings;
+      const savedSettings = await savePublicSiteSettings(mergedSettings);
+      onChange({ ...settings, ...pickSettings(savedSettings, keys) } as SiteSettings);
+      setNotice("فقط تنظیمات بخش «" + ({brand:"هویت برند",appearance:"رنگ و ظاهر",design:"طراحی اجزا",motion:"موشن‌گرافی",home:"صفحه اصلی",seo:"سئو و اطلاعات",operations:"عملیات و محتوا"}[section] || section) + "» در پایگاه داده مرکزی ذخیره شد؛ تغییرات ذخیره‌نشده سایر بخش‌ها باقی ماند.");
     } catch (error) {
       setNotice("ذخیره این بخش انجام نشد: " + (error instanceof Error ? error.message : "خطای نامشخص"));
     } finally { setSavingSettings(false); }
