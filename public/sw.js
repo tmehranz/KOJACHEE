@@ -1,4 +1,4 @@
-const CACHE_NAME = "kojachee-shell-v4";
+const CACHE_NAME = "kojachee-shell-v5";
 const MAP_CACHE_NAME = "kojachee-map-runtime-v1";
 const MAP_CACHE_LIMIT = 12000;
 const OFFLINE_TILE_CACHE_NAME = "kojachee-offline-map-tiles-v1";
