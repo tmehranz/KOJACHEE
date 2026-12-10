@@ -142,7 +142,8 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
       if (!name) return [];
       const gender = member.gender === "female" || member.gender === "male" ? member.gender : "unspecified";
       const ageGroup = member.ageGroup === "child" ? "child" : "adult";
-      return [{ id: safeText(member.id, 120) || "member-" + index, name, gender, ageGroup, createdAt: safeTimestamp(member.createdAt) }];
+      const memberCreatedAt = safeTimestamp(member.createdAt);
+      return [{ id: safeText(member.id, 120) || "member-" + index, name, gender, ageGroup, createdAt: memberCreatedAt, updatedAt: safeTimestamp(member.updatedAt) === new Date(0).toISOString() ? memberCreatedAt : safeTimestamp(member.updatedAt) }];
     });
     const normalizedMembers: TripMember[] = members.length ? members : Array.from({ length: Math.min(travelersCount, 100) }, (_, index) => ({
       id: id + "-member-" + (index + 1), name: "هم‌سفر " + (index + 1), gender: "unspecified" as const, ageGroup: "adult" as const, createdAt, updatedAt: createdAt
