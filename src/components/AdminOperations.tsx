@@ -3,6 +3,7 @@ import AdminSalesProfitReport from "./AdminSalesProfitReport";
 import AdminProductProfitability from "./AdminProductProfitability";
 import AdminProductReplenishment from "./AdminProductReplenishment";
 import AdminProcurementWorkbench from "./AdminProcurementWorkbench";
+import AdminProcurementAlerts from "./AdminProcurementAlerts";
 import AdminPurchaseOrderTimeline from "./AdminPurchaseOrderTimeline";
 import { markPurchaseOrderSent } from "../lib/adminProcurement";
 import { listSuppliers, saveSupplier, listCustomers, saveCustomer, listContentPages, saveContentPage, listMediaAssets, updateMediaAsset, uploadMediaAsset, listOrders, updateOrderStatus, updateOrderShipping, cancelPendingOrder, listInventoryProducts, listInventoryMovements, createInventoryMovement, getInventoryReorderReport, listFinancialAccounts, saveFinancialAccount, listFinancialTransactions, listExpenses, createFinancialTransaction, recordExpense, recordOrderPayment, listPurchaseOrders, listSupplierPurchaseBalances, recordSupplierPayment, listInventoryCostReport, createPurchaseOrder, receivePurchaseOrder, savePublicSiteSettings, type HomeSectionKey, type NavItemKey, type SiteSettings } from "../lib/adminData";
@@ -326,6 +327,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
    <div className="admin-product-list">{expenses.length===0?<p className="admin-save-note">هنوز هزینه‌ای ثبت نشده است.</p>:expenses.map(e=><article className="admin-product-row" key={e.id}><div><b>{e.title}</b><small>{e.category} · {new Date(e.expense_date).toLocaleDateString("fa-IR")} · {e.notes||"بدون یادداشت"}</small></div><strong>{new Intl.NumberFormat("fa-IR").format(e.amount_toman)} تومان</strong></article>)}</div>
   </>}
   {tab==="purchasing"&&<>
+   <AdminProcurementAlerts />
    <div className="admin-overview"><div className="admin-overview-card"><b>تأمین‌کنندگان ثبت‌شده</b><strong>{suppliers.length}</strong><small>قابل انتخاب در سفارش خرید</small></div><div className="admin-overview-card"><b>سفارش‌های باز خرید</b><strong>{purchaseOrders.filter(p=>p.status==="draft"||p.status==="sent"||p.status==="partially_received").length}</strong><small>نیازمند ارسال یا دریافت</small></div><div className="admin-overview-card"><b>کالاهای قابل خرید</b><strong>{inventoryProducts.length}</strong><small>محصولات غیرنمونه و غیربایگانی</small></div><div className="admin-overview-card"><b>بدهی باز به تأمین‌کنندگان</b><strong>{loadFailures.includes("مانده بدهی تأمین‌کنندگان")?"نامشخص":money(supplierPurchaseBalances.reduce((sum,b)=>sum+b.outstanding_toman,0))}</strong><small>{loadFailures.includes("مانده بدهی تأمین‌کنندگان")?"خطای دریافت داده؛ عدد صفر نمایش داده نمی‌شود":"مانده واقعی سفارش‌های غیرلغوشده"}</small></div></div>
    <form className="admin-product-form" onSubmit={savePurchaseForm}>
     <label className="admin-field"><span>تأمین‌کننده *</span><select value={purchaseDraft.supplier_id} onChange={e=>setPurchaseDraft(v=>({...v,supplier_id:e.target.value}))} required><option value="">انتخاب تأمین‌کننده</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
