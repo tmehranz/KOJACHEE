@@ -134,7 +134,7 @@ test("planner history can be listed and restored with an atomic version check", 
 });
 
 test("trip workspace panels are controlled by the page-level independent tabs", () => {
-  for (const marker of ['workspaceTab: "overview" | "members" | "deng" | "expenses" | "itinerary" | "route"', 'activeWorkspaceTab === "members"', 'activeWorkspaceTab === "expenses"', 'activeWorkspaceTab === "itinerary"', 'activeWorkspaceTab === "checklist"', 'activeWorkspaceTab === "overview"', '["members","اعضا و گروه‌ها"]', 'financeView', 'onWorkspaceTabChange', 'دنگ و تسویه', 'activeWorkspaceTab === "deng"']) {
+  for (const marker of ['workspaceTab: "overview" | "members" | "deng" | "expenses" | "itinerary" | "route"', 'activeWorkspaceTab === "members"', 'activeWorkspaceTab === "expenses"', 'activeWorkspaceTab === "itinerary"', 'activeWorkspaceTab === "checklist"', 'activeWorkspaceTab === "overview"', '["members","اعضا و گروه‌ها"', 'financeView', 'onWorkspaceTabChange', 'دنگ و تسویه', 'activeWorkspaceTab === "deng"']) {
     assert.ok(planner.includes(marker), "missing page-level workspace integration: " + marker);
   }
 });
