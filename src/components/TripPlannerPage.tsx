@@ -83,8 +83,15 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const [notes, setNotes] = useState("");
   const [cost, setCost] = useState("");
   const [expenseCategory, setExpenseCategory] = useState("حمل‌ونقل");
+  const [expenseTitle, setExpenseTitle] = useState("");
+  const [expenseDescription, setExpenseDescription] = useState("shared");
   const [expenseAmount, setExpenseAmount] = useState("");
   const [expenseNote, setExpenseNote] = useState("");
+  const [expensePayer, setExpensePayer] = useState("");
+  const [excludedMemberIds, setExcludedMemberIds] = useState<string[]>([]);
+  const [memberName, setMemberName] = useState("");
+  const [memberGender, setMemberGender] = useState<"female" | "male" | "unspecified">("unspecified");
+  const [memberAgeGroup, setMemberAgeGroup] = useState<"child" | "adult">("adult");
   const [editing, setEditing] = useState(false);
   const [editError, setEditError] = useState("");
   const [editTitle, setEditTitle] = useState(trip.title);
@@ -98,6 +105,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const [checklistTitle, setChecklistTitle] = useState("");
   const [checklistCategory, setChecklistCategory] = useState("ضروری");
   const activities = trip.activities || [];
+  const members = trip.members || [];
   const checklist = trip.checklist || [];
   const checklistDone = checklist.filter(item => item.checked).length;
   const checklistCategories = ["ضروری", "پوشاک", "کمپ و خواب", "آشپزی", "ایمنی", "متفرقه"];
@@ -110,7 +118,32 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const budgetLeft = (trip.budgetToman ?? 0) - estimatedCost;
   const budgetRatio = trip.budgetToman ? Math.min(100, Math.round(estimatedCost / trip.budgetToman * 100)) : 0;
   const days = Array.from(new Set(activities.map(item => item.date))).sort();
-  const expenseCategories = ["حمل‌ونقل", "اقامت", "خوراک", "ورودی و تفریح", "تجهیزات", "سوخت", "سایر"];
+  const expenseCategories = ["حمل‌ونقل", "اقامت", "خوراک", "ورودی و تفریح", "تجهیزات", "سوخت", "خرید مشترک", "سایر"];
+  const expenseDescriptions = [
+    { value: "shared", label: "هزینه مشترک همه افراد" },
+    { value: "selected", label: "فقط افراد انتخاب‌شده" },
+    { value: "children", label: "هزینه مربوط به کودکان" },
+    { value: "adult", label: "هزینه مربوط به بزرگسالان" },
+    { value: "optional", label: "اختیاری / تفریحی" },
+    { value: "emergency", label: "اضطراری و پیش‌بینی‌نشده" },
+    { value: "other", label: "سایر توضیحات" }
+  ];
+  const eligibleMembers = (expense: TripExpense) => members.filter(member => !expense.excludedMemberIds.includes(member.id));
+  const splitAmount = (expense: TripExpense) => {
+    const eligible = eligibleMembers(expense);
+    return eligible.length ? Math.ceil(expense.amountToman / eligible.length) : 0;
+  };
+  const costPalette = ["#39745b", "#d39a45", "#6486a5", "#9a79a8", "#c87963", "#7d9b54", "#6f8790", "#b58b63"];
+  const categoryTotals = new Map<string, number>();
+  for (const expense of expenses) categoryTotals.set(expense.category, (categoryTotals.get(expense.category) || 0) + expense.amountToman);
+  for (const activity of activities) if (activity.cost > 0) categoryTotals.set(activity.category || "برآورد فعالیت‌ها", (categoryTotals.get(activity.category || "برآورد فعالیت‌ها") || 0) + activity.cost);
+  const chartEntries = [...categoryTotals.entries()].filter(([, amount]) => amount > 0).sort((a,b) => b[1] - a[1]);
+  const chartTotal = chartEntries.reduce((sum, [, amount]) => sum + amount, 0);
+  let chartCursor = 0;
+  const chartGradient = chartEntries.map(([category, amount], index) => {
+    const start = chartCursor; chartCursor += amount / Math.max(1, chartTotal) * 100;
+    return `${costPalette[index % costPalette.length]} ${start}% ${chartCursor}%`;
+  }).join(", ");
   const addActivity = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const cleanTitle = title.trim();
@@ -119,7 +152,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
     if (trip.startDate && activityDate < trip.startDate || trip.endDate && activityDate > trip.endDate) return;
     const activity: TripActivity = {
       id: makeId(), date: activityDate, time: activityTime, title: cleanTitle, location: activityLocation.trim().slice(0, 180),
-      notes: notes.trim().slice(0, 500), kind: activityKind, category: activityLabels[activityKind], cost: amount, done: false
+      notes: notes.trim().slice(0, 500), kind: activityKind, category: activityLabels[activityKind], cost: amount, done: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
     };
     updateTrip({ ...trip, activities: [...activities, activity].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)) });
     setTitle(""); setActivityLocation(""); setNotes(""); setCost("");
@@ -128,11 +161,33 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
     event.preventDefault();
     const amountToman = parseTomanInput(expenseAmount);
     if (!Number.isSafeInteger(amountToman) || amountToman <= 0 || amountToman > 1_000_000_000_000) return;
-    const expense: TripExpense = { id: "expense-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8), category: expenseCategory, amountToman, note: expenseNote.trim().slice(0, 240), paid: false };
+    const included = members.filter(member => !excludedMemberIds.includes(member.id));
+    if (!included.length) return;
+    const expense: TripExpense = {
+      id: "expense-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8),
+      title: expenseTitle.trim().slice(0, 120) || expenseCategory, category: expenseCategory, amountToman,
+      note: expenseNote.trim().slice(0, 240), descriptionKey: expenseDescription, paid: false,
+      paidByMemberId: expensePayer, excludedMemberIds: [...excludedMemberIds], createdAt: new Date().toISOString()
+    };
     updateTrip({ ...trip, expenses: [...expenses, expense] });
-    setExpenseAmount(""); setExpenseNote("");
+    setExpenseTitle(""); setExpenseAmount(""); setExpenseNote(""); setExcludedMemberIds([]); setExpenseDescription("shared");
   };
   const updateExpense = (id: string, patch: Partial<TripExpense>) => updateTrip({ ...trip, expenses: expenses.map(item => item.id === id ? { ...item, ...patch } : item) });
+  const addMember = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const name = memberName.trim();
+    if (!name || members.length >= 100 || members.some(member => member.name.toLocaleLowerCase("fa") === name.toLocaleLowerCase("fa"))) return;
+    const member = { id: "member-" + Date.now() + "-" + Math.random().toString(36).slice(2,7), name: name.slice(0,80), gender: memberGender, ageGroup: memberAgeGroup, createdAt: new Date().toISOString() };
+    updateTrip({ ...trip, members: [...members, member], travelersCount: members.length + 1 });
+    setMemberName(""); setMemberGender("unspecified"); setMemberAgeGroup("adult");
+  };
+  const updateMember = (id: string, patch: Partial<TripPlan["members"][number]>) => updateTrip({ ...trip, members: members.map(member => member.id === id ? { ...member, ...patch } : member) });
+  const removeMember = (id: string) => {
+    const nextMembers = members.filter(member => member.id !== id);
+    updateTrip({ ...trip, members: nextMembers, travelersCount: nextMembers.length,
+      expenses: expenses.map(expense => ({ ...expense, excludedMemberIds: expense.excludedMemberIds.filter(memberId => memberId !== id), paidByMemberId: expense.paidByMemberId === id ? "" : expense.paidByMemberId }))
+    });
+  };
   const removeExpense = (id: string) => updateTrip({ ...trip, expenses: expenses.filter(item => item.id !== id) });
   const toggleActivity = (id: string) => updateTrip({ ...trip, activities: activities.map(item => item.id === id ? { ...item, done: !item.done } : item) });
   const removeActivity = (id: string) => updateTrip({ ...trip, activities: activities.filter(item => item.id !== id) });
@@ -140,10 +195,11 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
     event.preventDefault(); const clean = checklistTitle.trim();
     const normalized = (value: string) => value.normalize("NFKC").replace(/[يى]/g, "ی").replace(/ك/g, "ک").replace(/\\s+/g, " ").trim().toLocaleLowerCase("fa");
     if (!clean || checklist.some(item => normalized(item.title) === normalized(clean))) return;
-    const item: TripChecklistItem = { id: "trip-pack-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), title: clean.slice(0, 120), category: checklistCategory, checked: false };
+    const now = new Date().toISOString();
+    const item: TripChecklistItem = { id: "trip-pack-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), title: clean.slice(0, 120), category: checklistCategory, checked: false, createdAt: now, updatedAt: now };
     updateTrip({ ...trip, checklist: [...checklist, item] }); setChecklistTitle("");
   };
-  const toggleChecklistItem = (id: string) => updateTrip({ ...trip, checklist: checklist.map(item => item.id === id ? { ...item, checked: !item.checked } : item) });
+  const toggleChecklistItem = (id: string) => updateTrip({ ...trip, checklist: checklist.map(item => item.id === id ? { ...item, checked: !item.checked, updatedAt: new Date().toISOString() } : item) });
   const deleteChecklistItem = (id: string) => updateTrip({ ...trip, checklist: checklist.filter(item => item.id !== id) });
   const cancelEdit = () => { setEditTitle(trip.title); setEditStart(trip.startDate); setEditEnd(trip.endDate); setEditNotes(trip.notes); setEditBudget(trip.budgetToman === null ? "" : String(trip.budgetToman)); setEditTravelers(String(trip.travelersCount)); setEditTripType(trip.tripType); setEditTransport(trip.transportMode); setEditError(""); setEditing(false); };
   const saveTripDetails = (event: FormEvent<HTMLFormElement>) => {
