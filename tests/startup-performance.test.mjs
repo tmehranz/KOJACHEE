@@ -32,7 +32,7 @@ test("service worker installation does not precache every lazy route chunk", asy
   const sw = await read("../public/sw.js");
   assert.doesNotMatch(sw, /\.vite\/manifest\.json/);
   assert.match(sw, /Install only the minimal shell/);
-  assert.match(sw, /kojachee-shell-v4/);
+  assert.match(sw, /CACHE_NAME = "kojachee-shell-v\d+"/);
 });
 
 test("public images are cached with a bounded cache size", async () => {
