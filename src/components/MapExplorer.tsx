@@ -1986,7 +1986,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         <button type="button" className={categoryPanelOpen?"active":""} onClick={()=>{setCategoryPanelOpen(value=>!value);setMapPanelOpen(false);setShowLayers(false);}}><Compass size={19}/><span>دسته‌ها</span></button>
         <button type="button" className={favoritesOnly?"active":""} onClick={()=>{setFavoritesOnly(value=>!value);setCategoryFilter([]);setMapPanelOpen(false);setShowLayers(false);setCategoryPanelOpen(false);}}><Heart size={19}/><span>ذخیره‌ها</span></button>
         <button type="button" onClick={locateMe}><LocateFixed size={19}/><span>موقعیت من</span></button>
-        <button type="button" className="kojachee-map-return-site" onClick={()=>onExit?.()} aria-label="بازگشت به بخش قبلی"><Home size={19}/><span>بازگشت به بخش قبلی</span></button>
+        <button type="button" className="kojachee-map-return-site" onClick={()=>onExit?.()} aria-label="بازگشت به سایت اصلی کجاچی"><Home size={19}/><span>بازگشت به بخش قبلی</span></button>
       </nav>}
     </div>
     {notice&&<p className="kojachee-map-notice" role="status">{notice}</p>}
