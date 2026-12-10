@@ -822,12 +822,15 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const loadPlaces=useCallback(async()=>{
     if(!supabase){setLoadingPlaces(false);setNotice("اتصال پایگاه داده نقشه پیکربندی نشده است.");return;}
     setLoadingPlaces(true);
-    let query=supabase.from("map_places").select("id,name,category,province,city,address,description,latitude,longitude,phone,website,opening_hours,travel_modes,tags,access_notes,safety_notes,official_source_url,verification_status,status,created_at,image_url").eq("is_demo",false).order("name").limit(600);
-    let destinationsQuery=supabase.from("destinations").select("id,name,province,region,summary,description,latitude,longitude,cover_image_url,status,is_demo,verification_status,official_source_url,access_notes,safety_notes,tags").eq("is_demo",false).order("name").limit(600);
-    if(!adminMode){query=query.eq("status","published");destinationsQuery=destinationsQuery.eq("status","published");}
-    const [{data,error},{data:destinationRows,error:destinationError}]=await Promise.all([query,destinationsQuery]);
-    if(error){setNotice("دریافت مکان‌های نقشه ناموفق بود: "+error.message);setPlaces([]);}
-    else {
+    try{
+      let query=supabase.from("map_places").select("id,name,category,province,city,address,description,latitude,longitude,phone,website,opening_hours,travel_modes,tags,access_notes,safety_notes,official_source_url,verification_status,status,created_at,image_url").eq("is_demo",false).order("name").limit(600).abortSignal(AbortSignal.timeout(8000));
+      let destinationsQuery=supabase.from("destinations").select("id,name,province,region,summary,description,latitude,longitude,cover_image_url,status,is_demo,verification_status,official_source_url,access_notes,safety_notes,tags").eq("is_demo",false).order("name").limit(600).abortSignal(AbortSignal.timeout(8000));
+      if(!adminMode){query=query.eq("status","published");destinationsQuery=destinationsQuery.eq("status","published");}
+      const [placesResult,destinationsResult]=await Promise.allSettled([query,destinationsQuery]);
+      const data=placesResult.status==="fulfilled"&&!placesResult.value.error?placesResult.value.data:null;
+      const error=placesResult.status==="rejected"?placesResult.reason:placesResult.value.error;
+      const destinationRows=destinationsResult.status==="fulfilled"&&!destinationsResult.value.error?destinationsResult.value.data:null;
+      const destinationError=destinationsResult.status==="rejected"?destinationsResult.reason:destinationsResult.value.error;
       const saved=(data||[]).map((item:any)=>({...item,source_kind:"saved"})) as MapPlace[];
       const mapped=(destinationRows||[]).filter((item:any)=>item.latitude!==null&&item.longitude!==null).map((item:any)=>({
         id:"destination:"+item.id,name:item.name,category:"tourism",province:item.province,city:item.region,
@@ -836,17 +839,42 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         access_notes:item.access_notes,safety_notes:item.safety_notes,official_source_url:item.official_source_url,
         verification_status:item.verification_status||"unverified",status:item.status,created_at:"",image_url:item.cover_image_url,source_kind:"destination"
       })) as MapPlace[];
-      setPlaces([...saved,...mapped]);void persistOfflineMapPlaces([...saved,...mapped]).catch(()=>setNotice("ذخیره خودکار مکان‌ها برای استفاده آفلاین انجام نشد؛ فضای ذخیره‌سازی مرورگر را بررسی کن."));setMapDataUpdatedAt(new Date().toISOString());setNotice(destinationError?"بخشی از اطلاعات مقصدهای گردشگری بارگذاری نشد: "+destinationError.message:"");
-    }
-    setLoadingPlaces(false);
+      const combined=[...saved,...mapped];
+      setPlaces(combined);
+      void persistOfflineMapPlaces(combined).catch(()=>setNotice("ذخیره خودکار مکان‌ها برای استفاده آفلاین انجام نشد؛ فضای ذخیره‌سازی مرورگر را بررسی کن."));
+      setMapDataUpdatedAt(new Date().toISOString());
+      const problems=[error,destinationError].filter(Boolean).map(item=>item instanceof Error?item.message:String((item as any)?.message||item));
+      setNotice(problems.length?"بخشی از اطلاعات نقشه بارگذاری نشد؛ داده‌های در دسترس نمایش داده می‌شوند. "+problems.join(" · "):"");
+    }catch(error){
+      setNotice("دریافت اطلاعات نقشه با اختلال روبه‌رو شد؛ داده‌های ذخیره‌شده آفلاین همچنان در دسترس‌اند. "+(error instanceof Error?error.message:""));
+    }finally{setLoadingPlaces(false);}
   },[adminMode]);
 
   useEffect(()=>{void loadPlaces();},[loadPlaces]);
 
-  const fetchMapReports=useCallback(async()=>{if(!supabase)return;let query=supabase.from("map_reports").select("id,report_type,title,description,latitude,longitude,status,expires_at,place_name,created_at,created_by,reviewed_by,reviewed_at,updated_at,source").order("created_at",{ascending:false}).limit(100);if(!adminMode)query=query.eq("status","verified").gt("expires_at",new Date().toISOString());const {data,error}=await query;if(!error)setMapReports(data||[]);},[adminMode]);
+  const fetchMapReports=useCallback(async()=>{
+    if(!supabase)return;
+    try{
+      let query=supabase.from("map_reports").select("id,report_type,title,description,latitude,longitude,status,expires_at,place_name,created_at,created_by,reviewed_by,reviewed_at,updated_at,source").order("created_at",{ascending:false}).limit(100).abortSignal(AbortSignal.timeout(8000));
+      if(!adminMode)query=query.eq("status","verified").gt("expires_at",new Date().toISOString());
+      const {data,error}=await query;
+      if(error)throw error;
+      setMapReports(data||[]);
+    }catch(error){setNotice("گزارش‌های نقشه موقتاً بارگذاری نشدند. "+(error instanceof Error?error.message:""));}
+  },[adminMode]);
   useEffect(()=>{void fetchMapReports();const timer=window.setInterval(()=>{if(document.visibilityState==="visible"){void loadPlaces();void fetchMapReports();}},300000);return()=>window.clearInterval(timer);},[fetchMapReports,loadPlaces]);
 
-  useEffect(()=>{let alive=true;(async()=>{if(!supabase)return;const {data}=await supabase.from("map_settings").select("config").eq("id",1).maybeSingle();if(!alive||!data?.config)return;setMapSettings((current:any)=>({...current,...data.config,categories:categories.map(([id,label,icon])=>({...({id,label,icon,enabled:true}),...(data.config.categories||[]).find((item:any)=>item.id===id)}))}));setAppliedNeshanWebKey(String(data.config.neshanWebKey||"").trim());if(data.config.defaultStyle)setBaseStyle(data.config.defaultStyle);})();return()=>{alive=false;};},[]);
+  useEffect(()=>{let alive=true;(async()=>{
+    if(!supabase)return;
+    try{
+      const {data,error}=await supabase.from("map_settings").select("config").eq("id",1).abortSignal(AbortSignal.timeout(8000)).maybeSingle();
+      if(error)throw error;
+      if(!alive||!data?.config)return;
+      setMapSettings((current:any)=>({...current,...data.config,categories:categories.map(([id,label,icon])=>({...({id,label,icon,enabled:true}),...(data.config.categories||[]).find((item:any)=>item.id===id)}))}));
+      setAppliedNeshanWebKey(String(data.config.neshanWebKey||"").trim());
+      if(data.config.defaultStyle)setBaseStyle(data.config.defaultStyle);
+    }catch(error){if(alive)setNotice("تنظیمات نقشه با موفقیت دریافت نشد؛ تنظیمات پیش‌فرض فعال‌اند. "+(error instanceof Error?error.message:""));}
+  })();return()=>{alive=false;};},[]);
 
   const testNeshanServiceConnection=async()=>{
     if(!supabase){setNeshanServiceStatus("اتصال Supabase در دسترس نیست.");return;}
