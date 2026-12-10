@@ -121,3 +121,14 @@ test("cloud planner writes reconcile against the latest remote snapshot before u
   assert.ok(adminData.includes("for (let attempt = 0; attempt < 5; attempt++)"));
   assert.ok(adminData.includes("mergeUserTripPlannerState(candidate, current.state)"));
 });
+
+
+test("planner history can be listed and restored with an atomic version check", () => {
+  assert.ok(adminData.includes('from("user_trip_planner_history")'));
+  assert.ok(adminData.includes("listUserTripPlannerHistory"));
+  assert.ok(adminData.includes("restoreUserTripPlannerHistory"));
+  assert.ok(adminData.includes("p_expected_version: Number(current.version)"));
+  assert.ok(app.includes("restorePlannerHistory"));
+  assert.ok(planner.includes("planner-history-list"));
+  assert.ok(planner.includes("تا ۲۰ نسخه قبلی"));
+});
