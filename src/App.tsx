@@ -125,12 +125,13 @@ function localDate(): string {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
 function loadTrips(): TripPlan[] {
-  const modern = readStore<TripPlan[] | null>("tripPlans", null);
-  if (modern) return Array.isArray(modern) ? modern : [];
-  return readStore<string[]>("trips", []).map((title, index) => ({
+  const modern = readStore<unknown>("tripPlans", null);
+  if (Array.isArray(modern)) return normalizeUserTripPlannerState({ trips: modern }).trips;
+  const legacy = readStore<string[]>("trips", []).map((title, index) => ({
     id: "legacy-" + index + "-" + Date.now(), title, destinationId: null,
     startDate: "", endDate: "", notes: "", status: "planning", createdAt: new Date().toISOString()
   }));
+  return normalizeUserTripPlannerState({ trips: legacy }).trips;
 }
 function persist(key: string, value: unknown) {
   try { localStorage.setItem("kojachee:" + key, JSON.stringify(value)); } catch { /* Storage may be unavailable or full. */ }
