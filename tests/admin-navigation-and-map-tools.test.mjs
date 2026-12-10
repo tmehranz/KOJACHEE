@@ -17,7 +17,7 @@ test("all primary admin control sections are reachable from visible navigation",
 });
 
 test("admin settings can be persisted centrally rather than only in local storage", () => {
-  assert.match(app, /savePublicSiteSettings\(settings\)/);
+  assert.match(admin, /savePublicSiteSettings\(settings\)/);
   assert.match(admin, /ذخیره تنظیمات مرکزی/);
   assert.match(admin, /تنظیمات مرکزی سایت با موفقیت در Supabase ذخیره شد/);
 });
