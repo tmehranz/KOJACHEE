@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import {
@@ -265,6 +265,8 @@ export default function App() {
   const [packingItems, setPackingItems] = useState<PackingItem[]>(() => readStore<PackingItem[]>("packingItems", defaultPackingItems).map(item => ({ ...item, createdAt: item.createdAt || new Date().toISOString(), updatedAt: item.updatedAt || item.createdAt || new Date().toISOString() })));
   const [deletedTrips, setDeletedTrips] = useState<{id:string;deletedAt:string}[]>(() => readStore("deletedTrips", []));
   const [deletedPackingItems, setDeletedPackingItems] = useState<{id:string;deletedAt:string}[]>(() => readStore("deletedPackingItems", []));
+  const plannerStateRef = useRef({ trips, packingItems, savedDestinationIds: saved, deletedTrips, deletedPackingItems });
+  plannerStateRef.current = { trips, packingItems, savedDestinationIds: saved, deletedTrips, deletedPackingItems };
   const [plannerCloudUserId, setPlannerCloudUserId] = useState<string | null>(null);
   const [plannerCloudReady, setPlannerCloudReady] = useState(false);
   const [plannerSyncAttempt, setPlannerSyncAttempt] = useState(0);
@@ -334,7 +336,7 @@ export default function App() {
         const remote = await getUserTripPlannerState();
         if (!active) return;
         if (remote) {
-          const localState = normalizeUserTripPlannerState({trips,packingItems,savedDestinationIds:saved,deletedTrips,deletedPackingItems});
+          const localState = normalizeUserTripPlannerState(plannerStateRef.current);
           const mergedState = mergeUserTripPlannerState(localState, remote);
           setTrips(mergedState.trips);
           setPackingItems(mergedState.packingItems);
