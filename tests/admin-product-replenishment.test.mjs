@@ -5,8 +5,9 @@ import { readFile } from "node:fs/promises";
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("smart replenishment uses delivered demand, committed inbound stock and per-product parameters", async () => {
-  const [migration, helper, component, operations, styles] = await Promise.all([
+  const [migration, roundingFix, helper, component, operations, styles] = await Promise.all([
     read("../supabase/migrations/20261210130000_smart_product_replenishment.sql"),
+    read("../supabase/migrations/20261210130001_fix_replenishment_pack_rounding.sql"),
     read("../src/lib/adminProductReplenishment.ts"),
     read("../src/components/AdminProductReplenishment.tsx"),
     read("../src/components/AdminOperations.tsx"),
@@ -34,7 +35,7 @@ test("smart replenishment uses delivered demand, committed inbound stock and per
   assert.ok(component.includes("حداقل مقدار سفارش"));
   assert.ok(component.includes("مضرب بسته‌بندی"));
   assert.ok(component.includes("نه سفارش قطعی"));
-  assert.ok(migration.includes("ceil(greatest(m.raw_qty, m.moq)::numeric / m.order_multiple)"));
+  assert.ok(roundingFix.includes("ceil(greatest(m.raw_qty, m.moq)::numeric / m.order_multiple)"));
   assert.ok(operations.includes("<AdminProductReplenishment />"));
   assert.ok(styles.includes(".admin-product-replenishment"));
   assert.ok(styles.includes("@media(max-width:520px)"));
