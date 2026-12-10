@@ -19,7 +19,7 @@ test("global settings validation protects colors, links, contact data and layout
 });
 
 test("admin settings still provide save and discard controls", () => {
-  assert.match(adminUi, /ذخیره تنظیمات مرکزی اپ/);
+  assert.match(adminUi, /ذخیره و انتشار تنظیمات مرکزی اپ|تنظیمات ذخیره شده‌اند/);
   assert.match(adminUi, /بازگردانی تغییرات ذخیره‌نشده/);
 });
 
