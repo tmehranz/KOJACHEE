@@ -549,7 +549,7 @@ export default function App() {
     const budget = normalizedBudget ? Number(normalizedBudget) : null;
     const people = Number(travelersCount);
     if (budget !== null && (!Number.isSafeInteger(budget) || budget < 0 || budget > 1_000_000_000_000)) { setToast("بودجه باید عددی معتبر و به تومان باشد."); return; }
-    if (!Number.isSafeInteger(people) || people < 1 || people > 100) { setToast("تعداد هم‌سفران باید بین ۱ تا ۱۰۰ نفر باشد."); return; }
+    if (!Number.isSafeInteger(people) || people < 1 || people > 500) { setToast("تعداد هم‌سفران باید بین ۱ تا ۱۰۰ نفر باشد."); return; }
     const plan: TripPlan = {
       id: String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8),
       title: tripTitle.trim(), destinationId: tripDestination ? Number(tripDestination) : null,
