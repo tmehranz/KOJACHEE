@@ -22,6 +22,49 @@ function isValidDateRange(start: string, end: string): boolean {
   };
   return valid(start) && valid(end) && !(start && end && start > end);
 }
+function escapeCalendarText(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+}
+function calendarDateTime(date: string, time: string, addMinutes = 0): string {
+  const [year, month, day] = date.split("-").map(Number);
+  const [hour, minute] = (time || "09:00").split(":").map(Number);
+  const value = new Date(Date.UTC(year, month - 1, day, hour, minute + addMinutes));
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return value.getUTCFullYear() + pad(value.getUTCMonth() + 1) + pad(value.getUTCDate()) + "T" +
+    pad(value.getUTCHours()) + pad(value.getUTCMinutes()) + "00";
+}
+function exportTripCalendar(trip: TripPlan): void {
+  if (!trip.activities.length) return;
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\\.\\d{3}/, "");
+  const lines = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//KOJACHEE//Trip Planner//FA",
+    "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "BEGIN:VTIMEZONE", "TZID:Asia/Tehran", "X-LIC-LOCATION:Asia/Tehran",
+    "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:+0330", "TZOFFSETTO:+0330", "TZNAME:IRST", "END:STANDARD", "END:VTIMEZONE"
+  ];
+  for (const activity of trip.activities) {
+    lines.push(
+      "BEGIN:VEVENT",
+      "UID:" + escapeCalendarText(activity.id) + "@kojachee.app",
+      "DTSTAMP:" + stamp,
+      "DTSTART;TZID=Asia/Tehran:" + calendarDateTime(activity.date, activity.time),
+      "DTEND;TZID=Asia/Tehran:" + calendarDateTime(activity.date, activity.time, 60),
+      "SUMMARY:" + escapeCalendarText(trip.title + " · " + activity.title),
+      "LOCATION:" + escapeCalendarText(activity.location || ""),
+      "DESCRIPTION:" + escapeCalendarText([activityLabels[activity.kind], activity.notes].filter(Boolean).join(" · ")),
+      "STATUS:" + (activity.done ? "CONFIRMED" : "TENTATIVE"),
+      "END:VEVENT"
+    );
+  }
+  lines.push("END:VCALENDAR");
+  const blob = new Blob(["\\uFEFF" + lines.join("\\r\\n") + "\\r\\n"], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "kojachee-" + trip.id.replace(/[^a-zA-Z0-9_-]/g, "-") + ".ics";
+  document.body.appendChild(anchor); anchor.click(); anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 function PageTitle({ eyebrow, title, desc }: { eyebrow: string; title: string; desc: string }) {
   return <div className="pagetitle"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{desc}</p></div>;
 }
@@ -178,7 +221,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
             <small className="trip-budget-note">این مبالغ برآورد ثبت‌شده برای فعالیت‌ها هستند و به معنی پرداخت واقعی نیستند.</small>
           </section>
           <section className="trip-itinerary-panel">
-            <div className="trip-budget-head"><div><span className="eyebrow">زمان‌بندی روزانه</span><b>فعالیت‌ها و توقف‌های سفر</b></div><Clock3 size={20}/></div>
+            <div className="trip-budget-head"><div><span className="eyebrow">زمان‌بندی روزانه</span><b>فعالیت‌ها و توقف‌های سفر</b></div><button type="button" className="secondary-action trip-calendar-export" disabled={!activities.length} onClick={() => exportTripCalendar(trip)} title={activities.length ? "دریافت فایل تقویم برای Google Calendar و تقویم گوشی" : "ابتدا فعالیتی به برنامه سفر اضافه کن"}><Download size={15}/>دانلود تقویم</button></div>
             <form className="trip-activity-form" onSubmit={addActivity}>
               <label className="trip-activity-title"><span>عنوان فعالیت *</span><input value={title} onChange={event => setTitle(event.target.value)} maxLength={120} placeholder="مثلاً حرکت به سمت آبشار" required/></label>
               <label><span>تاریخ</span><input type="date" value={activityDate} min={trip.startDate || undefined} max={trip.endDate || undefined} onChange={event => setActivityDate(event.target.value)} required/></label>
