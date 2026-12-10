@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const admin = await readFile(new URL("../src/components/AdminServerCatalog.tsx", import.meta.url), "utf8");
 const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
+const modals = await readFile(new URL("../src/components/PublicModals.tsx", import.meta.url), "utf8");
 const model = await readFile(new URL("../src/data.ts", import.meta.url), "utf8");
 const styles = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
 const migration = await readFile(new URL("../supabase/migrations/20261209035631_enforce_product_compare_price_order.sql", import.meta.url), "utf8");
@@ -21,15 +22,15 @@ test("product details receive commercial identifiers and discount metadata", () 
   assert.match(app, /sku: row\.sku \|\| ""/);
   assert.match(app, /barcode: row\.barcode \|\| ""/);
   assert.match(app, /compareAtPrice: row\.compare_at_price_toman/);
-  assert.match(app, /product\.compareAtPrice && product\.compareAtPrice > product\.price/);
+  assert.match(modals, /product\.compareAtPrice && product\.compareAtPrice > product\.price/);
   assert.match(model, /compareAtPrice\?: number \| null/);
 });
 
 test("product detail view shows identifiers and per-product shipping costs", () => {
-  assert.match(app, /productmodal-identifiers/);
-  assert.match(app, /productmodal-meta/);
-  assert.match(app, /product\.shippingFeeToman/);
-  assert.match(app, /product\.shippingAdditionalUnitToman/);
+  assert.match(modals, /productmodal-identifiers/);
+  assert.match(modals, /productmodal-meta/);
+  assert.match(modals, /product\.shippingFeeToman/);
+  assert.match(modals, /product\.shippingAdditionalUnitToman/);
   assert.match(styles, /\.productmodal-identifiers/);
   assert.match(styles, /\.productmodal-prices del/);
 });
