@@ -4489,3 +4489,113 @@ html[data-motion-hover="on"] .destination,html[data-motion-hover="on"] .product,
 .kojachee-map-app .kojachee-map-canvas-wrap{border:1px solid rgba(216,181,110,.62)!important;border-radius:18px!important;overflow:hidden;box-shadow:0 12px 35px rgba(0,0,0,.48),0 0 22px rgba(216,181,110,.12)!important}
 @media(max-width:700px){.kojachee-map-app{border-radius:18px!important;padding:9px!important}.kojachee-map-app .kojachee-map-canvas-wrap{border-radius:13px!important}}
 @media(prefers-reduced-motion:reduce){.page-stage,::view-transition-old(kojachee-page),::view-transition-new(kojachee-page),.menupanel{animation:none!important}}
+
+
+/* KOJACHEE FINAL VISUAL ENFORCEMENT — premium surfaces, tabs, map and account */
+:root{
+  color-scheme:dark!important;
+  --kojachee-bg:#080d0c;--kojachee-panel:#142820;--kojachee-text:#f6ecd7;
+  --kojachee-gold:#e0bd72;--kojachee-border:#cba45f;
+  --kojachee-tab-forest:#237b54;--kojachee-tab-turquoise:#16a0a5;--kojachee-tab-cherry:#b83b61;
+  --kojachee-tab-carbon:#526474;--kojachee-tab-jade:#149777;--kojachee-tab-rose:#bd8b84;--kojachee-tab-gold:#d4a84f;
+}
+html,body,#root,.app{background-color:#080d0c!important;color:#f6ecd7!important}
+body{
+ background-image:radial-gradient(ellipse at 12% 5%,rgba(29,91,65,.38),transparent 31%),
+ radial-gradient(ellipse at 88% 18%,rgba(184,139,67,.18),transparent 28%),
+ radial-gradient(ellipse at 55% 100%,rgba(16,77,65,.2),transparent 38%),
+ linear-gradient(145deg,#080d0c 0%,#101b17 48%,#080d0c 100%)!important;
+ background-attachment:fixed!important;
+}
+.app{position:relative;isolation:isolate}
+.app:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.24;
+ background:repeating-linear-gradient(135deg,rgba(224,189,114,.035) 0 1px,transparent 1px 22px),
+ radial-gradient(ellipse at 10% 12%,rgba(34,105,73,.18),transparent 34%),
+ radial-gradient(ellipse at 90% 82%,rgba(180,130,61,.12),transparent 32%)}
+html[data-background-texture="off"] .app:before{display:none!important}
+.top{background:linear-gradient(105deg,rgba(7,22,17,.97),rgba(22,48,37,.96) 52%,rgba(7,22,17,.97))!important;border-bottom:1px solid rgba(224,189,114,.48)!important;box-shadow:0 10px 32px rgba(0,0,0,.32),0 0 22px rgba(224,189,114,.08)!important}
+.brand,.brand b,.brand small,.stafflink,.connection-state{color:#f6ecd7!important}
+.accountbtn{min-height:43px!important;padding:0 15px!important;border:1px solid #f0d18a!important;border-radius:13px!important;
+ background:linear-gradient(135deg,#e4c57f,#9a7138 58%,#382a18)!important;color:#15130f!important;font-weight:900!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 7px 20px rgba(0,0,0,.3),0 0 18px rgba(224,189,114,.22)!important}
+.accountbtn:hover{filter:brightness(1.12)!important;transform:translateY(-2px)!important}
+main,.page-stage{background:transparent!important;color:#f6ecd7!important}
+.sectionhead h2,.pagetitle h1,.pagetitle p,.destbody h3,.destbody>small,.destbody p,.productbody h3,.productbody>small,.productbody>b,
+.home-shop-content h2,.home-shop-content p,.home-planner h2,.home-planner p,.feature-strip>.feature-card b,.feature-strip>.feature-card small,
+.admin-console h2,.admin-console h3,.admin-console label,.admin-console p,.admin-overview-card b,.admin-overview-card strong{color:#f6ecd7!important}
+.hero,.hero-copy{background:radial-gradient(circle at 82% 18%,rgba(215,176,98,.24),transparent 34%),linear-gradient(135deg,#173b2c,#091d17 75%)!important;border:1px solid rgba(224,189,114,.55)!important}
+.destination,.product,.feature-strip>.feature-card,.region-card,.home-planner,.home-shop-banner,.trip-card,.packing-group,.packing-panel,
+.admin-console,.adminmodules,.admin-overview-card,.admin-action,.planner-tab-panel,.trip-overview-panel,.trip-budget-panel,
+.trip-itinerary-panel,.trip-checklist-panel,.trip-members-panel,.backup-tools{
+ background:linear-gradient(145deg,rgba(26,52,40,.98),rgba(9,24,18,.98))!important;
+ border:1px solid rgba(203,164,95,.42)!important;
+ box-shadow:0 16px 38px rgba(0,0,0,.32),0 0 20px rgba(224,189,114,.08)!important;
+}
+.destbody,.productbody{background:transparent!important}
+.top .desktop-nav button,.bottomnav button{font-weight:900!important;letter-spacing:.05px}
+.desktop-nav button,.bottomnav button{
+ position:relative;overflow:hidden;border:1px solid rgba(235,202,137,.7)!important;color:#fff4df!important;
+ background:linear-gradient(145deg,#1d6043,#0b2b20)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 6px 16px rgba(0,0,0,.3),0 0 14px rgba(224,189,114,.12)!important;
+}
+.desktop-nav button:nth-child(5n+1),.bottomnav button:nth-child(5n+1){background:linear-gradient(145deg,#2c8a5e,#0b3828)!important}
+.desktop-nav button:nth-child(5n+2),.bottomnav button:nth-child(5n+2){background:linear-gradient(145deg,#1ab2b8,#07545d)!important}
+.desktop-nav button:nth-child(5n+3),.bottomnav button:nth-child(5n+3){background:linear-gradient(145deg,#c7446d,#5c1834)!important}
+.desktop-nav button:nth-child(5n+4),.bottomnav button:nth-child(5n+4){background:linear-gradient(145deg,#657b8c,#202b37)!important}
+.desktop-nav button:nth-child(5n+5),.bottomnav button:nth-child(5n+5){background:linear-gradient(145deg,#19a883,#064c3d)!important}
+.desktop-nav button.active,.bottomnav button.active{border-color:#ffe4a3!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 1px rgba(255,224,160,.55),0 0 26px rgba(224,189,114,.48),0 9px 22px rgba(0,0,0,.34)!important;filter:saturate(1.3) brightness(1.15)!important}
+.desktop-nav button:after,.bottomnav button:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 18%,rgba(255,255,255,.2) 49%,transparent 76%);transform:translateX(-130%);transition:transform .65s ease}
+.desktop-nav button:hover:after,.bottomnav button:hover:after{transform:translateX(130%)}
+.categorychips button,.destination-filters button,.store-filter-row button,.admin-tabs button,.admin-operations-tabs button,.admin-catalog-filters button,
+.admin-destination-filters button,.auth-mode-tabs button,.planner-finance-tabs button,.planner-finance-actions button,.planner-task-filters button,
+.planner-task-assignee-filter button,.trip-checklist-filters button,.trip-workspace-tabs button,.kojachee-map-world-tabs button,
+.kojachee-map-view-toggle button,.kojachee-map-layer-grid button,.kojachee-map-layer-chips button,.kojachee-map-bottom-dock button{
+ min-height:38px!important;border:1px solid rgba(235,202,137,.7)!important;border-radius:12px!important;
+ color:#fff4df!important;background:linear-gradient(145deg,#216c4b,#0d3829)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 5px 13px rgba(0,0,0,.25),0 0 12px rgba(224,189,114,.1)!important;
+ font-weight:850!important;
+}
+.categorychips button:nth-child(5n+2),.destination-filters button:nth-child(5n+2),.store-filter-row button:nth-child(5n+2),.admin-tabs button:nth-child(5n+2),.admin-operations-tabs button:nth-child(5n+2),.admin-catalog-filters button:nth-child(5n+2),.admin-destination-filters button:nth-child(5n+2),.auth-mode-tabs button:nth-child(5n+2),.planner-finance-tabs button:nth-child(5n+2),.planner-task-filters button:nth-child(5n+2),.planner-task-assignee-filter button:nth-child(5n+2),.trip-checklist-filters button:nth-child(5n+2),.trip-workspace-tabs button:nth-child(5n+2){background:linear-gradient(145deg,#19aeb4,#07535e)!important}
+.categorychips button:nth-child(5n+3),.destination-filters button:nth-child(5n+3),.store-filter-row button:nth-child(5n+3),.admin-tabs button:nth-child(5n+3),.admin-operations-tabs button:nth-child(5n+3),.admin-catalog-filters button:nth-child(5n+3),.admin-destination-filters button:nth-child(5n+3),.auth-mode-tabs button:nth-child(5n+3),.planner-finance-tabs button:nth-child(5n+3),.planner-task-filters button:nth-child(5n+3),.planner-task-assignee-filter button:nth-child(5n+3),.trip-checklist-filters button:nth-child(5n+3),.trip-workspace-tabs button:nth-child(5n+3){background:linear-gradient(145deg,#c7446d,#641b39)!important}
+.categorychips button:nth-child(5n+4),.destination-filters button:nth-child(5n+4),.store-filter-row button:nth-child(5n+4),.admin-tabs button:nth-child(5n+4),.admin-operations-tabs button:nth-child(5n+4),.admin-catalog-filters button:nth-child(5n+4),.admin-destination-filters button:nth-child(5n+4),.auth-mode-tabs button:nth-child(5n+4),.planner-finance-tabs button:nth-child(5n+4),.planner-task-filters button:nth-child(5n+4),.planner-task-assignee-filter button:nth-child(5n+4),.trip-checklist-filters button:nth-child(5n+4),.trip-workspace-tabs button:nth-child(5n+4){background:linear-gradient(145deg,#657b8c,#202b37)!important}
+.categorychips button:nth-child(5n+5),.destination-filters button:nth-child(5n+5),.store-filter-row button:nth-child(5n+5),.admin-tabs button:nth-child(5n+5),.admin-operations-tabs button:nth-child(5n+5),.admin-catalog-filters button:nth-child(5n+5),.admin-destination-filters button:nth-child(5n+5),.auth-mode-tabs button:nth-child(5n+5),.planner-finance-tabs button:nth-child(5n+5),.planner-task-filters button:nth-child(5n+5),.planner-task-assignee-filter button:nth-child(5n+5),.trip-checklist-filters button:nth-child(5n+5),.trip-workspace-tabs button:nth-child(5n+5){background:linear-gradient(145deg,#19a883,#064c3d)!important}
+.categorychips button.selected,.destination-filters button.selected,.store-filter-row button.selected,.admin-tabs button.active,.admin-operations-tabs button.active,
+.admin-catalog-filters button.active,.admin-destination-filters button.active,.auth-mode-tabs button.active,.planner-finance-tabs button.active,
+.planner-task-filters button.active,.planner-task-assignee-filter button.active,.trip-checklist-filters button.active,.trip-workspace-tabs button.active,
+.kojachee-map-world-tabs button.active,.kojachee-map-view-toggle button.selected,.kojachee-map-layer-grid button.selected,.kojachee-map-layer-chips button.selected{
+ border-color:#ffe5a7!important;box-shadow:0 0 0 1px rgba(255,225,164,.45),0 0 22px rgba(224,189,114,.4)!important;filter:brightness(1.2) saturate(1.2)!important
+}
+.searchbox,.destination-search,.storesearch,.kojachee-map-search{
+ background:linear-gradient(145deg,#fff8e9,#efe1c4)!important;border:1px solid #d8b56e!important;
+ box-shadow:0 10px 28px rgba(0,0,0,.25),0 0 18px rgba(216,181,110,.14)!important;color:#211b14!important
+}
+.searchbox input,.destination-search input,.storesearch input,.kojachee-map-search input{color:#211b14!important}
+.searchbox input::placeholder,.destination-search input::placeholder,.storesearch input::placeholder,.kojachee-map-search input::placeholder{color:#796c58!important}
+.modalback{z-index:1500!important;background:rgba(2,9,7,.84)!important;backdrop-filter:blur(16px) saturate(125%)!important}
+.accountmodal{position:relative;z-index:1501!important;width:min(560px,calc(100vw - 28px))!important;max-height:min(88dvh,820px)!important;overflow:auto!important;border:1px solid rgba(240,209,138,.72)!important;background:linear-gradient(145deg,#182c22,#091a14)!important;color:#f7ecd5!important;box-shadow:0 28px 90px rgba(0,0,0,.62),0 0 34px rgba(224,189,114,.2)!important}
+.accountmodal .cartmodalhead h2,.accountmodal label,.accountmodal .account-session,.accountmodal .account-order,.accountmodal .empty{color:#f7ecd5!important}
+.accountmodal input{background:#fff5e2!important;color:#17130d!important;border:1px solid #d8b56e!important}
+.accountmodal .auth-mode-tabs button{min-height:44px!important}
+.kojachee-map-app:not(.kojachee-map-admin){background:radial-gradient(ellipse at 12% 0%,rgba(151,111,46,.2),transparent 36%),radial-gradient(ellipse at 90% 90%,rgba(22,91,67,.18),transparent 38%),linear-gradient(145deg,#08090d,#111116 52%,#090a0e)!important;border:1px solid rgba(216,181,110,.62)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.035),0 24px 70px rgba(0,0,0,.52),0 0 35px rgba(216,181,110,.18)!important}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-canvas-wrap{background:#08090d!important;border:1px solid rgba(216,181,110,.72)!important;box-shadow:0 12px 35px rgba(0,0,0,.52),0 0 26px rgba(216,181,110,.16)!important}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-side,.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-bottom-dock,.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-layers,.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-search-results{background:linear-gradient(145deg,rgba(20,35,28,.98),rgba(7,17,14,.98))!important;border:1px solid rgba(216,181,110,.68)!important;color:#f6ecd7!important;box-shadow:0 18px 48px rgba(0,0,0,.55),0 0 20px rgba(216,181,110,.14)!important}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-side *,.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-layers *{color:#f5ecd8}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-bottom-dock button,.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-right-tools button,.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-toolbar button{border:1px solid rgba(230,194,124,.72)!important;background:linear-gradient(145deg,#29232a,#111319)!important;color:#f5e5c4!important}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-bottom-dock button.active,.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-right-tools button.active{background:linear-gradient(145deg,#e4c57f,#8d642f)!important;color:#15130f!important;border-color:#ffe8b3!important}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-luxury-layer{background:linear-gradient(135deg,#f0d18a,#a27637 55%,#332515)!important;color:#14110b!important;border:1px solid #ffe6ae!important;box-shadow:0 0 22px rgba(224,189,114,.42)!important}
+.kojachee-map-app .maplibregl-ctrl-group{border:1px solid #d8b56e!important;background:#111217!important;box-shadow:0 5px 18px rgba(0,0,0,.4)!important}
+.kojachee-map-app .maplibregl-ctrl-group button{background:#17171d!important;color:#e5c783!important}
+.kojachee-map-app .maplibregl-ctrl-attrib{background:rgba(10,11,15,.88)!important;color:#e6d3aa!important}
+.kojachee-map-app .kojachee-map-return-site{background:linear-gradient(145deg,#e4c57f,#8a612e)!important;color:#100f0c!important;border:1px solid #ffe2a1!important}
+@media(prefers-reduced-motion:no-preference){
+ .page-stage{animation:kojachee-page-enter calc(.68s * var(--kojachee-motion-speed,1)) cubic-bezier(.16,.78,.22,1) both!important}
+ .modalback{animation:kojachee-backdrop-in .24s ease both!important}
+ .accountmodal,.destinationmodal,.productmodal,.cartmodal,.checkoutmodal,.modulemodal{animation:kojachee-modal-in calc(.42s * var(--kojachee-motion-speed,1)) cubic-bezier(.16,.8,.24,1) both!important}
+ .kojachee-map-app:not(.kojachee-map-admin){animation:kojachee-map-enter .72s cubic-bezier(.16,.8,.24,1) both}
+ .kojachee-map-side.is-open,.kojachee-map-layers,.kojachee-map-search-results{animation:kojachee-map-panel-in .32s cubic-bezier(.16,.8,.24,1) both}
+ .desktop-nav button:hover,.bottomnav button:hover,.categorychips button:hover,.admin-tabs button:hover,.planner-main-tabs button:hover,.trip-workspace-tabs button:hover{transform:translateY(-2px);filter:brightness(1.13) saturate(1.15)}
+}
+@keyframes kojachee-map-enter{from{opacity:0;transform:scale(.985);filter:brightness(.7) blur(4px)}to{opacity:1;transform:scale(1);filter:none}}
+@keyframes kojachee-map-panel-in{from{opacity:0;transform:translateY(14px) scale(.98);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+@media(max-width:700px){.accountmodal{width:calc(100vw - 18px)!important;max-height:calc(100dvh - 28px)!important;border-radius:20px!important}.desktop-nav button,.bottomnav button{font-weight:900!important}}
+@media(prefers-reduced-motion:reduce){.page-stage,.accountmodal,.kojachee-map-app:not(.kojachee-map-admin),.kojachee-map-side.is-open,.kojachee-map-layers{animation:none!important}}
