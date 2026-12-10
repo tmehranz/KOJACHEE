@@ -106,3 +106,10 @@ test("admin menu changes create browser history entries so back returns to the p
   assert.ok(admin.includes('window.history.pushState({ ...(window.history.state || {}), tab:"management", adminSection:next }'));
   assert.ok(admin.includes("onClick={() => navigateSection(id)}"));
 });
+
+test("saving an admin section merges only that section into the latest central settings", () => {
+  assert.ok(admin.includes("const latestRemote = await getPublicSiteSettings();"));
+  assert.ok(admin.includes("...pickSettings(settings, keys)"));
+  assert.ok(admin.includes("onChange({ ...settings, ...pickSettings(savedSettings, keys) } as SiteSettings)"));
+  assert.ok(admin.includes("فقط تنظیمات بخش"));
+});
