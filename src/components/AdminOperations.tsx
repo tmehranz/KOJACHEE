@@ -145,7 +145,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  },[]);
  useEffect(()=>{void load();},[load]);
  useEffect(()=>{setSettingsDraft(settings);},[settings]);
- const updateSetting=<K extends keyof SiteSettings,>(key:K,value:SiteSettings[K])=>setSettingsDraft(current=>({...current,[key]:value}));
+ const updateSetting=<K extends keyof SiteSettings,>(key:K,value:SiteSettings[K])=>setSettingsDraft(current=>{const next={...current,[key]:value};if(key==="primaryColor"&&typeof value==="string"){next.heroTone=value;next.buttonTone=value;}if(key==="accentColor"&&typeof value==="string"){next.goldTone=value;next.borderTone=value;}if(key==="pageBackground"&&typeof value==="string")next.luxuryBackground=value;if(key==="luxuryBackground"&&typeof value==="string")next.pageBackground=value;return next;});
  const settingsDirty=JSON.stringify(settingsDraft)!==JSON.stringify(settings);
  const inventoryMovementQuery=inventoryMovementSearch.trim().toLocaleLowerCase("fa-IR");
  const filteredInventoryMovements=inventoryMovements.filter(item=>[item.products?.[0]?.name||"",item.products?.[0]?.sku||"",item.movement_type,item.note||"",item.reference_type||"",item.reference_id||""].some(value=>value.toLocaleLowerCase("fa-IR").includes(inventoryMovementQuery)));
