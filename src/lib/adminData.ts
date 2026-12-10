@@ -244,6 +244,24 @@ export async function listSupplierPurchaseBalances(): Promise<SupplierPurchaseBa
   return (data??[]) as SupplierPurchaseBalance[];
 }
 
+export type InventoryCostReportRow = {
+  product_id:string;
+  sku:string|null;
+  product_name:string;
+  stock_quantity:number;
+  purchased_quantity:number;
+  weighted_average_cost_toman:number|null;
+  last_purchase_cost_toman:number|null;
+  last_purchase_at:string|null;
+  estimated_stock_value_toman:number|null;
+};
+
+export async function listInventoryCostReport(): Promise<InventoryCostReportRow[]> {
+  const {data,error}=await client().rpc("get_inventory_cost_report");
+  if(error)throw error;
+  return (data??[]) as InventoryCostReportRow[];
+}
+
 export async function recordSupplierPayment(input:{purchase_order_id:string;account_id:string;amount_toman:number;description?:string}) {
   if(!Number.isSafeInteger(input.amount_toman)||input.amount_toman<=0||input.amount_toman>1000000000000) {
     throw new Error("مبلغ پرداخت باید عدد صحیح و مثبت باشد.");
