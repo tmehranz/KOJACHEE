@@ -146,7 +146,8 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const expenses = trip.expenses || [];
   const activityCost = activities.reduce((sum, item) => sum + item.cost, 0);
   const expenseCost = expenses.reduce((sum, item) => sum + item.amountToman, 0);
-  const estimatedCost = activityCost + expenseCost;
+  const stayCost = stays.reduce((sum, item) => sum + item.amountToman, 0);
+  const estimatedCost = activityCost + expenseCost + stayCost;
   const paidCost = expenses.filter(item => item.paid).reduce((sum, item) => sum + item.amountToman, 0);
   const completed = activities.filter(item => item.done).length;
   const budgetLeft = (trip.budgetToman ?? 0) - estimatedCost;
@@ -169,6 +170,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const categoryTotals = new Map<string, number>();
   for (const expense of expenses) categoryTotals.set(expense.category, (categoryTotals.get(expense.category) || 0) + expense.amountToman);
   for (const activity of activities) if (activity.cost > 0) categoryTotals.set(activity.category || "برآورد فعالیت‌ها", (categoryTotals.get(activity.category || "برآورد فعالیت‌ها") || 0) + activity.cost);
+  if (stayCost > 0) categoryTotals.set("اقامت و رزرو", (categoryTotals.get("اقامت و رزرو") || 0) + stayCost);
   const chartEntries = [...categoryTotals.entries()].filter(([, amount]) => amount > 0).sort((a,b) => b[1] - a[1]);
   const chartTotal = chartEntries.reduce((sum, [, amount]) => sum + amount, 0);
   let chartCursor = 0;
@@ -255,7 +257,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
       "", "خلاصه", "هم‌سفران: " + members.length, "فعالیت‌ها: " + activities.length + " (انجام‌شده: " + completed + ")",
       "کارها: " + tasks.length + " (انجام‌شده: " + tasks.filter(x=>x.done).length + ")",
       "وسایل: " + checklist.length + " (داریمش: " + checklistDone + "، باید تهیه کنم: " + (checklist.length-checklistDone) + ")",
-      "رزروها: " + stays.length, "هزینه ثبت‌شده: " + toman(expenseCost), "پرداخت‌شده: " + toman(paidCost),
+      "رزروها: " + stays.length, "هزینه ثبت‌شده: " + toman(expenseCost), "هزینه اقامت: " + toman(stayCost), "پرداخت‌شده: " + toman(paidCost),
       "بودجه: " + (trip.budgetToman === null ? "تعیین نشده" : toman(trip.budgetToman)),
       "", "برنامه زمان‌بندی", ...activities.map(x=>x.date+" "+x.time+" | "+x.title+" | "+x.location+" | "+(x.done?"انجام شد":"در انتظار")),
       "", "کارها و یادآورها", ...tasks.map(x=>x.title+" | "+x.category+" | "+x.dueDate+" "+x.dueTime+" | "+(x.done?"انجام شد":"باز")+" | "+x.notes),
@@ -341,7 +343,11 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
       </section>}
       {activeWorkspaceTab === "route" && <section className="trip-route-panel">
         <div className="trip-budget-head"><div><span className="eyebrow">مسیر و توقف‌ها</span><b>نقاط ثبت‌شده در برنامه سفر</b></div><MapPin size={20}/></div>
-        {activities.filter(item => item.location.trim()).length ? <div className="trip-route-stops">{activities.filter(item => item.location.trim()).sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time)).map((item,index)=><div className="trip-route-stop" key={item.id}><span className="trip-route-stop-number">{index+1}</span><div><b>{item.location}</b><small>{item.title} · {item.date} · {item.time}</small></div><span>{activityLabels[item.kind]}</span></div>)}</div> : <p className="trip-detail-empty">هنوز توقفی ثبت نشده است. در تب «برنامه و زمان‌بندی» برای فعالیت‌ها محل ثبت کن تا اینجا به ترتیب مسیر نمایش داده شوند.</p>}
+        {(activities.filter(item => item.location.trim()).length + stays.filter(item=>item.location.trim() && item.status!=="cancelled").length) ? <div className="trip-route-stops">
+          {[...activities.filter(item=>item.location.trim()).map(item=>({id:item.id,title:item.title,location:item.location,date:item.date,time:item.time,kind:activityLabels[item.kind]})),
+            ...stays.filter(item=>item.location.trim() && item.status!=="cancelled").map(item=>({id:item.id,title:item.title,location:item.location,date:item.checkIn,time:"",kind:"اقامت / رزرو"}))]
+            .sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||a.time.localeCompare(b.time)).map((item,index)=><div className="trip-route-stop" key={item.kind+item.id}><span className="trip-route-stop-number">{index+1}</span><div><b>{item.location}</b><small>{item.title} · {item.date} · {item.time}</small></div><span>{item.kind}</span></div>)}
+        </div> : <p className="trip-detail-empty">هنوز توقف یا محل اقامتی ثبت نشده است. مکان فعالیت‌ها و رزروها در این مسیر به هم متصل می‌شوند.</p>}
         <button type="button" className="secondary-action" onClick={()=>onWorkspaceTabChange("itinerary")}><Route size={15}/>افزودن توقف در برنامه</button>
       </section>}
       {activeWorkspaceTab === "tasks" && <section className="trip-tasks-panel">
@@ -356,6 +362,8 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
           <label className="field-wide"><span>توضیحات</span><input value={taskNotes} onChange={e=>setTaskNotes(e.target.value)} maxLength={500}/></label>
           <button type="submit" className="primary"><Plus size={15}/>ثبت کار</button>
         </form>}
+        <div className="trip-task-shortcuts"><button type="button" className="secondary-action" onClick={()=>onWorkspaceTabChange("checklist")}><Backpack size={15}/>چک‌لیست وسایل</button><button type="button" className="secondary-action" onClick={()=>onWorkspaceTabChange("itinerary")}><CalendarDays size={15}/>برنامه روزانه</button></div>
+        <div className="trip-overview-grid"><div><small>کارهای باز</small><strong>{tasks.filter(x=>!x.done).length}</strong></div><div><small>وسایل باید تهیه کنم</small><strong>{checklist.filter(x=>!x.checked).length}</strong></div><div><small>فعالیت‌های باقی‌مانده</small><strong>{activities.filter(x=>!x.done).length}</strong></div></div>
         {tasks.length ? <div className="planner-record-list">{tasks.map(item=><article className={"planner-record-card "+(item.done?"is-complete":"")} key={item.id}>
           <label className="planner-record-check"><input type="checkbox" checked={item.done} onChange={()=>updateTask(item.id,{done:!item.done})}/><span><b>{item.title}</b><small>{item.category} · {item.dueDate||"بدون سررسید"} {item.dueTime} {item.reminderAt?"· یادآور "+new Date(item.reminderAt).toLocaleString("fa-IR"):""}</small></span></label>
           <button type="button" className="secondary-action" onClick={()=>setEditingTaskId(editingTaskId===item.id?null:item.id)}>{editingTaskId===item.id?"بستن ویرایش":"ویرایش"}</button>
