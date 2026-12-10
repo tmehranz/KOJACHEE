@@ -168,7 +168,7 @@ begin
       coalesce(op.qty, 0)::integer as open_qty,
       coalesce(rs.lead_time_days, null)::integer as lead_time_days,
       coalesce(rs.safety_stock_days, 3)::integer as safety_days,
-      coalesce(rs.target_cover_days, 30)::integer as cover_days,
+      coalesce(rs.target_cover_days, 30)::integer as target_cover_days,
       coalesce(rs.minimum_order_quantity, 1)::integer as moq,
       coalesce(rs.order_multiple, 1)::integer as order_multiple,
       rs.preferred_supplier_id,
@@ -192,12 +192,12 @@ begin
         else null end as trend,
       case when b.sold_now > 0
         then b.stock_quantity::numeric / nullif(b.sold_now::numeric / b.observed_days, 0)
-        else null end as cover_days,
+        else null end as stock_cover_days_calc,
       case when b.sold_now > 0
         then ceil((b.sold_now::numeric / b.observed_days) * (coalesce(b.lead_time_days, 0) + b.safety_days))::integer
         else b.low_stock_threshold end as rop,
       case when b.sold_now > 0
-        then greatest(0, ceil((b.sold_now::numeric / b.observed_days) * (b.cover_days + b.safety_days) - b.stock_quantity - b.open_qty)::integer)
+        then greatest(0, ceil((b.sold_now::numeric / b.observed_days) * (b.target_cover_days + b.safety_days) - b.stock_quantity - b.open_qty)::integer)
         else greatest(0, b.low_stock_threshold - b.stock_quantity - b.open_qty) end as raw_qty
     from base b
   ),
@@ -210,7 +210,7 @@ begin
   )
   select r.id, r.sku, r.name, r.category_name, r.stock_quantity, r.low_stock_threshold,
     r.sold_now, r.sold_previous, round(r.velocity, 4), round(r.trend, 2),
-    r.open_qty, round(r.cover_days, 1), r.lead_time_days, r.safety_days, r.cover_days,
+    r.open_qty, round(r.stock_cover_days_calc, 1), r.lead_time_days, r.safety_days, r.target_cover_days,
     r.moq, r.order_multiple, r.rop, r.final_qty, r.preferred_supplier_id, r.supplier_name,
     r.unit_cost_toman,
     case
