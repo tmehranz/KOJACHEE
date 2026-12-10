@@ -212,3 +212,16 @@ test("trip reminder notifications are permission-gated, deduplicated and disclos
 test("route module generates map directions from itinerary and accommodation stops", () => {
   for (const marker of ["const routeStops", "const routeMapUrl", "routeStops.slice(1,-1)", "travelmode=", "planner-route-map-link", "مسیریابی همه توقف‌ها در نقشه"]) assert.ok(planner.includes(marker), "missing route map integration: "+marker);
 });
+
+
+test("trip calendar exports scheduled tasks with assignee details and supports task-only calendars", () => {
+  for (const marker of ["const scheduledTasks = (trip.tasks || []).filter(task => task.dueDate)", "tasks.kojachee.app", "کار: ", "مسئول: ", "calendarDateTime(task.dueDate, task.dueTime)", "tasks.some(task=>task.dueDate)"]) {
+    assert.ok(planner.includes(marker), "missing task calendar export: " + marker);
+  }
+});
+
+test("reservation records track deposits and outstanding balance without breaking legacy backups", () => {
+  for (const marker of ["paidAmountToman: number", "safeMoney(item.paidAmountToman)", "stayPaidAmount", "stayRemainingAmount", "مبلغ پرداخت‌شده (تومان)", "مانده: "]) {
+    assert.ok(sync.includes(marker) || planner.includes(marker), "missing reservation payment tracking: " + marker);
+  }
+});
