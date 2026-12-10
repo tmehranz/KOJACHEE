@@ -101,16 +101,23 @@ self.addEventListener("fetch", event => {
 
   if (request.mode === "navigate") {
     event.respondWith((async () => {
-      try {
-        const response = await fetch(request);
-        if (response.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          await cache.put(scope, response.clone());
-        }
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(scope);
+      const refresh = fetch(request).then(async response => {
+        if (response.ok) await cache.put(scope, response.clone());
         return response;
+      });
+      // Installed users get the cached app shell immediately; refresh happens
+      // in the background so a slow or filtered network cannot block startup.
+      if (cached) {
+        event.waitUntil(refresh.then(() => undefined).catch(() => undefined));
+        return cached;
+      }
+      try {
+        return await refresh;
       } catch {
-        return (await caches.match(scope)) || new Response(
-          "کجاچی در حالت آفلاین است. برای بارگذاری کامل، یک‌بار در حالت آنلاین وارد برنامه شو.",
+        return new Response(
+          "کجاچی در حالت آفلاین است. اتصال اینترنت را بررسی کن.",
           { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } }
         );
       }
