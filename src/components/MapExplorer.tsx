@@ -223,7 +223,41 @@ function withMapLoadTimeout<T>(promise:Promise<T>,milliseconds:number,message:st
 function ensureMapLibreCss():Promise<void>{
   const id="kojachee-maplibre-core-css";let link=document.getElementById(id) as HTMLLinkElement|null;
   if(link?.sheet)return Promise.resolve();
-  return new Promise(resolve=>{const finish=()=>resolve();if(!link){link=document.createElement("link");link.id=id;link.rel="stylesheet";link.href="https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.css";document.head.appendChild(link);}link.addEventListener("load",finish,{once:true});link.addEventListener("error",finish,{once:true});if(link.sheet)finish();window.setTimeout(finish,4500);});
+  const sources=[
+    "https://cdn.jsdelivr.net/npm/maplibre-gl@6.21.0/dist/maplibre-gl.css",
+    "https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.css"
+  ];
+  return new Promise(resolve=>{
+    let index=0,settled=false;
+    const finish=()=>{if(settled)return;settled=true;resolve();};
+    const tryNext=()=>{
+      if(settled)return;
+      if(index>=sources.length){finish();return;}
+      if(!link){link=document.createElement("link");link.id=id;link.rel="stylesheet";document.head.appendChild(link);}
+      link.onload=finish;
+      link.onerror=()=>{link?.remove();link=null;index++;tryNext();};
+      link.href=sources[index++];
+      window.setTimeout(finish,5000);
+    };
+    tryNext();
+  });
+}
+async function loadOpenMapLibreSdk():Promise<any>{
+  const urls=[
+    "https://esm.sh/maplibre-gl@6.21.0",
+    "https://cdn.jsdelivr.net/npm/maplibre-gl@6.21.0/+esm",
+    "https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.mjs"
+  ];
+  let lastError:unknown=null;
+  for(const url of urls){
+    try{
+      const loaded=await withMapLoadTimeout(import(/* @vite-ignore */ url),9000,"بارگذاری موتور نقشه از این منبع پاسخ نداد.");
+      const module=loaded?.default?.Map?loaded.default:loaded;
+      if(module?.Map&&module?.NavigationControl&&module?.ScaleControl)return module;
+      lastError=new Error("ماژول نقشه ناقص دریافت شد.");
+    }catch(error){lastError=error;}
+  }
+  throw lastError instanceof Error?lastError:new Error("هیچ‌یک از منابع جایگزین موتور نقشه در دسترس نیستند.");
 }
 function loadNeshanMapSdk():Promise<any>{
   const existing=(window as any).maplibregl;
@@ -839,7 +873,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       try{
         const mapLibreModuleUrl="https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.mjs";
         await ensureMapLibreCss();
-        const lib=useNeshanMap?await loadNeshanMapSdk():await withMapLoadTimeout(import(/* @vite-ignore */ mapLibreModuleUrl),12000,"مهلت بارگذاری موتور نقشه تمام شد؛ سایر بخش‌های کجاچی همچنان قابل استفاده‌اند.");
+        const lib=useNeshanMap?await loadNeshanMapSdk():await loadOpenMapLibreSdk();
         if(cancelled||!mapElement.current)return;
         mapLibrary.current=lib;
         const map=new lib.Map({
@@ -920,7 +954,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         });
         map.once("remove",()=>{clearPress();canvasContainer.removeEventListener("pointerdown",onPointerDown);canvasContainer.removeEventListener("pointermove",onPointerMove);canvasContainer.removeEventListener("pointerup",onPointerEnd);canvasContainer.removeEventListener("pointercancel",onPointerEnd);});
         map.on("error",(event:any)=>{if(event?.error&&!map.isStyleLoaded())setMapError("بارگذاری نقشه پایه با مشکل روبه‌رو شد؛ اتصال اینترنت را بررسی کن.");});
-      }catch(error){if(!cancelled)setMapError("بارگذاری موتور نقشه انجام نشد. اتصال اینترنت را بررسی و صفحه را دوباره باز کن.");}
+      }catch(error){if(!cancelled)setMapError("بارگذاری موتور نقشه از منابع اصلی و جایگزین انجام نشد. اتصال اینترنت یا دسترسی به CDN را بررسی کن. "+(error instanceof Error?error.message:""));}
     };
     void init();
     return()=>{cancelled=true;resizeObserver?.disconnect();if(gpsWatchId.current!==null){navigator.geolocation?.clearWatch(gpsWatchId.current);gpsWatchId.current=null;}liveGpsMarker.current?.remove();liveGpsMarker.current=null;markers.current.forEach(marker=>marker.remove());markers.current=[];transitStopMarkers.current.forEach(marker=>marker.remove());transitStopMarkers.current=[];mapRef.current?.remove();mapRef.current=null;};
