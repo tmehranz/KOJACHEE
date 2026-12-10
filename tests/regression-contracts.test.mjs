@@ -93,7 +93,7 @@ test("admin can override shipping on an order only before shipment", async () =>
 
 
 test("travel map provides Iran/world tabs, geolocation, route modes and map editing", () => {
-  assert.match(app, /<MapExplorer(?: onExit=\{\(\) => go\("home"\)\})?\/>/);
+  assert.match(app, /<MapExplorer onExit=\{goBack\}\/>/);
   assert.match(adminConsole, /<MapExplorer adminMode\/>/);
   assert.match(adminConsole, /\["map", "نقشه و مکان‌ها"\]/);
   assert.match(mapExplorer, /نقشه ایران/);
