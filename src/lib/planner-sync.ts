@@ -10,6 +10,7 @@ export type TripActivity = {
   cost: number;
   done: boolean;
 };
+export type TripExpense = { id: string; category: string; amountToman: number; note: string; paid: boolean };
 export type PlannerTrip = {
   id: string;
   title: string;
@@ -24,6 +25,7 @@ export type PlannerTrip = {
   travelersCount: number;
   budgetToman: number | null;
   activities: TripActivity[];
+  expenses: TripExpense[];
 };
 export type PlannerPackingItem = { id: string; title: string; category: string; checked: boolean };
 export type UserTripPlannerState = {
@@ -52,6 +54,15 @@ const legacyTransport: Record<string, PlannerTrip["transportMode"]> = {
   "خودروی شخصی": "car", "موتورسیکلت": "motorcycle", "اتوبوس و حمل‌ونقل عمومی": "public",
   "قطار": "public", "هواپیما": "public", "پیاده‌روی": "walking", "ترکیبی": "car"
 };
+
+function normalizeExpense(value: unknown, index: number): TripExpense | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const item = value as Record<string, unknown>;
+  const category = safeText(item.category, 60);
+  const amountToman = safeMoney(item.amountToman);
+  if (!category || amountToman <= 0) return null;
+  return { id: safeText(item.id, 120) || "expense-" + index, category, amountToman, note: safeText(item.note, 240), paid: item.paid === true };
+}
 
 function normalizeActivity(value: unknown, index: number): TripActivity | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -92,10 +103,14 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
       const activity = normalizeActivity(entry, index);
       return activity && (!startDate || activity.date >= startDate) && (!endDate || activity.date <= endDate) ? [activity] : [];
     }).sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+    const expenses = Array.isArray(item.expenses) ? item.expenses.slice(0, 500).flatMap((entry, index) => {
+      const expense = normalizeExpense(entry, index);
+      return expense ? [expense] : [];
+    }) : [];
     return [{
       id, title, destinationId, startDate, endDate, notes: safeText(item.notes, 2000),
       status: item.status === "completed" ? "completed" : "planning", createdAt,
-      tripType, transportMode, travelersCount, budgetToman, activities
+      tripType, transportMode, travelersCount, budgetToman, activities, expenses
     }];
   }) : [];
   const packingItems = Array.isArray(input.packingItems) ? input.packingItems.slice(0, 500).flatMap((raw): PlannerPackingItem[] => {
