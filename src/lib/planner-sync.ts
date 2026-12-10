@@ -17,7 +17,7 @@ export type TripMember = {
 };
 export type TripExpense = {
   id: string; title: string; category: string; amountToman: number; note: string; descriptionKey: string;
-  paid: boolean; paidByMemberId: string; excludedMemberIds: string[]; createdAt: string; updatedAt: string;
+  paid: boolean; paidByMemberId: string; excludedMemberIds: string[]; splitMode: "equal" | "child_half"; createdAt: string; updatedAt: string;
 };
 export type TripChecklistItem = { id: string; title: string; category: string; checked: boolean; createdAt: string; updatedAt: string };
 export type PlannerTrip = {
@@ -87,7 +87,7 @@ function normalizeExpense(value: unknown, index: number): TripExpense | null {
   return {
     id: safeText(item.id, 120) || "expense-" + index, title: safeText(item.title, 120) || category, category, amountToman, note: safeText(item.note, 240),
     descriptionKey: safeText(item.descriptionKey, 80) || "other", paid: item.paid === true,
-    paidByMemberId: safeText(item.paidByMemberId, 120), excludedMemberIds, createdAt: safeTimestamp(item.createdAt), updatedAt: safeTimestamp(item.updatedAt)
+    paidByMemberId: safeText(item.paidByMemberId, 120), excludedMemberIds, splitMode: item.splitMode === "child_half" ? "child_half" : "equal", createdAt: safeTimestamp(item.createdAt), updatedAt: safeTimestamp(item.updatedAt)
   };
 }
 
@@ -172,12 +172,17 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
   return { trips, packingItems, savedDestinationIds };
 }
 
-export function splitTripExpense(expense: Pick<TripExpense, "amountToman" | "excludedMemberIds">, members: TripMember[]): Array<{ memberId: string; amountToman: number }> {
+export function splitTripExpense(expense: Pick<TripExpense, "amountToman" | "excludedMemberIds" | "splitMode">, members: TripMember[]): Array<{ memberId: string; amountToman: number }> {
   const eligible = members.filter(member => !expense.excludedMemberIds.includes(member.id));
   if (!eligible.length || expense.amountToman <= 0) return [];
-  const base = Math.floor(expense.amountToman / eligible.length);
-  const remainder = expense.amountToman % eligible.length;
-  return eligible.map((member, index) => ({ memberId: member.id, amountToman: base + (index < remainder ? 1 : 0) }));
+  const weights = eligible.map(member => expense.splitMode === "child_half" && member.ageGroup === "child" ? 1 : expense.splitMode === "child_half" ? 2 : 1);
+  const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+  const exact = weights.map(weight => expense.amountToman * weight / totalWeight);
+  const amounts = exact.map(Math.floor);
+  let remainder = expense.amountToman - amounts.reduce((sum, amount) => sum + amount, 0);
+  const order = exact.map((amount, index) => ({ index, fraction: amount - amounts[index] })).sort((a, b) => b.fraction - a.fraction || a.index - b.index);
+  for (let index = 0; index < order.length && remainder > 0; index++, remainder--) amounts[order[index].index] += 1;
+  return eligible.map((member, index) => ({ memberId: member.id, amountToman: amounts[index] }));
 }
 
 export function calculateTripMemberBalances(members: TripMember[], expenses: TripExpense[]) {
@@ -186,6 +191,23 @@ export function calculateTripMemberBalances(members: TripMember[], expenses: Tri
     const paid = expenses.filter(expense => expense.paid && expense.paidByMemberId === member.id).reduce((sum, expense) => sum + expense.amountToman, 0);
     return { ...member, share, paid, balance: share - paid };
   });
+}
+
+export function calculateTripSettlements(members: TripMember[], expenses: TripExpense[]) {
+  const balances = calculateTripMemberBalances(members, expenses);
+  const debtors = balances.filter(item => item.balance > 0).map(item => ({ id: item.id, name: item.name, remaining: item.balance }));
+  const creditors = balances.filter(item => item.balance < 0).map(item => ({ id: item.id, name: item.name, remaining: -item.balance }));
+  const settlements: Array<{ fromMemberId: string; fromName: string; toMemberId: string; toName: string; amountToman: number }> = [];
+  let debtorIndex = 0, creditorIndex = 0;
+  while (debtorIndex < debtors.length && creditorIndex < creditors.length) {
+    const debtor = debtors[debtorIndex], creditor = creditors[creditorIndex];
+    const amountToman = Math.min(debtor.remaining, creditor.remaining);
+    if (amountToman > 0) settlements.push({ fromMemberId: debtor.id, fromName: debtor.name, toMemberId: creditor.id, toName: creditor.name, amountToman });
+    debtor.remaining -= amountToman; creditor.remaining -= amountToman;
+    if (debtor.remaining === 0) debtorIndex++;
+    if (creditor.remaining === 0) creditorIndex++;
+  }
+  return settlements;
 }
 
 export function mergeUserTripPlannerState(local: UserTripPlannerState, remote: UserTripPlannerState): UserTripPlannerState {
