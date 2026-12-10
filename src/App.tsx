@@ -466,7 +466,7 @@ export default function App() {
     event.preventDefault();
     if (!tripTitle.trim()) { setToast("برای سفر یک عنوان بنویس."); return; }
     if (!isValidDateRange(tripStart, tripEnd)) { setToast("تاریخ‌ها معتبر نیستند یا تاریخ پایان قبل از شروع است."); return; }
-    const normalizedBudget = budgetToman.trim().replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).replace(/[٬,،\\s]/g, "");
+    const normalizedBudget = budgetToman.trim().replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).replace(/[٬,،\s]/g, "");
     const budget = normalizedBudget ? Number(normalizedBudget) : null;
     const people = Number(travelersCount);
     if (budget !== null && (!Number.isSafeInteger(budget) || budget < 0 || budget > 1_000_000_000_000)) { setToast("بودجه باید عددی معتبر و به تومان باشد."); return; }
