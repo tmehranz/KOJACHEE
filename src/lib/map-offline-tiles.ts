@@ -161,11 +161,13 @@ export async function downloadOfflineTilePack(options: {
       }
     }
   };
-  try {
-    await Promise.all(Array.from({ length: Math.min(OFFLINE_TILE_CONCURRENCY, urls.length) }, () => worker()));
-  } catch (error) {
+  const workerResults = await Promise.allSettled(
+    Array.from({ length: Math.min(OFFLINE_TILE_CONCURRENCY, urls.length) }, () => worker())
+  );
+  const fatalWorker = workerResults.find(result => result.status === "rejected");
+  if (fatalWorker?.status === "rejected") {
     await Promise.all(newlyCachedUrls.map(url => cache.delete(url)));
-    throw error;
+    throw fatalWorker.reason;
   }
   if (progress.failed > 0) {
     await Promise.all(newlyCachedUrls.map(url => cache.delete(url)));
