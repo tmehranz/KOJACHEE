@@ -10,8 +10,14 @@ export type TripActivity = {
   cost: number;
   done: boolean;
 };
-export type TripExpense = { id: string; category: string; amountToman: number; note: string; paid: boolean };
-export type TripChecklistItem = { id: string; title: string; category: string; checked: boolean };
+export type TripMember = {
+  id: string; name: string; gender: "female" | "male" | "unspecified"; ageGroup: "child" | "adult"; createdAt: string;
+};
+export type TripExpense = {
+  id: string; category: string; amountToman: number; note: string; descriptionKey: string;
+  paid: boolean; paidByMemberId: string; excludedMemberIds: string[]; createdAt: string;
+};
+export type TripChecklistItem = { id: string; title: string; category: string; checked: boolean; createdAt: string; updatedAt: string };
 export type PlannerTrip = {
   id: string;
   title: string;
@@ -24,6 +30,7 @@ export type PlannerTrip = {
   tripType: "nature" | "road" | "camping" | "cultural" | "urban";
   transportMode: "car" | "motorcycle" | "public" | "walking";
   travelersCount: number;
+  members: TripMember[];
   budgetToman: number | null;
   activities: TripActivity[];
   expenses: TripExpense[];
@@ -49,6 +56,7 @@ const isValidDateRange = (start: unknown, end: unknown): boolean => {
 };
 const safeText = (value: unknown, max: number): string => typeof value === "string" ? value.trim().slice(0, max) : "";
 const safeMoney = (value: unknown): number => Number.isSafeInteger(value) && Number(value) >= 0 && Number(value) <= 1_000_000_000_000 ? Number(value) : 0;
+const safeTimestamp = (value: unknown): string => typeof value === "string" && Number.isFinite(Date.parse(value)) ? value.slice(0, 40) : new Date(0).toISOString();
 const tripTypes = new Set(["nature", "road", "camping", "cultural", "urban"]);
 const transportModes = new Set(["car", "motorcycle", "public", "walking"]);
 const activityKinds = new Set(["visit", "meal", "transfer", "rest", "other"]);
@@ -62,7 +70,7 @@ function normalizeChecklistItem(value: unknown, index: number): TripChecklistIte
   const item = value as Record<string, unknown>;
   const title = safeText(item.title, 120);
   if (!title) return null;
-  return { id: safeText(item.id, 120) || "check-" + index, title, category: safeText(item.category, 60) || "ضروری", checked: item.checked === true };
+  const createdAt = safeTimestamp(item.createdAt);\n  return { id: safeText(item.id, 120) || "check-" + index, title, category: safeText(item.category, 60) || "ضروری", checked: item.checked === true, createdAt, updatedAt: safeTimestamp(item.updatedAt) === new Date(0).toISOString() ? createdAt : safeTimestamp(item.updatedAt) };
 }
 
 function normalizeExpense(value: unknown, index: number): TripExpense | null {
@@ -71,7 +79,12 @@ function normalizeExpense(value: unknown, index: number): TripExpense | null {
   const category = safeText(item.category, 60);
   const amountToman = safeMoney(item.amountToman);
   if (!category || amountToman <= 0) return null;
-  return { id: safeText(item.id, 120) || "expense-" + index, category, amountToman, note: safeText(item.note, 240), paid: item.paid === true };
+  const excludedMemberIds = Array.isArray(item.excludedMemberIds) ? [...new Set(item.excludedMemberIds.filter((id): id is string => typeof id === "string" && id.length <= 120))].slice(0, 100) : [];
+  return {
+    id: safeText(item.id, 120) || "expense-" + index, category, amountToman, note: safeText(item.note, 240),
+    descriptionKey: safeText(item.descriptionKey, 80) || "other", paid: item.paid === true,
+    paidByMemberId: safeText(item.paidByMemberId, 120), excludedMemberIds, createdAt: safeTimestamp(item.createdAt)
+  };
 }
 
 function normalizeActivity(value: unknown, index: number): TripActivity | null {
@@ -117,6 +130,16 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
       const expense = normalizeExpense(entry, index);
       return expense ? [expense] : [];
     }) : [];
+    const rawMembers = Array.isArray(item.members) ? item.members.slice(0, 100) : [];
+    const members: TripMember[] = rawMembers.flatMap((entry, index) => {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
+      const member = entry as Record<string, unknown>;
+      const name = safeText(member.name, 80);
+      if (!name) return [];
+      const gender = member.gender === "female" || member.gender === "male" ? member.gender : "unspecified";
+      const ageGroup = member.ageGroup === "child" ? "child" : "adult";
+      return [{ id: safeText(member.id, 120) || "member-" + index, name, gender, ageGroup, createdAt: safeTimestamp(member.createdAt) }];
+    });
     const checklist = Array.isArray(item.checklist) ? item.checklist.slice(0, 300).flatMap((entry, index) => {
       const checklistItem = normalizeChecklistItem(entry, index);
       return checklistItem ? [checklistItem] : [];
@@ -124,7 +147,7 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
     return [{
       id, title, destinationId, startDate, endDate, notes: safeText(item.notes, 2000),
       status: item.status === "completed" ? "completed" : "planning", createdAt,
-      tripType, transportMode, travelersCount, budgetToman, activities, expenses, checklist
+      tripType, transportMode, travelersCount: members.length || travelersCount, members, budgetToman, activities, expenses, checklist
     }];
   }) : [];
   const packingItems = Array.isArray(input.packingItems) ? input.packingItems.slice(0, 500).flatMap((raw): PlannerPackingItem[] => {
