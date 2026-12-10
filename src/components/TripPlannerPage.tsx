@@ -1,6 +1,7 @@
 import { useState, type ReactNode, type FormEvent } from "react";
 import { ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Download, MapPin, Plus, Route, Trash2, Upload, X, Wallet, Clock3, Users, CarFront, Tent, ChevronDown, ListChecks, BedDouble, PieChart } from "lucide-react";
 import { toman } from "../data";
+import { calculateTripMemberBalances } from "../lib/planner-sync";
 import type { PlannerTrip, PlannerPackingItem, TripActivity, TripExpense, TripChecklistItem } from "../lib/planner-sync";
 export type { TripActivity } from "../lib/planner-sync";
 export type TripPlan = PlannerTrip;
@@ -129,17 +130,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
     { value: "other", label: "سایر توضیحات" }
   ];
   const eligibleMembers = (expense: TripExpense) => members.filter(member => !expense.excludedMemberIds.includes(member.id));
-  const shareForMember = (expense: TripExpense, memberId: string) => {
-    const eligible = eligibleMembers(expense);
-    const index = eligible.findIndex(member => member.id === memberId);
-    if (index < 0 || !eligible.length) return 0;
-    return Math.floor(expense.amountToman / eligible.length) + (index < expense.amountToman % eligible.length ? 1 : 0);
-  };
-  const memberBalances = members.map(member => {
-    const share = expenses.reduce((sum, expense) => sum + shareForMember(expense, member.id), 0);
-    const paid = expenses.filter(expense => expense.paid && expense.paidByMemberId === member.id).reduce((sum, expense) => sum + expense.amountToman, 0);
-    return { ...member, share, paid, balance: share - paid };
-  });
+  const memberBalances = calculateTripMemberBalances(members, expenses);
   const costPalette = ["#39745b", "#d39a45", "#6486a5", "#9a79a8", "#c87963", "#7d9b54", "#6f8790", "#b58b63"];
   const categoryTotals = new Map<string, number>();
   for (const expense of expenses) categoryTotals.set(expense.category, (categoryTotals.get(expense.category) || 0) + expense.amountToman);
