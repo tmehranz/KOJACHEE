@@ -94,3 +94,26 @@ test("planner normalization preserves participant gender, age group, expense exc
   assert.equal(trip.expenses[0].updatedAt,"2026-12-10T10:30:00Z");
   assert.equal(trip.updatedAt,"2026-12-10T09:00:00Z");
 });
+
+test("optional child half-share mode uses age groups and still allocates the exact total", () => {
+  const members = [
+    {id:"a1",name:"بزرگسال اول",gender:"female",ageGroup:"adult",createdAt:"2026-12-10",updatedAt:"2026-12-10"},
+    {id:"a2",name:"بزرگسال دوم",gender:"male",ageGroup:"adult",createdAt:"2026-12-10",updatedAt:"2026-12-10"},
+    {id:"c1",name:"کودک",gender:"unspecified",ageGroup:"child",createdAt:"2026-12-10",updatedAt:"2026-12-10"}
+  ];
+  const expense = {amountToman:1001,excludedMemberIds:[],splitMode:"child_half"};
+  const shares = splitTripExpense(expense,members);
+  assert.deepEqual(shares,[{memberId:"a1",amountToman:401},{memberId:"a2",amountToman:400},{memberId:"c1",amountToman:200}]);
+  assert.equal(shares.reduce((sum,item)=>sum+item.amountToman,0),1001);
+});
+
+test("settlement suggestions minimize transfers between debtors and creditors", () => {
+  const members = [
+    {id:"a",name:"آوا",gender:"female",ageGroup:"adult",createdAt:"2026-12-10",updatedAt:"2026-12-10"},
+    {id:"b",name:"بهرام",gender:"male",ageGroup:"adult",createdAt:"2026-12-10",updatedAt:"2026-12-10"},
+    {id:"c",name:"سارا",gender:"female",ageGroup:"adult",createdAt:"2026-12-10",updatedAt:"2026-12-10"}
+  ];
+  const expenses = [{amountToman:900,excludedMemberIds:[],splitMode:"equal",paid:true,paidByMemberId:"a"}];
+  const result = calculateTripSettlements(members,expenses);
+  assert.deepEqual(result.map(item=>[item.fromMemberId,item.toMemberId,item.amountToman]),[["b","a",300],["c","a",300]]);
+});
