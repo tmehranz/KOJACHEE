@@ -100,3 +100,9 @@ test("real page transitions and glossy jewel tabs are styled", async () => {
   assert.ok(styles.includes(".kojachee-map-app{--map-gold"));
   assert.ok(styles.includes(".kojachee-map-layer-grid button.kojachee-map-luxury-layer"));
 });
+
+test("admin menu changes create browser history entries so back returns to the previous admin section", () => {
+  assert.ok(admin.includes("const navigateSection = (next: string) =>"));
+  assert.ok(admin.includes('window.history.pushState({ ...(window.history.state || {}), tab:"management", adminSection:next }'));
+  assert.ok(admin.includes("onClick={() => navigateSection(id)}"));
+});
