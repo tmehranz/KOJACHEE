@@ -157,7 +157,7 @@ test("سفر من exposes independent top-level workspaces for every requested d
   assert.ok(planner.includes('activePlannerTab === "backup"'));
   assert.ok(planner.includes('activePlannerTab === "equipment"'));
   assert.ok(planner.includes('workspaceTab={workspaceTab}'));
-  assert.ok(planner.includes('item.checked ? "داریمش" : "نداریمش"'));
+  assert.ok(planner.includes('item.checked ? "داریمش" : "باید تهیه کنم"'));
 });
 
 
