@@ -333,7 +333,8 @@ export default function App() {
           persist("publicCatalogDestinations", liveDestinations);
           setPublicDestinationsLive(true);
         } else {
-          setPublicDestinations(destinations); setPublicDestinationsLive(false);
+          // Preserve the last successful destination catalog already loaded from local storage.
+          setPublicDestinationsLive(false);
         }
         if (pageResult.status === "fulfilled") {
           const pages = pageResult.value as Array<{title:string;slug:string}>;
