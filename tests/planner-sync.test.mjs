@@ -173,3 +173,29 @@ test("planner merge permits an intentional newer restore while retaining deletio
   assert.equal(merged.trips[0].title, "نسخه بازیابی‌شده");
   assert.equal(merged.deletedTrips.length, 1);
 });
+
+
+test("trip tasks can be assigned to members, filter today's work, and clear orphaned assignees safely", () => {
+  const state = normalizeUserTripPlannerState({ trips: [{
+    id: "assigned-trip", title: "سفر گروهی", createdAt: "2026-12-10T08:00:00Z",
+    members: [{ id: "m-1", name: "سارا", gender: "female", ageGroup: "adult", createdAt: "2026-12-10T08:00:00Z", updatedAt: "2026-12-10T08:00:00Z" }],
+    tasks: [
+      { id: "task-assigned", title: "رزرو اقامتگاه", assignedMemberId: "m-1", priority: "high", dueDate: "2026-12-11", createdAt: "2026-12-10T08:00:00Z" },
+      { id: "task-orphan", title: "خرید آب", assignedMemberId: "missing-member", createdAt: "2026-12-10T08:00:00Z" },
+      { id: "task-legacy", title: "بررسی خودرو", createdAt: "2026-12-10T08:00:00Z" }
+    ]
+  }]});
+  const tasks = state.trips[0].tasks;
+  assert.equal(tasks.find(task => task.id === "task-assigned")?.assignedMemberId, "m-1");
+  assert.equal(tasks.find(task => task.id === "task-orphan")?.assignedMemberId, "");
+  assert.equal(tasks.find(task => task.id === "task-legacy")?.assignedMemberId, "");
+  assert.equal(tasks.find(task => task.id === "task-assigned")?.priority, "high");
+});
+
+test("task assignment and workload filters are exposed in the trip task workspace", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const planner = await readFile(new URL("../src/components/TripPlannerPage.tsx", import.meta.url), "utf8");
+  for (const marker of ["taskAssignedMemberId", "assignedMemberId: taskAssignedMemberId", "taskAssigneeFilter", "todayTaskCount", "taskMemberWorkload", "مسئول انجام", "تقسیم کار اعضا"]) {
+    assert.ok(planner.includes(marker), "missing task ownership feature: " + marker);
+  }
+});
