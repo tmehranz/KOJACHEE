@@ -16,7 +16,7 @@ test("trip workspace captures trip type, transport, party size and target budget
 });
 
 test("each trip supports a day-by-day agenda and place-specific activity details", () => {
-  for (const marker of ["برنامه بازدید و جابه‌جایی و مدیریت مالی", "date, setDate", "location, setLocation", "kind, setKind", "trip-agenda-day", "deleteActivity"]) {
+  for (const marker of ["برنامه بازدید و جابه‌جایی و مدیریت مالی", "activityDate, setActivityDate", "activityLocation, setActivityLocation", "activityKind, setActivityKind", "trip-agenda-day", "deleteActivity"]) {
     assert.ok(planner.includes(marker), "missing itinerary capability: " + marker);
   }
   assert.ok(planner.includes("updateTrip({ ...trip, activities:"));
