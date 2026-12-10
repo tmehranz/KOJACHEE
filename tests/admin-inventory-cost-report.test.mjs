@@ -9,6 +9,7 @@ test("inventory cost report derives weighted cost from received purchase ledger 
     read("../src/lib/adminData.ts"),
     read("../src/components/AdminOperations.tsx"),
     read("../supabase/migrations/20261210120002_inventory_cost_report.sql"),
+    read("../supabase/migrations/20261210120003_inventory_cost_report_latest_purchase_tiebreak.sql"),
     read("../src/styles.css")
   ]);
 
@@ -32,4 +33,5 @@ test("inventory cost report derives weighted cost from received purchase ledger 
   assert.match(migration, /order by im\.created_at desc/);
   assert.match(migration, /estimated_stock_value_toman/);
   assert.match(migration, /grant execute on function public\.get_inventory_cost_report[\s\S]*authenticated, service_role/i);
+  assert.match(tieBreakMigration, /order by im\.created_at desc,po\.created_at desc,im\.id desc/);
 });
