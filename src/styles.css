@@ -4093,3 +4093,30 @@ footer>small,footer p{color:#c4c7b9}
 @media(prefers-reduced-motion:reduce){
   .planner-home-card,.planner-main-tabs button,.trip-workspace-tabs button{transition:none!important}
 }
+
+/* Organic landscape ornaments: canopy, waterfall lines, wood grain and ember glow */
+.planner-home-card:before{
+  content:"";position:absolute;z-index:-1;right:9px;top:-9px;
+  color:rgba(255,244,215,.15);font-family:Georgia,serif;font-size:66px;line-height:1;
+  font-weight:400;pointer-events:none;transform:rotate(-9deg);
+  text-shadow:0 4px 20px rgba(255,236,190,.08);
+}
+.planner-home-card:nth-child(10n+1):before{content:"♧";font-size:76px;right:4px;top:-18px}
+.planner-home-card:nth-child(10n+2):before{content:"≋";font-size:78px;right:8px;top:-7px;transform:rotate(-18deg)}
+.planner-home-card:nth-child(10n+3):before{content:"♨";font-size:66px;right:9px;top:-4px}
+.planner-home-card:nth-child(10n+4):before{content:"▤";font-size:62px;right:12px;top:-4px;transform:rotate(-12deg)}
+.planner-home-card:nth-child(10n+5):before{content:"❧";font-size:76px;right:6px;top:-14px}
+.planner-home-card:nth-child(10n+6):before{content:"✧";font-size:75px;right:9px;top:-12px}
+.planner-home-card:nth-child(10n+7):before{content:"♢";font-size:72px;right:8px;top:-10px}
+.planner-home-card:nth-child(10n+8):before{content:"⌁";font-size:76px;right:8px;top:-8px}
+.planner-home-card:nth-child(10n+9):before{content:"♣";font-size:70px;right:7px;top:-9px}
+.planner-home-card:nth-child(10n+10):before{content:"⌂";font-size:70px;right:8px;top:-12px}
+.trip-overview-panel,.trip-budget-panel,.trip-itinerary-panel,.trip-checklist-panel,.trip-members-panel,.planner-tab-panel{
+  background-image:
+    radial-gradient(ellipse at 100% 0%,rgba(211,174,99,.13),transparent 30%),
+    radial-gradient(ellipse at 0% 100%,rgba(19,116,91,.07),transparent 34%),
+    linear-gradient(145deg,#fff9ec,#eee3cd);
+}
+.packing-group:nth-child(3n+1){background-image:linear-gradient(145deg,#fffdf5,#e6efe4)}
+.packing-group:nth-child(3n+2){background-image:linear-gradient(145deg,#fffaf0,#e1f0ee)}
+.packing-group:nth-child(3n){background-image:linear-gradient(145deg,#fff8ec,#f1e0dc)}
