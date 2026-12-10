@@ -7,6 +7,7 @@ export type ProductProfitabilityRow = {
   category_name: string | null;
   current_price_toman: number;
   stock_quantity: number;
+  reorder_threshold: number;
   sold_quantity: number;
   order_count: number;
   sales_revenue_toman: number;
