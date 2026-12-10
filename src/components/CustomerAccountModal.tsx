@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { X } from "lucide-react";
 import { cancelPendingOrder, getMyOrders } from "../lib/adminData";
@@ -14,6 +14,25 @@ export function CustomerAccountModal({close}:{close:()=>void}) {
   const [busy,setBusy]=useState(false);
   const [loading,setLoading]=useState(false);
   const [message,setMessage]=useState("");
+  const dialogRef=useRef<HTMLElement|null>(null);
+  const closeRef=useRef(close);
+  closeRef.current=close;
+  useEffect(()=>{
+    const previous=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    const focusable=()=>Array.from(dialogRef.current?.querySelectorAll<HTMLElement>("button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex='-1'])")||[]).filter(element=>element.offsetParent!==null);
+    const items=focusable();
+    (items.find(element=>element instanceof HTMLInputElement)||items[0])?.focus();
+    const onKeyDown=(event:KeyboardEvent)=>{
+      if(event.key==="Escape"){event.preventDefault();closeRef.current();return;}
+      if(event.key!=="Tab")return;
+      const current=focusable();if(!current.length)return;
+      const first=current[0],last=current[current.length-1];
+      if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+    };
+    document.addEventListener("keydown",onKeyDown);
+    return()=>{document.removeEventListener("keydown",onKeyDown);previous?.focus();};
+  },[]);
   useEffect(()=>{
     if(!supabase){setMessage("اتصال امن حساب کاربری هنوز پیکربندی نشده است؛ فرم در دسترس است اما ورود تا اتصال سرویس فعال نمی‌شود.");return;}
     let active=true;
@@ -50,11 +69,25 @@ export function CustomerAccountModal({close}:{close:()=>void}) {
     finally{setBusy(false);}
   };
   const resetPassword=async()=>{
+    if(busy)return;
     if(!supabase||!email.trim()){setMessage("ابتدا ایمیل حساب را وارد کن.");return;}
-    setBusy(true);const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:window.location.origin+window.location.pathname});setBusy(false);
-    setMessage(error?"ارسال لینک بازیابی ناموفق بود: "+error.message:"اگر این ایمیل حساب داشته باشد، لینک بازیابی برای آن ارسال می‌شود.");
+    setBusy(true);setMessage("");
+    try{
+      const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:window.location.origin+window.location.pathname});
+      setMessage(error?"ارسال لینک بازیابی ناموفق بود: "+error.message:"اگر این ایمیل حساب داشته باشد، لینک بازیابی برای آن ارسال می‌شود.");
+    }catch(error){setMessage("ارتباط برای بازیابی رمز برقرار نشد: "+(error instanceof Error?error.message:"خطای ناشناخته"));}
+    finally{setBusy(false);}
   };
-  const logout=async()=>{if(!supabase)return;setBusy(true);const {error}=await supabase.auth.signOut();setBusy(false);if(error)setMessage(error.message);else{setSession(null);setOrders([]);setMessage("از حساب خارج شدی.");}};
+  const logout=async()=>{
+    if(!supabase||busy)return;
+    setBusy(true);setMessage("");
+    try{
+      const {error}=await supabase.auth.signOut();
+      if(error){setMessage("خروج از حساب ناموفق بود: "+error.message);return;}
+      setSession(null);setOrders([]);setPassword("");setMessage("از حساب خارج شدی.");
+    }catch(error){setMessage("ارتباط برای خروج از حساب برقرار نشد: "+(error instanceof Error?error.message:"خطای ناشناخته"));}
+    finally{setBusy(false);}
+  };
   const cancelOrder=async(id:string)=>{
     if(!window.confirm("این سفارش لغو شود و موجودی کالاها به انبار بازگردد؟"))return;
     setBusy(true);setMessage("");
@@ -64,8 +97,8 @@ export function CustomerAccountModal({close}:{close:()=>void}) {
   };
   const statusLabels:Record<string,string>={pending:"در انتظار بررسی",confirmed:"تأییدشده",processing:"در حال آماده‌سازی",shipped:"ارسال‌شده",delivered:"تحویل‌شده",cancelled:"لغوشده",refunded:"مرجوع‌شده"};
   return <div className="modalback" role="presentation" onClick={close}>
-    <section id="kojachee-customer-account" className="cartmodal accountmodal" role="dialog" aria-modal="true" aria-label="حساب کاربری کجاچی" onClick={event=>event.stopPropagation()}>
-      <div className="cartmodalhead"><div><span className="eyebrow">حساب کاربری</span><h2>{session?"سفارش‌های من":"ورود یا ساخت حساب"}</h2></div><button className="modalclose" onClick={close} aria-label="بستن"><X/></button></div>
+    <section ref={dialogRef} id="kojachee-customer-account" className="cartmodal accountmodal" role="dialog" aria-modal="true" aria-labelledby="kojachee-account-title" onClick={event=>event.stopPropagation()}>
+      <div className="cartmodalhead"><div><span className="eyebrow">حساب کاربری</span><h2 id="kojachee-account-title">{session?"سفارش‌های من":"ورود یا ساخت حساب"}</h2></div><button className="modalclose" onClick={close} aria-label="بستن"><X/></button></div>
       {!session?<form className="checkout-form" onSubmit={event=>{event.preventDefault();void authenticate();}}>
         <div className="auth-mode-tabs"><button type="button" className={mode==="signin"?"active":""} onClick={()=>setMode("signin")}>ورود</button><button type="button" className={mode==="signup"?"active":""} onClick={()=>setMode("signup")}>ساخت حساب</button></div>
         {mode==="signup"&&<label>نام و نام خانوادگی<input value={fullName} onChange={event=>setFullName(event.target.value)} minLength={2} maxLength={100} required/></label>}
