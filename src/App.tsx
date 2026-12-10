@@ -30,7 +30,7 @@ import type { TripPlan, PackingItem } from "./components/TripPlannerPage";
 type PublicContentPage = { title: string; slug: string; summary: string | null; content: unknown; seo_title: string | null; seo_description: string | null };
 const defaultSiteSettings: SiteSettings = {
   brandName: "کجاچی", tagline: "سفر از اینجا شروع می‌شود", logoUrl: "",
-  primaryColor: "#123a2c", accentColor: "#d8b56e", pageBackground: "#082b23",
+  primaryColor: "#173b2c", accentColor: "#e0bd72", pageBackground: "#080d0c",
   heroEyebrow: "ایران، هزاران راه برای کشف", heroTitle: "راهی شو؛\nایران منتظر توست.",
   heroDescription: "مقصد بعدی‌ات را پیدا کن، سفرت را برنامه‌ریزی کن و برای ماجراجویی آماده شو.",
   heroButton: "کشف مقصدها", heroButtonTarget: "tourism",
@@ -53,10 +53,29 @@ const defaultSiteSettings: SiteSettings = {
   tourismIntro: "از روستاهای آرام تا طبیعت بکر؛ مقصد بعدی‌ات را با جست‌وجو و فیلترهای کجاچی پیدا کن.",
   mapIntro: "نقشه تعاملی ایران، جست‌وجوی مکان، لایه‌های خدمات سفر و مسیریابی جاده‌ای کجاچی.",
   storeIntro: "تجهیزات کاربردی سفر و طبیعت‌گردی را در یک‌جا ببین.", heroImageUrl: "", homeShopImageUrl: "",
-  luxuryBackground: "#082b23", luxuryPanel: "#123a2c", luxuryText: "#f5ecd8", searchSurface: "#f4ead5", goldTone: "#d8b56e", borderTone: "#d8b56e", headerTone: "#08271f", heroTone: "#123a2c", buttonTone: "#c79a4d", cardTone: "#123a2c", radiusScale: 1, glowIntensity: 0.6, backgroundTexture: true,
-  forestTabTone: "#176747", turquoiseTabTone: "#07848c", cherryTabTone: "#9b2e51", carbonTabTone: "#425563", jadeTabTone: "#08765f", roseTabTone: "#b77d75", goldTabTone: "#c69a4d",
+  luxuryBackground: "#080d0c", luxuryPanel: "#142820", luxuryText: "#f6ecd7", searchSurface: "#fff8e9", goldTone: "#e0bd72", borderTone: "#cba45f", headerTone: "#091a14", heroTone: "#173b2c", buttonTone: "#c79a4d", cardTone: "#142820", radiusScale: 1, glowIntensity: 0.72, backgroundTexture: true,
+  forestTabTone: "#237b54", turquoiseTabTone: "#16a0a5", cherryTabTone: "#b83b61", carbonTabTone: "#526474", jadeTabTone: "#149777", roseTabTone: "#bd8b84", goldTabTone: "#d4a84f",
   motionEnabled: true, motionPage: true, motionScroll: true, motionHover: true, motionButtons: true, motionModals: true, motionSpeed: 1
 };
+
+function normalizeSiteSettings(input: Partial<SiteSettings> = {}): SiteSettings {
+  const merged = { ...defaultSiteSettings, ...input };
+  const legacyDefaults: Record<string, string> = {
+    primaryColor: "#123a2c", accentColor: "#d8b56e", pageBackground: "#082b23",
+    luxuryBackground: "#082b23", luxuryPanel: "#123a2c", luxuryText: "#f5ecd8",
+    searchSurface: "#f4ead5", goldTone: "#d8b56e", borderTone: "#d8b56e",
+    headerTone: "#08271f", heroTone: "#123a2c", cardTone: "#123a2c",
+    forestTabTone: "#176747", turquoiseTabTone: "#07848c", cherryTabTone: "#9b2e51",
+    carbonTabTone: "#425563", jadeTabTone: "#08765f", roseTabTone: "#b77d75", goldTabTone: "#c69a4d"
+  };
+  for (const [key, legacyValue] of Object.entries(legacyDefaults)) {
+    if ((input as Record<string, unknown>)[key] === legacyValue) {
+      (merged as unknown as Record<string, unknown>)[key] =
+        (defaultSiteSettings as unknown as Record<string, unknown>)[key];
+    }
+  }
+  return merged;
+}
 
 type PublishedProductRow = {
   id: string; name: string; description: string | null; price_toman: number | string;
@@ -224,7 +243,7 @@ export default function App() {
   const [online, setOnline] = useState(navigator.onLine);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [selectedModule, setSelectedModule] = useState<string | null>(null);
-  const [siteSettings, setSiteSettings] = useState<SiteSettings>(() => ({ ...defaultSiteSettings, ...readStore<Partial<SiteSettings>>("siteSettings", {}) }));
+  const [siteSettings, setSiteSettings] = useState<SiteSettings>(() => normalizeSiteSettings(readStore<Partial<SiteSettings>>("siteSettings", {})));
   const [catalogProducts, setCatalogProducts] = useState<typeof products>(() => readStore("adminProducts", products));
   const [catalogDestinations, setCatalogDestinations] = useState<typeof destinations>(() => readStore("adminDestinations", destinations));
   const [publicProducts, setPublicProducts] = useState<typeof products>(() => readStore("publicCatalogProducts", products));
@@ -329,7 +348,7 @@ export default function App() {
   useEffect(() => {
     let active = true;
     void getPublicSiteSettings().then(remote => {
-      if (active && remote) setSiteSettings({ ...defaultSiteSettings, ...remote });
+      if (active && remote) setSiteSettings(normalizeSiteSettings(remote));
     }).catch(() => {
       // Keep local defaults if the public settings endpoint is temporarily unavailable.
     });
