@@ -231,6 +231,6 @@ test("group däng supports recording and reversing a settlement without deleting
   for (const marker of ["settlementPayments", "recordSettlementPayment", "ثبت تسویه کامل", "سوابق پرداخت", "لغو ثبت"]) {
     assert.ok(planner.includes(marker), "missing recorded settlement workflow: " + marker);
   }
-  assert.ok(sync.includes("calculateTripMemberBalances(members, expenses, settlementPayments = [])"));
+  assert.ok(sync.includes("calculateTripMemberBalances(members, expenses, settlementPayments: TripSettlementPayment[] = [])"));
   assert.ok(sync.includes("calculateTripSettlements(members, expenses, settlementPayments = [])"));
 });
