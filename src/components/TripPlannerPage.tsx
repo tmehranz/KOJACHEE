@@ -239,7 +239,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
         <label><span>بودجه کل (تومان)</span><input inputMode="numeric" value={editBudget} onChange={event => setEditBudget(event.target.value)} placeholder="بدون بودجه مشخص"/></label>
         <label><span>تاریخ شروع</span><input type="date" value={editStart} onChange={event => setEditStart(event.target.value)}/></label>
         <label><span>تاریخ پایان</span><input type="date" value={editEnd} onChange={event => setEditEnd(event.target.value)}/></label>
-        <label className="trip-edit-wide"><span>یادداشت‌ها و ملاحظات</span><textarea rows={2} maxLength={2000} value={editNotes} onChange={event => setEditNotes(event.target.value)}/></label>
+        <details className="trip-edit-wide trip-note-dropdown"><summary>توضیحات تکمیلی پرونده سفر <ChevronDown size={14}/></summary><textarea rows={2} maxLength={2000} value={editNotes} onChange={event => setEditNotes(event.target.value)}/></details>
         {editError && <p className="trip-edit-error" role="alert">{editError}</p>}
         <div className="trip-edit-actions"><button type="button" className="secondary-action" onClick={cancelEdit}>انصراف</button><button type="submit" className="primary">ذخیره تغییرات</button></div>
       </form>}
@@ -289,18 +289,27 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
             {trip.budgetToman !== null && <div className="trip-budget-progress"><span className={budgetRatio >= 100 ? "over" : ""} style={{ width: budgetRatio + "%" }}/></div>}
             {trip.budgetToman !== null && budgetLeft < 0 && <p className="trip-budget-warning">هزینه‌های برنامه‌ریزی‌شده از بودجه هدف بیشتر شده است؛ بودجه یا برنامه را بازبینی کن.</p>}
             {trip.budgetToman !== null && <small className="trip-budget-per-person">سهم بودجه هر نفر: {toman(Math.round(trip.budgetToman / Math.max(1, trip.travelersCount)))}</small>}
-            <form className="trip-expense-form" onSubmit={addExpense}>
+            <form className="trip-expense-form trip-expense-form-advanced" onSubmit={addExpense}>
+              <label><span>نام هزینه *</span><input value={expenseTitle} onChange={event => setExpenseTitle(event.target.value)} maxLength={120} placeholder="مثلاً خرید مواد غذایی" required/></label>
               <label><span>دسته هزینه</span><select value={expenseCategory} onChange={event => setExpenseCategory(event.target.value)}>{expenseCategories.map(item => <option key={item}>{item}</option>)}</select></label>
-              <label><span>مبلغ (تومان)</span><input inputMode="numeric" value={expenseAmount} onChange={event => setExpenseAmount(event.target.value)} placeholder="مثلاً ۲۵۰۰۰۰" required/></label>
-              <label className="trip-expense-note"><span>شرح هزینه</span><input value={expenseNote} onChange={event => setExpenseNote(event.target.value)} maxLength={240} placeholder="مثلاً سوخت مسیر رفت"/></label>
-              <button type="submit" className="primary"><Plus size={15}/>ثبت هزینه</button>
+              <label><span>مبلغ کل (تومان)</span><input inputMode="numeric" value={expenseAmount} onChange={event => setExpenseAmount(event.target.value)} placeholder="مثلاً ۲۵۰۰۰۰" required/></label>
+              <label><span>توضیح هزینه</span><select value={expenseDescription} onChange={event => setExpenseDescription(event.target.value)}>{expenseDescriptions.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+              <label><span>پرداخت‌کننده</span><select value={expensePayer} onChange={event => setExpensePayer(event.target.value)}><option value="">هنوز مشخص نیست</option>{members.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}</select></label>
+              <div className="trip-expense-included"><b>چه کسانی در این هزینه شریک‌اند؟</b><div>{members.map(member => <label key={member.id}><input type="checkbox" checked={!excludedMemberIds.includes(member.id)} onChange={event => setExcludedMemberIds(current => event.target.checked ? current.filter(id => id !== member.id) : [...current, member.id])}/>{member.name} <small>{member.ageGroup === "child" ? "کودک" : "بزرگسال"}</small></label>)}</div></div>
+              <details className="trip-expense-extra"><summary>توضیحات تکمیلی هزینه <ChevronDown size={14}/></summary><textarea value={expenseNote} onChange={event => setExpenseNote(event.target.value)} maxLength={240} rows={2} placeholder="رسید، فروشگاه، جزئیات خرید یا توضیح دیگر..."/></details>
+              <button type="submit" className="primary" disabled={!members.length || members.every(member => excludedMemberIds.includes(member.id))}><Plus size={15}/>ثبت و تقسیم دنگ</button>
             </form>
             {expenses.length > 0 ? <div className="trip-expense-list">{expenses.map(item => <div className="trip-expense-row" key={item.id}>
-              <label><input type="checkbox" checked={item.paid} onChange={event => updateExpense(item.id, { paid: event.target.checked })}/><span><b>{item.category}</b><small>{item.note || "بدون شرح"}</small></span></label>
-              <strong>{toman(item.amountToman)}</strong><button type="button" aria-label="حذف هزینه" onClick={() => removeExpense(item.id)}><X size={15}/></button>
+              <label className="trip-expense-paid"><input type="checkbox" checked={item.paid} onChange={event => updateExpense(item.id, { paid: event.target.checked })}/><span><b>{item.title}</b><small>{item.category} · {expenseDescriptions.find(option => option.value === item.descriptionKey)?.label || "سایر توضیحات"}</small><small>{item.note || "بدون توضیح تکمیلی"}</small></span></label>
+              <div className="trip-expense-amount"><strong>{toman(item.amountToman)}</strong><small>{eligibleMembers(item).length} نفر · سهم هر نفر حدود {toman(Math.ceil(item.amountToman / Math.max(1, eligibleMembers(item).length)))}</small><small>{item.paidByMemberId ? "پرداخت‌کننده: " + (members.find(member => member.id === item.paidByMemberId)?.name || "نامشخص") : "پرداخت‌کننده مشخص نشده"}</small><small>{new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.createdAt))}</small></div>
+              <button type="button" aria-label="حذف هزینه" onClick={() => removeExpense(item.id)}><X size={15}/></button>
             </div>)}</div> : <p className="trip-detail-empty">هنوز هزینه مستقلی ثبت نشده است؛ می‌توانی هزینه‌ها را جدا از فعالیت‌ها ثبت کنی.</p>}
 
-            <small className="trip-budget-note">این مبالغ برآورد ثبت‌شده برای فعالیت‌ها هستند و به معنی پرداخت واقعی نیستند.</small>
+            <section className="trip-cost-chart">
+              <div className="trip-budget-head"><div><span className="eyebrow">تحلیل مالی</span><b>ترکیب هزینه‌ها بر اساس دسته</b></div><ChartNoAxesCombined size={20}/></div>
+              {chartEntries.length ? <div className="trip-cost-chart-body"><div className="trip-donut" style={{ background: `conic-gradient(${chartGradient})` }}><div><small>جمع کل</small><strong>{toman(chartTotal)}</strong></div></div><div className="trip-cost-legend">{chartEntries.map(([category, amount], index) => <div key={category}><i style={{ background: costPalette[index % costPalette.length] }}/><span>{category}</span><b>{Math.round(amount / chartTotal * 100)}٪</b><small>{toman(amount)}</small></div>)}</div></div> : <p className="trip-detail-empty">با ثبت هزینه یا برآورد فعالیت‌ها، نمودار تفکیکی هزینه‌ها ساخته می‌شود.</p>}
+            </section>
+            <small className="trip-budget-note">هزینه‌های ثبت‌شده و برآورد فعالیت‌ها در نمودار تفکیک می‌شوند. هزینه واقعی را برای جلوگیری از دوباره‌شماری فقط یک بار در دفتر هزینه ثبت کن.</small>
           </section>
           <section className="trip-itinerary-panel">
             <div className="trip-budget-head"><div><span className="eyebrow">زمان‌بندی روزانه</span><b>فعالیت‌ها و توقف‌های سفر</b></div><button type="button" className="secondary-action trip-calendar-export" disabled={!activities.length} onClick={() => exportTripCalendar(trip)} title={activities.length ? "دریافت فایل تقویم برای Google Calendar و تقویم گوشی" : "ابتدا فعالیتی به برنامه سفر اضافه کن"}><Download size={15}/>دانلود تقویم</button></div>
@@ -311,7 +320,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
               <label><span>نوع فعالیت</span><select value={activityKind} onChange={event => setActivityKind(event.target.value as TripActivity["kind"])}>{Object.entries(activityLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
               <label><span>هزینه برآوردی (تومان)</span><input inputMode="numeric" value={cost} onChange={event => setCost(event.target.value)} placeholder="۰ اگر رایگان است"/></label>
               <label className="trip-activity-location"><span>مکان / توقف</span><input value={activityLocation} onChange={event => setActivityLocation(event.target.value)} maxLength={180} placeholder="نام محل یا نشانی"/></label>
-              <label className="trip-activity-notes"><span>یادداشت اجرایی</span><input value={notes} onChange={event => setNotes(event.target.value)} maxLength={500} placeholder="رزرو، شماره تماس یا وسیله لازم"/></label>
+              <details className="trip-activity-notes trip-note-dropdown"><summary>توضیحات اجرایی (اختیاری) <ChevronDown size={14}/></summary><input value={notes} onChange={event => setNotes(event.target.value)} maxLength={500} placeholder="رزرو، شماره تماس یا وسیله لازم"/></details>
               <button type="submit" className="primary"><Plus size={15}/>افزودن فعالیت</button>
             </form>
             {days.length ? <div className="trip-agenda">{days.map(day => <section key={day} className="trip-agenda-day">
