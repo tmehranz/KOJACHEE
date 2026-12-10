@@ -23,11 +23,33 @@ export async function invokeNeshanService(
       error: null,
     };
   }
-  const result = await client.functions.invoke("kojachee-neshan-services", options);
-  if (result.data?.code === "NESHAN_SERVICE_KEY_MISSING") {
-    missingKeyUntil = Date.now() + MISSING_KEY_COOLDOWN_MS;
+  const delays = [250, 750];
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const result = await client.functions.invoke("kojachee-neshan-services", options);
+      if (result.data?.code === "NESHAN_SERVICE_KEY_MISSING") {
+        missingKeyUntil = Date.now() + MISSING_KEY_COOLDOWN_MS;
+        return result;
+      }
+      const context = (result.error as any)?.context;
+      const status = Number(context?.status ?? (result.error as any)?.status ?? 0);
+      const transientServerFailure = !result.data?.code && [502, 503, 504].includes(status);
+      if (transientServerFailure && attempt < delays.length) {
+        await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+        continue;
+      }
+      return result;
+    } catch (error) {
+      const message = error instanceof Error ? error.message.toLowerCase() : "";
+      const transientNetworkFailure = error instanceof TypeError || /network|fetch|connection|temporar/.test(message);
+      if (transientNetworkFailure && attempt < delays.length) {
+        await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+        continue;
+      }
+      return { data: null, error };
+    }
   }
-  return result;
+  return { data: null, error: new Error("Neshan service could not be reached after bounded retries.") };
 }
 
 export function resetNeshanServiceCooldown(): void {
