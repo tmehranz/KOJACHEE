@@ -12,7 +12,7 @@ function localDate(): string {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
 function makeId(): string { return "activity-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8); }
-function parseTomanInput(value: string): number { const normalized = value.replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).replace(/[٬,،\\s]/g, ""); return normalized ? Number(normalized) : 0; }
+function parseTomanInput(value: string): number { const normalized = value.replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).replace(/[٬,،\s]/g, ""); return normalized ? Number(normalized) : 0; }
 function PageTitle({ eyebrow, title, desc }: { eyebrow: string; title: string; desc: string }) {
   return <div className="pagetitle"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{desc}</p></div>;
 }
@@ -48,7 +48,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
     event.preventDefault();
     const cleanTitle = title.trim();
     const amount = cost.trim() ? parseTomanInput(cost) : 0;
-    if (!cleanTitle || !/^\\d{4}-\\d{2}-\\d{2}$/.test(activityDate) || !Number.isSafeInteger(amount) || amount < 0 || amount > 1_000_000_000_000) return;
+    if (!cleanTitle || !/^\d{4}-\d{2}-\d{2}$/.test(activityDate) || !Number.isSafeInteger(amount) || amount < 0 || amount > 1_000_000_000_000) return;
     if (trip.startDate && activityDate < trip.startDate || trip.endDate && activityDate > trip.endDate) return;
     const activity: TripActivity = {
       id: makeId(), date: activityDate, time: activityTime, title: cleanTitle, location: activityLocation.trim().slice(0, 180),
@@ -81,7 +81,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
         <summary><span><ListChecks size={17}/> برنامه بازدید و جابه‌جایی و مدیریت مالی <small>{activities.length} فعالیت</small></span><ChevronDown size={17}/></summary>
         <div className="trip-detail-content">
           <section className="trip-budget-panel">
-            <div className="trip-budget-head"><div><span className="eyebrow">داشبورد مالی سفر</span><b>برآورد هزینه‌ها</b></div><Wallet size={20}/></div>
+            <div className="trip-budget-head"><div><span className="eyebrow">مدیریت مالی سفر</span><b>برآورد هزینه‌ها</b></div><Wallet size={20}/></div>
             <div className="trip-budget-metrics">
               <div><small>بودجه هدف</small><strong>{trip.budgetToman !== null ? toman(trip.budgetToman) : "تعیین نشده"}</strong></div>
               <div><small>هزینه کل ثبت‌شده</small><strong>{toman(estimatedCost)}</strong></div>
