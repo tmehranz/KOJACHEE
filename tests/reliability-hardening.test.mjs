@@ -25,6 +25,19 @@ test("customer account dialog supports Escape, focus containment and focus resto
   assert.match(account, /aria-labelledby="kojachee-account-title"/);
 });
 
+test("map SDK fallbacks race in parallel instead of serially blocking users", async () => {
+  const map = await read("../src/components/MapExplorer.tsx");
+  assert.match(map, /const attempts=urls\.map\(async url=>/);
+  assert.match(map, /Promise\.any\(attempts\)/);
+  assert.match(map, /در ۹ ثانیه پاسخ معتبر ندادند/);
+});
+
+test("map stylesheet fallback clears each timeout before trying the next CDN", async () => {
+  const map = await read("../src/components/MapExplorer.tsx");
+  assert.match(map, /window\.clearTimeout\(timer\);link\.remove\(\);existing=null;index\+\+;tryNext\(\)/);
+  assert.match(map, /timer=window\.setTimeout\(\(\)=>\{link\.remove\(\);existing=null;index\+\+;tryNext\(\)\},5000\)/);
+});
+
 test("map runtime fallback CDNs are included in the offline runtime cache allowlist", async () => {
   const sw = await read("../public/sw.js");
   assert.match(sw, /url\.hostname === "cdn\.jsdelivr\.net"/);
