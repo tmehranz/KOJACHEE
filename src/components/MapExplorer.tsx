@@ -515,7 +515,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const [visualLayerNotice,setVisualLayerNotice]=useState("");
   const [neshanTrafficEnabled,setNeshanTrafficEnabled]=useState(true);
   const [neshanPoiEnabled,setNeshanPoiEnabled]=useState(true);
-  const [mapSettings,setMapSettings]=useState<any>({defaultStyle:"liberty",mapProvider:"neshan",neshanWebKey:"",neshanStyle:"light",mapHeight:420,panelWidth:340,markerSize:34,markerColor:"#d8b56e",routeColor:"#d8b56e",palette:defaultMapPalette,categories:categories.map(([id,label,icon])=>({id,label,icon,enabled:true}))});
+  const [mapSettings,setMapSettings]=useState<any>({defaultStyle:"dark",mapProvider:"neshan",neshanWebKey:"",neshanStyle:"dark",mapHeight:420,panelWidth:340,markerSize:34,markerColor:"#d8b56e",routeColor:"#d8b56e",palette:defaultMapPalette,categories:categories.map(([id,label,icon])=>({id,label,icon,enabled:true}))});
   const neshanWebKey=String(mapSettings.neshanWebKey||"").trim();
   const [appliedNeshanWebKey,setAppliedNeshanWebKey]=useState("");
   const useNeshanMap=mapSettings.mapProvider==="neshan"&&Boolean(appliedNeshanWebKey)&&!world&&navigator.onLine;
