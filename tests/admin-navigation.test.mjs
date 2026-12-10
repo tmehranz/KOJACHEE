@@ -11,7 +11,7 @@ const map = await readFile(new URL("../src/components/MapExplorer.tsx", import.m
 test("every primary admin tab has a matching rendered section", () => {
   const tabsBlock = admin.match(/const tabs = \[([\s\S]*?)\];/)?.[1] || "";
   const ids = [...tabsBlock.matchAll(/\["([a-z]+)",\s*"[^"]+"\]/g)].map(match => match[1]);
-  assert.deepEqual(ids, ["overview","brand","appearance","home","server","map","operations","seo","backup"]);
+  assert.deepEqual(ids, ["overview","brand","appearance","design","motion","home","server","map","operations","seo","backup"]);
   for (const id of ids) assert.ok(admin.includes('section === "' + id + '"'), "missing admin section: " + id);
   const navigated = [...admin.matchAll(/setSection\("([a-z]+)"\)/g)].map(match => match[1]);
   for (const id of navigated) assert.ok(ids.includes(id), "admin shortcut points to an unregistered tab: " + id);
@@ -53,4 +53,16 @@ test("admin color preview is decorative rather than an inert clickable button", 
   assert.ok(admin.includes('className="admin-color-preview-button"'));
   assert.ok(styles.includes(".admin-color-preview-button{"));
   assert.ok(!admin.includes('<button style={{ background: settings.primaryColor }}>دکمه اصلی</button>'));
+});
+
+test("design and motion controls are exposed as dedicated editable admin tabs", async () => {
+  const settings = await readFile(new URL("../src/lib/adminData.ts", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
+  for (const key of ["luxuryBackground","luxuryPanel","searchSurface","goldTone","forestTabTone","turquoiseTabTone","cherryTabTone","carbonTabTone","jadeTabTone","roseTabTone","motionEnabled","motionPage","motionScroll","motionHover","motionButtons","motionModals","motionSpeed"]) {
+    assert.ok(settings.includes(key), "missing persisted setting: " + key);
+  }
+  assert.ok(admin.includes('section === "design"'));
+  assert.ok(admin.includes('section === "motion"'));
+  assert.ok(admin.includes("ذخیره تنظیمات مرکزی"));
+  assert.ok(styles.includes("--kojachee-tab-forest"));
 });
