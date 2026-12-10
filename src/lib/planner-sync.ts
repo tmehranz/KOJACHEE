@@ -11,6 +11,7 @@ export type TripActivity = {
   done: boolean;
 };
 export type TripExpense = { id: string; category: string; amountToman: number; note: string; paid: boolean };
+export type TripChecklistItem = { id: string; title: string; category: string; checked: boolean };
 export type PlannerTrip = {
   id: string;
   title: string;
@@ -26,6 +27,7 @@ export type PlannerTrip = {
   budgetToman: number | null;
   activities: TripActivity[];
   expenses: TripExpense[];
+  checklist: TripChecklistItem[];
 };
 export type PlannerPackingItem = { id: string; title: string; category: string; checked: boolean };
 export type UserTripPlannerState = {
@@ -54,6 +56,14 @@ const legacyTransport: Record<string, PlannerTrip["transportMode"]> = {
   "خودروی شخصی": "car", "موتورسیکلت": "motorcycle", "اتوبوس و حمل‌ونقل عمومی": "public",
   "قطار": "public", "هواپیما": "public", "پیاده‌روی": "walking", "ترکیبی": "car"
 };
+
+function normalizeChecklistItem(value: unknown, index: number): TripChecklistItem | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const item = value as Record<string, unknown>;
+  const title = safeText(item.title, 120);
+  if (!title) return null;
+  return { id: safeText(item.id, 120) || "check-" + index, title, category: safeText(item.category, 60) || "ضروری", checked: item.checked === true };
+}
 
 function normalizeExpense(value: unknown, index: number): TripExpense | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -107,10 +117,14 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
       const expense = normalizeExpense(entry, index);
       return expense ? [expense] : [];
     }) : [];
+    const checklist = Array.isArray(item.checklist) ? item.checklist.slice(0, 300).flatMap((entry, index) => {
+      const checklistItem = normalizeChecklistItem(entry, index);
+      return checklistItem ? [checklistItem] : [];
+    }) : [];
     return [{
       id, title, destinationId, startDate, endDate, notes: safeText(item.notes, 2000),
       status: item.status === "completed" ? "completed" : "planning", createdAt,
-      tripType, transportMode, travelersCount, budgetToman, activities, expenses
+      tripType, transportMode, travelersCount, budgetToman, activities, expenses, checklist
     }];
   }) : [];
   const packingItems = Array.isArray(input.packingItems) ? input.packingItems.slice(0, 500).flatMap((raw): PlannerPackingItem[] => {
