@@ -38,7 +38,7 @@ export function validatePublicSiteSettings(settings: SiteSettings): void {
   if (!Array.isArray(settings.homeSectionOrder) || settings.homeSectionOrder.length !== sections.length || new Set(settings.homeSectionOrder).size !== sections.length || !sections.every(key => settings.homeSectionOrder.includes(key as HomeSectionKey))) throw new Error("ترتیب بخش‌های صفحه اصلی ناقص یا تکراری است.");
 }
 export async function getPublicSiteSettings(): Promise<Partial<SiteSettings> | null> {
-  const { data, error } = await client().from("site_settings").select("settings").eq("id", "global").maybeSingle();
+  const { data, error } = await client().from("site_settings").select("settings").eq("id", "global").abortSignal(AbortSignal.timeout(8000)).maybeSingle();
   if (error) throw error;
   return data?.settings ? data.settings as Partial<SiteSettings> : null;
 }
@@ -88,7 +88,7 @@ export type CodOrderInput = {
 export async function listPublishedProducts() {
   const { data, error } = await client().from("products")
     .select("id,category_id,sku,name,slug,description,price_toman,stock_quantity,shipping_fee_toman,shipping_additional_unit_toman,compare_at_price_toman,status,is_demo,brand,barcode,unit,gallery_urls,published_at,categories(name)")
-    .eq("status", "published").eq("is_demo", false).order("name");
+    .eq("status", "published").eq("is_demo", false).order("name").abortSignal(AbortSignal.timeout(8000));
   if (error) throw error;
   return data ?? [];
 }
@@ -96,7 +96,7 @@ export async function listPublishedProducts() {
 export async function listPublishedDestinations() {
   const { data, error } = await client().from("destinations")
     .select("id,name,slug,province,region,summary,description,latitude,longitude,best_seasons,cover_image_url,status,is_demo,difficulty,visit_duration_minutes,tags,verification_status,official_source_url,source_verified_at,access_notes,safety_notes")
-    .eq("status", "published").eq("is_demo", false).eq("verification_status", "verified").order("name");
+    .eq("status", "published").eq("is_demo", false).eq("verification_status", "verified").order("name").abortSignal(AbortSignal.timeout(8000));
   if (error) throw error;
   return data ?? [];
 }
@@ -110,7 +110,7 @@ export async function listContentPages() {
 
 export async function listPublishedContentPages() {
   const { data, error } = await client().from("content_pages")
-    .select("title,slug").eq("status", "published").order("updated_at", { ascending: false });
+    .select("title,slug").eq("status", "published").order("updated_at", { ascending: false }).abortSignal(AbortSignal.timeout(8000));
   if (error) throw error;
   return data ?? [];
 }
@@ -120,7 +120,7 @@ export async function getPublishedContentPage(slug: string) {
   if (!normalized || normalized.length > 180) return null;
   const { data, error } = await client().from("content_pages")
     .select("title,slug,summary,content,seo_title,seo_description")
-    .eq("slug", normalized).eq("status", "published").maybeSingle();
+    .eq("slug", normalized).eq("status", "published").abortSignal(AbortSignal.timeout(8000)).maybeSingle();
   if (error) throw error;
   return data;
 }
