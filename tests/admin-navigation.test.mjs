@@ -3,16 +3,17 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
+const admin = await readFile(new URL("../src/components/AdminConsole.tsx", import.meta.url), "utf8");
 const server = await readFile(new URL("../src/components/AdminServerCatalog.tsx", import.meta.url), "utf8");
 const operations = await readFile(new URL("../src/components/AdminOperations.tsx", import.meta.url), "utf8");
 const map = await readFile(new URL("../src/components/MapExplorer.tsx", import.meta.url), "utf8");
 
 test("every primary admin tab has a matching rendered section", () => {
-  const tabsBlock = app.match(/const tabs = \[([\s\S]*?)\];/)?.[1] || "";
+  const tabsBlock = admin.match(/const tabs = \[([\s\S]*?)\];/)?.[1] || "";
   const ids = [...tabsBlock.matchAll(/\["([a-z]+)",\s*"[^"]+"\]/g)].map(match => match[1]);
   assert.deepEqual(ids, ["overview","brand","appearance","home","server","map","operations","seo","backup"]);
-  for (const id of ids) assert.ok(app.includes('section === "' + id + '"'), "missing admin section: " + id);
-  const navigated = [...app.matchAll(/setSection\("([a-z]+)"\)/g)].map(match => match[1]);
+  for (const id of ids) assert.ok(admin.includes('section === "' + id + '"'), "missing admin section: " + id);
+  const navigated = [...admin.matchAll(/setSection\("([a-z]+)"\)/g)].map(match => match[1]);
   for (const id of navigated) assert.ok(ids.includes(id), "admin shortcut points to an unregistered tab: " + id);
 });
 
@@ -49,7 +50,7 @@ test("all primary app, map and admin buttons have an action, submit behavior or 
 
 test("admin color preview is decorative rather than an inert clickable button", async () => {
   const styles = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
-  assert.ok(app.includes('className="admin-color-preview-button"'));
+  assert.ok(admin.includes('className="admin-color-preview-button"'));
   assert.ok(styles.includes(".admin-color-preview-button{"));
-  assert.ok(!app.includes('<button style={{ background: settings.primaryColor }}>دکمه اصلی</button>'));
+  assert.ok(!admin.includes('<button style={{ background: settings.primaryColor }}>دکمه اصلی</button>'));
 });
