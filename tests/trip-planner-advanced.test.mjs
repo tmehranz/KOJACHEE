@@ -62,6 +62,43 @@ test("new trips receive a checklist tailored to their travel type", () => {
   assert.ok(app.includes("checklist: defaultTripChecklist(tripType)"));
 });
 
+test("trip däng supports named travelers, gender, age group, payer and per-expense exclusions", () => {
+  for (const marker of ["trip-members-panel", "memberGender", "memberAgeGroup", "paidByMemberId", "excludedMemberIds", "چه کسانی در این هزینه شریک‌اند؟", "calculateTripMemberBalances", "ثبت و تقسیم دنگ"]) {
+    assert.ok(planner.includes(marker), "missing trip däng capability: " + marker);
+  }
+  assert.ok(sync.includes("export function splitTripExpense"));
+  assert.ok(sync.includes("export function calculateTripMemberBalances"));
+  assert.ok(sync.includes("members: TripMember[]"));
+});
+
+test("trip finances show total expense composition with category percentages and a donut chart", () => {
+  for (const marker of ["trip-cost-chart", "trip-donut", "trip-cost-legend", "chartGradient", "chartTotal", "ترکیب هزینه‌ها بر اساس دسته"]) {
+    assert.ok(planner.includes(marker), "missing expense analytics: " + marker);
+  }
+});
+
+test("trip notes and optional details are collapsible across setup, activities and expenses", () => {
+  for (const marker of ["trip-note-dropdown", "توضیحات تکمیلی، رزروها و نکات ایمنی", "توضیحات اجرایی (اختیاری)", "trip-expense-extra", "توضیحات تکمیلی هزینه"]) {
+    assert.ok(planner.includes(marker), "missing expandable notes: " + marker);
+  }
+});
+
+test("every fixed packing category supports custom items and the starter list is comprehensive", () => {
+  for (const marker of ["PackingCategoryGroup", "addPackingItemToCategory", "packing-category-add-toggle", "مدارک و ارتباطات", "خودرو و جاده", "کودکان"]) {
+    assert.ok(planner.includes(marker) || app.includes(marker), "missing category checklist capability: " + marker);
+  }
+  assert.ok((app.match(/id: "pack-/g) || []).length >= 35, "expected a broad fixed packing checklist");
+});
+
+test("trip, participant, expense, activity and checklist records retain audit timestamps", () => {
+  for (const marker of ["createdAt: new Date().toISOString()", "updatedAt: new Date().toISOString()", "trip-record-time", "trip-record-audit"]) {
+    assert.ok(planner.includes(marker) || app.includes(marker), "missing audit timestamp: " + marker);
+  }
+  for (const marker of ["createdAt: string", "updatedAt: string", "safeTimestamp"]) {
+    assert.ok(sync.includes(marker), "missing normalized timestamp field: " + marker);
+  }
+});
+
 test("local and cloud persistence normalize older trip records and keep advanced fields", () => {
   assert.ok(app.includes("normalizeUserTripPlannerState({ trips: modern }).trips"));
   assert.ok(app.includes("saveUserTripPlannerState({trips,packingItems,savedDestinationIds:saved})"));
