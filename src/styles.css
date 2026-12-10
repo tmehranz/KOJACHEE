@@ -4414,3 +4414,15 @@ html[data-motion="off"] .motion-reveal{opacity:1!important;transform:none!import
 .categorychips button,.destination-filters button,.store-filter-row button,.admin-tabs button,.auth-mode-tabs button,.planner-finance-tabs button,.planner-finance-actions button,.trip-workspace-tabs button{background:linear-gradient(145deg,color-mix(in srgb,var(--kojachee-search) 95%,white),var(--kojachee-search))!important;color:#17231c!important}
 .bottomnav button.active,.eyebrow,.sectionhead .eyebrow,.pagetitle .eyebrow{color:var(--kojachee-gold)!important}
 .top,.bottomnav,.hero,.admin-console,.destinationmodal,.cartmodal,.modulemodal,.productmodal,.accountmodal,.checkoutmodal{box-shadow:0 18px 48px rgba(0,0,0,.26),0 0 calc(24px * var(--kojachee-glow)) color-mix(in srgb,var(--kojachee-gold) 16%,transparent)!important}
+
+/* Fine-grained motion switches honor each administrator control */
+html[data-motion-page="off"] .page-stage,html[data-motion-page="off"] .hero,html[data-motion-page="off"] .hero-copy>*{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}
+html[data-motion-scroll="off"]{scroll-behavior:auto!important}
+html[data-motion-hover="off"] .destination:hover,html[data-motion-hover="off"] .product:hover,html[data-motion-hover="off"] .region-card:hover,html[data-motion-hover="off"] .feature-card:hover,html[data-motion-hover="off"] .primary:hover,html[data-motion-hover="off"] .addbtn:hover,html[data-motion-hover="off"] .cartbtn:hover,html[data-motion-hover="off"] .installbtn:hover{transform:none!important;filter:none!important;transition:none!important}
+html[data-motion-buttons="off"] button,html[data-motion-buttons="off"] [role=tab],html[data-motion-buttons="off"] .bottomnav button{transition:none!important}
+html[data-motion-buttons="off"] .categorychips button.selected,html[data-motion-buttons="off"] .planner-main-tabs button.active,html[data-motion-buttons="off"] .trip-workspace-tabs button.active,html[data-motion-buttons="off"] .admin-tabs button.active,html[data-motion-buttons="off"] .bottomnav button.active:after{animation:none!important;transform:none!important}
+html[data-motion-modals="off"] .toast{animation:none!important}
+.hero,.hero-copy>*{animation-duration:calc(.9s * var(--kojachee-motion-speed))!important}
+.destinationmodal,.cartmodal,.modulemodal,.productmodal,.accountmodal,.checkoutmodal,.menupanel{animation-duration:calc(.38s * var(--kojachee-motion-speed))!important}
+.toast{animation-duration:calc(.35s * var(--kojachee-motion-speed))!important}
+.categorychips button.selected,.planner-main-tabs button.active,.trip-workspace-tabs button.active,.admin-tabs button.active{animation-duration:calc(.32s * var(--kojachee-motion-speed))!important}
