@@ -30,7 +30,9 @@ test("product profitability report provides guarded ABC classification and decis
   assert.ok(component.includes("بهای ناقص"));
   assert.ok(component.includes("زیان‌ده"));
   assert.ok(component.includes("بدون فروش"));
-  assert.ok(component.includes("۳۰"));
+  assert.ok(component.includes("[30, 90, 365]"));
+  assert.ok(component.includes("اقدام پیشنهادی"));
+  assert.ok(component.includes("تکمیل سوابق بهای خرید"));
   assert.ok(operations.includes("AdminProductProfitability"));
   assert.ok(styles.includes(".admin-profitability-table"));
   assert.ok(styles.includes("@media(max-width:900px)"));
