@@ -34,3 +34,12 @@ test("service worker installation does not precache every lazy route chunk", asy
   assert.match(sw, /Install only the minimal shell/);
   assert.match(sw, /kojachee-shell-v4/);
 });
+
+test("public images are cached with a bounded cache size", async () => {
+  const sw = await read("../public/sw.js");
+  assert.match(sw, /IMAGE_CACHE_NAME = "kojachee-public-images-v1"/);
+  assert.match(sw, /IMAGE_CACHE_LIMIT = 250/);
+  assert.match(sw, /url\.hostname === "images\.unsplash\.com"/);
+  assert.match(sw, /url\.pathname\.startsWith\("\/storage\/v1\/object\/public\/"\)/);
+  assert.match(sw, /event\.waitUntil\(refresh/);
+});
