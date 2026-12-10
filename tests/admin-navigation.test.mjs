@@ -103,7 +103,7 @@ test("real page transitions and glossy jewel tabs are styled", async () => {
 
 test("admin menu changes create browser history entries so back returns to the previous admin section", () => {
   assert.ok(admin.includes("const navigateSection = (next: string) =>"));
-  assert.ok(admin.includes('window.history.pushState({ ...(window.history.state || {}), tab:"management", adminSection:next }'));
+  assert.ok(admin.includes('window.history.pushState({ ...(window.history.state || {}), tab:"management", adminSection:next, kojacheeInternal:true }'));
   assert.ok(admin.includes("onClick={() => navigateSection(id)}"));
 });
 
