@@ -2338,3 +2338,27 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .trip-checklist-filters button{border:1px solid var(--border,#d9e2dc);background:var(--surface,#fff);color:var(--text,#26352d);border-radius:999px;padding:8px 13px;font:inherit;font-size:.82rem;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
 .trip-checklist-filters button.is-active{background:var(--primary-soft,#e5f1e9);border-color:var(--primary,#39745b);color:var(--primary-strong,#24563e);font-weight:700}
 .trip-checklist-filters button:focus-visible{outline:2px solid var(--primary,#39745b);outline-offset:2px}
+
+
+/* Button-first navigation for سفر من */
+.planner-module-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0;padding:10px 0;border-bottom:1px solid var(--border,#e1e8e3);color:var(--muted,#68756d);font-size:.85rem}
+.planner-back-button{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border,#d9e2dc);border-radius:12px;background:var(--surface,#fff);padding:10px 14px;color:var(--text,#26352d);font:inherit;font-weight:700;cursor:pointer}
+.planner-home-menu{margin:22px 0 34px}
+.planner-home-heading{margin-bottom:18px}
+.planner-home-heading h2{margin:6px 0;font-size:1.35rem}
+.planner-home-heading p{margin:0;color:var(--muted,#68756d);font-size:.9rem;line-height:1.9}
+.planner-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.planner-home-card{display:flex;align-items:center;gap:12px;min-width:0;text-align:right;border:1px solid var(--border,#e1e8e3);border-radius:16px;background:var(--surface,#fff);padding:15px;color:var(--text,#26352d);font:inherit;cursor:pointer;transition:transform .16s,border-color .16s,box-shadow .16s}
+.planner-home-card:hover{transform:translateY(-2px);border-color:var(--primary,#39745b);box-shadow:0 8px 24px #1c3d2910}
+.planner-home-card:focus-visible,.planner-back-button:focus-visible{outline:2px solid var(--primary,#39745b);outline-offset:3px}
+.planner-home-card-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:var(--primary-soft,#e9f2ec);color:var(--primary,#39745b)}
+.planner-home-card-copy{display:grid;gap:4px;flex:1;min-width:0}
+.planner-home-card-copy b{font-size:.94rem}
+.planner-home-card-copy small{color:var(--muted,#68756d);font-size:.76rem;line-height:1.6}
+.planner-home-card-count{display:grid;place-items:center;min-width:25px;height:25px;padding:0 6px;border-radius:999px;background:var(--surface-muted,#f1f4f1);font-size:.76rem;font-weight:800}
+.planner-home-card-arrow{flex:0 0 auto;color:var(--muted,#68756d)}
+.planner-create-action{display:flex;justify-content:flex-start;margin:14px 0}
+.planner-finance-actions{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.planner-finance-actions button{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border,#d9e2dc);border-radius:12px;background:var(--surface,#fff);padding:10px 14px;color:var(--text,#26352d);font:inherit;cursor:pointer}
+.planner-finance-actions button.active{border-color:var(--primary,#39745b);background:var(--primary-soft,#e9f2ec);color:var(--primary,#39745b);font-weight:800}
+@media(max-width:640px){.planner-home-grid{grid-template-columns:1fr;gap:9px}.planner-home-card{padding:12px}.planner-module-toolbar{align-items:flex-start}.planner-module-toolbar>span{width:100%}}
