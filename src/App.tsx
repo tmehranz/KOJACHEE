@@ -170,6 +170,16 @@ const adminModules = [
 
 export default function App() {
   const [tab, setTab] = useState<Tab>(() => resolveMainAppTab(window.location.href));
+  const navigationHistory = useRef<Tab[]>((() => {
+    const current = resolveMainAppTab(window.location.href);
+    const saved = readStore<Tab[]>("navigationStack", []);
+    const valid = Array.isArray(saved) ? saved.filter(item => ["home","tourism","map","store","trips","content","management"].includes(item)) : [];
+    return valid.length && valid[valid.length - 1] === current ? valid : [...valid, current].slice(-30);
+  })());
+  const persistNavigationHistory = (stack: Tab[]) => {
+    navigationHistory.current = stack.slice(-30);
+    persist("navigationStack", navigationHistory.current);
+  };
   const [query, setQuery] = useState("");
   const [cart, setCart] = useState<Record<number, number>>(() => readStore("cart", {}));
   const [saved, setSaved] = useState<number[]>(() => readStore("saved", []));
@@ -229,6 +239,12 @@ export default function App() {
   useEffect(() => {
     const onPopState = () => {
       const next = resolveMainAppTab(window.location.href);
+      const stack = [...navigationHistory.current];
+      if (stack[stack.length - 1] !== next) {
+        if (stack.includes(next)) { while (stack.length > 1 && stack[stack.length - 1] !== next) stack.pop(); }
+        else stack.push(next);
+      }
+      persistNavigationHistory(stack);
       setTab(next);
       setPublicPageSlug(new URLSearchParams(window.location.search).get("page") || "");
       setMenu(false);setSelectedDestination(null);setSelectedProduct(null);setCartOpen(false);
@@ -515,8 +531,23 @@ export default function App() {
     if (!enabled) { setToast("این بخش در حال حاضر از تنظیمات مدیریت غیرفعال شده است."); return; }
     const nextUrl = buildMainAppTabUrl(window.location.href, next, publicPageSlug);
     const currentUrl = window.location.pathname + window.location.search + window.location.hash;
-    if (nextUrl !== currentUrl) window.history.pushState({ tab: next }, "", nextUrl);
-    setTab(next); setMenu(false); window.scrollTo({ top: 0, behavior: "smooth" });
+    if (nextUrl !== currentUrl) {
+      const stack = [...navigationHistory.current];
+      if (stack[stack.length - 1] !== next) stack.push(next);
+      persistNavigationHistory(stack);
+      window.history.pushState({ tab: next, navigationStack: stack }, "", nextUrl);
+    }
+    const renderNextPage = () => { setTab(next); setMenu(false); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    const transitionDocument = document as Document & { startViewTransition?: (callback: () => void) => { finished: Promise<void> } };
+    if (siteSettings.motionEnabled !== false && siteSettings.motionPage !== false &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches && transitionDocument.startViewTransition) {
+      transitionDocument.startViewTransition(renderNextPage);
+    } else renderNextPage();
+  };
+  const goBack = () => {
+    if (navigationHistory.current.length > 1) { window.history.back(); return; }
+    if (tab !== "home") { go("home"); return; }
+    setMenu(false);
   };
   useEffect(() => {
     const root = document.querySelector(".page-stage");
@@ -706,7 +737,7 @@ export default function App() {
     </header>
     {menu && <div className="menupanel" role="menu">{visibleNav.map(item => <button key={item.id} role="menuitem" onClick={() => go(item.id)}><item.icon size={18}/>{item.label}</button>)}<button role="menuitem" onClick={() => go("management")}><ShieldCheck size={18}/>پنل مدیریت</button></div>}
 
-    <main key={tab} className={"page-stage page-stage-" + tab}>
+    <main key={tab} className={"page-stage page-stage-" + tab} style={{ viewTransitionName: "kojachee-page" }}>
       {siteSettings.maintenanceMode && tab !== "management" ? <section className="empty maintenance-screen" role="status"><Mountain/><b>کجاچی موقتاً در حال به‌روزرسانی است</b><span>{siteSettings.maintenanceMessage}</span><button className="primary" onClick={() => go("management")}>ورود مدیر <ShieldCheck size={16}/></button></section> : <>
       {tab === "home" && <>
         {orderedHomeSections.map(section => <Fragment key={section}>{homeSectionNodes[section]}</Fragment>)}
@@ -728,7 +759,7 @@ export default function App() {
         openDestination={setSelectedDestination}
       /></Suspense>}
 
-      {tab === "map" && <Suspense fallback={<section className="auth-gate"><p>در حال آماده‌سازی نقشه کجاچی…</p></section>}><MapExplorer onExit={() => go("home")}/></Suspense>}
+      {tab === "map" && <Suspense fallback={<section className="auth-gate"><p>در حال آماده‌سازی نقشه کجاچی…</p></section>}><MapExplorer onExit={goBack}/></Suspense>}
 
       {tab === "store" && <Suspense fallback={<section className="auth-gate" role="status">در حال بارگذاری فروشگاه…</section>}><StorePage
         intro={siteSettings.storeIntro}
