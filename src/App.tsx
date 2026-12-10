@@ -477,6 +477,29 @@ export default function App() {
     if (nextUrl !== currentUrl) window.history.pushState({ tab: next }, "", nextUrl);
     setTab(next); setMenu(false); window.scrollTo({ top: 0, behavior: "smooth" });
   };
+  useEffect(() => {
+    const root = document.querySelector(".page-stage");
+    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const targets = root.querySelectorAll(".destination,.product,.feature-card,.region-card,.sectionhead,.pagetitle,.packing-group,.trip-card,.planner-home-card,.admin-overview-card,.admin-module-card,.stat,.tripform-advanced,.packing-panel,.backup-tools");
+    targets.forEach((element, index) => {
+      element.classList.add("motion-reveal");
+      (element as HTMLElement).style.setProperty("--motion-order", String(Math.min(index % 8, 7)));
+    });
+    if (!("IntersectionObserver" in window)) {
+      targets.forEach(element => element.classList.add("motion-visible"));
+      return;
+    }
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("motion-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: "0px 0px -36px 0px" });
+    targets.forEach(element => observer.observe(element));
+    return () => observer.disconnect();
+  }, [tab]);
   const toggleSaved = (id: number) => setSaved(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
   const addTrip = (destinationId?: number) => {
     if (destinationId) {
@@ -642,7 +665,7 @@ export default function App() {
     </header>
     {menu && <div className="menupanel" role="menu">{visibleNav.map(item => <button key={item.id} role="menuitem" onClick={() => go(item.id)}><item.icon size={18}/>{item.label}</button>)}<button role="menuitem" onClick={() => go("management")}><ShieldCheck size={18}/>پنل مدیریت</button></div>}
 
-    <main>
+    <main key={tab} className={"page-stage page-stage-" + tab}>
       {siteSettings.maintenanceMode && tab !== "management" ? <section className="empty maintenance-screen" role="status"><Mountain/><b>کجاچی موقتاً در حال به‌روزرسانی است</b><span>{siteSettings.maintenanceMessage}</span><button className="primary" onClick={() => go("management")}>ورود مدیر <ShieldCheck size={16}/></button></section> : <>
       {tab === "home" && <>
         {orderedHomeSections.map(section => <Fragment key={section}>{homeSectionNodes[section]}</Fragment>)}
