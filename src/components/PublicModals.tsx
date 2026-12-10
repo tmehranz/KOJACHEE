@@ -140,9 +140,13 @@ export function CustomerAccountModal({close}:{close:()=>void}) {
   const [loading,setLoading]=useState(false);
   const [message,setMessage]=useState("");
   useEffect(()=>{
-    if(!supabase)return;
+    if(!supabase){setMessage("اتصال امن حساب کاربری هنوز پیکربندی نشده است؛ فرم در دسترس است اما ورود تا اتصال سرویس فعال نمی‌شود.");return;}
     let active=true;
-    supabase.auth.getSession().then(({data})=>{if(active)setSession(data.session);});
+    void supabase.auth.getSession().then(({data,error})=>{
+      if(!active)return;
+      if(error)setMessage("بازیابی نشست ناموفق بود: "+error.message);
+      setSession(data.session);
+    }).catch(error=>{if(active)setMessage(error instanceof Error?error.message:"بازیابی نشست ناموفق بود.");});
     const {data:listener}=supabase.auth.onAuthStateChange((_event,next)=>{if(active)setSession(next);});
     return()=>{active=false;listener.subscription.unsubscribe();};
   },[]);
@@ -155,17 +159,20 @@ export function CustomerAccountModal({close}:{close:()=>void}) {
     return()=>{active=false;};
   },[session]);
   const authenticate=async()=>{
-    if(!supabase||busy)return;
+    if(busy)return;
+    if(!supabase){setMessage("سرویس ورود هنوز پیکربندی نشده است. بازشدن پنجره حساب مستقل از این اتصال است.");return;}
     if(!email.trim()||!password||(mode==="signup"&&password.length<10)){setMessage(mode==="signup"?"ایمیل معتبر و رمز عبور حداقل ۱۰ نویسه‌ای وارد کن.":"ایمیل و رمز عبور را وارد کن.");return;}
     if(mode==="signup"&&fullName.trim().length<2){setMessage("نام و نام خانوادگی را وارد کن.");return;}
     setBusy(true);setMessage("");
-    const result=mode==="signup"
-      ? await supabase.auth.signUp({email:email.trim(),password,options:{data:{display_name:fullName.trim()}}})
-      : await supabase.auth.signInWithPassword({email:email.trim(),password});
-    setBusy(false);
-    if(result.error){setMessage("ورود یا ساخت حساب ناموفق بود: "+result.error.message);return;}
-    if(mode==="signup"&&!result.data.session){setMessage("حساب ایجاد شد؛ ایمیل را تأیید کن و سپس وارد شو.");setMode("signin");return;}
-    setSession(result.data.session);setPassword("");setMessage("با موفقیت وارد شدی.");
+    try{
+      const result=mode==="signup"
+        ? await supabase.auth.signUp({email:email.trim(),password,options:{data:{display_name:fullName.trim()}}})
+        : await supabase.auth.signInWithPassword({email:email.trim(),password});
+      if(result.error){setMessage("ورود یا ساخت حساب ناموفق بود: "+result.error.message);return;}
+      if(mode==="signup"&&!result.data.session){setMessage("حساب ایجاد شد؛ ایمیل را تأیید کن و سپس وارد شو.");setMode("signin");return;}
+      setSession(result.data.session);setPassword("");setMessage("با موفقیت وارد شدی.");
+    }catch(error){setMessage("ارتباط با سرویس حساب ناموفق بود: "+(error instanceof Error?error.message:"خطای ناشناخته"));}
+    finally{setBusy(false);}
   };
   const resetPassword=async()=>{
     if(!supabase||!email.trim()){setMessage("ابتدا ایمیل حساب را وارد کن.");return;}
@@ -182,7 +189,7 @@ export function CustomerAccountModal({close}:{close:()=>void}) {
   };
   const statusLabels:Record<string,string>={pending:"در انتظار بررسی",confirmed:"تأییدشده",processing:"در حال آماده‌سازی",shipped:"ارسال‌شده",delivered:"تحویل‌شده",cancelled:"لغوشده",refunded:"مرجوع‌شده"};
   return <div className="modalback" role="presentation" onClick={close}>
-    <section className="cartmodal accountmodal" role="dialog" aria-modal="true" aria-label="حساب کاربری کجاچی" onClick={event=>event.stopPropagation()}>
+    <section id="kojachee-customer-account" className="cartmodal accountmodal" role="dialog" aria-modal="true" aria-label="حساب کاربری کجاچی" onClick={event=>event.stopPropagation()}>
       <div className="cartmodalhead"><div><span className="eyebrow">حساب کاربری</span><h2>{session?"سفارش‌های من":"ورود یا ساخت حساب"}</h2></div><button className="modalclose" onClick={close} aria-label="بستن"><X/></button></div>
       {!session?<form className="checkout-form" onSubmit={event=>{event.preventDefault();void authenticate();}}>
         <div className="auth-mode-tabs"><button type="button" className={mode==="signin"?"active":""} onClick={()=>setMode("signin")}>ورود</button><button type="button" className={mode==="signup"?"active":""} onClick={()=>setMode("signup")}>ساخت حساب</button></div>
