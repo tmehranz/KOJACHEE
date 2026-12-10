@@ -476,7 +476,7 @@ export default function App() {
       title: tripTitle.trim(), destinationId: tripDestination ? Number(tripDestination) : null,
       startDate: tripStart, endDate: tripEnd, notes: tripNotes.trim(), status: "planning",
       createdAt: new Date().toISOString(), tripType, transportMode, travelersCount: people,
-      budgetToman: budget, activities: [], expenses: []
+      budgetToman: budget, activities: [], expenses: [], checklist: []
     };
     setTrips(current => [plan, ...current]); setTripTitle(""); setTripDestination("");
     setTripStart(""); setTripEnd(""); setTripNotes(""); setBudgetToman(""); setTripType("nature");
