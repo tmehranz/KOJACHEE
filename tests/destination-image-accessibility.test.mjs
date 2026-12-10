@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
+const modals = await readFile(new URL("../src/components/PublicModals.tsx", import.meta.url), "utf8");
 const styles = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
 const data = await readFile(new URL("../src/data.ts", import.meta.url), "utf8");
 
@@ -10,7 +11,7 @@ test("destination cards use lazy-loaded semantic images with meaningful alternat
   assert.match(app, /<img src=\{destination\.image\} alt=\{\(destination\.imageStatus === "provided" \? "تصویر " : "تصویر نمونه برای "\) \+ destination\.name\} loading="lazy" decoding="async"/);
   assert.match(app, /تصویر ثبت نشده/);
   assert.match(app, /live=\{publicDestinationsLive\}/);
-  assert.match(app, /اطلاعات از کاتالوگ منتشرشده کجاچی دریافت شده است/);
+  assert.match(modals, /اطلاعات از کاتالوگ منتشرشده کجاچی دریافت شده است/);
   assert.match(app, /destination\.verificationStatus === "verified"/);
   assert.match(app, /destination\.officialSourceUrl/);
   assert.match(app, /destination\.accessNotes/);
