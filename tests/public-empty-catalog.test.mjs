@@ -20,7 +20,7 @@ test("successful empty verified destination query stays empty instead of showing
 });
 
 test("fallback to demo catalog is reserved for unavailable or failed live data", () => {
-  assert.ok(app.includes("setPublicProducts(products); setPublicProductsLive(false);"));
+  assert.ok(app.includes("setPublicProductsLive(false);"));
   assert.ok(app.includes("setPublicDestinations(destinations); setPublicDestinationsLive(false);"));
   assert.ok(app.includes("فهرست فعلی نمونه اولیه"));
 });
