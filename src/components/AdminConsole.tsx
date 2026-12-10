@@ -17,7 +17,7 @@ function readStore<T>(key: string, fallback: T): T {
 }
 
 export default function AdminConsole({ settings, onChange, products: catalog, onProductsChange, destinations: destinationCatalog, onDestinationsChange, defaultSettings }: { settings: SiteSettings; onChange: (value: SiteSettings) => void; products: typeof products; onProductsChange: (value: typeof products) => void; destinations: typeof destinations; onDestinationsChange: (value: typeof destinations) => void; defaultSettings: SiteSettings }) {
-  const [section, setSection] = useState(() => { const requested = new URLSearchParams(window.location.search).get("adminSection"); const allowed = ["overview","brand","appearance","home","server","map","operations","seo","backup"]; const stored = readStore<string>("adminSection","overview"); return allowed.includes(requested || "") ? requested! : allowed.includes(stored) ? stored : "overview"; });
+  const [section, setSection] = useState(() => { const requested = new URLSearchParams(window.location.search).get("adminSection"); const allowed = ["overview","brand","appearance","design","motion","home","server","map","operations","seo","backup"]; const stored = readStore<string>("adminSection","overview"); return allowed.includes(requested || "") ? requested! : allowed.includes(stored) ? stored : "overview"; });
   const [notice, setNotice] = useState("");
   const [savingSettings, setSavingSettings] = useState(false);
   const [editingProductId, setEditingProductId] = useState<number | null>(null);
@@ -28,7 +28,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   useEffect(() => {
     const onAdminPopState = () => {
       const requested = new URLSearchParams(window.location.search).get("adminSection");
-      const allowed = ["overview","brand","appearance","home","server","map","operations","seo","backup"];
+      const allowed = ["overview","brand","appearance","design","motion","home","server","map","operations","seo","backup"];
       if (requested && allowed.includes(requested)) setSection(requested);
     };
     window.addEventListener("popstate", onAdminPopState);
@@ -49,7 +49,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     finally { setSavingSettings(false); }
   };
   const tabs = [
-    ["overview", "نمای کلی"], ["brand", "هویت برند"], ["appearance", "رنگ و ظاهر"], ["home", "صفحه اصلی"],
+    ["overview", "نمای کلی"], ["brand", "هویت برند"], ["appearance", "رنگ و ظاهر"], ["design", "طراحی اجزا"], ["motion", "موشن‌گرافی"], ["home", "صفحه اصلی"],
     ["server", "محصولات و مقصدها"], ["map", "نقشه و مکان‌ها"], ["operations", "عملیات و محتوا"], ["seo", "سئو و اطلاعات"], ["backup", "پشتیبان‌گیری"]
   ];
   const exportSettings = () => {
@@ -118,6 +118,38 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
       <div className="admin-product-list">{destinationCatalog.map(d => <article className="admin-product-row" key={d.id}><img src={d.image} alt="" loading="lazy" decoding="async"/><div><b>{d.name}</b><small>{d.province} · {d.region} · {d.tag}</small></div><button className="admin-secondary" type="button" onClick={() => { setEditingDestinationId(d.id); setDraftDestination({ name:d.name, province:d.province, region:d.region, tag:d.tag, description:d.description, image:d.image, bestSeason:d.bestSeason || "", duration:d.duration || "", difficulty:d.difficulty || "", featured:d.featured === true }); }}>ویرایش</button><button className="admin-secondary danger" type="button" onClick={() => { if (window.confirm("این مقصد از فهرست محلی گردشگری حذف شود؟")) onDestinationsChange(destinationCatalog.filter(x => x.id !== d.id)); }}>حذف</button></article>)}</div>
       <p className="admin-save-note">اطلاعات مقصدها در این نسخه فقط روی همین مرورگر ذخیره می‌شود. پیش از انتشار عمومی، متن‌ها و تصاویر باید راستی‌آزمایی شوند.</p>
     </div>}
+    {section === "design" && <div className="admin-visual-settings">
+      <div className="admin-settings-intro"><h3>کنترل جزئیات طراحی و اجزای سایت</h3><p>رنگ‌های کلیدی پوسته، پنل‌ها، جست‌وجو، کادرها و تب‌های رنگی را تغییر بده. تغییرات پس از ذخیره مرکزی روی تمام صفحات اعمال می‌شود.</p></div>
+      <div className="admin-visual-grid">
+        {([
+          ["luxuryBackground","پس‌زمینه اصلی و زمینه جنگلی"],["luxuryPanel","رنگ پنل‌ها و کارت‌های لوکس"],["luxuryText","رنگ نوشته‌های روشن"],["searchSurface","سطح کرمی جست‌وجو و ورودی‌ها"],["goldTone","طلایی نور و تأکید"],["borderTone","رنگ کادرها و خطوط"],
+          ["forestTabTone","سبز جنگلی تب"],["turquoiseTabTone","فیروزه‌ای تب"],["cherryTabTone","گیلاسی تب"],["carbonTabTone","کربنی تب"],["jadeTabTone","یشمی تب"],["roseTabTone","رزگلد تب"],["goldTabTone","طلایی تب"]
+        ] as const).map(([key,label]) => <label className="admin-field color-field admin-theme-color" key={key}><span>{label}</span><div><input type="color" value={settings[key] || "#123a2c"} onChange={e => onChange({ ...settings, [key]: e.target.value })}/><input value={settings[key] || ""} aria-label={"کد رنگ " + label} onChange={e => onChange({ ...settings, [key]: e.target.value })}/></div></label>)}
+      </div>
+      <div className="admin-theme-preview" style={{background:settings.luxuryBackground || "#082b23",color:settings.luxuryText || "#f5ecd8",borderColor:settings.borderTone || "#d8b56e"}}>
+        <b>پیش‌نمایش زنده پوسته</b><div className="admin-theme-preview-panel" style={{background:settings.luxuryPanel || "#123a2c",borderColor:settings.borderTone || "#d8b56e"}}>پنل و کارت لوکس <span style={{color:settings.goldTone || "#d8b56e"}}>نور طلایی</span></div>
+        <div className="admin-theme-preview-search" style={{background:settings.searchSurface || "#f4ead5",borderColor:settings.goldTone || "#d8b56e",color:"#17231c"}}>نمونه کادر جست‌وجو · نوشته تیره</div>
+        <div className="admin-theme-preview-tabs">{[settings.forestTabTone,settings.turquoiseTabTone,settings.cherryTabTone,settings.carbonTabTone,settings.jadeTabTone,settings.roseTabTone,settings.goldTabTone].map((color,index)=><i key={index} style={{background:color || "#176747"}}/>)}</div>
+      </div>
+      <p className="admin-save-note">انتشار عمومی با دکمه «ذخیره تنظیمات مرکزی» بالای پنل انجام می‌شود.</p>
+    </div>}
+    {section === "motion" && <div className="admin-motion-settings">
+      <div className="admin-settings-intro"><h3>مرکز کنترل موشن‌گرافی</h3><p>حرکت‌ها را برای جابه‌جایی صفحه‌ها، اسکرول، کارت‌ها، دکمه‌ها و پنجره‌ها جداگانه روشن یا خاموش کن.</p></div>
+      <label className="admin-motion-master"><input type="checkbox" checked={settings.motionEnabled !== false} onChange={e => onChange({...settings,motionEnabled:e.target.checked})}/><span><b>فعال‌سازی کلی موشن‌گرافی</b><small>خاموش‌کردن این گزینه تمام انیمیشن‌های تعاملی را متوقف می‌کند.</small></span></label>
+      <div className="admin-motion-grid">
+        {([
+          ["motionPage","انتقال بین صفحات","ورود نرم و محو شدن محتوای صفحه هنگام جابه‌جایی"],
+          ["motionScroll","موشن هنگام اسکرول","نمایش تدریجی کارت‌ها و بخش‌ها هنگام رسیدن به محدوده دید"],
+          ["motionHover","حرکت هاور و تعامل کارت‌ها","حرکت ظریف کارت‌ها، تصاویر و عناصر قابل اشاره"],
+          ["motionButtons","بازخورد دکمه و تب","فشردگی لمسی، درخشش و تأکید تب انتخاب‌شده"],
+          ["motionModals","باز و بسته‌شدن پنجره‌ها","ورود و خروج نرم مودال‌ها، منوها و پیام‌ها"]
+        ] as const).map(([key,label,description])=><label className="admin-motion-option" key={key}><input type="checkbox" checked={settings[key] !== false} disabled={settings.motionEnabled === false} onChange={e => onChange({...settings,[key]:e.target.checked})}/><span><b>{label}</b><small>{description}</small></span></label>)}
+      </div>
+      <label className="admin-motion-speed"><span>سرعت کلی موشن</span><input type="range" min="0.5" max="1.6" step="0.1" value={settings.motionSpeed ?? 1} disabled={settings.motionEnabled === false} onChange={e => onChange({...settings,motionSpeed:Number(e.target.value)})}/><b>{(settings.motionSpeed ?? 1).toFixed(1)}×</b><small>۰٫۵× آرام‌تر · ۱× استاندارد · ۱٫۶× سریع‌تر</small></label>
+      <div className="admin-motion-demo"><span>پیش‌نمایش حرکت</span><i/><b>KOJACHEE MOTION</b></div>
+      <p className="admin-save-note">تنظیمات موشن با ذخیره مرکزی برای همه کاربران منتشر می‌شود. تنظیم «کاهش حرکت» در سیستم‌عامل کاربران همچنان اولویت دارد.</p>
+    </div>}
+
     {section === "home" && <div className="admin-form-grid">{field("متن بالای عنوان", "heroEyebrow")}{field("عنوان اصلی صفحه نخست", "heroTitle", true, "برای رفتن به خط بعدی از Enter استفاده کن.")}{field("توضیح زیر عنوان", "heroDescription", true)}{field("متن دکمه اصلی", "heroButton")}{field("نوار اطلاع‌رسانی بالای صفحه نخست", "announcement", false, "خالی بگذاری نمایش داده نمی‌شود.")}{field("متن پایین سایت", "footerText", true)}</div>}
     {section === "seo" && <div className="admin-form-grid">{field("عنوان صفحه و تب مرورگر", "seoTitle")}{field("توضیحات متا", "seoDescription", true, "این مقدار فعلاً عنوان مرورگر را به‌روزرسانی می‌کند؛ متای ایندکس‌شده باید در نسخه سروری/استاتیک هم تنظیم شود.")}</div>}
     {section === "backup" && <div className="admin-backup"><h3>پشتیبان تنظیمات ظاهری و محتوایی</h3><p>از هویت برند، رنگ‌ها، متن‌ها، کاتالوگ محصولات و مقصدهای گردشگری یک فایل پشتیبان کامل JSON بساز یا آن را بازیابی کن.</p><div><button className="admin-action" onClick={exportSettings}>خروجی گرفتن از تنظیمات</button><button className="admin-secondary" onClick={importSettings}>بازیابی تنظیمات از فایل</button><button className="admin-secondary danger" onClick={() => { onChange(defaultSettings); setNotice("تنظیمات به حالت اولیه برگشت."); }}>بازنشانی همه تنظیمات</button></div></div>}
