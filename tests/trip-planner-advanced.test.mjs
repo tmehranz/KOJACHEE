@@ -63,7 +63,7 @@ test("new trips receive a checklist tailored to their travel type", () => {
 });
 
 test("trip däng supports named travelers, gender, age group, payer and per-expense exclusions", () => {
-  for (const marker of ["trip-members-panel", "memberGender", "memberAgeGroup", "paidByMemberId", "excludedMemberIds", "چه کسانی در این هزینه شریک‌اند؟", "calculateTripMemberBalances", "calculateTripSettlements", "trip-settlement-panel", "child_half", "ثبت و تقسیم دنگ"]) {
+  for (const marker of ["trip-members-panel", "memberGender", "memberAgeGroup", "paidByMemberId", "excludedMemberIds", "افراد مشمول این هزینه", "calculateTripMemberBalances", "calculateTripSettlements", "trip-settlement-panel", "child_half", "ثبت و تقسیم دنگ"]) {
     assert.ok(planner.includes(marker), "missing trip däng capability: " + marker);
   }
   assert.ok(sync.includes("export function splitTripExpense"));
