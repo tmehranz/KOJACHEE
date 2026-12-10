@@ -172,6 +172,22 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
   return { trips, packingItems, savedDestinationIds };
 }
 
+export function splitTripExpense(expense: Pick<TripExpense, "amountToman" | "excludedMemberIds">, members: TripMember[]): Array<{ memberId: string; amountToman: number }> {
+  const eligible = members.filter(member => !expense.excludedMemberIds.includes(member.id));
+  if (!eligible.length || expense.amountToman <= 0) return [];
+  const base = Math.floor(expense.amountToman / eligible.length);
+  const remainder = expense.amountToman % eligible.length;
+  return eligible.map((member, index) => ({ memberId: member.id, amountToman: base + (index < remainder ? 1 : 0) }));
+}
+
+export function calculateTripMemberBalances(members: TripMember[], expenses: TripExpense[]) {
+  return members.map(member => {
+    const share = expenses.reduce((sum, expense) => sum + (splitTripExpense(expense, members).find(part => part.memberId === member.id)?.amountToman || 0), 0);
+    const paid = expenses.filter(expense => expense.paid && expense.paidByMemberId === member.id).reduce((sum, expense) => sum + expense.amountToman, 0);
+    return { ...member, share, paid, balance: share - paid };
+  });
+}
+
 export function mergeUserTripPlannerState(local: UserTripPlannerState, remote: UserTripPlannerState): UserTripPlannerState {
   const trips = new Map<string, PlannerTrip>();
   for (const item of [...local.trips, ...remote.trips]) trips.set(item.id, item);
