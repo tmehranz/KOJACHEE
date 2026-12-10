@@ -71,7 +71,7 @@ test("each editable settings section has isolated five-step undo/redo history an
   for (const id of ["brand","appearance","design","motion","home","seo","operations"]) {
     assert.ok(admin.includes(id + ": ["), "missing history scope for " + id);
   }
-  assert.ok(admin.includes('source.slice(-5)'), "history must retain at most five snapshots");
+  assert.ok(admin.includes('past: next.past.slice(-5), future: next.future.slice(-5)'), "history must retain at most five snapshots");
   assert.ok(admin.includes('restoreSectionSnapshot(section,"undo")'));
   assert.ok(admin.includes('restoreSectionSnapshot(section,"redo")'));
   assert.ok(admin.includes('onClick={() => void saveCurrentSection()}'));
