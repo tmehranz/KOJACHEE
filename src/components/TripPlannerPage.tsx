@@ -191,6 +191,14 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const overdueTaskCount = tasks.filter(item=>!item.done && !!item.dueDate && item.dueDate < todayKey).length;
   const stays = trip.stays || [];
   const expenses = trip.expenses || [];
+  const routeStops = [
+    ...activities.filter(item=>item.location.trim()).map(item=>({id:item.id,title:item.title,location:item.location,date:item.date,time:item.time,kind:activityLabels[item.kind]})),
+    ...stays.filter(item=>item.location.trim() && item.status!=="cancelled").map(item=>({id:item.id,title:item.title,location:item.location,date:item.checkIn,time:"",kind:"اقامت / رزرو"}))
+  ].sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||a.time.localeCompare(b.time));
+  const routeTravelMode = trip.transportMode === "walking" ? "walking" : trip.transportMode === "public" ? "transit" : "driving";
+  const routeMapUrl = routeStops.length > 1
+    ? "https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(routeStops[0].location)+"&destination="+encodeURIComponent(routeStops[routeStops.length-1].location)+(routeStops.length>2 ? "&waypoints="+encodeURIComponent(routeStops.slice(1,-1).map(stop=>stop.location).join("|")) : "")+"&travelmode="+routeTravelMode
+    : routeStops.length === 1 ? "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(routeStops[0].location) : "";
   const activityCost = activities.reduce((sum, item) => sum + item.cost, 0);
   const expenseCost = expenses.reduce((sum, item) => sum + item.amountToman, 0);
   const stayCost = stays.reduce((sum, item) => sum + item.amountToman, 0);
@@ -391,11 +399,10 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
       </section>}
       {activeWorkspaceTab === "route" && <section className="trip-route-panel">
         <div className="trip-budget-head"><div><span className="eyebrow">مسیر و توقف‌ها</span><b>نقاط ثبت‌شده در برنامه سفر</b></div><MapPin size={20}/></div>
-        {(activities.filter(item => item.location.trim()).length + stays.filter(item=>item.location.trim() && item.status!=="cancelled").length) ? <div className="trip-route-stops">
-          {[...activities.filter(item=>item.location.trim()).map(item=>({id:item.id,title:item.title,location:item.location,date:item.date,time:item.time,kind:activityLabels[item.kind]})),
-            ...stays.filter(item=>item.location.trim() && item.status!=="cancelled").map(item=>({id:item.id,title:item.title,location:item.location,date:item.checkIn,time:"",kind:"اقامت / رزرو"}))]
-            .sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||a.time.localeCompare(b.time)).map((item,index)=><div className="trip-route-stop" key={item.kind+item.id}><span className="trip-route-stop-number">{index+1}</span><div><b>{item.location}</b><small>{item.title} · {item.date} · {item.time}</small></div><span>{item.kind}</span></div>)}
-        </div> : <p className="trip-detail-empty">هنوز توقف یا محل اقامتی ثبت نشده است. مکان فعالیت‌ها و رزروها در این مسیر به هم متصل می‌شوند.</p>}
+        {routeStops.length ? <>
+          <div className="trip-route-stops">{routeStops.map((item,index)=><div className="trip-route-stop" key={item.kind+item.id}><span className="trip-route-stop-number">{index+1}</span><div><b>{item.location}</b><small>{item.title} · {item.date} · {item.time}</small></div><span>{item.kind}</span></div>)}</div>
+          <a className="secondary-action planner-route-map-link" href={routeMapUrl} target="_blank" rel="noopener noreferrer"><MapPin size={16}/> {routeStops.length > 1 ? "مسیریابی همه توقف‌ها در نقشه" : "نمایش موقعیت در نقشه"} <ArrowLeft size={14}/></a>
+        </> : <p className="trip-detail-empty">هنوز توقف یا محل اقامتی ثبت نشده است. مکان فعالیت‌ها و رزروها در این مسیر به هم متصل می‌شوند.</p>}
         <button type="button" className="secondary-action" onClick={()=>onWorkspaceTabChange("itinerary")}><Route size={15}/>افزودن توقف در برنامه</button>
       </section>}
       {activeWorkspaceTab === "tasks" && <section className="trip-tasks-panel">
