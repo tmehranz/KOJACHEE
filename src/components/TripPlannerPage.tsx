@@ -1,7 +1,7 @@
 import { useState, type ReactNode, type FormEvent } from "react";
 import { ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Download, MapPin, Plus, Route, Trash2, Upload, X, Wallet, Clock3, Users, CarFront, Tent, ChevronDown, ListChecks, BedDouble } from "lucide-react";
 import { toman } from "../data";
-import type { PlannerTrip, PlannerPackingItem, TripActivity, TripExpense } from "../lib/planner-sync";
+import type { PlannerTrip, PlannerPackingItem, TripActivity, TripExpense, TripChecklistItem } from "../lib/planner-sync";
 export type { TripActivity } from "../lib/planner-sync";
 export type TripPlan = PlannerTrip;
 export type PackingItem = PlannerPackingItem;
@@ -13,6 +13,7 @@ function localDate(): string {
 }
 function makeId(): string { return "activity-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8); }
 function parseTomanInput(value: string): number { const normalized = value.replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).replace(/[٬,،\s]/g, ""); return normalized ? Number(normalized) : 0; }
+function isValidDateRange(start: string, end: string): boolean { const valid = (value: string) => !value || /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && new Date(value + "T00:00:00").toISOString().slice(0, 10) === value; return valid(start) && valid(end) && !(start && end && start > end); }
 function PageTitle({ eyebrow, title, desc }: { eyebrow: string; title: string; desc: string }) {
   return <div className="pagetitle"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{desc}</p></div>;
 }
@@ -33,7 +34,22 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const [expenseCategory, setExpenseCategory] = useState("حمل‌ونقل");
   const [expenseAmount, setExpenseAmount] = useState("");
   const [expenseNote, setExpenseNote] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [editError, setEditError] = useState("");
+  const [editTitle, setEditTitle] = useState(trip.title);
+  const [editStart, setEditStart] = useState(trip.startDate);
+  const [editEnd, setEditEnd] = useState(trip.endDate);
+  const [editNotes, setEditNotes] = useState(trip.notes);
+  const [editBudget, setEditBudget] = useState(trip.budgetToman === null ? "" : String(trip.budgetToman));
+  const [editTravelers, setEditTravelers] = useState(String(trip.travelersCount));
+  const [editTripType, setEditTripType] = useState(trip.tripType);
+  const [editTransport, setEditTransport] = useState(trip.transportMode);
+  const [checklistTitle, setChecklistTitle] = useState("");
+  const [checklistCategory, setChecklistCategory] = useState("ضروری");
   const activities = trip.activities || [];
+  const checklist = trip.checklist || [];
+  const checklistDone = checklist.filter(item => item.checked).length;
+  const checklistCategories = ["ضروری", "پوشاک", "کمپ و خواب", "آشپزی", "ایمنی", "متفرقه"];
   const expenses = trip.expenses || [];
   const activityCost = activities.reduce((sum, item) => sum + item.cost, 0);
   const expenseCost = expenses.reduce((sum, item) => sum + item.amountToman, 0);
@@ -69,6 +85,27 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const removeExpense = (id: string) => updateTrip({ ...trip, expenses: expenses.filter(item => item.id !== id) });
   const toggleActivity = (id: string) => updateTrip({ ...trip, activities: activities.map(item => item.id === id ? { ...item, done: !item.done } : item) });
   const removeActivity = (id: string) => updateTrip({ ...trip, activities: activities.filter(item => item.id !== id) });
+  const addChecklistItem = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); const clean = checklistTitle.trim();
+    if (!clean || checklist.some(item => item.title.trim().toLocaleLowerCase("fa") === clean.toLocaleLowerCase("fa"))) return;
+    const item: TripChecklistItem = { id: "trip-pack-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), title: clean.slice(0, 120), category: checklistCategory, checked: false };
+    updateTrip({ ...trip, checklist: [...checklist, item] }); setChecklistTitle("");
+  };
+  const toggleChecklistItem = (id: string) => updateTrip({ ...trip, checklist: checklist.map(item => item.id === id ? { ...item, checked: !item.checked } : item) });
+  const deleteChecklistItem = (id: string) => updateTrip({ ...trip, checklist: checklist.filter(item => item.id !== id) });
+  const cancelEdit = () => { setEditTitle(trip.title); setEditStart(trip.startDate); setEditEnd(trip.endDate); setEditNotes(trip.notes); setEditBudget(trip.budgetToman === null ? "" : String(trip.budgetToman)); setEditTravelers(String(trip.travelersCount)); setEditTripType(trip.tripType); setEditTransport(trip.transportMode); setEditError(""); setEditing(false); };
+  const saveTripDetails = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const budget = editBudget.trim() ? parseTomanInput(editBudget) : null;
+    const people = Number(editTravelers);
+    if (!editTitle.trim() || editTitle.trim().length > 80) { setEditError("عنوان سفر را کامل و حداکثر ۸۰ نویسه وارد کن."); return; }
+    if (!isValidDateRange(editStart, editEnd)) { setEditError("بازه تاریخ سفر معتبر نیست."); return; }
+    if (budget !== null && (!Number.isSafeInteger(budget) || budget < 0 || budget > 1_000_000_000_000)) { setEditError("بودجه باید عدد معتبر و به تومان باشد."); return; }
+    if (!Number.isSafeInteger(people) || people < 1 || people > 100) { setEditError("تعداد هم‌سفران باید بین ۱ تا ۱۰۰ نفر باشد."); return; }
+    if (activities.some(item => editStart && item.date < editStart || editEnd && item.date > editEnd)) { setEditError("تاریخ شروع یا پایان جدید با فعالیت‌های ثبت‌شده تداخل دارد."); return; }
+    updateTrip({ ...trip, title: editTitle.trim(), startDate: editStart, endDate: editEnd, notes: editNotes.trim().slice(0, 2000), budgetToman: budget, travelersCount: people, tripType: editTripType, transportMode: editTransport });
+    setEditError(""); setEditing(false);
+  };
   return <article className={"trip-card trip-workspace " + (trip.status === "completed" ? "trip-completed" : "")}>
     <div className="trip-card-icon"><Backpack/></div><div className="trip-card-main">
       <div className="trip-card-title"><h3>{trip.title}</h3><span className={trip.status === "completed" ? "status-done" : "status-planning"}>{trip.status === "completed" ? "انجام‌شده" : "در برنامه"}</span></div>
@@ -76,10 +113,36 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
       {destination && <small className="trip-destination"><MapPin size={14}/>{destination.name} · {destination.province}</small>}
       {(trip.startDate || trip.endDate) && <small className="trip-dates"><CalendarDays size={14}/>{trip.startDate || "تاریخ شروع تعیین نشده"}{trip.endDate ? " تا " + trip.endDate : ""}</small>}
       {trip.notes && <p>{trip.notes}</p>}
-      <div className="trip-card-actions"><button type="button" onClick={changeStatus}><CheckCircle2 size={15}/>{trip.status === "completed" ? "بازگرداندن به برنامه" : "علامت‌گذاری انجام‌شده"}</button><button type="button" className="delete-trip" onClick={removeTrip}><Trash2 size={15}/>حذف</button></div>
+      <div className="trip-card-actions"><button type="button" onClick={() => setEditing(value => !value)}><ListChecks size={15}/>{editing ? "بستن ویرایش" : "ویرایش مشخصات"}</button><button type="button" onClick={changeStatus}><CheckCircle2 size={15}/>{trip.status === "completed" ? "بازگرداندن به برنامه" : "علامت‌گذاری انجام‌شده"}</button><button type="button" className="delete-trip" onClick={removeTrip}><Trash2 size={15}/>حذف</button></div>
+      {editing && <form className="trip-edit-form" onSubmit={saveTripDetails}>
+        <div className="trip-budget-head"><div><span className="eyebrow">ویرایش پرونده</span><b>مشخصات اصلی سفر</b></div></div>
+        <label className="trip-edit-wide"><span>عنوان سفر</span><input value={editTitle} onChange={event => setEditTitle(event.target.value)} maxLength={80} required/></label>
+        <label><span>نوع سفر</span><select value={editTripType} onChange={event => setEditTripType(event.target.value as TripPlan["tripType"])}>{Object.entries(tripTypeLabels).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+        <label><span>وسیله جابه‌جایی</span><select value={editTransport} onChange={event => setEditTransport(event.target.value as TripPlan["transportMode"])}>{Object.entries(transportLabels).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+        <label><span>تعداد هم‌سفران</span><input type="number" min="1" max="100" value={editTravelers} onChange={event => setEditTravelers(event.target.value)}/></label>
+        <label><span>بودجه کل (تومان)</span><input inputMode="numeric" value={editBudget} onChange={event => setEditBudget(event.target.value)} placeholder="بدون بودجه مشخص"/></label>
+        <label><span>تاریخ شروع</span><input type="date" value={editStart} onChange={event => setEditStart(event.target.value)}/></label>
+        <label><span>تاریخ پایان</span><input type="date" value={editEnd} onChange={event => setEditEnd(event.target.value)}/></label>
+        <label className="trip-edit-wide"><span>یادداشت‌ها و ملاحظات</span><textarea rows={2} maxLength={2000} value={editNotes} onChange={event => setEditNotes(event.target.value)}/></label>
+        {editError && <p className="trip-edit-error" role="alert">{editError}</p>}
+        <div className="trip-edit-actions"><button type="button" className="secondary-action" onClick={cancelEdit}>انصراف</button><button type="submit" className="primary">ذخیره تغییرات</button></div>
+      </form>}
       <details className="trip-detail-panel">
         <summary><span><ListChecks size={17}/> برنامه بازدید و جابه‌جایی و مدیریت مالی <small>{activities.length} فعالیت</small></span><ChevronDown size={17}/></summary>
         <div className="trip-detail-content">
+          <section className="trip-checklist-panel">
+            <div className="trip-budget-head"><div><span className="eyebrow">آماده‌سازی اختصاصی همین سفر</span><b>چک‌لیست وسایل و کارها</b></div><Backpack size={20}/></div>
+            <div className="trip-checklist-progress"><span>{checklistDone} از {checklist.length} مورد آماده شده</span><div><i style={{width:(checklist.length ? checklistDone / checklist.length * 100 : 0) + "%"}}/></div></div>
+            <form className="trip-checklist-form" onSubmit={addChecklistItem}>
+              <input aria-label="مورد جدید برای این سفر" value={checklistTitle} onChange={event => setChecklistTitle(event.target.value)} maxLength={120} placeholder="مثلاً کپسول گاز، نقشه آفلاین یا دارو..." required/>
+              <select aria-label="دسته چک‌لیست سفر" value={checklistCategory} onChange={event => setChecklistCategory(event.target.value)}>{checklistCategories.map(item => <option key={item}>{item}</option>)}</select>
+              <button type="submit" className="primary"><Plus size={15}/>افزودن</button>
+            </form>
+            {checklist.length ? <div className="trip-checklist-items">{checklist.map(item => <div className={"trip-checklist-item " + (item.checked ? "is-checked" : "")} key={item.id}>
+              <label><input type="checkbox" checked={item.checked} onChange={() => toggleChecklistItem(item.id)}/><span><b>{item.title}</b><small>{item.category}</small></span></label>
+              <button type="button" aria-label="حذف مورد چک‌لیست" onClick={() => deleteChecklistItem(item.id)}><X size={14}/></button>
+            </div>)}</div> : <p className="trip-detail-empty">چک‌لیست اختصاصی این سفر خالی است؛ وسایل و کارهای موردنیاز را اضافه کن.</p>}
+          </section>
           <section className="trip-budget-panel">
             <div className="trip-budget-head"><div><span className="eyebrow">مدیریت مالی سفر</span><b>برآورد هزینه‌ها</b></div><Wallet size={20}/></div>
             <div className="trip-budget-metrics">
