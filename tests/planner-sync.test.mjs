@@ -5,7 +5,7 @@ import { mergeUserTripPlannerState, normalizeUserTripPlannerState } from "../src
 test("planner cloud snapshot validates and bounds trip, activity, packing and saved destination data", () => {
   const state = normalizeUserTripPlannerState({
     trips: [
-      { id:"a", title:"سفر", destinationId:4, startDate:"2026-12-10", endDate:"2026-12-11", notes:"یادداشت", status:"planning", createdAt:"2026-12-09T10:00:00Z", tripType:"camping", transportMode:"car", travelersCount:3, budgetToman:25000000, activities:[
+      { id:"a", title:"سفر", destinationId:4, startDate:"2026-12-10", endDate:"2026-12-11", notes:"یادداشت", status:"planning", createdAt:"2026-12-09T10:00:00Z", tripType:"camping", transportMode:"car", travelersCount:3, budgetToman:25000000, checklist:[{id:"gear-1",title:"چراغ پیشانی",category:"کمپ و خواب",checked:true},{id:"bad-gear",title:""}], activities:[
         {id:"act-1",title:"بازدید آبشار",date:"2026-12-10",time:"09:30",location:"آبشار",notes:"کفش مناسب",kind:"visit",category:"بازدید",cost:450000,done:false},
         {id:"bad",title:"تاریخ اشتباه",date:"2026-02-30",time:"99:90",cost:-4,done:true}
       ], checklist:[{id:"pack-1",title:"چراغ پیشانی",category:"کمپ و خواب",checked:true},{id:"bad-pack",title:""}], expenses:[{id:"fuel",category:"سوخت",amountToman:900000,note:"مسیر رفت",paid:true},{id:"bad-expense",category:"",amountToman:-5}]},
@@ -25,6 +25,8 @@ test("planner cloud snapshot validates and bounds trip, activity, packing and sa
   assert.equal(state.trips[0].checklist[0].checked,true);
   assert.equal(state.trips[0].expenses.length,1);
   assert.equal(state.trips[0].expenses[0].paid,true);
+  assert.equal(state.trips[0].checklist.length,1);
+  assert.equal(state.trips[0].checklist[0].checked,true);
   assert.equal(state.packingItems.length,1);
   assert.deepEqual(state.savedDestinationIds,[1,3]);
 });
