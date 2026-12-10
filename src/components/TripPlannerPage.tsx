@@ -429,9 +429,10 @@ export function TripPlannerPage(props: {
   savedCount: number; savedContent: ReactNode; goTourism: () => void;
 }) {
   const p = props;
-  const [activePlannerTab, setActivePlannerTab] = useState<"trips" | "members" | "finance" | "schedule" | "route" | "equipment" | "tasks" | "stays" | "reports" | "backup">("trips");
+  const [activePlannerTab, setActivePlannerTab] = useState<"home" | "trips" | "members" | "finance" | "schedule" | "route" | "equipment" | "tasks" | "stays" | "reports" | "backup">("home");
   const [financeView, setFinanceView] = useState<"deng" | "expenses">("deng");
-  const workspaceTab = activePlannerTab === "finance" ? financeView : ({trips:"overview",members:"members",schedule:"itinerary",route:"route",equipment:"checklist",tasks:"tasks",stays:"stays",reports:"reports"} as const)[activePlannerTab as Exclude<typeof activePlannerTab,"finance"|"backup">] || "overview";
+  const [showTripCreate, setShowTripCreate] = useState(false);
+  const workspaceTab = activePlannerTab === "finance" ? financeView : ({trips:"overview",members:"members",schedule:"itinerary",route:"route",equipment:"checklist",tasks:"tasks",stays:"stays",reports:"reports"} as const)[activePlannerTab as Exclude<typeof activePlannerTab,"finance"|"backup"|"home">] || "overview";
   const handleWorkspaceTabChange = (tab: "overview" | "members" | "deng" | "expenses" | "itinerary" | "route" | "checklist" | "tasks" | "stays" | "reports") => {
     const target: Record<typeof tab, "trips" | "members" | "finance" | "schedule" | "route" | "equipment" | "tasks" | "stays" | "reports"> = {
       overview: "trips", members: "members", deng: "finance", expenses: "finance", itinerary: "schedule",
@@ -444,15 +445,22 @@ export function TripPlannerPage(props: {
   return <>
     <PageTitle eyebrow="برنامه‌ریز تخصصی سفر" title="سفر من" desc="از آماده‌سازی وسایل تا زمان‌بندی روزانه، مدیریت توقف‌ها و کنترل بودجه؛ پرونده اجرایی هر سفر را یک‌جا بساز."/>
     <div className="planner-sync-status" role="status"><span className={p.plannerCloudUserId && p.plannerCloudReady ? "connected" : ""}>{p.plannerSyncBusy ? "در حال همگام‌سازی…" : p.plannerSyncNotice}</span>{!p.plannerCloudUserId && <button type="button" className="textbtn" onClick={p.openAccount}>ورود برای همگام‌سازی <ArrowLeft size={14}/></button>}{p.plannerCloudUserId && !p.plannerCloudReady && <button type="button" className="textbtn" onClick={p.retrySync}>تلاش مجدد <ArrowLeft size={14}/></button>}</div>
-    {activePlannerTab === "finance" && <nav className="planner-finance-tabs" aria-label="بخش‌های دفتر مالی"><button type="button" className={financeView==="deng"?"active":""} aria-pressed={financeView==="deng"} onClick={()=>setFinanceView("deng")}><Users size={15}/>دنگ و تسویه</button><button type="button" className={financeView==="expenses"?"active":""} aria-pressed={financeView==="expenses"} onClick={()=>setFinanceView("expenses")}><Wallet size={15}/>هزینه‌ها</button></nav>}
-    <nav className="planner-main-tabs" aria-label="بخش‌های سفر من">
+    {activePlannerTab !== "home" && <div className="planner-module-toolbar"><button type="button" className="planner-back-button" onClick={()=>setActivePlannerTab("home")}><ArrowLeft size={16}/>بازگشت به منوی سفر من</button><span>بخش انتخاب‌شده: <b>{{trips:"پرونده‌ها",members:"اعضا و گروه‌ها",finance:"دفتر مالی",schedule:"برنامه و زمان‌بندی",route:"مسیر و توقف‌ها",equipment:"وسایل و تجهیزات",tasks:"کارها و یادآورها",stays:"رزروها و اقامت",reports:"گزارش‌ها",backup:"ذخیره و پشتیبان"}[activePlannerTab]}</b></span></div>}
+    {activePlannerTab === "finance" && <div className="planner-finance-actions" aria-label="دسترسی‌های دفتر مالی"><button type="button" className={financeView==="deng"?"active":""} aria-pressed={financeView==="deng"} onClick={()=>setFinanceView("deng")}><Users size={16}/>دنگ و تسویه</button><button type="button" className={financeView==="expenses"?"active":""} aria-pressed={financeView==="expenses"} onClick={()=>setFinanceView("expenses")}><Wallet size={16}/>هزینه‌ها</button></div>}
+    {activePlannerTab === "home" && <section className="planner-home-menu"><div className="planner-home-heading"><span className="eyebrow">مرکز مدیریت سفر</span><h2>از کجا شروع کنیم؟</h2><p>هیچ فرم یا بخشی از ابتدا باز نیست. برای ورود به هر قسمت، دکمه مربوط به آن را انتخاب کن.</p></div><div className="planner-home-grid">
       {([
-        ["trips","پرونده‌ها",Backpack,p.trips.length],["members","اعضا و گروه‌ها",Users,p.trips.reduce((n,t)=>n+(t.members?.length||0),0)],
-        ["finance","دفتر مالی",Wallet,p.trips.reduce((n,t)=>n+(t.expenses?.length||0),0)],["schedule","برنامه و زمان‌بندی",CalendarDays,p.trips.reduce((n,t)=>n+(t.activities?.length||0),0)],
-        ["route","مسیر و توقف‌ها",MapPin,null],["equipment","وسایل و تجهیزات",Tent,p.packingItems.length],["tasks","کارها و یادآورها",ListChecks,null],
-        ["stays","رزروها و اقامت",BedDouble,null],["reports","گزارش‌ها",PieChart,null],["backup","ذخیره و پشتیبان",RotateCcw,p.plannerHistory.length]
-      ] as const).map(([id,label,Icon,count])=><button type="button" key={id} className={activePlannerTab===id?"active":""} aria-pressed={activePlannerTab===id} onClick={()=>setActivePlannerTab(id)}><Icon size={16}/><span>{label}</span>{count!==null&&<small>{count}</small>}</button>)}
-    </nav>
+        ["trips","پرونده‌ها",Backpack,p.trips.length,"ساخت و مدیریت سفرها"],
+        ["members","اعضا و گروه‌ها",Users,p.trips.reduce((n,t)=>n+(t.members?.length||0),0),"مدیریت هم‌سفران هر سفر"],
+        ["finance","دفتر مالی",Wallet,p.trips.reduce((n,t)=>n+(t.expenses?.length||0),0),"دنگ، هزینه‌ها و تسویه"],
+        ["schedule","برنامه و زمان‌بندی",CalendarDays,p.trips.reduce((n,t)=>n+(t.activities?.length||0),0),"برنامه روزانه و فعالیت‌ها"],
+        ["route","مسیر و توقف‌ها",MapPin,null,"مدیریت مسیر و نقاط توقف"],
+        ["equipment","وسایل و تجهیزات",Tent,p.packingItems.length,"چک‌لیست داریمش و نداریمش"],
+        ["tasks","کارها و یادآورها",ListChecks,null,"پیگیری کارهای سفر"],
+        ["stays","رزروها و اقامت",BedDouble,null,"مدیریت اقامت و رزروها"],
+        ["reports","گزارش‌ها",PieChart,null,"گزارش پیشرفت و هزینه‌ها"],
+        ["backup","ذخیره و پشتیبان",RotateCcw,p.plannerHistory.length,"خروجی، بازیابی و تاریخچه نسخه‌ها"]
+      ] as const).map(([id,label,Icon,count,description])=><button type="button" className="planner-home-card" key={id} onClick={()=>{setActivePlannerTab(id);setShowTripCreate(false);}}><span className="planner-home-card-icon"><Icon size={21}/></span><span className="planner-home-card-copy"><b>{label}</b><small>{description}</small></span>{count!==null&&<span className="planner-home-card-count">{count}</span>}<ArrowLeft size={16} className="planner-home-card-arrow"/></button>)}
+    </div></section>}
     {activePlannerTab === "backup" && <div className="planner-tab-panel">    <section className="backup-tools" aria-label="پشتیبان اطلاعات سفر"><div><b>پشتیبان اطلاعات شخصی</b><small>پرونده‌ها، زمان‌بندی روزانه، برآورد هزینه‌ها و چک‌لیست را برای انتقال به دستگاه دیگر نگه دار.</small></div>
       <div className="backup-actions"><button type="button" className="secondary-action" onClick={p.exportBackup}><Download size={16}/>دانلود پشتیبان</button><button type="button" className="secondary-action" onClick={p.importBackup}><Upload size={16}/>بازیابی پشتیبان</button></div>
     </section>
@@ -477,7 +485,7 @@ export function TripPlannerPage(props: {
       <div className="packing-footer"><small>این فهرست در همین مرورگر ذخیره می‌شود و در فایل پشتیبان سفر هم قرار می‌گیرد.</small><button type="button" onClick={p.resetPackingChecks}>پاک‌کردن همه تیک‌ها</button></div>
     </section>
 </div>}
-    {activePlannerTab === "trips" && <form className="tripform tripform-advanced" onSubmit={p.createTrip}>
+    {activePlannerTab === "trips" && <><div className="planner-create-action"><button type="button" className="primary" onClick={()=>setShowTripCreate(value=>!value)} aria-expanded={showTripCreate}><Plus size={17}/>{showTripCreate ? "بستن فرم ساخت سفر" : "ساخت سفر جدید"}</button></div>{showTripCreate && <form className="tripform tripform-advanced" onSubmit={event=>{p.createTrip(event);setShowTripCreate(false);}}>
       <div className="tripform-heading"><Route/><div><b>ساخت سفر</b><small>نوع سفر، وسیله جابه‌جایی، تعداد هم‌سفران و بودجه اولیه را ثبت کن.</small></div></div>
       <label className="field-wide"><span>عنوان سفر *</span><input required maxLength={80} value={p.tripTitle} onChange={event => p.setTripTitle(event.target.value)} placeholder="مثلاً سفر سه‌روزه به جنگل‌های شمال"/></label>
       <label><span>مقصد</span><select value={p.tripDestination} onChange={event => p.setTripDestination(event.target.value)}><option value="">هنوز انتخاب نکرده‌ام</option>{p.publicDestinations.map(destination => <option key={destination.id} value={destination.id}>{destination.name} · {destination.province}</option>)}</select></label>
