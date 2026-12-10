@@ -135,6 +135,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   const [stayCode, setStayCode] = useState("");
   const [stayNotes, setStayNotes] = useState("");
   const [checklistStatusFilter, setChecklistStatusFilter] = useState<"all" | "have" | "missing">("all");
+  const [editingChecklistId, setEditingChecklistId] = useState<string | null>(null);
   const activities = trip.activities || [];
   const members = trip.members || [];
   const checklist = trip.checklist || [];
@@ -278,6 +279,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
     updateTrip({ ...trip, checklist: [...checklist, item] }); setChecklistTitle(""); setShowChecklistAdd(false);
   };
   const toggleChecklistItem = (id: string) => updateTrip({ ...trip, checklist: checklist.map(item => item.id === id ? { ...item, checked: !item.checked, updatedAt: new Date().toISOString() } : item) });
+  const updateChecklistItem = (id: string, patch: Partial<TripChecklistItem>) => updateTrip({ ...trip, checklist: checklist.map(item => item.id === id ? { ...item, ...patch, updatedAt: new Date().toISOString() } : item) });
   const deleteChecklistItem = (id: string) => updateTrip({ ...trip, checklist: checklist.filter(item => item.id !== id) });
   const cancelEdit = () => { setEditTitle(trip.title); setEditStart(trip.startDate); setEditEnd(trip.endDate); setEditNotes(trip.notes); setEditBudget(trip.budgetToman === null ? "" : String(trip.budgetToman)); setEditTravelers(String(trip.travelersCount)); setEditTripType(trip.tripType); setEditTransport(trip.transportMode); setEditError(""); setEditing(false); };
   const saveTripDetails = (event: FormEvent<HTMLFormElement>) => {
@@ -443,7 +445,9 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
             </div>
             {filteredChecklist.length ? <div className="trip-checklist-items">{filteredChecklist.map(item => <div className={"trip-checklist-item " + (item.checked ? "is-checked" : "")} key={item.id}>
               <label><input type="checkbox" checked={item.checked} onChange={() => toggleChecklistItem(item.id)}/><span><b>{item.title}</b><small className={"trip-checklist-category trip-checklist-category-" + Math.max(0, checklistCategories.indexOf(item.category))}>{item.category}</small><small className="trip-checklist-status">{item.checked ? "داریمش" : "باید تهیه کنم"}</small><small>آخرین تغییر: {new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.updatedAt))}</small></span></label>
+              <button type="button" className="secondary-action" onClick={()=>setEditingChecklistId(editingChecklistId===item.id?null:item.id)}>{editingChecklistId===item.id?"بستن ویرایش":"ویرایش"}</button>
               <button type="button" aria-label="حذف مورد چک‌لیست" onClick={() => deleteChecklistItem(item.id)}><X size={14}/></button>
+              {editingChecklistId===item.id && <div className="planner-inline-editor"><label>نام وسیله / محصول<input value={item.title} onChange={e=>updateChecklistItem(item.id,{title:e.target.value})}/></label><label>دسته‌بندی<select value={item.category} onChange={e=>updateChecklistItem(item.id,{category:e.target.value})}>{checklistCategories.map(category=><option key={category}>{category}</option>)}</select></label></div>}
             </div>)}</div> : <p className="trip-detail-empty">{checklistStatusFilter === "have" ? "هنوز موردی در وضعیت داریمش نیست." : "همه موارد این فیلتر وضعیت ندارند."}</p>}</> : <p className="trip-detail-empty">چک‌لیست اختصاصی این سفر خالی است؛ وسایل و کارهای موردنیاز را اضافه کن.</p>}
       </section>}
       {activeWorkspaceTab === "overview" && <section className="trip-overview-panel">
@@ -609,8 +613,16 @@ export function TripPlannerPage(props: {
         ["backup","ذخیره و پشتیبان",RotateCcw,p.plannerHistory.length,"خروجی، بازیابی و تاریخچه نسخه‌ها"]
       ] as const).map(([id,label,Icon,count,description])=><button type="button" className="planner-home-card" key={id} onClick={()=>{setActivePlannerTab(id);setShowTripCreate(false);}}><span className="planner-home-card-icon"><Icon size={21}/></span><span className="planner-home-card-copy"><b>{label}</b><small>{description}</small></span>{count!==null&&<span className="planner-home-card-count">{count}</span>}<ArrowLeft size={16} className="planner-home-card-arrow"/></button>)}
     </div></section>}
-    {activePlannerTab === "backup" && <div className="planner-tab-panel">    <section className="backup-tools" aria-label="پشتیبان اطلاعات سفر"><div><b>پشتیبان اطلاعات شخصی</b><small>پرونده‌ها، زمان‌بندی روزانه، برآورد هزینه‌ها و چک‌لیست را برای انتقال به دستگاه دیگر نگه دار.</small></div>
-      <div className="backup-actions"><button type="button" className="secondary-action" onClick={p.exportBackup}><Download size={16}/>دانلود پشتیبان</button><button type="button" className="secondary-action" onClick={p.importBackup}><Upload size={16}/>بازیابی پشتیبان</button></div>
+    {activePlannerTab === "backup" && <div className="planner-tab-panel">    <section className="backup-tools" aria-label="پشتیبان اطلاعات سفر"><div><b>پشتیبان اطلاعات شخصی</b><small>پرونده‌ها، اعضا، هزینه‌ها، برنامه، مسیر، کارها، رزروها و چک‌لیست را یک‌جا ذخیره و بین دستگاه‌ها منتقل کن.</small></div>
+      <div className="backup-actions"><button type="button" className="secondary-action" onClick={p.exportBackup}><Download size={16}/>دانلود پشتیبان کامل</button><button type="button" className="secondary-action" onClick={p.importBackup}><Upload size={16}/>بازیابی پشتیبان</button></div>
+    </section>
+    <section className="planner-backup-stats">
+      <div><small>پرونده‌های سفر</small><b>{p.trips.length}</b></div>
+      <div><small>فعالیت‌های زمان‌بندی</small><b>{p.trips.reduce((n,t)=>n+(t.activities?.length||0),0)}</b></div>
+      <div><small>کارها و یادآورها</small><b>{p.trips.reduce((n,t)=>n+(t.tasks?.length||0),0)}</b></div>
+      <div><small>رزروها و اقامت</small><b>{p.trips.reduce((n,t)=>n+(t.stays?.length||0),0)}</b></div>
+      <div><small>هزینه‌ها</small><b>{p.trips.reduce((n,t)=>n+(t.expenses?.length||0),0)}</b></div>
+      <div><small>وسایل و محصولات</small><b>{p.packingItems.length+p.trips.reduce((n,t)=>n+(t.checklist?.length||0),0)}</b></div>
     </section>
     <details className="planner-history">
       <summary><span><b>تاریخچه و بازیابی نسخه‌ها</b><small>تا ۲۰ نسخه قبلی اطلاعات سفر و چک‌لیست نگهداری می‌شود.</small></span><span className="count-pill">{p.plannerHistory.length}</span></summary>
