@@ -4284,3 +4284,54 @@ footer p,.footbrand small,footer>small{color:#c9c5b2!important}
  .destination,.product,.region-card,.feature-strip>.feature-card,.primary,.bottomnav button{transition:transform .24s ease,box-shadow .24s ease,filter .24s ease}
  .primary:hover{filter:brightness(1.12) saturate(1.1);transform:translateY(-2px)}
 }
+
+/* KOJACHEE MOTION SYSTEM — page, scroll, controls and state feedback */
+html{
+  --green:#174b39!important;--green-deep:#092b23!important;--green-mid:#21644b!important;
+  --cream:#f4ead5!important;--sand:#d9c39a!important;--gold:#d8b56e!important;
+  --ink:#17231c!important;--muted:#c0c7b9!important;--line:rgba(222,190,126,.36)!important;
+  color-scheme:dark!important;scroll-behavior:smooth;
+}
+html,body{overscroll-behavior-x:none}
+.page-stage{min-height:55vh;animation:kojachee-page-enter .62s cubic-bezier(.2,.72,.22,1) both;transform-origin:50% 0}
+@keyframes kojachee-page-enter{0%{opacity:0;transform:translate3d(0,20px,0) scale(.992);filter:blur(5px)}65%{opacity:1;filter:blur(0)}100%{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}}
+.motion-reveal{opacity:0;transform:translate3d(0,24px,0) scale(.985);filter:blur(3px);transition:opacity .68s cubic-bezier(.2,.7,.2,1),transform .68s cubic-bezier(.2,.7,.2,1),filter .68s ease;transition-delay:calc(var(--motion-order,0)*45ms);will-change:opacity,transform}
+.motion-reveal.motion-visible{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0);will-change:auto}
+.hero{animation:kojachee-hero-arrive .9s cubic-bezier(.16,.78,.22,1) both}
+@keyframes kojachee-hero-arrive{0%{opacity:0;transform:translateY(22px) scale(.985);filter:brightness(.7) blur(4px)}100%{opacity:1;transform:none;filter:none}}
+.hero-copy>*{animation:kojachee-copy-rise .72s cubic-bezier(.2,.7,.2,1) both}
+.hero-copy>*:nth-child(1){animation-delay:.08s}.hero-copy>*:nth-child(2){animation-delay:.16s}.hero-copy>*:nth-child(3){animation-delay:.24s}.hero-copy>*:nth-child(4){animation-delay:.32s}
+@keyframes kojachee-copy-rise{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+button,.iconbtn,.cartbtn,.bottomnav a,[role=tab],.categorychips button,.planner-main-tabs button,.trip-workspace-tabs button,.admin-tabs button{-webkit-tap-highlight-color:transparent;transform-origin:center;transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s ease,filter .22s ease,background-color .22s ease,border-color .22s ease,color .22s ease}
+button:active,.iconbtn:active,.cartbtn:active,.bottomnav button:active,.categorychips button:active,.planner-main-tabs button:active,.trip-workspace-tabs button:active,.admin-tabs button:active{transform:translateY(1px) scale(.965)!important;filter:brightness(1.16)}
+button:focus-visible,[role=tab]:focus-visible{outline:2px solid #f1d48f!important;outline-offset:3px;box-shadow:0 0 0 5px rgba(216,181,110,.18)}
+.primary:hover,.addbtn:hover,.cartbtn:hover,.installbtn:hover{filter:brightness(1.1) saturate(1.12)}
+.primary:active,.addbtn:active{box-shadow:inset 0 3px 8px rgba(0,0,0,.24)!important}
+.categorychips button.selected,.categorychips button.active,.planner-main-tabs button.active,.trip-workspace-tabs button.active,.admin-tabs button.active{animation:kojachee-tab-select .32s cubic-bezier(.2,.8,.2,1) both}
+@keyframes kojachee-tab-select{0%{transform:scale(.94);filter:brightness(.88)}65%{transform:scale(1.035)}100%{transform:scale(1);filter:brightness(1)}}
+.bottomnav button.active{position:relative;text-shadow:0 0 14px rgba(240,209,138,.45)}
+.bottomnav button.active:after{content:"";position:absolute;top:5px;left:50%;width:22px;height:2px;border-radius:4px;background:linear-gradient(90deg,transparent,#f1d48f,transparent);transform:translateX(-50%);animation:kojachee-nav-glint .38s ease both}
+@keyframes kojachee-nav-glint{from{opacity:0;width:4px}to{opacity:1;width:22px}}
+.destination,.product,.feature-strip>.feature-card,.region-card,.planner-home-card,.trip-card,.admin-overview-card{transform:translateZ(0);backface-visibility:hidden}
+.destination:hover .destphoto>img,.productvisual:hover .product-card-image{transform:scale(1.075)}
+.heart.chosen{animation:kojachee-heart-pop .34s cubic-bezier(.2,.8,.2,1)}
+@keyframes kojachee-heart-pop{0%{transform:scale(.72)}55%{transform:scale(1.2)}100%{transform:scale(1)}}
+.searchbox:focus-within,.storetools:focus-within,.destination-filters:focus-within{border-color:#f0d18a;box-shadow:0 0 0 4px rgba(216,181,110,.15),0 15px 34px rgba(0,0,0,.28)}
+input,select,textarea{transition:border-color .22s ease,box-shadow .22s ease,background-color .22s ease}
+input:focus,select:focus,textarea:focus{border-color:#e4c47d!important;box-shadow:0 0 0 3px rgba(216,181,110,.2)!important}
+.modalback{animation:kojachee-backdrop-in .24s ease both}
+.destinationmodal,.cartmodal,.modulemodal,.productmodal,.accountmodal,.checkoutmodal,.menupanel{animation:kojachee-modal-in .38s cubic-bezier(.16,.8,.24,1) both;transform-origin:center}
+@keyframes kojachee-backdrop-in{from{opacity:0}to{opacity:1}}
+@keyframes kojachee-modal-in{0%{opacity:0;transform:translateY(22px) scale(.965);filter:blur(5px)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+.toast{animation:kojachee-toast-in .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes kojachee-toast-in{from{opacity:0;transform:translate(-50%,14px) scale(.97)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.menupanel{transform-origin:top right}
+.progress-track span{transition:width .55s cubic-bezier(.2,.7,.2,1)}
+.packing-item,.trip-route-stop,.planner-record-card{transition:background .24s ease,border-color .24s ease,transform .24s ease,box-shadow .24s ease}
+.packing-item:hover,.trip-route-stop:hover,.planner-record-card:hover{transform:translateX(-3px);border-color:rgba(222,187,112,.7)}
+.cartbtn i{animation:kojachee-count-pop .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes kojachee-count-pop{0%{transform:scale(.6)}65%{transform:scale(1.2)}100%{transform:scale(1)}}
+.skeleton,.loading,.auth-gate[role=status]{animation:kojachee-breathe 1.5s ease-in-out infinite alternate}
+@keyframes kojachee-breathe{from{opacity:.62}to{opacity:1}}
+@media(max-width:620px){.page-stage{animation-duration:.42s}.motion-reveal{transform:translate3d(0,16px,0) scale(.99);transition-duration:.48s;transition-delay:0ms}.hero{animation-duration:.62s}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.motion-reveal{opacity:1!important;transform:none!important;filter:none!important}}
