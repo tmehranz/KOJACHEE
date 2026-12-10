@@ -132,3 +132,10 @@ test("planner history can be listed and restored with an atomic version check", 
   assert.ok(planner.includes("planner-history-list"));
   assert.ok(planner.includes("تا ۲۰ نسخه قبلی"));
 });
+
+test("trip workspace separates profile, travelers, expense ledger, itinerary and checklist into independent tabs", () => {
+  for (const marker of ["trip-workspace-tabs", 'activeWorkspaceTab === "members"', 'activeWorkspaceTab === "expenses"', 'activeWorkspaceTab === "itinerary"', 'activeWorkspaceTab === "checklist"', 'activeWorkspaceTab === "overview"', "مدیریت هم‌سفران و دنگ", "ثبت و بررسی هزینه‌ها"]) {
+    assert.ok(planner.includes(marker), "missing independent trip workspace tab: " + marker);
+  }
+  assert.ok(planner.includes("aria-pressed={activeWorkspaceTab===tab.id}"));
+});
