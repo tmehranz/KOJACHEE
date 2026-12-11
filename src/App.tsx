@@ -923,7 +923,7 @@ export default function App() {
 
     <footer><div className="footbrand">{siteSettings.brandName} <small>{siteSettings.tagline}</small></div><p>{siteSettings.footerText}</p>
       <div className="footer-content-links" aria-label="صفحات کجاچی">{publicPages.map(page=><a key={page.slug} href={window.location.origin+window.location.pathname+"?page="+encodeURIComponent(page.slug)}>{page.title}</a>)}</div>
-      {(siteSettings.customFooterLinks||[]).filter(link=>link.enabled&&link.label?.trim()&&/^https?:\\/\\//i.test(link.url)).map(link=><a key={link.id} href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a>)}
+      {(siteSettings.customFooterLinks||[]).filter(link=>link.enabled&&link.label?.trim()&&Boolean(safePageUrl(link.url))).map(link=><a key={link.id} href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a>)}
       <div className="footer-contact-links">
         {siteSettings.contactPhone && <a href={"tel:"+siteSettings.contactPhone}>تماس با ما</a>}
         {siteSettings.whatsapp && <a href={"https://wa.me/"+siteSettings.whatsapp.replace(/\D/g,"")} target="_blank" rel="noopener noreferrer">واتساپ</a>}
