@@ -564,7 +564,7 @@ export default function App() {
   useEffect(() => {
     const onEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setSelectedDestination(null); setSelectedProduct(null); setCartOpen(false); setSelectedModule(null); setMenu(false);
+        setSelectedDestination(null); setSelectedProduct(null); setCartOpen(false); setSelectedModule(null); setMenu(false); setGlobalSearchOpen(false);
       }
     };
     window.addEventListener("keydown", onEscape);
