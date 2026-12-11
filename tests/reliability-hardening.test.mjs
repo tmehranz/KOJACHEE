@@ -159,6 +159,18 @@ test("visual media uploads optimize large images before storage", async () => {
   assert.match(admin, /upload\(path,optimizedFile/);
 });
 
+test("admin can manage custom header navigation links", async () => {
+  const admin = await read("../src/components/AdminOperations.tsx");
+  const app = await read("../src/App.tsx");
+  const data = await read("../src/lib/adminData.ts");
+  assert.match(admin, /const addNavLink=/);
+  assert.match(admin, /const moveNavLink=/);
+  assert.match(admin, /پیوندهای سفارشی سربرگ/);
+  assert.match(app, /siteSettings\.customNavLinks/);
+  assert.match(app, /aria-label="ناوبری اصلی دسکتاپ"/);
+  assert.match(data, /customNavLinks\?:/);
+});
+
 test("admin can manage ordered custom footer links", async () => {
   const admin = await read("../src/components/AdminOperations.tsx");
   const app = await read("../src/App.tsx");

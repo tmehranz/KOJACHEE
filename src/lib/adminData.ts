@@ -19,6 +19,7 @@ export type SiteSettings = {
   visualPageSeo?: Record<string, { title: string; description: string; imageUrl?: string }>;
   visualPageTemplates?: VisualPageTemplate[];
   customFooterLinks?: { id: string; label: string; url: string; enabled: boolean }[];
+  customNavLinks?: { id: string; label: string; url: string; enabled: boolean }[];
   brandName: string; tagline: string; logoUrl: string; primaryColor: string; accentColor: string; pageBackground: string;
   heroEyebrow: string; heroTitle: string; heroDescription: string; heroButton: string;
   heroButtonTarget: "tourism" | "map" | "store" | "trips";
