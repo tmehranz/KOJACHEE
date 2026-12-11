@@ -12,6 +12,7 @@ import { invokeNeshanService, resetNeshanServiceCooldown } from "../lib/map-serv
 import { normalizeMapFavoriteSnapshot, mergeMapFavoriteIds } from "../lib/map-favorites";
 import { normalizeCloudTripSnapshot, mergeCloudTrips, type CloudTripSnapshot } from "../lib/map-trips";
 import { addRecentSearch, buildRouteGpx, normalizeRecentSearches, swapRouteEndpoints } from "../lib/map-route-tools";
+import { createMapResizeScheduler } from "../lib/map-viewport";
 import {
   LocateFixed, Plus, Minus, Search, Route as RouteIcon, MapPin, Layers3,
   Navigation, X, Save, Trash2, Pencil, Globe2, Map as MapIcon, Fuel, Download, ArrowUpDown,
@@ -894,7 +895,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const saveMapSettings=async()=>{if(!supabase||mapSettingsSaving)return;setMapSettingsSaving(true);try{const user=(await supabase.auth.getUser()).data.user;if(!user)throw new Error("نشست مدیر معتبر نیست.");const config={...mapSettings,defaultStyle:baseStyle};const {error}=await supabase.from("map_settings").upsert({id:1,config,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:"id"});if(error)throw error;setMapSettings(config);setAppliedNeshanWebKey(String(config.neshanWebKey||"").trim());setNotice("تنظیمات نقشه برای همه کاربران ذخیره شد.");}catch(error){setNotice(error instanceof Error?error.message:"ذخیره تنظیمات نقشه ناموفق بود.");}finally{setMapSettingsSaving(false);}};
 
   useEffect(()=>{
-    let cancelled=false;let resizeObserver:ResizeObserver|null=null;
+    let cancelled=false;let resizeObserver:ResizeObserver|null=null;let resizeScheduler:ReturnType<typeof createMapResizeScheduler>|null=null;
     setMapReady(false);setMapError("");
     const init=async()=>{
       try{
@@ -911,7 +912,14 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
           attributionControl:{compact:true}
         });
         mapRef.current=map;
-        if(typeof ResizeObserver!=="undefined"&&mapElement.current){resizeObserver=new ResizeObserver(()=>map.resize());resizeObserver.observe(mapElement.current);}
+        resizeScheduler=createMapResizeScheduler(()=>{if(!cancelled&&mapRef.current===map)map.resize();},callback=>window.requestAnimationFrame(callback),handle=>window.cancelAnimationFrame(handle));
+        const scheduleMapResize=()=>resizeScheduler?.schedule();
+        const handleVisibilityChange=()=>{if(document.visibilityState==="visible")scheduleMapResize();};
+        window.addEventListener("resize",scheduleMapResize,{passive:true});
+        window.addEventListener("orientationchange",scheduleMapResize,{passive:true});
+        window.visualViewport?.addEventListener("resize",scheduleMapResize,{passive:true});
+        document.addEventListener("visibilitychange",handleVisibilityChange);
+        if(typeof ResizeObserver!=="undefined"&&mapElement.current){resizeObserver=new ResizeObserver(scheduleMapResize);resizeObserver.observe(mapElement.current);}
         map.addControl(new lib.NavigationControl({showCompass:true,showZoom:false}),"top-left");
         map.addControl(new lib.ScaleControl({maxWidth:120,unit:"metric"}),"bottom-left");
         map.on("load",()=>{
@@ -919,7 +927,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
           map.addSource("kojachee-route",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
           map.addLayer({id:"kojachee-route-line",type:"line",source:"kojachee-route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":mapSettings.routeColor,"line-width":5,"line-opacity":0.92}});
           map.dragPan?.enable?.();map.scrollZoom?.enable?.();map.doubleClickZoom?.enable?.();map.touchZoomRotate?.enable?.();map.keyboard?.enable?.();
-          requestAnimationFrame(()=>map.resize());
+          scheduleMapResize();
           lastAppliedStyle.current=activeMapStyle;
           applyKojacheeCartography(map,mapPalette);
           setMapReady(true);
@@ -984,7 +992,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       }catch(error){if(!cancelled)setMapError("بارگذاری موتور نقشه از منابع اصلی و جایگزین انجام نشد. اتصال اینترنت یا دسترسی به CDN را بررسی کن. "+(error instanceof Error?error.message:""));}
     };
     void init();
-    return()=>{cancelled=true;resizeObserver?.disconnect();if(gpsWatchId.current!==null){navigator.geolocation?.clearWatch(gpsWatchId.current);gpsWatchId.current=null;}liveGpsMarker.current?.remove();liveGpsMarker.current=null;markers.current.forEach(marker=>marker.remove());markers.current=[];transitStopMarkers.current.forEach(marker=>marker.remove());transitStopMarkers.current=[];mapRef.current?.remove();mapRef.current=null;};
+    return()=>{cancelled=true;resizeObserver?.disconnect();resizeScheduler?.dispose();window.removeEventListener("resize",scheduleMapResize);window.removeEventListener("orientationchange",scheduleMapResize);window.visualViewport?.removeEventListener("resize",scheduleMapResize);document.removeEventListener("visibilitychange",handleVisibilityChange);if(gpsWatchId.current!==null){navigator.geolocation?.clearWatch(gpsWatchId.current);gpsWatchId.current=null;}liveGpsMarker.current?.remove();liveGpsMarker.current=null;markers.current.forEach(marker=>marker.remove());markers.current=[];transitStopMarkers.current.forEach(marker=>marker.remove());transitStopMarkers.current=[];mapRef.current?.remove();mapRef.current=null;};
   },[adminMode,useNeshanMap,appliedNeshanWebKey]);
 
   useEffect(()=>{
