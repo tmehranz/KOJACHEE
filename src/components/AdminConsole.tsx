@@ -245,6 +245,19 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     if(!value.trim())return false;
     try{const url=new URL(value,window.location.origin);return url.protocol==="https:"||url.protocol==="http:";}catch{return false;}
   };
+  const duplicateVisualBlock = (blockId: string) => {
+    const current=getPageOverrides();
+    const index=current.blocks.findIndex(block=>block.id===blockId);
+    if(index<0)return;
+    const source=current.blocks[index];
+    const copy:VisualContentBlock={...source,id:source.id+"-copy-"+Date.now(),title:source.title?source.title+" (کپی)":source.title};
+    const blocks=[...current.blocks];blocks.splice(index+1,0,copy);
+    onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:{...current,blocks}}});
+    const doc=visualFrame.current?.contentDocument;
+    const original=doc?.querySelector('[data-kojachee-custom-block="'+blockId+'"]');
+    if(original){const clone=original.cloneNode(true) as HTMLElement;clone.dataset.kojacheeCustomBlock=copy.id;original.insertAdjacentElement("afterend",clone);}
+    setNotice("یک نسخه مستقل از این محتوا ساخته شد.");
+  };
   const removeVisualBlock = (blockId: string) => {
     const current=getPageOverrides();
     onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:{...current,blocks:current.blocks.filter(block=>block.id!==blockId)}}});
@@ -327,7 +340,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
               {(block.type==="image"||block.type==="card")&&<><input aria-label="نشانی تصویر بلوک" value={block.imageUrl||""} placeholder="نشانی تصویر (https://…)" onChange={e=>updateVisualBlock(block.id,{imageUrl:e.target.value})}/><button type="button" className="admin-secondary" onClick={()=>uploadVisualBlockImage(block.id)}>بارگذاری تصویر از دستگاه</button></>}
               {block.type==="button"&&<><input aria-label="متن دکمه" value={block.buttonLabel||""} placeholder="متن دکمه" onChange={e=>updateVisualBlock(block.id,{buttonLabel:e.target.value})}/><input aria-label="پیوند دکمه" value={block.href||""} aria-invalid={Boolean(block.href)&&!isSafeVisualLink(block.href||"")} placeholder="/tourism یا https://…" onChange={e=>updateVisualBlock(block.id,{href:e.target.value})}/>{Boolean(block.href)&&!isSafeVisualLink(block.href||"")&&<small className="admin-field-error">پیوند باید با http://، https:// یا یک مسیر معتبر آغاز شود.</small>}</>}
               <div className="admin-visual-block-colors"><label>رنگ متن <input type="color" aria-label="رنگ متن بلوک" value={block.color||"#293b31"} onChange={e=>updateVisualBlock(block.id,{color:e.target.value})}/></label><label>رنگ پس‌زمینه <input type="color" aria-label="رنگ پس‌زمینه بلوک" value={block.backgroundColor||"#fffaf1"} onChange={e=>updateVisualBlock(block.id,{backgroundColor:e.target.value})}/></label></div>
-              <div className="admin-visual-block-actions"><button type="button" className="admin-secondary" onClick={()=>updateVisualBlock(block.id,{hidden:!block.hidden})}>{block.hidden?"نمایش محتوا":"پنهان‌کردن محتوا"}</button><button type="button" className="admin-secondary" aria-label="انتقال محتوا به بالا" disabled={getPageOverrides().blocks.findIndex(item=>item.id===block.id)===0||getPageOverrides().blocks[getPageOverrides().blocks.findIndex(item=>item.id===block.id)-1]?.after!==block.after} onClick={()=>moveVisualBlock(block.id,-1)}>↑ بالا</button><button type="button" className="admin-secondary" aria-label="انتقال محتوا به پایین" disabled={getPageOverrides().blocks.findIndex(item=>item.id===block.id)===getPageOverrides().blocks.length-1||getPageOverrides().blocks[getPageOverrides().blocks.findIndex(item=>item.id===block.id)+1]?.after!==block.after} onClick={()=>moveVisualBlock(block.id,1)}>↓ پایین</button><button type="button" className="admin-secondary danger" onClick={()=>removeVisualBlock(block.id)}>حذف این محتوا</button></div>
+              <div className="admin-visual-block-actions"><button type="button" className="admin-secondary" onClick={()=>updateVisualBlock(block.id,{hidden:!block.hidden})}>{block.hidden?"نمایش محتوا":"پنهان‌کردن محتوا"}</button><button type="button" className="admin-secondary" aria-label="انتقال محتوا به بالا" disabled={getPageOverrides().blocks.findIndex(item=>item.id===block.id)===0||getPageOverrides().blocks[getPageOverrides().blocks.findIndex(item=>item.id===block.id)-1]?.after!==block.after} onClick={()=>moveVisualBlock(block.id,-1)}>↑ بالا</button><button type="button" className="admin-secondary" aria-label="انتقال محتوا به پایین" disabled={getPageOverrides().blocks.findIndex(item=>item.id===block.id)===getPageOverrides().blocks.length-1||getPageOverrides().blocks[getPageOverrides().blocks.findIndex(item=>item.id===block.id)+1]?.after!==block.after} onClick={()=>moveVisualBlock(block.id,1)}>↓ پایین</button><button type="button" className="admin-secondary" onClick={()=>duplicateVisualBlock(block.id)}>کپی محتوا</button><button type="button" className="admin-secondary danger" onClick={()=>removeVisualBlock(block.id)}>حذف این محتوا</button></div>
             </article>)}
           </div>
         </aside>
