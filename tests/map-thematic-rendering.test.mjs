@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const map = await readFile(new URL("../src/components/MapExplorer.tsx", import.meta.url), "utf8");
 const css = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
+const routing = await readFile(new URL("../src/lib/map-routing.ts", import.meta.url), "utf8");
 
 test("terrain layer uses elevation tiles, hillshade and MapLibre terrain extrusion", () => {
   assert.ok(map.includes('type:"raster-dem"'));
@@ -271,10 +272,13 @@ test("vegetation view zooms to available mapped coverage and uses saturated soli
 });
 
 
-test("car routing has a second real road-network provider when the primary service fails", () => {
+test("route modes have profile-correct public road-network fallbacks when the primary service fails", () => {
   assert.ok(map.includes("function parseOsrmRoute(route:any):RouteAlternative|null"));
-  assert.ok(map.includes("https://router.project-osrm.org/route/v1/driving/"));
-  assert.ok(map.includes("const canUseOsrm=routeMode===\"auto\""));
+  assert.ok(map.includes("buildPublicRouteFallbackUrl"));
+  assert.ok(map.includes("const fallbackAllowed="));
+  assert.ok(routing.includes("https://router.project-osrm.org/route/v1/driving/"));
+  assert.ok(routing.includes("https://routing.openstreetmap.de/routed-foot/route/v1/driving/"));
+  assert.ok(routing.includes("https://routing.openstreetmap.de/routed-bike/route/v1/driving/"));
   assert.ok(map.includes("parseOsrmRoute(route)"));
   assert.ok(map.includes("ترافیک زنده و محدودیت‌های اختصاصی نشان را لحاظ نمی‌کند"));
 });

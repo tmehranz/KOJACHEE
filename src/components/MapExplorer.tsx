@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { supabase } from "../lib/supabase";
 import { planTehranTransitRoute } from "../lib/tehran-transit";
 import { decodeEncodedPolyline, distanceToRouteMeters } from "../lib/map-geometry";
-import { validateRouteAlternative, validateRoutePoints } from "../lib/map-routing";
+import { buildPublicRouteFallbackUrl, validateRouteAlternative, validateRoutePoints } from "../lib/map-routing";
 import { geolocationFailureMessage, isFreshCachedGps, isValidGpsCoordinates } from "../lib/map-geolocation";
 import { scoreMapSearchMatch } from "../lib/map-search";
 import { readOfflineMapPackages, saveOfflineMapPackage, removeOfflineMapPackage, type OfflineMapPackage } from "../lib/map-offline";
@@ -1342,6 +1342,9 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     const requestController=new AbortController();
     routeRequestController.current=requestController;
     if(!validateRoutePoints([origin,...routeStops,routeEnd])){setRouteError("مختصات مبدأ، مقصد یا توقفگاه‌ها معتبر نیست؛ نقاط مسیر را دوباره انتخاب کن.");return;}
+    // A new route request must never leave the previous mode's geometry/details visible.
+    setRouteInfo(null);setRouteAlternatives([]);setSelectedRouteAlternative(0);setRouteCoordinates([]);
+    mapRef.current?.getSource("kojachee-route")?.setData({type:"FeatureCollection",features:[]});
     if(routeMode==="marine"){setRouteError("مسیریابی دریایی هنوز فعال نیست؛ برای مسیر امن دریایی به شبکه مسیرهای کشتیرانی، محدودیت‌های بندری و داده‌های هیدروگرافی معتبر نیاز داریم. مسیر مستقیم ساختگی نمایش داده نمی‌شود.");return;}
      if(routeMode==="transit"){
        if(routeStops.length){setRouteError("مسیریابی حمل‌ونقل عمومی در این نسخه برای مسیر مستقیم مبدأ تا مقصد است؛ توقفگاه‌های میانی را حذف کن.");return;}
@@ -1419,19 +1422,24 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         alternatives=(Array.isArray(result.alternates)?result.alternates:[]).map((item:any)=>parseValhallaTrip(item.trip||item)).filter((item:any)=>item&&item.coordinates.length>1) as RouteAlternative[];
         if(!primary)throw new Error("Valhalla route geometry unavailable");
       }catch(valhallaError){
-        const canUseOsrm=routeMode==="auto"&&routeStops.length===0&&!avoidTolls&&!avoidHighways&&!avoidTrafficZone&&!avoidOddEvenZone&&!requestController.signal.aborted;
-        if(!canUseOsrm)throw valhallaError;
-        const path=[origin,routeEnd].map(point=>point.lon+","+point.lat).join(";");
-        const params=new URLSearchParams({overview:"full",geometries:"geojson",steps:"true",alternatives:"true"});
+        const fallbackMode=routeMode==="auto"||routeMode==="pedestrian"||routeMode==="bicycle";
+        const fallbackAllowed=(
+          routeMode==="auto"&&routeStops.length===0&&!avoidTolls&&!avoidHighways&&!avoidTrafficZone&&!avoidOddEvenZone
+        )||(
+          (routeMode==="pedestrian"||routeMode==="bicycle")&&routeStops.length<=4&&!avoidTolls&&!avoidHighways&&!avoidTrafficZone&&!avoidOddEvenZone
+        );
+        if(!fallbackMode||!fallbackAllowed||requestController.signal.aborted)throw valhallaError;
+        const fallbackUrl=buildPublicRouteFallbackUrl(routeMode as "auto"|"pedestrian"|"bicycle",[origin,...routeStops,routeEnd],routeMode==="auto");
+        if(!fallbackUrl)throw valhallaError;
         const fallbackTimeout=window.setTimeout(()=>requestController.abort(),12000);
         try{
-          const fallback=await fetch("https://router.project-osrm.org/route/v1/driving/"+path+"?"+params.toString(),{headers:{Accept:"application/json"},signal:requestController.signal});
-          if(!fallback.ok)throw new Error("سرویس پشتیبان مسیریابی پاسخ نداد.");
+          const fallback=await fetch(fallbackUrl,{headers:{Accept:"application/json"},signal:requestController.signal});
+          if(!fallback.ok)throw new Error("سرویس عمومی جایگزین مسیریابی پاسخ نداد (HTTP "+fallback.status+").");
           const payload=await fallback.json();if(requestId!==routeRequestSequence.current)return;
           const parsed=(Array.isArray(payload.routes)?payload.routes:[]).map((route:any)=>parseOsrmRoute(route)).filter((route:any)=>route&&route.coordinates.length>1) as RouteAlternative[];
-          if(!parsed.length)throw new Error("سرویس‌های مسیریابی مسیر معتبری برای این دو نقطه پیدا نکردند.");
+          if(!parsed.length)throw new Error("سرویس جایگزین برای این شیوه سفر مسیر معتبری پیدا نکرد.");
           primary=parsed[0];alternatives=parsed.slice(1);
-          setNotice("مسیر پایه از سرویس پشتیبان OSRM دریافت شد؛ این مسیر ترافیک زنده و محدودیت‌های اختصاصی نشان را لحاظ نمی‌کند.");
+          setNotice(routeMode==="pedestrian"?"مسیر پیاده از پروفایل پیاده‌روی OpenStreetMap محاسبه شد؛ این مسیر ترافیک زنده ندارد.":routeMode==="bicycle"?"مسیر دوچرخه از پروفایل دوچرخه OpenStreetMap محاسبه شد؛ پوشش مسیر به داده راه‌ها وابسته است.":"مسیر پایه از سرویس عمومی OSRM دریافت شد؛ این مسیر ترافیک زنده و محدودیت‌های اختصاصی نشان را لحاظ نمی‌کند.");
         }finally{window.clearTimeout(fallbackTimeout);}
       }finally{window.clearTimeout(routeTimeout);}
       if(requestId!==routeRequestSequence.current)return;
