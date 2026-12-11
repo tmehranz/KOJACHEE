@@ -139,6 +139,14 @@ test("visual page editor can edit and delete custom content blocks and restore h
   assert.match(admin, /blocks:current\.blocks\.filter\(block=>block\.id!==blockId\)/);
 });
 
+test("custom content blocks can move to another visually selected page element", async () => {
+  const admin = await read("../src/components/AdminConsole.tsx");
+  assert.match(admin, /const moveVisualBlockToSelection =/);
+  assert.match(admin, /انتقال به بخش انتخاب‌شده/);
+  assert.match(admin, /after:visualSelection\.selector/);
+  assert.match(admin, /node\.remove\(\)/);
+});
+
 test("visual editor provides desktop, tablet and mobile viewport previews", async () => {
   const admin = await read("../src/components/AdminConsole.tsx");
   const styles = await read("../src/styles.css");
