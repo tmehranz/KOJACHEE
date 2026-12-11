@@ -895,7 +895,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const saveMapSettings=async()=>{if(!supabase||mapSettingsSaving)return;setMapSettingsSaving(true);try{const user=(await supabase.auth.getUser()).data.user;if(!user)throw new Error("نشست مدیر معتبر نیست.");const config={...mapSettings,defaultStyle:baseStyle};const {error}=await supabase.from("map_settings").upsert({id:1,config,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:"id"});if(error)throw error;setMapSettings(config);setAppliedNeshanWebKey(String(config.neshanWebKey||"").trim());setNotice("تنظیمات نقشه برای همه کاربران ذخیره شد.");}catch(error){setNotice(error instanceof Error?error.message:"ذخیره تنظیمات نقشه ناموفق بود.");}finally{setMapSettingsSaving(false);}};
 
   useEffect(()=>{
-    let cancelled=false;let resizeObserver:ResizeObserver|null=null;let resizeScheduler:ReturnType<typeof createMapResizeScheduler>|null=null;
+    let cancelled=false;let resizeObserver:ResizeObserver|null=null;let resizeScheduler:ReturnType<typeof createMapResizeScheduler>|null=null;let scheduleMapResize=()=>{};let handleVisibilityChange=()=>{};
     setMapReady(false);setMapError("");
     const init=async()=>{
       try{
@@ -913,8 +913,8 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         });
         mapRef.current=map;
         resizeScheduler=createMapResizeScheduler(()=>{if(!cancelled&&mapRef.current===map)map.resize();},callback=>window.requestAnimationFrame(callback),handle=>window.cancelAnimationFrame(handle));
-        const scheduleMapResize=()=>resizeScheduler?.schedule();
-        const handleVisibilityChange=()=>{if(document.visibilityState==="visible")scheduleMapResize();};
+        scheduleMapResize=()=>resizeScheduler?.schedule();
+        handleVisibilityChange=()=>{if(document.visibilityState==="visible")scheduleMapResize();};
         window.addEventListener("resize",scheduleMapResize,{passive:true});
         window.addEventListener("orientationchange",scheduleMapResize,{passive:true});
         window.visualViewport?.addEventListener("resize",scheduleMapResize,{passive:true});
