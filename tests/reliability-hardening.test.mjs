@@ -159,6 +159,18 @@ test("visual media uploads optimize large images before storage", async () => {
   assert.match(admin, /upload\(path,optimizedFile/);
 });
 
+test("site announcements support scheduled activation and expiration", async () => {
+  const admin = await read("../src/components/AdminOperations.tsx");
+  const app = await read("../src/App.tsx");
+  const data = await read("../src/lib/adminData.ts");
+  assert.match(admin, /announcementStartAt/);
+  assert.match(admin, /announcementEndAt/);
+  assert.match(admin, /زمان پایان باید بعد از زمان شروع باشد/);
+  assert.match(app, /announcementActive/);
+  assert.match(app, /announcementNow>=announcementStart/);
+  assert.match(data, /announcementEnabled\?: boolean/);
+});
+
 test("custom navigation and footer links support internal paths and open modes", async () => {
   const admin = await read("../src/components/AdminOperations.tsx");
   const app = await read("../src/App.tsx");
