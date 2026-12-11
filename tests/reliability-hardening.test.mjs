@@ -159,6 +159,17 @@ test("visual media uploads optimize large images before storage", async () => {
   assert.match(admin, /upload\(path,optimizedFile/);
 });
 
+test("content page builder previews every block type and duplicates blocks", async () => {
+  const admin = await read("../src/components/AdminOperations.tsx");
+  const styles = await read("../src/styles.css");
+  assert.match(admin, /پیش‌نمایش بلوک/);
+  assert.match(admin, /تکثیر بلوک/);
+  assert.match(admin, /page-block-live-preview/);
+  assert.match(admin, /block\.type==="quote"/);
+  assert.match(admin, /block\.type==="list"/);
+  assert.match(styles, /page-block-live-preview/);
+});
+
 test("admin can drag and drop homepage sections while retaining button controls", async () => {
   const admin = await read("../src/components/AdminOperations.tsx");
   const styles = await read("../src/styles.css");
