@@ -129,6 +129,16 @@ test("the map's cream-and-forest control language is applied consistently across
   assert.match(styles, /\.app button\.primary.*linear-gradient\(145deg,#2e674b,#1d4935\)/s);
 });
 
+test("visual page editor can edit and delete custom content blocks and restore hidden elements", async () => {
+  const admin = await read("../src/components/AdminConsole.tsx");
+  assert.match(admin, /const updateVisualBlock =/);
+  assert.match(admin, /const removeVisualBlock =/);
+  assert.match(admin, /ویرایش متن بلوک/);
+  assert.match(admin, /حذف این محتوا/);
+  assert.match(admin, /نمایش مجدد این بخش/);
+  assert.match(admin, /blocks:current\.blocks\.filter\(block=>block\.id!==blockId\)/);
+});
+
 test("visual page editor persists element-level content and styling overrides", async () => {
   const admin = await read("../src/components/AdminConsole.tsx");
   const app = await read("../src/App.tsx");
