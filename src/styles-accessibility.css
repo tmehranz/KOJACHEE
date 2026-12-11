@@ -256,3 +256,125 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(max-width:620px){
   .feature-strip>.feature-card{grid-template-columns:38px minmax(0,1fr)!important}
 }
+
+
+/* FINAL BRAND RULE: every navigation tab is coffee-brown in every state. */
+.desktop-nav button,
+.desktop-nav button:hover,
+.desktop-nav button.active,
+.bottomnav button,
+.bottomnav button:hover,
+.bottomnav button.active,
+.menupanel button,
+.menupanel button:hover,
+[class*="tab"] button,
+[class*="tabs"] button,
+[class*="nav"] button[role="tab"]{
+  background:linear-gradient(145deg,#76502f,#56391f)!important;
+  border:1px solid #b9935d!important;
+  color:#fff5df!important;
+  box-shadow:0 3px 10px rgba(67,43,22,.15)!important;
+}
+.desktop-nav button.active,
+.bottomnav button.active,
+[class*="tab"] button[aria-selected="true"],
+[class*="tabs"] button[aria-selected="true"],
+[role="tab"][aria-selected="true"]{
+  background:linear-gradient(145deg,#9a7445,#704a29)!important;
+  border-color:#d4b77d!important;
+  color:#fff8e9!important;
+}
+.desktop-nav button svg,.bottomnav button svg,
+.menupanel button svg{color:inherit!important}
+.bottomnav{
+  background:#f7efdf!important;
+  border:1.5px solid #b9935d!important;
+}
+.bottomnav button span{color:inherit!important}
+
+/* Cards use cream surfaces and coffee typography; image areas remain photographs. */
+.feature-strip>.feature-card,
+.destination,.product,.trip-card,.home-planner,
+.management-banner,.stat,.adminmodules button,
+.tripform-advanced,.packing-panel,.backup-tools,
+.storetools,.destination-filters,.checkout,
+.packing-group,.saved-empty,.packing-empty{
+  background:linear-gradient(145deg,#fff9ec,#f0e2c7)!important;
+  border:1px solid #c9ad7d!important;
+  color:#503923!important;
+  box-shadow:0 7px 22px rgba(79,54,29,.09)!important;
+}
+.feature-strip>.feature-card{
+  grid-template-columns:46px minmax(0,1fr)!important;
+  grid-template-rows:auto auto auto!important;
+  min-height:118px!important;
+  padding:18px!important;
+  text-align:right!important;
+}
+.feature-strip>.feature-card b,
+.feature-strip>.feature-card small,
+.feature-strip>.feature-card .feature-card-action,
+.feature-strip>.feature-card .feature-card-action svg{
+  color:#563b24!important;
+}
+.feature-strip>.feature-card>svg{
+  background:#dfc89f!important;
+  color:#634326!important;
+  border:1px solid #c9ad7d!important;
+}
+.destination .destbody h3,.product .productbody h3,
+.trip-card-title h3,.home-planner h2,
+.management-banner b,.stat b,.module-copy b,
+.packing-header h2,.packing-group h3{
+  color:#50351f!important;
+}
+.destination .destbody p,.destination .destbody>small,
+.product .productbody>small,.trip-card-main p,
+.trip-card-main>small,.home-planner p,
+.management-banner p,.module-copy small,
+.packing-header p,.packing-item label,
+.tripform-actions small,.backup-tools small{
+  color:#6b5842!important;
+}
+.destbody .textbtn,.product-detail-btn,
+.trip-card-actions button,.packing-footer button{
+  color:#704b2b!important;
+}
+.destination,.product,.trip-card{border-radius:20px!important}
+.home-planner,.management-banner,.stat,.adminmodules button{border-radius:19px!important}
+.stat>svg,.module-icon,.trip-card-icon,.tripform-heading>svg{
+  background:#e2cba3!important;color:#68482a!important;
+}
+.destination-filters select,.sort-select select,
+.tripform-advanced input,.tripform-advanced select,
+.tripform-advanced textarea,.packing-add input,
+.packing-add select{
+  background:#fffaf0!important;
+  border:1px solid #c9ad7d!important;
+  color:#503923!important;
+}
+.categorychips button,.categorychips button.selected{
+  background:linear-gradient(145deg,#76502f,#56391f)!important;
+  border:1px solid #b9935d!important;
+  color:#fff5df!important;
+}
+.primary,.addbtn,.searchbox button:not(.clearsearch),
+.installbtn,.stafflink,.accountbtn,.cartbtn,
+.secondary-action,.resetfilters,.qty button:not(.addbtn){
+  background:linear-gradient(145deg,#76502f,#56391f)!important;
+  border:1px solid #b9935d!important;
+  color:#fff5df!important;
+}
+.primary:hover,.addbtn:hover,.searchbox button:not(.clearsearch):hover,
+.installbtn:hover,.stafflink:hover,.accountbtn:hover,
+.secondary-action:hover{
+  background:linear-gradient(145deg,#91683c,#684526)!important;
+  color:#fff8e9!important;
+}
+.searchbox,.searchbox input{background:#fffaf0!important;color:#503923!important}
+.searchbox input::placeholder{color:#89765d!important}
+@media(max-width:620px){
+  .feature-strip{grid-template-columns:1fr!important}
+  .feature-strip>.feature-card{min-height:88px!important}
+  .bottomnav button{background:linear-gradient(145deg,#76502f,#56391f)!important}
+}
