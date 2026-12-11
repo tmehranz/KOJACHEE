@@ -4948,3 +4948,7 @@ body:before{opacity:.07!important;background-image:radial-gradient(rgba(138,112,
 .admin-custom-social-manager article input:not([type=checkbox]),.admin-custom-social-manager article select{width:100%;min-width:0;padding:8px;border:1px solid #d8cbb5;border-radius:8px;background:#fff;color:#293b31}
 .admin-custom-social-manager article>div{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
 @media(max-width:600px){.admin-custom-social-manager article{grid-template-columns:1fr}}
+
+.admin-home-section-sortable article{cursor:grab;touch-action:pan-y}
+.admin-home-section-sortable article:active{cursor:grabbing}
+.admin-home-section-sortable article.is-dragging{opacity:.55;border-style:dashed}
