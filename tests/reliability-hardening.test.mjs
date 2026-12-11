@@ -139,6 +139,14 @@ test("visual page editor can edit and delete custom content blocks and restore h
   assert.match(admin, /blocks:current\.blocks\.filter\(block=>block\.id!==blockId\)/);
 });
 
+test("custom visual blocks can be duplicated as independent content", async () => {
+  const admin = await read("../src/components/AdminConsole.tsx");
+  assert.match(admin, /const duplicateVisualBlock =/);
+  assert.match(admin, /کپی محتوا/);
+  assert.match(admin, /blocks\.splice\(index\+1,0,copy\)/);
+  assert.match(admin, /cloneNode\(true\)/);
+});
+
 test("custom visual blocks can be hidden and restored without deletion", async () => {
   const admin = await read("../src/components/AdminConsole.tsx");
   const app = await read("../src/App.tsx");
