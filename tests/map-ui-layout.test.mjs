@@ -53,3 +53,10 @@ test("map side workspace expands on desktop and remains responsive on mobile", (
   assert.match(styles, /width:min\(410px,40vw\)!important/);
   assert.match(styles, /@media\(max-width:600px\)/);
 });
+
+
+test("mobile map clears the sticky site header and aligns to the page viewport", () => {
+  assert.match(styles, /top:69px!important;bottom:calc\(96px \+ env\(safe-area-inset-bottom,0px\)\)!important/);
+  assert.match(styles, /left:-14px!important;right:auto!important;width:calc\(100% \+ 28px\)!important/);
+  assert.match(styles, /\.kojachee-map-app:not\(\.kojachee-map-admin\) \.kojachee-map-toolbar\{\s*top:56px!important/);
+});
