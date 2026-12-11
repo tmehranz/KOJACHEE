@@ -188,6 +188,8 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     if (!visualSelection || !newBlockText.trim()) return;
     const block: VisualContentBlock={id:"visual-"+Date.now(),after:visualSelection.selector,text:newBlockText.trim(),color:"#293b31",backgroundColor:"#fffaf1"};
     const current=getPageOverrides(); onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:{...current,blocks:[...current.blocks,block]}}});
+    const doc=visualFrame.current?.contentDocument; const anchor=doc?.querySelector(block.after);
+    if(anchor?.parentElement){const section=doc.createElement("section");section.dataset.kojacheeCustomBlock=block.id;section.textContent=block.text;section.style.cssText="padding:18px;margin:12px 0;border-radius:16px;line-height:2;color:"+block.color+";background:"+block.backgroundColor;anchor.insertAdjacentElement("afterend",section);}
     setNewBlockText(""); setNotice("بخش جدید به پیش‌نمایش اضافه شد؛ برای انتشار، تنظیمات مرکزی را ذخیره کن.");
   };
   const updateVisualBlock = (blockId: string, patch: Partial<VisualContentBlock>) => {
