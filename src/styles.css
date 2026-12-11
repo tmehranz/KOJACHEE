@@ -4840,3 +4840,7 @@ body:before{opacity:.07!important;background-image:radial-gradient(rgba(138,112,
 .admin-visual-block-list article{display:grid;gap:7px;padding:9px;border:1px solid #e4ddcf;border-radius:11px;background:#fffdf8}
 .admin-visual-block-list textarea{width:100%;min-height:64px;padding:9px;border:1px solid #d9cfbd;border-radius:9px;background:#fff;color:#293b31;resize:vertical}
 .admin-visual-block-list article>div{display:flex;justify-content:flex-end}
+
+.admin-visual-block-colors{display:flex;flex-wrap:wrap;gap:12px;padding:8px 0}
+.admin-visual-block-colors label{display:flex;align-items:center;gap:7px;color:#526455;font-size:11px}
+.admin-visual-block-colors input[type=color]{width:36px;height:30px;padding:2px;border:1px solid #d8cbb5;border-radius:8px;background:#fff}
