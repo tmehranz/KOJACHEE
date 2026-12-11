@@ -5173,3 +5173,19 @@ body:before{opacity:.07!important;background-image:radial-gradient(rgba(138,112,
     animation:none!important;transition:none!important
   }
 }
+
+
+/* Stage 38 — mobile map header clearance and viewport alignment */
+@media(max-width:600px){
+  .kojachee-map-app:not(.kojachee-map-admin){
+    top:69px!important;bottom:calc(96px + env(safe-area-inset-bottom,0px))!important;
+    left:-14px!important;right:auto!important;width:calc(100% + 28px)!important;
+    height:auto!important;min-height:0!important
+  }
+  .kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-float-ui{
+    top:max(8px,env(safe-area-inset-top))!important
+  }
+  .kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-toolbar{
+    top:56px!important
+  }
+}
