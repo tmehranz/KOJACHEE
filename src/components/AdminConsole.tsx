@@ -207,6 +207,19 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
       if(patch.backgroundColor)preview.style.backgroundColor=patch.backgroundColor;
     }
   };
+  const moveVisualBlock = (blockId: string, direction: -1 | 1) => {
+    const current=getPageOverrides();
+    const index=current.blocks.findIndex(block=>block.id===blockId);
+    const target=index+direction;
+    if(index<0||target<0||target>=current.blocks.length)return;
+    const blocks=[...current.blocks];
+    [blocks[index],blocks[target]]=[blocks[target],blocks[index]];
+    onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:{...current,blocks}}});
+    const doc=visualFrame.current?.contentDocument;
+    const ordered=blocks.filter(block=>block.after===blocks[index].after);
+    let cursor=doc?.querySelector(ordered[0]?.after||"");
+    for(const block of ordered){const node=doc?.querySelector('[data-kojachee-custom-block="'+block.id+'"]');if(node&&cursor?.parentElement){cursor.insertAdjacentElement("afterend",node);cursor=node;}}
+  };
   const removeVisualBlock = (blockId: string) => {
     const current=getPageOverrides();
     onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:{...current,blocks:current.blocks.filter(block=>block.id!==blockId)}}});
@@ -288,7 +301,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
               {(block.type==="card"||block.type==="text")&&<textarea rows={2} aria-label="توضیحات بلوک" value={block.description||""} placeholder="توضیحات تکمیلی" onChange={e=>updateVisualBlock(block.id,{description:e.target.value})}/>}
               {(block.type==="image"||block.type==="card")&&<input aria-label="نشانی تصویر بلوک" value={block.imageUrl||""} placeholder="نشانی تصویر (https://…)" onChange={e=>updateVisualBlock(block.id,{imageUrl:e.target.value})}/>}
               {block.type==="button"&&<><input aria-label="متن دکمه" value={block.buttonLabel||""} placeholder="متن دکمه" onChange={e=>updateVisualBlock(block.id,{buttonLabel:e.target.value})}/><input aria-label="پیوند دکمه" value={block.href||""} placeholder="/tourism یا https://…" onChange={e=>updateVisualBlock(block.id,{href:e.target.value})}/></>}
-              <div><button type="button" className="admin-secondary danger" onClick={()=>removeVisualBlock(block.id)}>حذف این محتوا</button></div>
+              <div className="admin-visual-block-actions"><button type="button" className="admin-secondary" aria-label="انتقال محتوا به بالا" disabled={getPageOverrides().blocks.findIndex(item=>item.id===block.id)===0} onClick={()=>moveVisualBlock(block.id,-1)}>↑ بالا</button><button type="button" className="admin-secondary" aria-label="انتقال محتوا به پایین" disabled={getPageOverrides().blocks.findIndex(item=>item.id===block.id)===getPageOverrides().blocks.length-1} onClick={()=>moveVisualBlock(block.id,1)}>↓ پایین</button><button type="button" className="admin-secondary danger" onClick={()=>removeVisualBlock(block.id)}>حذف این محتوا</button></div>
             </article>)}
           </div>
         </aside>
