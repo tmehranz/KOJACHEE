@@ -21,6 +21,8 @@ export type SiteSettings = {
   customFooterLinks?: { id: string; label: string; url: string; enabled: boolean; target?: "same" | "new" }[];
   customNavLinks?: { id: string; label: string; url: string; enabled: boolean; target?: "same" | "new"; group?: string }[];
   announcementEnabled?: boolean;
+  announcementLink?: string;
+  announcementLinkLabel?: string;
   announcementStartAt?: string;
   announcementEndAt?: string;
   customSocialLinks?: { id: string; platform: string; label: string; url: string; enabled: boolean }[];
@@ -58,6 +60,7 @@ export function validatePublicSiteSettings(settings: SiteSettings): void {
   if (settings.radiusScale !== undefined && (!Number.isFinite(settings.radiusScale) || settings.radiusScale < 0.7 || settings.radiusScale > 1.4)) throw new Error("مقیاس گوشه‌ها باید بین ۰٫۷ تا ۱٫۴ باشد.");
   if (settings.glowIntensity !== undefined && (!Number.isFinite(settings.glowIntensity) || settings.glowIntensity < 0 || settings.glowIntensity > 1)) throw new Error("شدت نور باید بین صفر تا یک باشد.");
   for (const [label, value] of [["لوگو", settings.logoUrl], ["تصویر اصلی", settings.heroImageUrl], ["تصویر فروشگاه", settings.homeShopImageUrl], ["اینستاگرام", settings.instagramUrl]] as const) { if (!value) continue; if (label === "لوگو" && value.startsWith("data:")) { const safeImageData = ["data:image/png;base64,","data:image/jpeg;base64,","data:image/webp;base64,","data:image/svg+xml;base64,"].some(prefix => value.startsWith(prefix)); if (value.length > 1250000 || !safeImageData || value.length <= value.indexOf(",") + 1) throw new Error("لوگوی تعبیه‌شده باید تصویر معتبر و کمتر از ۹۰۰ کیلوبایت باشد."); continue; } let url: URL; try { url = new URL(value); } catch { throw new Error("نشانی " + label + " معتبر نیست."); } if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("نشانی " + label + " باید http یا https باشد."); }
+  if (settings.announcementLink || settings.announcementLinkLabel) { if (!settings.announcementLink?.trim() || !settings.announcementLinkLabel?.trim() || settings.announcementLinkLabel.length > 40) throw new Error("برای دکمه اطلاعیه، عنوان حداکثر ۴۰ نویسه و نشانی معتبر لازم است."); let announcementUrl: URL; try { announcementUrl = new URL(settings.announcementLink); } catch { throw new Error("نشانی دکمه اطلاعیه معتبر نیست."); } if (announcementUrl.protocol !== "https:" && announcementUrl.protocol !== "http:") throw new Error("نشانی دکمه اطلاعیه باید HTTP یا HTTPS باشد."); }
   if (settings.supportEmail) { const email = settings.supportEmail.trim(); const at = email.indexOf("@"); if (email.includes(" ") || at < 1 || email.indexOf(".", at) < at + 2 || email.endsWith(".")) throw new Error("ایمیل پشتیبانی معتبر نیست."); }
   const nav = ["home", "tourism", "map", "store", "trips"]; const sections = ["hero", "search", "destinations", "features", "store", "planner"];
   if (!Array.isArray(settings.navOrder) || settings.navOrder.length !== nav.length || new Set(settings.navOrder).size !== nav.length || !nav.every(key => settings.navOrder.includes(key as NavItemKey))) throw new Error("ترتیب منوی اصلی ناقص یا تکراری است.");
