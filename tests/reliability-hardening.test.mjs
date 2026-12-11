@@ -139,6 +139,17 @@ test("visual page editor can edit and delete custom content blocks and restore h
   assert.match(admin, /blocks:current\.blocks\.filter\(block=>block\.id!==blockId\)/);
 });
 
+test("custom visual blocks can be hidden and restored without deletion", async () => {
+  const admin = await read("../src/components/AdminConsole.tsx");
+  const app = await read("../src/App.tsx");
+  const data = await read("../src/lib/adminData.ts");
+  assert.match(admin, /hidden:!block\.hidden/);
+  assert.match(admin, /نمایش محتوا/);
+  assert.match(admin, /پنهان‌کردن محتوا/);
+  assert.match(app, /if\(block\.hidden\)continue/);
+  assert.match(data, /hidden\?: boolean/);
+});
+
 test("uploaded custom block images remain visible on published pages", async () => {
   const app = await read("../src/App.tsx");
   const admin = await read("../src/components/AdminConsole.tsx");

@@ -72,6 +72,7 @@ function applyVisualOverrides(root: HTMLElement, page: string, overrides: SiteSe
   }
   const insertionCursors = new Map<string, Element>();
   for(const block of pageData.blocks||[]){
+    if(block.hidden)continue;
     if(root.querySelector('[data-kojachee-custom-block="'+block.id+'"]'))continue;
     try{const anchor=insertionCursors.get(block.after)||root.querySelector(block.after);if(!anchor?.parentElement)continue;const section=document.createElement("section");section.dataset.kojacheeCustomBlock=block.id;section.style.cssText="padding:18px;margin:12px 0;border-radius:16px;line-height:2;color:"+(block.color||"#293b31")+";background:"+(block.backgroundColor||"#fffaf1");
       if(block.type==="image"&&block.imageUrl){const img=document.createElement("img");img.src=safeVisualImageSource(block.imageUrl)||"";img.alt=block.text;img.loading="lazy";img.style.cssText="display:block;width:100%;max-height:360px;object-fit:cover;border-radius:12px";section.append(img);}
