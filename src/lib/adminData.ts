@@ -18,8 +18,8 @@ export type SiteSettings = {
   visualPageRevisions?: Record<string, VisualPageRevision[]>;
   visualPageSeo?: Record<string, { title: string; description: string; imageUrl?: string }>;
   visualPageTemplates?: VisualPageTemplate[];
-  customFooterLinks?: { id: string; label: string; url: string; enabled: boolean }[];
-  customNavLinks?: { id: string; label: string; url: string; enabled: boolean }[];
+  customFooterLinks?: { id: string; label: string; url: string; enabled: boolean; target?: "same" | "new" }[];
+  customNavLinks?: { id: string; label: string; url: string; enabled: boolean; target?: "same" | "new" }[];
   brandName: string; tagline: string; logoUrl: string; primaryColor: string; accentColor: string; pageBackground: string;
   heroEyebrow: string; heroTitle: string; heroDescription: string; heroButton: string;
   heroButtonTarget: "tourism" | "map" | "store" | "trips";
