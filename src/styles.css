@@ -4932,3 +4932,9 @@ body:before{opacity:.07!important;background-image:radial-gradient(rgba(138,112,
 .desktop-nav a:hover,.menupanel a:hover{background:#eee5d7}
 .menupanel a{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:10px;color:var(--green);text-decoration:none;font-size:13px;font-weight:700}
 @media(max-width:600px){.admin-custom-nav-manager article{grid-template-columns:1fr}}
+
+.admin-announcement-schedule{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;padding:12px;border:1px solid #e4ddcf;border-radius:12px;background:#fffaf1}
+.admin-announcement-schedule label{display:grid;gap:6px;color:#526455;font-size:11px}
+.admin-announcement-schedule label:first-child{display:flex;align-items:center;gap:8px}
+.admin-announcement-schedule input:not([type=checkbox]){width:100%;min-width:0;padding:8px;border:1px solid #d8cbb5;border-radius:8px;background:#fff;color:#293b31}
+.admin-announcement-schedule small{grid-column:1/-1;color:#788477;font-size:10px}
