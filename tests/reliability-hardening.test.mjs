@@ -9,7 +9,7 @@ test("password recovery and sign-out always release the busy state after network
   const reset = account.slice(account.indexOf("const resetPassword="), account.indexOf("const logout="));
   const logout = account.slice(account.indexOf("const logout="), account.indexOf("const cancelOrder="));
   assert.match(reset, /try\s*\{/);
-  assert.match(reset, /catch\\s*\\(error\\)/);
+  assert.match(reset, /catch\s*\(error\)/);
   assert.match(reset, /finally\s*\{setBusy\(false\);\}/);
   assert.match(logout, /try\s*\{/);
   assert.match(logout, /catch\\s*\\(error\\)/);
