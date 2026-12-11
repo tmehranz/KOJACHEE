@@ -139,6 +139,17 @@ test("visual page editor can edit and delete custom content blocks and restore h
   assert.match(admin, /blocks:current\.blocks\.filter\(block=>block\.id!==blockId\)/);
 });
 
+test("visual editor provides desktop, tablet and mobile viewport previews", async () => {
+  const admin = await read("../src/components/AdminConsole.tsx");
+  const styles = await read("../src/styles.css");
+  assert.match(admin, /previewDevice, setPreviewDevice/);
+  assert.match(admin, /رایانه/);
+  assert.match(admin, /تبلت/);
+  assert.match(admin, /موبایل/);
+  assert.match(styles, /device-tablet/);
+  assert.match(styles, /device-mobile/);
+});
+
 test("custom image blocks support accessible alternative text", async () => {
   const admin = await read("../src/components/AdminConsole.tsx");
   const app = await read("../src/App.tsx");
