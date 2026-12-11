@@ -5,7 +5,7 @@ import {
   ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Compass,
   Download, Heart, Map, MapPin, Menu, Minus, Mountain, Package, Plus, Search,
   ShieldCheck, ShoppingBag, SlidersHorizontal, Trash2, Users, Wifi, WifiOff,
-  X, Tent, Route, Upload, ChartNoAxesCombined
+  X, Tent, Route, Upload, ChartNoAxesCombined, ClipboardList
 } from "lucide-react";
 import { destinations, products, toman } from "./data";
 import { CustomerAccountModal } from "./components/CustomerAccountModal";
@@ -227,6 +227,8 @@ export default function App() {
     persist("navigationStack", navigationHistory.current);
   };
   const [query, setQuery] = useState("");
+  const [globalSearchQuery, setGlobalSearchQuery] = useState("");
+  const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [cart, setCart] = useState<Record<number, number>>(() => readStore("cart", {}));
   const [saved, setSaved] = useState<number[]>(() => readStore("saved", []));
   const [trips, setTrips] = useState<TripPlan[]>(loadTrips);
@@ -812,7 +814,7 @@ export default function App() {
   const announcementActive=Boolean(siteSettings.announcement?.trim())&&siteSettings.announcementEnabled!==false&&(announcementStart===null||announcementNow>=announcementStart)&&(announcementEnd===null||announcementNow<=announcementEnd);
   const homeSectionNodes: Record<HomeSectionKey, ReactNode> = {
     hero: siteSettings.showHomeHero ? <section className="hero">{announcementActive && <div className="site-announcement"><span>{siteSettings.announcement}</span>{siteSettings.announcementLink&&siteSettings.announcementLinkLabel&&<a href={safePageUrl(siteSettings.announcementLink)||"#"} target="_blank" rel="noopener noreferrer">{siteSettings.announcementLinkLabel}<ArrowLeft size={13}/></a>}</div>}<div className="hero-copy"><span className="eyebrow">{siteSettings.heroEyebrow}</span><h1>{siteSettings.heroTitle.split("\\n").map((line, index) => <span key={index}>{index > 0 && <br/>}{line}</span>)}</h1><p>{siteSettings.heroDescription}</p><button className="primary" onClick={() => go(siteSettings.heroButtonTarget)}>{siteSettings.heroButton} <ArrowLeft size={18}/></button></div><div className="hero-image" role="img" aria-label="چشم‌انداز طبیعت ایران">{siteSettings.heroImageUrl&&<img src={siteSettings.heroImageUrl} alt="چشم‌انداز طبیعت ایران" loading="eager" fetchPriority="high" decoding="async"/>}<div className="hero-photo-caption"><span className="hero-caption-mark"><Mountain size={15}/></span><span><b>ایران، فراتر از مقصد</b><small>مسیرهایی برای کشف دوباره</small></span></div><span className="hero-photo-index">01 <i/> 06</span></div></section> : null,
-    search: siteSettings.showHomeSearch && siteSettings.enableTourism ? <section className="searchbox home-search"><Search/><input aria-label="جست‌وجوی مقصد" placeholder={siteSettings.homeSearchPlaceholder} value={query} onChange={event => { setQuery(event.target.value); setRegionFilter(""); go("tourism"); }}/><button onClick={() => go("tourism")}>{siteSettings.homeSearchButton}</button></section> : null,
+    search: siteSettings.showHomeSearch && siteSettings.enableTourism ? <section className="searchbox home-search global-home-search" role="search"><Search/><input aria-label="جست‌وجوی سراسری کجاچی" placeholder="در تمام کجاچی جست‌وجو کن؛ مقصد، محصول، صفحه و امکانات..." value={globalSearchQuery} onFocus={() => setGlobalSearchOpen(true)} onChange={event => { setGlobalSearchQuery(event.target.value); setGlobalSearchOpen(true); }}/><button type="button" onClick={() => setGlobalSearchOpen(true)}>جست‌وجو</button><span className="global-search-hint">جست‌وجوی کل اپلیکیشن</span></section> : null,
     destinations: siteSettings.showHomeDestinations && siteSettings.enableTourism ? <>
       {!publicDestinationsLive && <div className="demo-notice">مقصدهای این بخش نمونهٔ نمایشی هستند؛ پس از انتشار مقصدهای واقعی در پنل مدیریت، اطلاعات اصلی جایگزین می‌شوند.</div>}
       <div className="sectionhead"><div><span className="eyebrow">{siteSettings.homeDestinationsEyebrow}</span><h2>{siteSettings.homeDestinationsTitle}</h2></div><button className="textbtn" onClick={() => go(siteSettings.homeDestinationsButtonTarget)}>{siteSettings.homeDestinationsButton} <ArrowLeft size={16}/></button></div>
@@ -930,6 +932,23 @@ export default function App() {
       </>}
       </>}
     </main>
+
+    {globalSearchOpen && <div className="global-search-backdrop" role="presentation" onMouseDown={event => { if(event.target===event.currentTarget) setGlobalSearchOpen(false); }}>
+      <section className="global-search-dialog" role="dialog" aria-modal="true" aria-label="جست‌وجوی سراسری کجاچی">
+        <div className="global-search-head"><div><span className="eyebrow">جست‌وجوی هوشمند کجاچی</span><h2>هر چیزی را در کجاچی پیدا کن</h2><small>مقصدها، محصولات، صفحات و بخش‌های اپلیکیشن</small></div><button type="button" aria-label="بستن جست‌وجو" onClick={() => setGlobalSearchOpen(false)}><X/></button></div>
+        <label className="global-search-input"><Search/><input autoFocus value={globalSearchQuery} onChange={event=>setGlobalSearchQuery(event.target.value)} placeholder="مثلاً کویر، چادر، برنامه سفر، نقشه ایران..."/><kbd>ESC</kbd></label>
+        <div className="global-search-results">
+          {!globalSearchQuery.trim() ? <div className="global-search-empty">برای شروع، نام مقصد، محصول، صفحه یا یکی از امکانات کجاچی را بنویس.</div> : <>
+            {publicDestinations.filter(item=>matchesSearch(globalSearchQuery,[item.name,item.province,item.region,item.tag,item.description])).slice(0,6).map(item=><button className="global-search-result" key={"d-"+item.id} onClick={()=>{setGlobalSearchOpen(false);setSelectedDestination(item);}}><span className="global-result-icon"><Mountain/></span><span><b>{item.name}</b><small>مقصد گردشگری · {item.province}</small></span><ArrowLeft/></button>)}
+            {publicProducts.filter(item=>matchesSearch(globalSearchQuery,[item.name,item.category,item.tag,item.description])).slice(0,6).map(item=><button className="global-search-result" key={"p-"+item.id} onClick={()=>{setGlobalSearchOpen(false);setSelectedProduct(item);}}><span className="global-result-icon"><ShoppingBag/></span><span><b>{item.name}</b><small>فروشگاه · {item.category}</small></span><ArrowLeft/></button>)}
+            {publicPages.filter(item=>matchesSearch(globalSearchQuery,[item.title,item.slug])).slice(0,5).map(item=><button className="global-search-result" key={"c-"+item.slug} onClick={()=>{setGlobalSearchOpen(false);window.location.href=window.location.pathname+"?page="+encodeURIComponent(item.slug);}}><span className="global-result-icon"><Package/></span><span><b>{item.title}</b><small>صفحه محتوایی کجاچی</small></span><ArrowLeft/></button>)}
+            {([{label:"گردشگری و مقصدها",terms:["گردشگری","مقصد","جاذبه"],target:"tourism" as Tab,icon:Compass},{label:"نقشه تعاملی ایران",terms:["نقشه","مسیر","مکان"],target:"map" as Tab,icon:Map},{label:"فروشگاه تجهیزات سفر",terms:["فروشگاه","خرید","تجهیزات","کمپ"],target:"store" as Tab,icon:ShoppingBag},{label:"برنامه‌ریزی سفر من",terms:["برنامه سفر","سفر من","پلنر"],target:"trips" as Tab,icon:Backpack},{label:"چک‌لیست لوازم سفر",terms:["چک لیست","وسایل سفر","لوازم"],target:"trips" as Tab,icon:ClipboardList} ]).filter(item=>matchesSearch(globalSearchQuery,[item.label,...item.terms])).map(item=><button className="global-search-result" key={"m-"+item.target+"-"+item.label} onClick={()=>{setGlobalSearchOpen(false);go(item.target);}}><span className="global-result-icon"><item.icon/></span><span><b>{item.label}</b><small>بخش اپلیکیشن</small></span><ArrowLeft/></button>)}
+            {!publicDestinations.some(item=>matchesSearch(globalSearchQuery,[item.name,item.province,item.region,item.tag,item.description]))&&!publicProducts.some(item=>matchesSearch(globalSearchQuery,[item.name,item.category,item.tag,item.description]))&&!publicPages.some(item=>matchesSearch(globalSearchQuery,[item.title,item.slug]))&&!["گردشگری","مقصد","جاذبه","نقشه","مسیر","مکان","فروشگاه","خرید","تجهیزات","کمپ","برنامه سفر","سفر من","پلنر","چک لیست","وسایل سفر","لوازم"].some(term=>matchesSearch(globalSearchQuery,[term]))&&<div className="global-search-empty">نتیجه‌ای پیدا نشد. عبارت دیگری را امتحان کن.</div>}
+          </>}
+        </div>
+        <div className="global-search-foot">نتایج بر اساس اطلاعات منتشرشده و بخش‌های فعال اپلیکیشن نمایش داده می‌شوند.</div>
+      </section>
+    </div>}
 
     <footer><div className="footbrand">{siteSettings.brandName} <small>{siteSettings.tagline}</small></div><p>{siteSettings.footerText}</p>
       <div className="footer-content-links" aria-label="صفحات کجاچی">{publicPages.map(page=><a key={page.slug} href={window.location.origin+window.location.pathname+"?page="+encodeURIComponent(page.slug)}>{page.title}</a>)}</div>
