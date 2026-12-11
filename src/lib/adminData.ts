@@ -53,6 +53,18 @@ export function validatePublicSiteSettings(settings: SiteSettings): void {
   if (settings.radiusScale !== undefined && (!Number.isFinite(settings.radiusScale) || settings.radiusScale < 0.7 || settings.radiusScale > 1.4)) throw new Error("مقیاس گوشه‌ها باید بین ۰٫۷ تا ۱٫۴ باشد.");
   if (settings.glowIntensity !== undefined && (!Number.isFinite(settings.glowIntensity) || settings.glowIntensity < 0 || settings.glowIntensity > 1)) throw new Error("شدت نور باید بین صفر تا یک باشد.");
   for (const [label, value] of [["لوگو", settings.logoUrl], ["تصویر اصلی", settings.heroImageUrl], ["تصویر فروشگاه", settings.homeShopImageUrl], ["اینستاگرام", settings.instagramUrl]] as const) { if (!value) continue; if (label === "لوگو" && value.startsWith("data:")) { const safeImageData = ["data:image/png;base64,","data:image/jpeg;base64,","data:image/webp;base64,","data:image/svg+xml;base64,"].some(prefix => value.startsWith(prefix)); if (value.length > 1250000 || !safeImageData || value.length <= value.indexOf(",") + 1) throw new Error("لوگوی تعبیه‌شده باید تصویر معتبر و کمتر از ۹۰۰ کیلوبایت باشد."); continue; } let url: URL; try { url = new URL(value); } catch { throw new Error("نشانی " + label + " معتبر نیست."); } if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("نشانی " + label + " باید http یا https باشد."); }
+  const footerLinks = settings.customFooterLinks || [];
+  if (!Array.isArray(footerLinks) || footerLinks.length > 30) throw new Error("حداکثر ۳۰ پیوند سفارشی برای پابرگ مجاز است.");
+  const footerIds = new Set<string>();
+  for (const link of footerLinks) {
+    if (!link || typeof link.id !== "string" || !link.id.trim() || footerIds.has(link.id)) throw new Error("شناسه پیوندهای پابرگ باید معتبر و یکتا باشد.");
+    footerIds.add(link.id);
+    if (typeof link.label !== "string" || !link.label.trim() || link.label.length > 60) throw new Error("عنوان پیوند پابرگ باید بین ۱ تا ۶۰ نویسه باشد.");
+    if (typeof link.enabled !== "boolean") throw new Error("وضعیت نمایش پیوند پابرگ معتبر نیست.");
+    let footerUrl: URL;
+    try { footerUrl = new URL(link.url); } catch { throw new Error("نشانی پیوند پابرگ معتبر نیست."); }
+    if (footerUrl.protocol !== "https:" && footerUrl.protocol !== "http:") throw new Error("پیوند پابرگ فقط می‌تواند HTTP یا HTTPS باشد.");
+  }
   if (settings.supportEmail) { const email = settings.supportEmail.trim(); const at = email.indexOf("@"); if (email.includes(" ") || at < 1 || email.indexOf(".", at) < at + 2 || email.endsWith(".")) throw new Error("ایمیل پشتیبانی معتبر نیست."); }
   const nav = ["home", "tourism", "map", "store", "trips"]; const sections = ["hero", "search", "destinations", "features", "store", "planner"];
   if (!Array.isArray(settings.navOrder) || settings.navOrder.length !== nav.length || new Set(settings.navOrder).size !== nav.length || !nav.every(key => settings.navOrder.includes(key as NavItemKey))) throw new Error("ترتیب منوی اصلی ناقص یا تکراری است.");
