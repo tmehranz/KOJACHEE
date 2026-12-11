@@ -315,17 +315,33 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     for(const block of ordered){const node=doc?.querySelector('[data-kojachee-custom-block="'+block.id+'"]');if(node&&cursor?.parentElement){cursor.insertAdjacentElement("afterend",node);cursor=node;}}
   };
   const isSafeVisualImage = (value: string) => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(value)&&value.length<=1250000 || isSafeVisualLink(value);
+  const optimizeVisualImage = async (file:File):Promise<File> => {
+    try{
+      const bitmap=await createImageBitmap(file);
+      const scale=Math.min(1,1920/bitmap.width,1920/bitmap.height);
+      const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      const context=canvas.getContext("2d");if(!context){bitmap.close();return file;}
+      context.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+      const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/webp",0.82));
+      if(!blob)return file;
+      if(blob.size>=file.size&&file.size<=8*1024*1024)return file;
+      return new File([blob],file.name.replace(/\.[^.]+$/,"")+".webp",{type:"image/webp",lastModified:Date.now()});
+    }catch{return file;}
+  };
   const uploadImageToStorage = async (file: File): Promise<string|null> => {
     const allowed=["image/jpeg","image/png","image/webp","image/avif"];
     if(!allowed.includes(file.type)){setNotice("فقط تصاویر JPG، PNG، WebP و AVIF پذیرفته می‌شوند.");return null;}
-    if(file.size>8*1024*1024){setNotice("حجم تصویر نباید بیشتر از ۸ مگابایت باشد.");return null;}
+    if(file.size>25*1024*1024){setNotice("تصویر خام نباید بیشتر از ۲۵ مگابایت باشد.");return null;}
     if(!supabase){setNotice("اتصال امن فضای ذخیره‌سازی در دسترس نیست.");return null;}
     try{
+      setNotice("در حال بهینه‌سازی تصویر…");
+      const optimizedFile=await optimizeVisualImage(file);
+      if(optimizedFile.size>8*1024*1024){setNotice("پس از بهینه‌سازی، حجم تصویر هنوز بیشتر از ۸ مگابایت است.");return null;}
       const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
       if(sessionError||!sessionData.session){setNotice("برای بارگذاری تصویر باید با حساب مدیر وارد شوی.");return null;}
-      const safeName=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-90)||"image";
+      const safeName=optimizedFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-90)||"image";
       const path="visual/"+Date.now()+"-"+safeName;
-      const {data,error}=await supabase.storage.from("kojachee-media").upload(path,file,{cacheControl:"31536000",upsert:false,contentType:file.type});
+      const {data,error}=await supabase.storage.from("kojachee-media").upload(path,optimizedFile,{cacheControl:"31536000",upsert:false,contentType:optimizedFile.type});
       if(error){setNotice("بارگذاری تصویر انجام نشد: "+error.message);return null;}
       const {data:publicData}=supabase.storage.from("kojachee-media").getPublicUrl(data.path);
       setNotice("تصویر با موفقیت در کتابخانه رسانه کجاچی ذخیره شد.");
