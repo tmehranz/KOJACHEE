@@ -10,6 +10,7 @@ type ProductRow = {
   categories?: { name?: string } | null;
 };
 type MediaAsset = {id:string;file_name:string;public_url:string;mime_type:string|null};
+type ContentPageRow = {id:string;title:string;slug:string;summary:string|null;status:string;updated_at:string};
 type DestinationRow = {
   id: string; name: string; slug: string; province: string; region: string | null;
   description: string | null; cover_image_url: string | null; status: string;
@@ -31,6 +32,8 @@ export default function AdminServerCatalog() {
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [destinations, setDestinations] = useState<DestinationRow[]>([]);
   const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>([]);
+  const [contentPages, setContentPages] = useState<ContentPageRow[]>([]);
+  const [unifiedSearch, setUnifiedSearch] = useState("");
   const [section, setSection] = useState<"products" | "destinations">("products");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -49,12 +52,14 @@ export default function AdminServerCatalog() {
     if (!supabase) { setNotice("اتصال پایگاه داده در این نسخه تنظیم نشده است."); setLoading(false); return; }
     setLoading(true);
     try {
-      const [p, d, media] = await Promise.all([
+      const [p, d, media, pages] = await Promise.all([
         supabase.from("products").select("id,name,slug,description,price_toman,compare_at_price_toman,shipping_fee_toman,shipping_additional_unit_toman,sku,brand,barcode,unit,low_stock_threshold,status,is_demo,gallery_urls,category_id,updated_at,categories(name)").order("updated_at", { ascending: false }),
         supabase.from("destinations").select("id,name,slug,province,region,description,cover_image_url,status,is_demo,best_seasons,difficulty,latitude,longitude,visit_duration_minutes,verification_status,official_source_url,source_verified_at,access_notes,safety_notes,tags,updated_at").order("updated_at", { ascending: false }),
-        listMediaAssets().catch(() => [])
+        listMediaAssets().catch(() => []),
+        supabase.from("content_pages").select("id,title,slug,summary,status,updated_at").order("updated_at", { ascending: false }).limit(500)
       ]);
       setMediaAssets(media as MediaAsset[]);
+      setContentPages((pages.data ?? []) as ContentPageRow[]);
       if (p.error || d.error) setNotice("دریافت اطلاعات ناموفق بود: " + (p.error?.message || d.error?.message));
       else { setProducts((p.data ?? []) as ProductRow[]); setDestinations((d.data ?? []) as DestinationRow[]); setNotice(""); }
     } catch (error) {
@@ -73,6 +78,13 @@ export default function AdminServerCatalog() {
       .some(value => normalizedSearch(value || "").includes(productQuery));
     return matchesSearch && (productStatusFilter === "all" || item.status === productStatusFilter);
   });
+  const searchKey = (value: string) => value.normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[ۀة]/g,"ه").replace(/[\\u064B-\\u065F\\u0670]/g,"").replace(/[\\u200c\\u200f]/g," ").replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/\\s+/g," ").trim().toLocaleLowerCase("fa-IR");
+  const unifiedQuery = searchKey(unifiedSearch);
+  const unifiedResults = unifiedQuery.length < 2 ? [] : [
+    ...products.filter(item => [item.name,item.brand,item.sku,item.barcode,item.categories?.name].some(value=>searchKey(value||"").includes(unifiedQuery))).map(item=>({kind:"product" as const,id:item.id,title:item.name,detail:[item.brand,item.sku].filter(Boolean).join(" · "),status:item.status})),
+    ...destinations.filter(item => [item.name,item.province,item.region,...(item.tags||[])].some(value=>searchKey(value||"").includes(unifiedQuery))).map(item=>({kind:"destination" as const,id:item.id,title:item.name,detail:[item.province,item.region].filter(Boolean).join(" · "),status:item.status})),
+    ...contentPages.filter(item => [item.title,item.slug,item.summary].some(value=>searchKey(value||"").includes(unifiedQuery))).map(item=>({kind:"page" as const,id:item.id,title:item.title,detail:"/"+item.slug,status:item.status}))
+  ].slice(0,40);
   const destinationQuery = normalizedSearch(destinationSearch);
   const filteredDestinations = destinations.filter(item => {
     const matchesSearch = !destinationQuery || [item.name, item.province, item.region, ...(item.tags || [])]
@@ -201,6 +213,11 @@ export default function AdminServerCatalog() {
 
   return <section className="admin-catalog">
     <div className="admin-catalog-head"><div><h3>مدیریت اطلاعات سرور</h3><p>این بخش مستقیماً با Supabase کار می‌کند؛ رکوردها در دیتابیس مرکزی ذخیره می‌شوند، نه فقط در مرورگر.</p></div><button className="admin-secondary" type="button" onClick={() => void load()} disabled={loading || saving}>بازخوانی اطلاعات</button></div>
+    <section className="admin-unified-search" aria-label="جست‌وجوی یکپارچه مدیریت">
+      <label className="admin-field"><span>جست‌وجوی یکپارچه در محصولات، مقصدها و صفحات محتوا</span><input type="search" value={unifiedSearch} onChange={event=>setUnifiedSearch(event.target.value)} placeholder="نام کالا، برند، استان، مقصد یا عنوان صفحه…"/></label>
+      {unifiedQuery.length===1 && <p role="status">برای جست‌وجوی دقیق‌تر حداقل دو نویسه وارد کن.</p>}
+      {unifiedQuery.length>=2 && <div className="admin-unified-results" role="status"><b>{unifiedResults.length.toLocaleString("fa-IR")} نتیجه (حداکثر ۴۰ مورد)</b>{unifiedResults.length===0 ? <p>در محصولات، مقصدها و صفحات محتوا نتیجه‌ای پیدا نشد.</p> : unifiedResults.map(item=><div className="admin-unified-result" key={item.kind+":"+item.id}><span className="admin-unified-kind">{item.kind==="product"?"محصول":item.kind==="destination"?"مقصد":"صفحه محتوا"}</span><div><b>{item.title}</b><small>{item.detail||"بدون توضیح تکمیلی"} · {item.status==="published"?"منتشرشده":item.status==="draft"?"پیش‌نویس":item.status}</small></div>{item.kind==="product" && <button className="admin-secondary" type="button" onClick={()=>{setSection("products");setProductSearch(item.title);}}>رفتن به محصول</button>}{item.kind==="destination" && <button className="admin-secondary" type="button" onClick={()=>{setSection("destinations");setDestinationSearch(item.title);}}>رفتن به مقصد</button>}</div>)}</div>}
+    </section>
     <div className="admin-tabs" role="tablist">
       <button type="button" className={section === "products" ? "active" : ""} onClick={() => setSection("products")}>محصولات سرور ({products.length})</button>
       <button type="button" className={section === "destinations" ? "active" : ""} onClick={() => setSection("destinations")}>مقصدهای سرور ({destinations.length})</button>
