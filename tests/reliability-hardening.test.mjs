@@ -180,6 +180,17 @@ test("admin can drag and drop homepage sections while retaining button controls"
   assert.match(styles, /admin-home-section-sortable/);
 });
 
+test("global search spans destinations, products and published content pages", async () => {
+  const app = await read("../src/App.tsx");
+  const styles = await read("../src/styles.css");
+  assert.match(app, /globalSearchResults=useMemo/);
+  assert.match(app, /for\(const item of publicDestinations\)/);
+  assert.match(app, /for\(const item of publicProducts\)/);
+  assert.match(app, /for\(const item of publicPages\)/);
+  assert.match(app, /جست‌وجوی یکپارچه کجاچی/);
+  assert.match(styles, /global-search-dialog/);
+});
+
 test("admin can manage multiple social profile links", async () => {
   const admin = await read("../src/components/AdminOperations.tsx");
   const app = await read("../src/App.tsx");
