@@ -1,0 +1,138 @@
+/* KOJACHEE · accessible cream / gold / warm-brown control system */
+:root{
+  --cream:#f5eddd;
+  --cream-deep:#eadcc2;
+  --gold:#c9a56a;
+  --gold-deep:#a77b3f;
+  --brown:#60472e;
+  --brown-deep:#3e3022;
+  --ink:#2e3027;
+  --muted:#6d6659;
+  --line:#d8c49d;
+  --control-surface:#fff9ec;
+  --control-shadow:0 5px 16px rgba(89,64,34,.10);
+}
+body,.app{color:var(--ink)}
+/* Text contrast: no pale text on pale surfaces and no dark text on dark panels. */
+.pagetitle h1,.sectionhead h2,.destbody h3,.productbody h3,.productbody>b,
+.trip-card-title h3,.stat b,.module-copy b{color:#302d24}
+.pagetitle p,.destbody p,.destbody>small,.productbody>small,
+.result-count,.product-detail-btn,.trip-card-main p,.trip-card-main>small,
+.module-copy small,.home-planner p{color:#625d52}
+.hero-copy h1,.hero-copy .eyebrow,.hero-copy p{ text-shadow:0 1px 2px rgba(0,0,0,.16)}
+.hero-copy p{color:#fff8e9}
+.hero-copy .eyebrow{color:#f3dfb8}
+.home-planner h2{color:#3f3020}
+.home-planner p{color:#5d5140}
+.management-banner,.management-banner b{color:#3f3020}
+.management-banner p{color:#625644}
+.destination-filters label span,.sort-select span{color:#655744}
+.filter-label{color:#513d27}
+.feature-strip>.feature-card{
+  border:1.5px solid var(--gold)!important;
+  border-radius:18px!important;
+  background:linear-gradient(145deg,#fff8e9,#ead9b9)!important;
+  box-shadow:var(--control-shadow)!important;
+}
+.feature-strip>.feature-card b{color:#3f3020!important}
+.feature-strip>.feature-card small{color:#65513a!important}
+.feature-strip>.feature-card .feature-card-action{color:#654a2d!important}
+.feature-strip svg{background:#d9c092!important;color:#513b25!important;border-radius:13px!important}
+/* Primary and secondary controls share the map's warm neutral palette. */
+.primary,.hero-copy .primary{
+  border:1px solid #b88e50;
+  background:linear-gradient(135deg,#f5e5c1,#d4b477)!important;
+  color:#3e2e1d!important;
+  box-shadow:0 7px 17px rgba(95,67,34,.16);
+}
+.installbtn,.stafflink,.iconbtn,.cartbtn,.searchbox button:not(.clearsearch),
+.addbtn,.qty button:not(.addbtn),.categorychips button,.resetfilters,
+.destination-filters select,.sort-select select,.tripform-advanced select,
+.tripform-advanced input,.tripform-advanced textarea,.packing-footer button,
+.trip-card-actions button,.adminmodules button,.module-icon{
+  border:1px solid #c9ad7d!important;
+  background:linear-gradient(145deg,#fff9ec,#efe1c5)!important;
+  color:#574129!important;
+  box-shadow:0 3px 10px rgba(91,67,38,.07);
+}
+.installbtn:hover,.stafflink:hover,.iconbtn:hover,.cartbtn:hover,
+.searchbox button:not(.clearsearch):hover,.addbtn:hover,
+.categorychips button:hover,.adminmodules button:hover{
+  border-color:#a98249!important;
+  background:linear-gradient(145deg,#f5e7ca,#dfc18d)!important;
+  color:#3f2d1b!important;
+}
+.categorychips button.selected{
+  border-color:#a77b3f!important;
+  background:linear-gradient(135deg,#d9bd87,#b58a4f)!important;
+  color:#342719!important;
+}
+.searchbox,.storetools,.destination-filters,.tripform-advanced,
+.checkout,.stat,.adminmodules button{
+  border-color:#d8c49d!important;
+  background:#fff9ec!important;
+}
+.searchbox{color:#654b2d}
+.searchbox>svg{color:#896a3d}
+.searchbox input{color:#352d22}
+.searchbox input::placeholder{color:#81735f}
+.destination-filters select,.sort-select select,.tripform-advanced select,
+.tripform-advanced input,.tripform-advanced textarea{
+  background:#fffaf0!important;color:#403322!important
+}
+.destination-filters select option,.sort-select select option{color:#403322;background:#fffaf0}
+.resetfilters{color:#67472d!important}
+.active-filter{background:#efe2c7;color:#563f27}
+.destination-filters,.storetools,.tripform-advanced{border-radius:20px}
+.destination,.product,.trip-card,.destinationmodal,.cartmodal,.modulemodal,.productmodal{
+  border-color:#dfcfad;
+}
+/* Standardize card geometry, including the three home feature cards. */
+.feature-strip>.feature-card,.destination,.product,.trip-card,
+.region-card,.home-planner,.management-banner,.stat,.adminmodules button{
+  border-radius:20px!important;
+}
+button,.feature-strip>.feature-card{ -webkit-tap-highlight-color:transparent }
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:3px solid rgba(184,139,70,.55)!important;outline-offset:3px
+}
+/* Bottom navigation and tab rails, regardless of desktop/mobile naming. */
+[class*="bottom-nav"],[class*="bottomnav"],[class*="mobile-nav"],
+[class*="mobileNav"],[class*="nav-rail"],[class*="tab-rail"]{
+  border:1.5px solid #c9ad7d!important;
+  border-radius:22px!important;
+  background:rgba(255,249,236,.97)!important;
+  box-shadow:0 12px 30px rgba(76,55,31,.16)!important;
+}
+[class*="bottom-nav"] button,[class*="bottomnav"] button,
+[class*="mobile-nav"] button,[class*="mobileNav"] button,
+[class*="nav-rail"] button,[class*="tab-rail"] button{
+  border:1px solid #c9ad7d!important;
+  border-radius:15px!important;
+  background:linear-gradient(145deg,#fff9ec,#ead9b8)!important;
+  color:#59432b!important;
+}
+[class*="bottom-nav"] button[aria-current="page"],
+[class*="bottom-nav"] button[aria-selected="true"],
+[class*="bottomnav"] button[aria-current="page"],
+[class*="mobile-nav"] button[aria-current="page"],
+[class*="mobileNav"] button[aria-current="page"],
+[class*="nav-rail"] button[aria-selected="true"],
+[class*="tab-rail"] button[aria-selected="true"]{
+  background:linear-gradient(135deg,#d9bd87,#b58a4f)!important;
+  color:#342719!important;border-color:#a77b3f!important
+}
+/* Keep map canvas untouched; unify its surrounding action tabs and controls. */
+[class*="map-toolbar"] button,[class*="map-tabs"] button,
+[class*="map-actions"] button,[class*="map-bottom"] button{
+  border:1px solid #c9ad7d!important;
+  background:linear-gradient(145deg,#fff9ec,#ead9b8)!important;
+  color:#574129!important
+}
+@media(max-width:640px){
+  .feature-strip{gap:10px}
+  .feature-strip>.feature-card{padding:14px 12px!important;border-radius:16px!important}
+  .feature-strip>.feature-card b{font-size:12px}
+  .feature-strip>.feature-card small{font-size:10px}
+  .primary,.installbtn,.searchbox button:not(.clearsearch){min-height:42px}
+}
