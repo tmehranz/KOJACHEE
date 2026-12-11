@@ -8,11 +8,13 @@ export type VisualElementOverride = { text?: string; color?: string; backgroundC
 export type VisualContentBlock = { id: string; after: string; type?: "text" | "image" | "button" | "card"; text: string; title?: string; description?: string; imageAlt?: string; buttonLabel?: string; href?: string; color?: string; backgroundColor?: string; imageUrl?: string; hidden?: boolean };
 export type VisualBlockPreset = { id: string; name: string; block: Omit<VisualContentBlock, "id" | "after"> };
 export type VisualPageOverrides = Record<string, { elements: Record<string, VisualElementOverride>; blocks: VisualContentBlock[] }>;
+export type VisualPageRevision = { id: string; publishedAt: string; overrides: VisualPageOverrides[string]; restoredFrom?: string };
 
 export type SiteSettings = {
   visualPageOverrides?: VisualPageOverrides;
   visualBlockPresets?: VisualBlockPreset[];
   visualPagePublishedAt?: Record<string, string>;
+  visualPageRevisions?: Record<string, VisualPageRevision[]>;
   brandName: string; tagline: string; logoUrl: string; primaryColor: string; accentColor: string; pageBackground: string;
   heroEyebrow: string; heroTitle: string; heroDescription: string; heroButton: string;
   heroButtonTarget: "tourism" | "map" | "store" | "trips";
