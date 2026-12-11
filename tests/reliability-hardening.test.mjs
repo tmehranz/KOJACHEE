@@ -149,6 +149,16 @@ test("visual editor uploads media to the protected Kojachee Storage bucket", asy
   assert.match(admin, /8\*1024\*1024/);
 });
 
+test("visual page publishing stores rollback revisions and supports restore", async () => {
+  const admin = await read("../src/components/AdminConsole.tsx");
+  const data = await read("../src/lib/adminData.ts");
+  assert.match(admin, /const restoreVisualRevision = async/);
+  assert.match(admin, /بازیابی به پیش‌نویس/);
+  assert.match(admin, /بازگردانی و انتشار/);
+  assert.match(admin, /\.slice\(-10\)/);
+  assert.match(data, /visualPageRevisions\?: Record<string, VisualPageRevision\[\]>/);
+});
+
 test("visual editor supports page-specific draft saving and publishing", async () => {
   const admin = await read("../src/components/AdminConsole.tsx");
   const app = await read("../src/App.tsx");
