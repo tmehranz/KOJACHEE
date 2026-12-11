@@ -423,7 +423,7 @@ test("visual editor validates links and supports local image upload for custom b
   assert.match(admin, /optimizedFile\.size>8\*1024\*1024/);
   assert.match(admin, /const isSafeVisualLink =/);
   assert.match(admin, /aria-invalid=\{Boolean\(block\.href\)/);
-  assert.match(app, /link\.href=safePageUrl\(current\.href\)\|\|"#"/);
+  assert.match(app, /link\.href=safePageUrl\(block\.href\)\|\|"#"/);
 });
 
 test("visual editor supports reordering custom content blocks", async () => {
