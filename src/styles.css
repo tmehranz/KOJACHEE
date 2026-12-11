@@ -4979,3 +4979,20 @@ body:before{opacity:.07!important;background-image:radial-gradient(rgba(138,112,
 .menupanel .custom-nav-group>div{position:static;min-width:0;margin:0 12px 8px;box-shadow:none;background:#f8f3e8}
 
 .admin-unified-search{margin:14px 0 18px;padding:16px;border:1px solid #c9a96b;border-radius:16px;background:linear-gradient(145deg,#fffaf0,#f1e7d3);color:#2c2a24}.admin-unified-search>.admin-field{max-width:100%}.admin-unified-search input{width:100%}.admin-unified-results{display:grid;gap:8px;margin-top:12px}.admin-unified-result{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #d8c6a5;border-radius:12px;background:#fffdf8}.admin-unified-result>div{display:grid;gap:3px;min-width:0;flex:1}.admin-unified-result small{color:#665b49;overflow-wrap:anywhere}.admin-unified-kind{flex:none;padding:4px 8px;border-radius:8px;background:#244d39;color:#fff8e9;font-size:12px}@media(max-width:600px){.admin-unified-result{align-items:flex-start;flex-wrap:wrap}.admin-unified-result>div{flex-basis:calc(100% - 110px)}.admin-unified-result>button{margin-inline-start:auto}}
+
+
+.admin-csv-import{margin:16px 0 20px;padding:16px;border:1px solid #c9b99d;border-radius:18px;background:linear-gradient(145deg,#fffaf1,#f4efe3);color:#293b31;box-shadow:0 8px 24px rgba(58,45,29,.07)}
+.admin-csv-import-head,.admin-csv-import-preview-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.admin-csv-import-head h4{margin:0 0 4px;font-size:1rem}.admin-csv-import-head p{margin:0;color:#6b6254;font-size:.86rem;line-height:1.8}
+.admin-csv-import-controls{display:grid;grid-template-columns: minmax(150px,.7fr) minmax(220px,1.3fr);gap:12px;margin:14px 0}
+.admin-csv-import-controls .admin-field{margin:0}
+.admin-csv-import-summary{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:#e9e2d4;font-size:.84rem}
+.admin-csv-import-preview{margin-top:12px;padding:12px;border:1px solid #d6c7ae;border-radius:14px;background:#fffdf8}
+.admin-csv-import-preview-head{margin-bottom:10px}.admin-csv-import-preview-head small,.admin-csv-import-note{color:#766b5b;font-size:.78rem;line-height:1.8}
+.admin-csv-import-table{max-width:100%;overflow:auto;margin-bottom:12px}
+.admin-csv-import-table table{width:100%;border-collapse:collapse;font-size:.82rem;min-width:560px}
+.admin-csv-import-table th,.admin-csv-import-table td{padding:9px 10px;border-bottom:1px solid #e6ddcf;text-align:right;vertical-align:top}
+.admin-csv-import-table th{background:#eee6d8;color:#344b3b;white-space:nowrap}
+.admin-csv-import-table td:nth-child(3){white-space:nowrap}
+.admin-csv-import-note{display:block;margin-top:10px}
+@media(max-width:640px){.admin-csv-import{padding:12px}.admin-csv-import-controls{grid-template-columns:1fr}.admin-csv-import-head{align-items:flex-start}}

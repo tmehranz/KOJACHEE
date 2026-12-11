@@ -27,6 +27,32 @@ const slugFor = (value: string) => {
   return "fa-" + encoded.slice(0, 180);
 };
 const errorText = (error: unknown) => error instanceof Error ? error.message : "خطای نامشخص";
+type CatalogImportKind = "products" | "destinations";
+type CatalogImportPreviewRow = { line: number; name: string; valid: boolean; error: string; values: Record<string, string> };
+function parseCatalogCsv(source: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [], cell = "", quoted = false;
+  const input = source.replace(/^\uFEFF/, "");
+  for (let i = 0; i < input.length; i++) {
+    const char = input[i];
+    if (quoted) {
+      if (char === '"' && input[i + 1] === '"') { cell += '"'; i++; }
+      else if (char === '"') quoted = false;
+      else cell += char;
+    } else if (char === '"') quoted = true;
+    else if (char === ",") { row.push(cell); cell = ""; }
+    else if (char === "\n") { row.push(cell); if (row.some(value => value.trim())) rows.push(row); row = []; cell = ""; }
+    else if (char !== "\r") cell += char;
+  }
+  row.push(cell);
+  if (row.some(value => value.trim())) rows.push(row);
+  return rows;
+}
+const isHttpUrl = (value: string) => {
+  if (!value.trim()) return true;
+  try { const url = new URL(value); return url.protocol === "https:" || url.protocol === "http:"; } catch { return false; }
+};
+
 
 export default function AdminServerCatalog() {
   const [products, setProducts] = useState<ProductRow[]>([]);
@@ -34,6 +60,10 @@ export default function AdminServerCatalog() {
   const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>([]);
   const [contentPages, setContentPages] = useState<ContentPageRow[]>([]);
   const [unifiedSearch, setUnifiedSearch] = useState("");
+  const [catalogImportKind, setCatalogImportKind] = useState<CatalogImportKind>("products");
+  const [catalogImportFileName, setCatalogImportFileName] = useState("");
+  const [catalogImportRows, setCatalogImportRows] = useState<CatalogImportPreviewRow[]>([]);
+
   const [section, setSection] = useState<"products" | "destinations">("products");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -93,6 +123,128 @@ export default function AdminServerCatalog() {
     const matchesVerification = destinationVerificationFilter === "all" || item.verification_status === destinationVerificationFilter;
     return matchesSearch && matchesStatus && matchesVerification;
   });
+
+
+  const downloadCatalogTemplate = () => {
+    const headers = catalogImportKind === "products"
+      ? "name,category,price_toman,compare_at_price_toman,shipping_fee_toman,shipping_additional_unit_toman,sku,brand,barcode,unit,low_stock_threshold,description,image_url,status"
+      : "name,province,region,description,image_url,best_seasons,difficulty,latitude,longitude,visit_duration_minutes,verification_status,official_source_url,access_notes,safety_notes,tags,status";
+    const sample = catalogImportKind === "products"
+      ? "چراغ کمپینگ,روشنایی کمپینگ,1250000,,0,0,KC-LAMP-01,کجاچی,,عدد,5,چراغ شارژی مناسب سفر,,draft"
+      : "دریاچه نمونه,مازندران,شمال,توضیح کوتاه مقصد,,بهار|تابستان,easy,36.5,51.2,90,unverified,,مسیر دسترسی را بررسی کنید,نکات ایمنی را بررسی کنید,طبیعت|دریاچه,draft";
+    const blob = new Blob(["\uFEFF" + headers + "\n" + sample + "\n"], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url; link.download = catalogImportKind === "products" ? "kojachee-products-template.csv" : "kojachee-destinations-template.csv";
+    link.click(); URL.revokeObjectURL(url);
+  };
+  const handleCatalogCsv = async (file?: File) => {
+    setCatalogImportRows([]); setCatalogImportFileName("");
+    if (!file) return;
+    if (!/\\.csv$/i.test(file.name) && file.type !== "text/csv") { setNotice("فقط فایل CSV پذیرفته می‌شود."); return; }
+    if (file.size > 5 * 1024 * 1024) { setNotice("حجم فایل CSV نباید بیشتر از ۵ مگابایت باشد."); return; }
+    try {
+      const table = parseCatalogCsv(await file.text());
+      if (table.length < 2) { setNotice("فایل باید ردیف عنوان ستون‌ها و حداقل یک ردیف داده داشته باشد."); return; }
+      const headers = table[0].map(value => value.trim().toLowerCase());
+      if (headers.some(value => !value) || new Set(headers).size !== headers.length) { setNotice("عنوان ستون‌ها خالی یا تکراری است."); return; }
+      const dataRows = table.slice(1);
+      if (dataRows.length > 500) { setNotice("در هر نوبت حداکثر ۵۰۰ ردیف قابل بررسی است."); return; }
+      const seen = new Set<string>();
+      const preview = dataRows.map((cells, index): CatalogImportPreviewRow => {
+        const values = Object.fromEntries(headers.map((header, column) => [header, (cells[column] || "").trim()]));
+        const name = values.name || "";
+        const errors: string[] = [];
+        if (!name) errors.push("نام الزامی است.");
+        const key = slugFor(name);
+        if (name && seen.has(key)) errors.push("نام تکراری در همین فایل.");
+        if (name) seen.add(key);
+        if (catalogImportKind === "products") {
+          const price = Number(values.price_toman);
+          const compare = values.compare_at_price_toman ? Number(values.compare_at_price_toman) : null;
+          const shipping = values.shipping_fee_toman === undefined || values.shipping_fee_toman === "" ? 0 : Number(values.shipping_fee_toman);
+          const additional = values.shipping_additional_unit_toman === undefined || values.shipping_additional_unit_toman === "" ? 0 : Number(values.shipping_additional_unit_toman);
+          const threshold = values.low_stock_threshold === undefined || values.low_stock_threshold === "" ? 5 : Number(values.low_stock_threshold);
+          if (!values.category) errors.push("دسته‌بندی الزامی است.");
+          if (!Number.isSafeInteger(price) || price < 0 || price > 1000000000000) errors.push("قیمت نامعتبر است.");
+          if (compare !== null && (!Number.isSafeInteger(compare) || compare < price || compare > 1000000000000)) errors.push("قیمت قبل از تخفیف نامعتبر است.");
+          if (![shipping, additional].every(value => Number.isSafeInteger(value) && value >= 0 && value <= 1000000000)) errors.push("هزینه ارسال نامعتبر است.");
+          if (!Number.isSafeInteger(threshold) || threshold < 0 || threshold > 100000) errors.push("آستانه موجودی نامعتبر است.");
+          if (values.status && !["draft", "published"].includes(values.status)) errors.push("وضعیت باید draft یا published باشد.");
+          if (!isHttpUrl(values.image_url || "")) errors.push("نشانی تصویر باید HTTP یا HTTPS باشد.");
+          if (products.some(item => item.slug === key)) errors.push("محصولی با این نام/نشانی قبلاً ثبت شده است.");
+        } else {
+          const latitude = values.latitude ? Number(values.latitude) : null;
+          const longitude = values.longitude ? Number(values.longitude) : null;
+          const duration = values.visit_duration_minutes ? Number(values.visit_duration_minutes) : null;
+          const source = values.official_source_url || "";
+          const verification = values.verification_status || "unverified";
+          const status = values.status || "draft";
+          if (!values.province) errors.push("استان الزامی است.");
+          if ((latitude === null) !== (longitude === null) || (latitude !== null && longitude !== null && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180))) errors.push("مختصات جغرافیایی نامعتبر است.");
+          if (duration !== null && (!Number.isSafeInteger(duration) || duration < 1 || duration > 10080)) errors.push("مدت بازدید باید بین ۱ تا ۱۰٬۰۸۰ دقیقه باشد.");
+          if (verification !== "unverified" && verification !== "verified" && verification !== "contacted" && verification !== "rejected") errors.push("وضعیت بررسی نامعتبر است.");
+          if (status !== "draft" && status !== "published") errors.push("وضعیت باید draft یا published باشد.");
+          if (!isHttpUrl(source) || !isHttpUrl(values.image_url || "")) errors.push("نشانی منبع یا تصویر باید HTTP یا HTTPS باشد.");
+          if (verification === "verified" && !source) errors.push("برای مقصد تأییدشده، منبع رسمی الزامی است.");
+          if (status === "published" && (verification !== "verified" || !source)) errors.push("انتشار مقصد فقط با منبع رسمی تأییدشده مجاز است.");
+          if (destinations.some(item => item.slug === key)) errors.push("مقصدی با این نام/نشانی قبلاً ثبت شده است.");
+        }
+        return { line: index + 2, name, valid: errors.length === 0, error: errors.join(" "), values };
+      });
+      setCatalogImportRows(preview); setCatalogImportFileName(file.name);
+      setNotice(preview.some(row => !row.valid) ? "پیش‌نمایش آماده است؛ خطاهای ردیف‌ها را اصلاح و فایل را دوباره بارگذاری کن." : "پیش‌نمایش آماده است؛ هنوز هیچ رکوردی در دیتابیس ثبت نشده است.");
+    } catch (error) { setNotice("خواندن فایل CSV ناموفق بود: " + errorText(error)); }
+  };
+  const importCatalogCsv = async () => {
+    if (!supabase || saving || !catalogImportRows.length || catalogImportRows.some(row => !row.valid)) return;
+    setSaving(true); setNotice("");
+    try {
+      if (catalogImportKind === "products") {
+        const categoryNames = [...new globalThis.Map(catalogImportRows.map(row => [slugFor(row.values.category), row.values.category.trim()] as const)).entries()];
+        const categoryResult = await supabase.from("categories").upsert(categoryNames.map(([slug, name]) => ({ slug, name })), { onConflict: "slug" }).select("id,slug");
+        if (categoryResult.error) throw categoryResult.error;
+        const categoryIds = new globalThis.Map((categoryResult.data || []).map(item => [item.slug, item.id]));
+        const payload = catalogImportRows.map(row => {
+          const value = row.values, status = value.status || "draft";
+          return { name: value.name.trim(), slug: slugFor(value.name), description: value.description || null,
+            price_toman: Number(value.price_toman), compare_at_price_toman: value.compare_at_price_toman ? Number(value.compare_at_price_toman) : null,
+            shipping_fee_toman: value.shipping_fee_toman ? Number(value.shipping_fee_toman) : 0,
+            shipping_additional_unit_toman: value.shipping_additional_unit_toman ? Number(value.shipping_additional_unit_toman) : 0,
+            sku: value.sku || null, brand: value.brand || null, barcode: value.barcode || null, unit: value.unit || "عدد",
+            low_stock_threshold: value.low_stock_threshold ? Number(value.low_stock_threshold) : 5,
+            category_id: categoryIds.get(slugFor(value.category)), status, is_demo: false,
+            gallery_urls: value.image_url ? [value.image_url] : [], published_at: status === "published" ? new Date().toISOString() : null };
+        });
+        if (payload.some(item => !item.category_id)) throw new Error("شناسه یکی از دسته‌بندی‌ها دریافت نشد؛ عملیات ثبت انجام نشد.");
+        const result = await supabase.from("products").insert(payload).select("id");
+        if (result.error) throw result.error;
+        if ((result.data || []).length !== payload.length) throw new Error("تعداد رکوردهای ذخیره‌شده با تعداد ردیف‌های فایل برابر نیست.");
+      } else {
+        const payload = catalogImportRows.map(row => {
+          const value = row.values, verification = value.verification_status || "unverified", status = value.status || "draft";
+          return { name: value.name.trim(), slug: slugFor(value.name), province: value.province.trim(), region: value.region || "مرکز",
+            summary: (value.description || "").trim().slice(0, 300) || null, description: (value.description || "").trim() || null,
+            cover_image_url: value.image_url || null, best_seasons: (value.best_seasons || "").split(/[|،;]/).map(item => item.trim()).filter(Boolean),
+            difficulty: value.difficulty || null, latitude: value.latitude ? Number(value.latitude) : null,
+            longitude: value.longitude ? Number(value.longitude) : null, visit_duration_minutes: value.visit_duration_minutes ? Number(value.visit_duration_minutes) : null,
+            verification_status: verification, official_source_url: value.official_source_url || null,
+            source_verified_at: verification === "verified" ? new Date().toISOString() : null,
+            access_notes: value.access_notes || null, safety_notes: value.safety_notes || null,
+            tags: (value.tags || "").split(/[|،;]/).map(item => item.trim()).filter(Boolean).slice(0, 20),
+            status, is_demo: false };
+        });
+        const result = await supabase.from("destinations").insert(payload).select("id");
+        if (result.error) throw result.error;
+        if ((result.data || []).length !== payload.length) throw new Error("تعداد مقصدهای ذخیره‌شده با تعداد ردیف‌های فایل برابر نیست.");
+      }
+      const count = catalogImportRows.length;
+      setCatalogImportRows([]); setCatalogImportFileName("");
+      setNotice(count.toLocaleString("fa-IR") + (catalogImportKind === "products" ? " محصول" : " مقصد") + " با موفقیت در دیتابیس ثبت شد.");
+      await load();
+    } catch (error) { setNotice("ورود گروهی انجام نشد: " + errorText(error)); }
+    finally { setSaving(false); }
+  };
 
   const saveProduct = async (event: FormEvent) => {
     event.preventDefault();
@@ -217,6 +369,17 @@ export default function AdminServerCatalog() {
       <label className="admin-field"><span>جست‌وجوی یکپارچه در محصولات، مقصدها و صفحات محتوا</span><input type="search" value={unifiedSearch} onChange={event=>setUnifiedSearch(event.target.value)} placeholder="نام کالا، برند، استان، مقصد یا عنوان صفحه…"/></label>
       {unifiedQuery.length===1 && <p role="status">برای جست‌وجوی دقیق‌تر حداقل دو نویسه وارد کن.</p>}
       {unifiedQuery.length>=2 && <div className="admin-unified-results" role="status"><b>{unifiedResults.length.toLocaleString("fa-IR")} نتیجه (حداکثر ۴۰ مورد)</b>{unifiedResults.length===0 ? <p>در محصولات، مقصدها و صفحات محتوا نتیجه‌ای پیدا نشد.</p> : unifiedResults.map(item=><div className="admin-unified-result" key={item.kind+":"+item.id}><span className="admin-unified-kind">{item.kind==="product"?"محصول":item.kind==="destination"?"مقصد":"صفحه محتوا"}</span><div><b>{item.title}</b><small>{item.detail||"بدون توضیح تکمیلی"} · {item.status==="published"?"منتشرشده":item.status==="draft"?"پیش‌نویس":item.status}</small></div>{item.kind==="product" && <button className="admin-secondary" type="button" onClick={()=>{setSection("products");setProductSearch(item.title);}}>رفتن به محصول</button>}{item.kind==="destination" && <button className="admin-secondary" type="button" onClick={()=>{setSection("destinations");setDestinationSearch(item.title);}}>رفتن به مقصد</button>}</div>)}</div>}
+    </section>
+
+    <section className="admin-csv-import">
+      <div className="admin-csv-import-head"><div><h4>ورود گروهی از فایل CSV</h4><p>برای ثبت تعداد زیادی محصول یا مقصد، ابتدا فایل را پیش‌نمایش و اعتبارسنجی کن. تا زمان تأیید نهایی هیچ رکوردی ثبت نمی‌شود.</p></div><button type="button" className="admin-secondary" onClick={downloadCatalogTemplate}>دریافت قالب CSV</button></div>
+      <div className="admin-csv-import-controls">
+        <label className="admin-field"><span>نوع اطلاعات</span><select value={catalogImportKind} onChange={event=>{setCatalogImportKind(event.target.value as CatalogImportKind);setCatalogImportRows([]);setCatalogImportFileName("");}}><option value="products">محصولات</option><option value="destinations">مقصدهای گردشگری</option></select></label>
+        <label className="admin-field"><span>انتخاب فایل CSV (حداکثر ۵ مگابایت و ۵۰۰ ردیف)</span><input type="file" accept=".csv,text/csv" onChange={event=>void handleCatalogCsv(event.target.files?.[0])}/></label>
+      </div>
+      {catalogImportFileName && <div className="admin-csv-import-summary"><b>{catalogImportFileName}</b><span>{catalogImportRows.length.toLocaleString("fa-IR")} ردیف</span><span>{catalogImportRows.filter(row=>row.valid).length.toLocaleString("fa-IR")} معتبر</span><span>{catalogImportRows.filter(row=>!row.valid).length.toLocaleString("fa-IR")} دارای خطا</span></div>}
+      {catalogImportRows.length>0 && <div className="admin-csv-import-preview"><div className="admin-csv-import-preview-head"><b>پیش‌نمایش داده‌ها</b><small>فقط ۱۰ ردیف نخست نمایش داده می‌شود.</small></div><div className="admin-csv-import-table"><table><thead><tr><th>ردیف</th><th>نام</th><th>وضعیت بررسی</th><th>جزئیات</th></tr></thead><tbody>{catalogImportRows.slice(0,10).map(row=><tr key={row.line}><td>{row.line}</td><td>{row.name||"—"}</td><td>{row.valid?"معتبر":"خطادار"}</td><td>{row.error||"آماده ثبت"}</td></tr>)}</tbody></table></div><button type="button" className="admin-primary" onClick={()=>void importCatalogCsv()} disabled={saving||catalogImportRows.some(row=>!row.valid)}>{saving?"در حال ثبت…": "ثبت "+catalogImportRows.length.toLocaleString("fa-IR")+" ردیف در دیتابیس"}</button></div>}
+      <small className="admin-csv-import-note">قالب CSV از همین بخش دریافت می‌شود. ستون‌های الزامی محصول: name، category، price_toman. ستون‌های الزامی مقصد: name، province. مقصد منتشرشده باید منبع رسمی تأییدشده داشته باشد. ردیف تکراری یا نامعتبر مانع ثبت کل فایل می‌شود.</small>
     </section>
     <div className="admin-tabs" role="tablist">
       <button type="button" className={section === "products" ? "active" : ""} onClick={() => setSection("products")}>محصولات سرور ({products.length})</button>
