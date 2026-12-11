@@ -18,11 +18,19 @@ export default function AdminAuthGate({ children }: Props) {
   useEffect(() => {
     if (!supabase) { setState("signed-out"); return; }
     let alive = true;
-    supabase.auth.getSession().then(({ data, error }) => {
+    void supabase.auth.getSession().then(({ data, error }) => {
       if (!alive) return;
-      if (error) setMessage(error.message);
+      if (error) {
+        setMessage("بازیابی نشست ناموفق بود: " + error.message);
+        setState("signed-out");
+        return;
+      }
       setSession(data.session);
       setState(data.session ? "checking-role" : "signed-out");
+    }).catch(error => {
+      if (!alive) return;
+      setMessage("ارتباط برای بازیابی نشست برقرار نشد: " + (error instanceof Error ? error.message : "خطای ناشناخته"));
+      setState("signed-out");
     });
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!alive) return;
@@ -38,7 +46,7 @@ export default function AdminAuthGate({ children }: Props) {
     if (!supabase || !session?.user) return;
     let alive = true;
     setState("checking-role");
-    supabase.from("profiles").select("role").eq("id", session.user.id).maybeSingle()
+    void supabase.from("profiles").select("role").eq("id", session.user.id).maybeSingle()
       .then(({ data, error }) => {
         if (!alive) return;
         if (error) {
@@ -53,6 +61,10 @@ export default function AdminAuthGate({ children }: Props) {
             : "برای این حساب پروفایل مدیریتی ثبت نشده است. ابتدا پروفایل را در Supabase ایجاد و نقش admin را از مسیر امن پایگاه داده اختصاص بده.");
           setState("denied");
         }
+      }).catch(error => {
+        if (!alive) return;
+        setMessage("ارتباط برای بررسی نقش مدیر برقرار نشد: " + (error instanceof Error ? error.message : "خطای ناشناخته"));
+        setState("denied");
       });
     return () => { alive = false; };
   }, [session?.user.id]);
@@ -61,10 +73,15 @@ export default function AdminAuthGate({ children }: Props) {
     event.preventDefault();
     if (!supabase || busy) return;
     setBusy(true); setMessage("");
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    setBusy(false);
-    if (error) setMessage("ورود انجام نشد: " + error.message);
-    else setPassword("");
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) setMessage("ورود انجام نشد: " + error.message);
+      else setPassword("");
+    } catch (error) {
+      setMessage("ارتباط برای ورود مدیر برقرار نشد: " + (error instanceof Error ? error.message : "خطای ناشناخته"));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const recover = async () => {
@@ -73,19 +90,29 @@ export default function AdminAuthGate({ children }: Props) {
       return;
     }
     setBusy(true); setMessage("");
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: window.location.origin + window.location.pathname
-    });
-    setBusy(false);
-    setMessage(error ? "ارسال لینک بازیابی ناموفق بود: " + error.message : "اگر این ایمیل در سامانه ثبت شده باشد، لینک بازیابی ارسال می‌شود.");
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: window.location.origin + window.location.pathname
+      });
+      setMessage(error ? "ارسال لینک بازیابی ناموفق بود: " + error.message : "اگر این ایمیل در سامانه ثبت شده باشد، لینک بازیابی ارسال می‌شود.");
+    } catch (error) {
+      setMessage("ارتباط برای بازیابی رمز برقرار نشد: " + (error instanceof Error ? error.message : "خطای ناشناخته"));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const signOut = async () => {
     if (!supabase) return;
     setBusy(true);
-    const { error } = await supabase.auth.signOut();
-    setBusy(false);
-    if (error) setMessage("خروج ناموفق بود: " + error.message);
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) setMessage("خروج ناموفق بود: " + error.message);
+    } catch (error) {
+      setMessage("ارتباط برای خروج از حساب برقرار نشد: " + (error instanceof Error ? error.message : "خطای ناشناخته"));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const updatePassword = async (event: FormEvent) => {
@@ -96,10 +123,15 @@ export default function AdminAuthGate({ children }: Props) {
       return;
     }
     setBusy(true); setMessage("");
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
-    setBusy(false);
-    if (error) setMessage("تغییر رمز انجام نشد: " + error.message);
-    else { setRecovering(false); setNewPassword(""); setMessage("رمز عبور با موفقیت تغییر کرد."); }
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) setMessage("تغییر رمز انجام نشد: " + error.message);
+      else { setRecovering(false); setNewPassword(""); setMessage("رمز عبور با موفقیت تغییر کرد."); }
+    } catch (error) {
+      setMessage("ارتباط برای تغییر رمز برقرار نشد: " + (error instanceof Error ? error.message : "خطای ناشناخته"));
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (!isSupabaseConfigured || !supabase) return <section className="auth-gate">
