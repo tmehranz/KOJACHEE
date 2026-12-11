@@ -32,7 +32,7 @@ type CatalogImportPreviewRow = { line: number; name: string; valid: boolean; err
 function parseCatalogCsv(source: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [], cell = "", quoted = false;
-  const input = source.replace(/^\\uFEFF/, "");
+  const input = source.replace(/^\uFEFF/, "");
   for (let i = 0; i < input.length; i++) {
     const char = input[i];
     if (quoted) {
@@ -41,8 +41,8 @@ function parseCatalogCsv(source: string): string[][] {
       else cell += char;
     } else if (char === '"') quoted = true;
     else if (char === ",") { row.push(cell); cell = ""; }
-    else if (char === "\\n") { row.push(cell); if (row.some(value => value.trim())) rows.push(row); row = []; cell = ""; }
-    else if (char !== "\\r") cell += char;
+    else if (char === "\n") { row.push(cell); if (row.some(value => value.trim())) rows.push(row); row = []; cell = ""; }
+    else if (char !== "\r") cell += char;
   }
   row.push(cell);
   if (row.some(value => value.trim())) rows.push(row);
@@ -132,7 +132,7 @@ export default function AdminServerCatalog() {
     const sample = catalogImportKind === "products"
       ? "چراغ کمپینگ,روشنایی کمپینگ,1250000,,0,0,KC-LAMP-01,کجاچی,,عدد,5,چراغ شارژی مناسب سفر,,draft"
       : "دریاچه نمونه,مازندران,شمال,توضیح کوتاه مقصد,,بهار|تابستان,easy,36.5,51.2,90,unverified,,مسیر دسترسی را بررسی کنید,نکات ایمنی را بررسی کنید,طبیعت|دریاچه,draft";
-    const blob = new Blob(["\\uFEFF" + headers + "\\n" + sample + "\\n"], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob(["\uFEFF" + headers + "\n" + sample + "\n"], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url; link.download = catalogImportKind === "products" ? "kojachee-products-template.csv" : "kojachee-destinations-template.csv";
