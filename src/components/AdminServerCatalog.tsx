@@ -181,7 +181,7 @@ export default function AdminServerCatalog() {
           const verification = values.verification_status || "unverified";
           const status = values.status || "draft";
           if (!values.province) errors.push("استان الزامی است.");
-          if ((latitude === null) !== (longitude === null) || (latitude !== null && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180))) errors.push("مختصات جغرافیایی نامعتبر است.");
+          if ((latitude === null) !== (longitude === null) || (latitude !== null && longitude !== null && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180))) errors.push("مختصات جغرافیایی نامعتبر است.");
           if (duration !== null && (!Number.isSafeInteger(duration) || duration < 1 || duration > 10080)) errors.push("مدت بازدید باید بین ۱ تا ۱۰٬۰۸۰ دقیقه باشد.");
           if (verification !== "unverified" && verification !== "verified" && verification !== "contacted" && verification !== "rejected") errors.push("وضعیت بررسی نامعتبر است.");
           if (status !== "draft" && status !== "published") errors.push("وضعیت باید draft یا published باشد.");
