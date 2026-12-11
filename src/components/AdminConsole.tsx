@@ -220,6 +220,17 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     let cursor=doc?.querySelector(ordered[0]?.after||"");
     for(const block of ordered){const node=doc?.querySelector('[data-kojachee-custom-block="'+block.id+'"]');if(node&&cursor?.parentElement){cursor.insertAdjacentElement("afterend",node);cursor=node;}}
   };
+  const uploadVisualBlockImage = (blockId: string) => {
+    const input=document.createElement("input");input.type="file";input.accept="image/png,image/jpeg,image/webp";
+    input.onchange=()=>{const file=input.files?.[0];if(!file)return;
+      if(file.size>900000){setNotice("تصویر باید کمتر از ۹۰۰ کیلوبایت باشد.");return;}
+      const reader=new FileReader();reader.onload=()=>{if(typeof reader.result==="string")updateVisualBlock(blockId,{imageUrl:reader.result});};reader.readAsDataURL(file);
+    };input.click();
+  };
+  const isSafeVisualLink = (value: string) => {
+    if(!value.trim())return false;
+    try{const url=new URL(value,window.location.origin);return url.protocol==="https:"||url.protocol==="http:";}catch{return false;}
+  };
   const removeVisualBlock = (blockId: string) => {
     const current=getPageOverrides();
     onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:{...current,blocks:current.blocks.filter(block=>block.id!==blockId)}}});
@@ -299,8 +310,8 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
               <input aria-label="عنوان بلوک" value={block.title||""} placeholder="عنوان" onChange={e=>updateVisualBlock(block.id,{title:e.target.value})}/>
               <textarea rows={3} aria-label="ویرایش متن بلوک" value={block.text} onChange={e=>updateVisualBlock(block.id,{text:e.target.value})}/>
               {(block.type==="card"||block.type==="text")&&<textarea rows={2} aria-label="توضیحات بلوک" value={block.description||""} placeholder="توضیحات تکمیلی" onChange={e=>updateVisualBlock(block.id,{description:e.target.value})}/>}
-              {(block.type==="image"||block.type==="card")&&<input aria-label="نشانی تصویر بلوک" value={block.imageUrl||""} placeholder="نشانی تصویر (https://…)" onChange={e=>updateVisualBlock(block.id,{imageUrl:e.target.value})}/>}
-              {block.type==="button"&&<><input aria-label="متن دکمه" value={block.buttonLabel||""} placeholder="متن دکمه" onChange={e=>updateVisualBlock(block.id,{buttonLabel:e.target.value})}/><input aria-label="پیوند دکمه" value={block.href||""} placeholder="/tourism یا https://…" onChange={e=>updateVisualBlock(block.id,{href:e.target.value})}/></>}
+              {(block.type==="image"||block.type==="card")&&<><input aria-label="نشانی تصویر بلوک" value={block.imageUrl||""} placeholder="نشانی تصویر (https://…)" onChange={e=>updateVisualBlock(block.id,{imageUrl:e.target.value})}/><button type="button" className="admin-secondary" onClick={()=>uploadVisualBlockImage(block.id)}>بارگذاری تصویر از دستگاه</button></>}
+              {block.type==="button"&&<><input aria-label="متن دکمه" value={block.buttonLabel||""} placeholder="متن دکمه" onChange={e=>updateVisualBlock(block.id,{buttonLabel:e.target.value})}/><input aria-label="پیوند دکمه" value={block.href||""} aria-invalid={Boolean(block.href)&&!isSafeVisualLink(block.href||"")} placeholder="/tourism یا https://…" onChange={e=>updateVisualBlock(block.id,{href:e.target.value})}/>{Boolean(block.href)&&!isSafeVisualLink(block.href||"")&&<small className="admin-field-error">پیوند باید با http://، https:// یا یک مسیر معتبر آغاز شود.</small>}</>}
               <div className="admin-visual-block-actions"><button type="button" className="admin-secondary" aria-label="انتقال محتوا به بالا" disabled={getPageOverrides().blocks.findIndex(item=>item.id===block.id)===0||getPageOverrides().blocks[getPageOverrides().blocks.findIndex(item=>item.id===block.id)-1]?.after!==block.after} onClick={()=>moveVisualBlock(block.id,-1)}>↑ بالا</button><button type="button" className="admin-secondary" aria-label="انتقال محتوا به پایین" disabled={getPageOverrides().blocks.findIndex(item=>item.id===block.id)===getPageOverrides().blocks.length-1||getPageOverrides().blocks[getPageOverrides().blocks.findIndex(item=>item.id===block.id)+1]?.after!==block.after} onClick={()=>moveVisualBlock(block.id,1)}>↓ پایین</button><button type="button" className="admin-secondary danger" onClick={()=>removeVisualBlock(block.id)}>حذف این محتوا</button></div>
             </article>)}
           </div>
