@@ -253,6 +253,9 @@ export default function App() {
   const [travelersCount, setTravelersCount] = useState("2");
   const [budgetToman, setBudgetToman] = useState("");
   const [menu, setMenu] = useState(false);
+  const [announcementNow,setAnnouncementNow] = useState(Date.now());
+  useEffect(()=>{const timer=window.setInterval(()=>setAnnouncementNow(Date.now()),30000);return()=>window.clearInterval(timer);},[]);
+
   const [selectedDestination, setSelectedDestination] = useState<number | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<number | null>(null);
   const [productQuery, setProductQuery] = useState("");
@@ -800,8 +803,11 @@ export default function App() {
     input.click();
   };
 
+  const announcementStart=siteSettings.announcementStartAt?Date.parse(siteSettings.announcementStartAt):null;
+  const announcementEnd=siteSettings.announcementEndAt?Date.parse(siteSettings.announcementEndAt):null;
+  const announcementActive=Boolean(siteSettings.announcement?.trim())&&siteSettings.announcementEnabled!==false&&(announcementStart===null||announcementNow>=announcementStart)&&(announcementEnd===null||announcementNow<=announcementEnd);
   const homeSectionNodes: Record<HomeSectionKey, ReactNode> = {
-    hero: siteSettings.showHomeHero ? <section className="hero">{siteSettings.announcement && <div className="site-announcement">{siteSettings.announcement}</div>}<div className="hero-copy"><span className="eyebrow">{siteSettings.heroEyebrow}</span><h1>{siteSettings.heroTitle.split("\\n").map((line, index) => <span key={index}>{index > 0 && <br/>}{line}</span>)}</h1><p>{siteSettings.heroDescription}</p><button className="primary" onClick={() => go(siteSettings.heroButtonTarget)}>{siteSettings.heroButton} <ArrowLeft size={18}/></button></div><div className="hero-image" role="img" aria-label="چشم‌انداز طبیعت ایران">{siteSettings.heroImageUrl&&<img src={siteSettings.heroImageUrl} alt="چشم‌انداز طبیعت ایران" loading="eager" fetchPriority="high" decoding="async"/>}<div className="hero-photo-caption"><span className="hero-caption-mark"><Mountain size={15}/></span><span><b>ایران، فراتر از مقصد</b><small>مسیرهایی برای کشف دوباره</small></span></div><span className="hero-photo-index">01 <i/> 06</span></div></section> : null,
+    hero: siteSettings.showHomeHero ? <section className="hero">{announcementActive && <div className="site-announcement">{siteSettings.announcement}</div>}<div className="hero-copy"><span className="eyebrow">{siteSettings.heroEyebrow}</span><h1>{siteSettings.heroTitle.split("\\n").map((line, index) => <span key={index}>{index > 0 && <br/>}{line}</span>)}</h1><p>{siteSettings.heroDescription}</p><button className="primary" onClick={() => go(siteSettings.heroButtonTarget)}>{siteSettings.heroButton} <ArrowLeft size={18}/></button></div><div className="hero-image" role="img" aria-label="چشم‌انداز طبیعت ایران">{siteSettings.heroImageUrl&&<img src={siteSettings.heroImageUrl} alt="چشم‌انداز طبیعت ایران" loading="eager" fetchPriority="high" decoding="async"/>}<div className="hero-photo-caption"><span className="hero-caption-mark"><Mountain size={15}/></span><span><b>ایران، فراتر از مقصد</b><small>مسیرهایی برای کشف دوباره</small></span></div><span className="hero-photo-index">01 <i/> 06</span></div></section> : null,
     search: siteSettings.showHomeSearch && siteSettings.enableTourism ? <section className="searchbox home-search"><Search/><input aria-label="جست‌وجوی مقصد" placeholder={siteSettings.homeSearchPlaceholder} value={query} onChange={event => { setQuery(event.target.value); setRegionFilter(""); go("tourism"); }}/><button onClick={() => go("tourism")}>{siteSettings.homeSearchButton}</button></section> : null,
     destinations: siteSettings.showHomeDestinations && siteSettings.enableTourism ? <>
       {!publicDestinationsLive && <div className="demo-notice">مقصدهای این بخش نمونهٔ نمایشی هستند؛ پس از انتشار مقصدهای واقعی در پنل مدیریت، اطلاعات اصلی جایگزین می‌شوند.</div>}
