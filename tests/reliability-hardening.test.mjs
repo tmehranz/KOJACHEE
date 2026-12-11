@@ -149,6 +149,16 @@ test("visual editor uploads media to the protected Kojachee Storage bucket", asy
   assert.match(admin, /8\*1024\*1024/);
 });
 
+test("visual media uploads optimize large images before storage", async () => {
+  const admin = await read("../src/components/AdminConsole.tsx");
+  assert.match(admin, /const optimizeVisualImage = async/);
+  assert.match(admin, /1920\/bitmap\.width/);
+  assert.match(admin, /toBlob\(resolve,"image\/webp",0\.82\)/);
+  assert.match(admin, /const optimizedFile=await optimizeVisualImage\(file\)/);
+  assert.match(admin, /optimizedFile\.size>8\*1024\*1024/);
+  assert.match(admin, /upload\(path,optimizedFile/);
+});
+
 test("admin can manage ordered custom footer links", async () => {
   const admin = await read("../src/components/AdminOperations.tsx");
   const app = await read("../src/App.tsx");
