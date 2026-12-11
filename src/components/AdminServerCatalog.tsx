@@ -78,7 +78,7 @@ export default function AdminServerCatalog() {
       .some(value => normalizedSearch(value || "").includes(productQuery));
     return matchesSearch && (productStatusFilter === "all" || item.status === productStatusFilter);
   });
-  const searchKey = (value: string) => value.normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[ۀة]/g,"ه").replace(/[\\u064B-\\u065F\\u0670]/g,"").replace(/[\\u200c\\u200f]/g," ").replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/\\s+/g," ").trim().toLocaleLowerCase("fa-IR");
+  const searchKey = (value: string) => value.normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[ۀة]/g,"ه").replace(/[\u064B-\u065F\u0670]/g,"").replace(/[\u200c\u200f]/g," ").replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/\s+/g," ").trim().toLocaleLowerCase("fa-IR");
   const unifiedQuery = searchKey(unifiedSearch);
   const unifiedResults = unifiedQuery.length < 2 ? [] : [
     ...products.filter(item => [item.name,item.brand,item.sku,item.barcode,item.categories?.name].some(value=>searchKey(value||"").includes(unifiedQuery))).map(item=>({kind:"product" as const,id:item.id,title:item.name,detail:[item.brand,item.sku].filter(Boolean).join(" · "),status:item.status})),
