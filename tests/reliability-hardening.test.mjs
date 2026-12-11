@@ -139,6 +139,21 @@ test("visual page editor can edit and delete custom content blocks and restore h
   assert.match(admin, /blocks:current\.blocks\.filter\(block=>block\.id!==blockId\)/);
 });
 
+test("visual editor supports image, button and card content blocks", async () => {
+  const admin = await read("../src/components/AdminConsole.tsx");
+  const app = await read("../src/App.tsx");
+  const data = await read("../src/lib/adminData.ts");
+  assert.match(admin, /value="image">تصویر/);
+  assert.match(admin, /value="button">دکمه پیونددار/);
+  assert.match(admin, /value="card">کارت معرفی/);
+  assert.match(admin, /نشانی تصویر بلوک/);
+  assert.match(admin, /پیوند دکمه/);
+  assert.match(app, /block\.type==="image"/);
+  assert.match(app, /block\.type==="button"/);
+  assert.match(app, /block\.type==="card"/);
+  assert.match(data, /type\?: "text" \| "image" \| "button" \| "card"/);
+});
+
 test("visual page editor persists element-level content and styling overrides", async () => {
   const admin = await read("../src/components/AdminConsole.tsx");
   const app = await read("../src/App.tsx");
