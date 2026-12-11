@@ -8,7 +8,8 @@ export type VisualElementOverride = { text?: string; color?: string; backgroundC
 export type VisualContentBlock = { id: string; after: string; text: string; color?: string; backgroundColor?: string; imageUrl?: string };
 export type VisualPageOverrides = Record<string, { elements: Record<string, VisualElementOverride>; blocks: VisualContentBlock[] }>;
 
-export type SiteSettings = {\n  visualPageOverrides?: VisualPageOverrides;
+export type SiteSettings = {
+  visualPageOverrides?: VisualPageOverrides;
   brandName: string; tagline: string; logoUrl: string; primaryColor: string; accentColor: string; pageBackground: string;
   heroEyebrow: string; heroTitle: string; heroDescription: string; heroButton: string;
   heroButtonTarget: "tourism" | "map" | "store" | "trips";
