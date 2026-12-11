@@ -215,17 +215,21 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     finally{setSavingSettings(false);}
   };
   const makeVisualSelector = (element: Element) => {
+    const doc=visualFrame.current?.contentDocument;
+    const pageStage=doc?.querySelector(".page-stage");
+    const root=doc?.querySelector("#root");
+    const insidePage=Boolean(pageStage&&pageStage.contains(element));
+    const boundary=insidePage?pageStage:root;
     const parts: string[] = []; let node: Element | null = element;
-    while (node && node !== visualFrame.current?.contentDocument?.querySelector(".page-stage")) {
+    while (node && node !== boundary) {
       const current: Element = node;
       const parentElement: Element | null = current.parentElement; if (!parentElement) break;
       const siblings: Element[] = Array.from(parentElement.children) as Element[];
       const sameTagSiblings = siblings.filter((candidate: Element) => candidate.tagName === current.tagName);
       parts.unshift(current.tagName.toLowerCase() + ":nth-of-type(" + (sameTagSiblings.indexOf(current) + 1) + ")");
       node = parentElement;
-      if (node?.classList.contains("page-stage")) break;
     }
-    return ".page-stage > " + parts.join(" > ");
+    return (insidePage?".page-stage > ":"#root > ")+parts.join(" > ");
   };
   const readDirectText = (element: Element) => Array.from(element.childNodes).filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent || "").join("").trim();
   const onVisualFrameLoad = () => {
@@ -236,7 +240,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     doc.head.appendChild(style);
     doc.addEventListener("click", event => {
       const target = event.target instanceof Element ? event.target : (event.target as Node | null)?.parentElement;
-      const element = target?.closest(".page-stage *"); if (!element || element.closest("[data-kojachee-custom-block]")) return;
+      const element = target?.closest(".page-stage *, #root > header.top *, #root > footer *"); if (!element || element.closest("[data-kojachee-custom-block]")) return;
       event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
       const selector = makeVisualSelector(element);
       setVisualSelection({ selector, tag:element.tagName.toLowerCase(), text:readDirectText(element), color:getComputedStyle(element).color, backgroundColor:getComputedStyle(element).backgroundColor, imageUrl:element instanceof HTMLImageElement ? element.src : "" });
