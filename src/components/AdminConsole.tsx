@@ -38,6 +38,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   const [notice, setNotice] = useState("");
   const [visualPage, setVisualPage] = useState("home");
   const [previewDevice, setPreviewDevice] = useState<"desktop"|"tablet"|"mobile">("desktop");
+  const [mediaSearch, setMediaSearch] = useState("");
   const visualFrame = useRef<HTMLIFrameElement>(null);
   const [visualSelection, setVisualSelection] = useState<{selector:string;tag:string;text:string;color:string;backgroundColor:string;imageUrl:string} | null>(null);
   const [newBlockText, setNewBlockText] = useState("");
@@ -314,6 +315,15 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     const input=document.createElement("input");input.type="file";input.accept="image/png,image/jpeg,image/webp";
     input.onchange=()=>{const file=input.files?.[0];if(!file)return;if(file.size>900000){setNotice("تصویر باید کمتر از ۹۰۰ کیلوبایت باشد.");return;}const reader=new FileReader();reader.onload=()=>{if(typeof reader.result==="string")updateVisualElement({imageUrl:reader.result});};reader.readAsDataURL(file);};input.click();
   };
+  const visualMediaItems = (() => {
+    const found:{url:string;label:string;source:string}[]=[];
+    for(const [page,data] of Object.entries(settings.visualPageOverrides||{})){
+      for(const patch of Object.values(data.elements||{}))if(patch.imageUrl)found.push({url:patch.imageUrl,label:page+" · تصویر صفحه",source:page});
+      for(const block of data.blocks||[])if(block.imageUrl)found.push({url:block.imageUrl,label:block.imageAlt||block.title||block.text||"تصویر بلوک",source:page});
+    }
+    for(const preset of settings.visualBlockPresets||[])if(preset.block.imageUrl)found.push({url:preset.block.imageUrl,label:preset.name,source:"الگو"});
+    return Array.from(new Map(found.map(item=>[item.url,item])).values()).filter(item=>(item.label+" "+item.source).toLowerCase().includes(mediaSearch.toLowerCase()));
+  })();
   const colorSwatches = Array.from({length:1000},(_,index)=>{const h=Math.floor(index/100)*36;const s=25+(Math.floor((index%100)/10))*7;const l=18+(index%10)*7;return "hsl("+h+" "+Math.min(s,88)+"% "+Math.min(l,82)+"%)";});
 
   const exportSettings = () => {
@@ -378,6 +388,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
             <textarea rows={2} value={newBlockText} onChange={e=>setNewBlockText(e.target.value)} placeholder={newBlockType==="image"?"توضیح یا متن جایگزین تصویر…":"عنوان یا متن محتوای جدید…"}/>
             <button type="button" className="admin-action" disabled={!visualSelection||!newBlockText.trim()} onClick={addVisualBlock}>افزودن زیر بخش انتخاب‌شده</button></div>
           <div className="admin-visual-presets"><b>کتابخانه الگوهای محتوایی ({settings.visualBlockPresets?.length||0})</b>{!(settings.visualBlockPresets||[]).length?<small>با ذخیره الگو از روی بلوک‌ها، این کتابخانه ساخته می‌شود.</small>:(settings.visualBlockPresets||[]).map(preset=><div key={preset.id}><span>{preset.name}</span><div className="admin-visual-preset-actions"><button type="button" className="admin-secondary" disabled={!visualSelection} onClick={()=>insertVisualBlockPreset(preset)}>افزودن به محل انتخاب‌شده</button><button type="button" className="admin-secondary danger" onClick={()=>removeVisualBlockPreset(preset.id)}>حذف الگو</button></div></div>)}</div>
+          <div className="admin-visual-media-library"><div><b>کتابخانه رسانه ({visualMediaItems.length})</b><input value={mediaSearch} onChange={e=>setMediaSearch(e.target.value)} placeholder="جست‌وجوی تصویر و منبع…"/></div>{visualMediaItems.length===0?<small>تصویری برای نمایش پیدا نشد. تصاویر صفحات و الگوهای ذخیره‌شده به‌صورت خودکار اینجا فهرست می‌شوند.</small>:<div className="admin-visual-media-grid">{visualMediaItems.map((item,index)=><article key={item.url}><img src={isSafeVisualImage(item.url)?item.url:""} alt={item.label}/><small>{item.label}</small><button type="button" className="admin-secondary" disabled={!visualSelection} onClick={()=>updateVisualElement({imageUrl:item.url})}>استفاده در بخش انتخاب‌شده</button></article>)}</div>}</div>
           <div className="admin-visual-block-list"><b>محتوای اضافه‌شده در این صفحه ({getPageOverrides().blocks.length})</b>
             {getPageOverrides().blocks.length===0 ? <small>هنوز محتوای سفارشی اضافه نشده است.</small> : getPageOverrides().blocks.map(block=><article key={block.id}>
               <label>نوع محتوا<select value={block.type||"text"} onChange={e=>updateVisualBlock(block.id,{type:e.target.value as VisualContentBlock["type"]})}><option value="text">متن ساده</option><option value="image">تصویر</option><option value="button">دکمه پیونددار</option><option value="card">کارت معرفی</option></select></label>
