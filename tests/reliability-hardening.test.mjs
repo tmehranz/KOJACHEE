@@ -204,6 +204,19 @@ test("site announcements support scheduled activation and expiration", async () 
   assert.match(data, /announcementEnabled\?: boolean/);
 });
 
+test("scheduled announcement supports a validated optional call-to-action", async () => {
+  const admin = await read("../src/components/AdminOperations.tsx");
+  const app = await read("../src/App.tsx");
+  const data = await read("../src/lib/adminData.ts");
+  assert.match(admin, /عنوان دکمه اختیاری/);
+  assert.match(admin, /announcementLinkLabel/);
+  assert.match(admin, /safeContentUrl\(settingsDraft\.announcementLink\)/);
+  assert.match(app, /siteSettings\.announcementLink&&siteSettings\.announcementLinkLabel/);
+  assert.match(app, /safePageUrl\(siteSettings\.announcementLink\)/);
+  assert.match(data, /announcementLink\?: string/);
+  assert.match(data, /announcementLinkLabel\.length > 40/);
+});
+
 test("custom navigation links can be grouped into accessible nested menus", async () => {
   const admin = await read("../src/components/AdminOperations.tsx");
   const app = await read("../src/App.tsx");
