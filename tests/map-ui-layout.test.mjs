@@ -60,3 +60,8 @@ test("mobile map clears the sticky site header and aligns to the page viewport",
   assert.match(styles, /left:-14px!important;right:auto!important;width:calc\(100% \+ 28px\)!important/);
   assert.match(styles, /\.kojachee-map-app:not\(\.kojachee-map-admin\) \.kojachee-map-toolbar\{\s*top:56px!important/);
 });
+
+
+test("mobile map height is viewport-based rather than constrained by the animated page-stage parent", () => {
+  assert.match(styles, /top:69px!important;bottom:auto!important;\s*height:calc\(100dvh - 69px - 96px - env\(safe-area-inset-bottom,0px\)\)!important/);
+});
