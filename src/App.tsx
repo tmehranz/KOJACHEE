@@ -61,18 +61,12 @@ const defaultSiteSettings: SiteSettings = {
 function normalizeSiteSettings(input: Partial<SiteSettings> = {}): SiteSettings {
   const merged = { ...defaultSiteSettings, ...input };
   const legacyDefaults: Record<string, string> = {
-    primaryColor: "#123a2c", accentColor: "#d8b56e", pageBackground: "#082b23",
-    luxuryBackground: "#082b23", luxuryPanel: "#123a2c", luxuryText: "#f5ecd8",
-    searchSurface: "#f4ead5", goldTone: "#d8b56e", borderTone: "#d8b56e",
-    headerTone: "#08271f", heroTone: "#123a2c", cardTone: "#123a2c",
-    forestTabTone: "#176747", turquoiseTabTone: "#07848c", cherryTabTone: "#9b2e51",
-    carbonTabTone: "#425563", jadeTabTone: "#08765f", roseTabTone: "#b77d75", goldTabTone: "#c69a4d",
-    // Migrate the previously deployed black-and-gold theme to the new cream-and-forest identity.
+    primaryColor: "#173b2c", accentColor: "#e0bd72", pageBackground: "#080d0c",
     luxuryBackground: "#080d0c", luxuryPanel: "#142820", luxuryText: "#f6ecd7",
-    goldTone: "#e0bd72", borderTone: "#cba45f", headerTone: "#091a14", heroTone: "#173b2c",
-    buttonTone: "#c79a4d", cardTone: "#142820", forestTabTone: "#237b54",
-    turquoiseTabTone: "#16a0a5", cherryTabTone: "#b83b61", carbonTabTone: "#526474",
-    jadeTabTone: "#149777", roseTabTone: "#bd8b84", goldTabTone: "#d4a84f"
+    searchSurface: "#fff8e9", goldTone: "#e0bd72", borderTone: "#cba45f",
+    headerTone: "#091a14", heroTone: "#173b2c", buttonTone: "#c79a4d", cardTone: "#142820",
+    forestTabTone: "#237b54", turquoiseTabTone: "#16a0a5", cherryTabTone: "#b83b61",
+    carbonTabTone: "#526474", jadeTabTone: "#149777", roseTabTone: "#bd8b84", goldTabTone: "#d4a84f"
   };
   for (const [key, legacyValue] of Object.entries(legacyDefaults)) {
     if ((input as Record<string, unknown>)[key] === legacyValue) {
