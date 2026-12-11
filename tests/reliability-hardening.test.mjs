@@ -398,7 +398,7 @@ test("uploaded custom block images remain visible on published pages", async () 
   const app = await read("../src/App.tsx");
   const admin = await read("../src/components/AdminConsole.tsx");
   assert.match(app, /function safeVisualImageSource/);
-  assert.match(app, /data:image\\\/(png\|jpeg\|webp);base64/);
+  assert.match(app, /data:image\\\/\(png\|jpeg\|webp\);base64/);
   assert.match(app, /safeVisualImageSource\(block\.imageUrl\)/);
   assert.match(admin, /const isSafeVisualImage =/);
   assert.match(admin, /img\.src=isSafeVisualImage/);
