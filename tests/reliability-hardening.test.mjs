@@ -141,7 +141,7 @@ test("visual page editor can edit and delete custom content blocks and restore h
 
 test("visual editor uploads media to the protected Kojachee Storage bucket", async () => {
   const admin = await read("../src/components/AdminConsole.tsx");
-  assert.match(admin, /from\("\.\.\/lib\/supabase"\)/);
+  assert.match(admin, /from "\.\.\/lib\/supabase"/);
   assert.match(admin, /uploadImageToStorage/);
   assert.match(admin, /from\("kojachee-media"\)\.upload/);
   assert.match(admin, /getPublicUrl\(data\.path\)/);
@@ -299,7 +299,8 @@ test("visual editor supports page-specific SEO and social metadata", async () =>
 test("visual editor can select shared header navigation and footer elements", async () => {
   const admin = await read("../src/components/AdminConsole.tsx");
   const app = await read("../src/App.tsx");
-  assert.match(admin, /#root > header\.top \*, #root > footer \*/);
+  assert.match(admin, /#root > header\.top \*/);
+  assert.match(admin, /#root > footer \*/);
   assert.match(admin, /insidePage\?"\.page-stage > ":"#root > "/);
   assert.match(app, /querySelector<HTMLElement>\("#root"\)/);
   assert.match(app, /applyVisualOverrides\(root,tab,overrides\)/);
@@ -410,7 +411,7 @@ test("uploaded custom block images remain visible on published pages", async () 
   const app = await read("../src/App.tsx");
   const admin = await read("../src/components/AdminConsole.tsx");
   assert.match(app, /function safeVisualImageSource/);
-  assert.match(app, /data:image\\\/(png\|jpeg\|webp);base64/);
+  assert.match(app, /data:image\\\/\(png\|jpeg\|webp\);base64/);
   assert.match(app, /safeVisualImageSource\(block\.imageUrl\)/);
   assert.match(admin, /const isSafeVisualImage =/);
   assert.match(admin, /img\.src=isSafeVisualImage/);
@@ -431,10 +432,11 @@ test("visual editor validates links and supports local image upload for custom b
   const admin = await read("../src/components/AdminConsole.tsx");
   const app = await read("../src/App.tsx");
   assert.match(admin, /const uploadVisualBlockImage =/);
-  assert.match(admin, /file\.size>900000/);
+  assert.match(admin, /file\.size>25\*1024\*1024/);
+  assert.match(admin, /optimizedFile\.size>8\*1024\*1024/);
   assert.match(admin, /const isSafeVisualLink =/);
   assert.match(admin, /aria-invalid=\{Boolean\(block\.href\)/);
-  assert.match(app, /link\.href=safePageUrl\(current\.href\)\|\|"#"/);
+  assert.match(app, /link\.href=safePageUrl\(block\.href\)\|\|"#"/);
 });
 
 test("visual editor supports reordering custom content blocks", async () => {
