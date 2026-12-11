@@ -1343,7 +1343,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     routeRequestController.current=requestController;
     if(!validateRoutePoints([origin,...routeStops,routeEnd])){setRouteError("مختصات مبدأ، مقصد یا توقفگاه‌ها معتبر نیست؛ نقاط مسیر را دوباره انتخاب کن.");return;}
     // A new route request must never leave the previous mode's geometry/details visible.
-    setRouteInfo(null);setRouteAlternatives([]);setSelectedRouteAlternative(0);setRouteCoordinates([]);
+    setRouteInfo(null);setRouteAlternatives([]);setSelectedRouteAlternative(0);setRouteCoordinates([]);setRouteError("");setNotice("");
     mapRef.current?.getSource("kojachee-route")?.setData({type:"FeatureCollection",features:[]});
     if(routeMode==="marine"){setRouteError("مسیریابی دریایی هنوز فعال نیست؛ برای مسیر امن دریایی به شبکه مسیرهای کشتیرانی، محدودیت‌های بندری و داده‌های هیدروگرافی معتبر نیاز داریم. مسیر مستقیم ساختگی نمایش داده نمی‌شود.");return;}
      if(routeMode==="transit"){

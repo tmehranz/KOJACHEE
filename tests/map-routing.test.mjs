@@ -82,8 +82,9 @@ test("route recalculation clears old route geometry and alternatives before star
   const start = source.indexOf("const calculateRoute=async");
   const end = source.indexOf("const optimizeRouteStops=async", start);
   const body = source.slice(start, end);
-  const reset = body.indexOf("setRouteInfo(null);setRouteAlternatives([]);setSelectedRouteAlternative(0);setRouteCoordinates([]);");
+  const reset = body.indexOf("setRouteInfo(null);setRouteAlternatives([]);setSelectedRouteAlternative(0);setRouteCoordinates([]);setRouteError(\"\");setNotice(\"\");");
   assert.ok(reset >= 0);
   assert.ok(reset < body.indexOf("setRouteLoading(true)"));
+  assert.ok(body.indexOf('setNotice("")') < body.indexOf("setRouteLoading(true)"));
   assert.ok(body.includes('setData({type:"FeatureCollection",features:[]})'));
 });
