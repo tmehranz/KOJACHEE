@@ -12,7 +12,7 @@ import { invokeNeshanService, resetNeshanServiceCooldown } from "../lib/map-serv
 import { normalizeMapFavoriteSnapshot, mergeMapFavoriteIds } from "../lib/map-favorites";
 import { normalizeCloudTripSnapshot, mergeCloudTrips, type CloudTripSnapshot } from "../lib/map-trips";
 import { addRecentSearch, buildRouteGpx, normalizeRecentSearches, swapRouteEndpoints } from "../lib/map-route-tools";
-import { createMapResizeScheduler } from "../lib/map-viewport";
+import { createMapResizeScheduler } from "../lib/map-viewport.js";
 import {
   LocateFixed, Plus, Minus, Search, Route as RouteIcon, MapPin, Layers3,
   Navigation, X, Save, Trash2, Pencil, Globe2, Map as MapIcon, Fuel, Download, ArrowUpDown,
