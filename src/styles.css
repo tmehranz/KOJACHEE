@@ -4734,3 +4734,77 @@ body:before{opacity:.07!important;background-image:radial-gradient(rgba(138,112,
 .kojachee-map-app .kojachee-map-loading{background:#fffdf8!important;color:#526b59!important}
 .kojachee-map-app .kojachee-map-error{background:#fff7f2!important;color:#8b4e3b!important}
 .kojachee-map-app .kojachee-map-notice{background:#f4efe3!important;color:#4b634f!important;border-color:#d9cdb8!important}
+
+/* Global control language: reuse the public map's restrained cream/forest buttons everywhere. */
+:root{
+  --control-surface:#e9e2d4;
+  --control-surface-hover:#e2d9c8;
+  --control-border:#c9b99d;
+  --control-ink:#315640;
+  --control-active:#285b43;
+  --control-active-deep:#1c4332;
+  --control-on-active:#fff8e9;
+}
+.app button:not(.productvisual):not(.heart):not(.textbtn):not(.brand):not(.feature-card):not(.region-card):not(.product-title):not(.iconbtn):not(.cartbtn):not(.primary):not(.addbtn):not(.installbtn):not(.kojachee-map-route-button):not(.kojachee-map-add-floating):not(.kojachee-map-return-site):not(.resetfilters):not(.desktop-nav button):not(.bottomnav button){
+  min-height:38px;
+  padding:8px 13px;
+  border:1px solid var(--control-border)!important;
+  border-radius:12px!important;
+  background:var(--control-surface)!important;
+  color:var(--control-ink)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.72)!important;
+  font-weight:750;
+  transition:background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+.app button:not(.productvisual):not(.heart):not(.textbtn):not(.brand):not(.feature-card):not(.region-card):not(.product-title):not(.iconbtn):not(.cartbtn):not(.primary):not(.addbtn):not(.installbtn):not(.kojachee-map-route-button):not(.kojachee-map-add-floating):not(.kojachee-map-return-site):not(.resetfilters):not(.desktop-nav button):not(.bottomnav button):hover{
+  background:var(--control-surface-hover)!important;
+  border-color:#b9a17c!important;
+  color:#244b38!important;
+  transform:translateY(-1px);
+}
+.app button.selected:not(.productvisual),.app button.active:not(.productvisual),
+.app button[aria-pressed="true"]:not(.productvisual),.app button[aria-selected="true"]:not(.productvisual),
+.app [role="tab"][aria-selected="true"]{
+  background:linear-gradient(145deg,var(--control-active),var(--control-active-deep))!important;
+  border:1px solid #8eaa8e!important;
+  color:var(--control-on-active)!important;
+  box-shadow:0 4px 12px rgba(28,67,50,.16),inset 0 1px 0 rgba(255,255,255,.16)!important;
+}
+.app button:disabled,.app button[aria-disabled="true"]{
+  opacity:.48;cursor:not-allowed;transform:none!important;box-shadow:none!important;
+}
+.app button:focus-visible{
+  outline:3px solid rgba(138,112,79,.42)!important;outline-offset:3px;
+}
+.app .desktop-nav button,.app .bottomnav button{
+  min-height:40px!important;
+  border:1px solid #6d9477!important;
+  border-radius:12px!important;
+  background:linear-gradient(145deg,#2c6549,#1c4935)!important;
+  color:#fff8e9!important;
+  box-shadow:0 4px 12px rgba(28,67,50,.14)!important;
+}
+.app .desktop-nav button.active,.app .bottomnav button.active{
+  background:linear-gradient(145deg,#39785a,#24543d)!important;
+  border-color:#a88b62!important;
+  color:#fffaf1!important;
+  box-shadow:0 0 0 2px rgba(168,139,98,.18),0 6px 16px rgba(28,67,50,.18)!important;
+}
+.app button.primary,.app button.addbtn,.app button.installbtn,.app button.cartbtn,
+.app button.kojachee-map-route-button,.app button.kojachee-map-add-floating,
+.app button.kojachee-map-return-site{
+  border:1px solid #6e9579!important;
+  border-radius:12px!important;
+  background:linear-gradient(145deg,#2e674b,#1d4935)!important;
+  color:#fff8e9!important;
+  box-shadow:0 5px 14px rgba(28,67,50,.14)!important;
+}
+.app .iconbtn{
+  border:1px solid var(--control-border)!important;
+  background:var(--control-surface)!important;
+  color:var(--control-ink)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.72)!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .app button{transition:none!important}
+}
