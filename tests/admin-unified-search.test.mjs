@@ -6,7 +6,7 @@ const admin = await readFile(new URL("../src/components/AdminServerCatalog.tsx",
 const styles = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
 
 test("admin unified search spans products, destinations and content pages", () => {
-  assert.match(admin, /const \[unifiedSearch, setUnifiedSearch\] = useState\(" "\)/);
+  assert.match(admin, /const \[unifiedSearch, setUnifiedSearch\] = useState\(""\)/);
   assert.match(admin, /from\("content_pages"\)\.select\("id,title,slug,summary,status,updated_at"\)/);
   assert.match(admin, /products\.filter\(item => \[item\.name,item\.brand,item\.sku,item\.barcode,item\.categories\?\.name\]/);
   assert.match(admin, /destinations\.filter\(item => \[item\.name,item\.province,item\.region/);
