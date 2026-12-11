@@ -5,7 +5,7 @@ export type HomeSectionKey = "hero" | "search" | "destinations" | "features" | "
 export type NavItemKey = "home" | "tourism" | "map" | "store" | "trips";
 
 export type VisualElementOverride = { text?: string; color?: string; backgroundColor?: string; imageUrl?: string; hidden?: boolean };
-export type VisualContentBlock = { id: string; after: string; type?: "text" | "image" | "button" | "card"; text: string; title?: string; description?: string; buttonLabel?: string; href?: string; color?: string; backgroundColor?: string; imageUrl?: string; hidden?: boolean };
+export type VisualContentBlock = { id: string; after: string; type?: "text" | "image" | "button" | "card"; text: string; title?: string; description?: string; imageAlt?: string; buttonLabel?: string; href?: string; color?: string; backgroundColor?: string; imageUrl?: string; hidden?: boolean };
 export type VisualPageOverrides = Record<string, { elements: Record<string, VisualElementOverride>; blocks: VisualContentBlock[] }>;
 
 export type SiteSettings = {
