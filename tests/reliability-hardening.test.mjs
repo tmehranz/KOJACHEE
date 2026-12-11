@@ -139,6 +139,16 @@ test("visual page editor can edit and delete custom content blocks and restore h
   assert.match(admin, /blocks:current\.blocks\.filter\(block=>block\.id!==blockId\)/);
 });
 
+test("visual editor uploads media to the protected Kojachee Storage bucket", async () => {
+  const admin = await read("../src/components/AdminConsole.tsx");
+  assert.match(admin, /from\("\.\.\/lib\/supabase"\)/);
+  assert.match(admin, /uploadImageToStorage/);
+  assert.match(admin, /from\("kojachee-media"\)\.upload/);
+  assert.match(admin, /getPublicUrl\(data\.path\)/);
+  assert.match(admin, /supabase\.auth\.getSession\(\)/);
+  assert.match(admin, /8\*1024\*1024/);
+});
+
 test("visual editor indexes reusable media from pages and presets", async () => {
   const admin = await read("../src/components/AdminConsole.tsx");
   const styles = await read("../src/styles.css");
