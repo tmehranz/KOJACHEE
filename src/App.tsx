@@ -71,7 +71,7 @@ function applyVisualOverrides(root: HTMLElement, page: string, overrides: SiteSe
       if(patch.text!==undefined){const node=Array.from(element.childNodes).find(item=>item.nodeType===Node.TEXT_NODE);if(node)node.textContent=patch.text;else element.insertBefore(document.createTextNode(patch.text),element.firstChild);}
     } catch { /* Ignore stale selectors after a page redesign. */ }
   }
-  const insertionCursors = new Map<string, Element>();
+  const insertionCursors = new globalThis.Map<string, Element>();
   for(const block of pageData.blocks||[]){
     if(block.hidden)continue;
     if(root.querySelector('[data-kojachee-custom-block="'+block.id+'"]'))continue;
