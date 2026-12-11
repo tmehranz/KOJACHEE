@@ -255,6 +255,10 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     onChange({...settings,visualBlockPresets:[...(settings.visualBlockPresets||[]),preset]});
     setNotice("الگوی محتوایی در کتابخانه مرکزی ذخیره شد.");
   };
+  const removeVisualBlockPreset = (presetId:string) => {
+    onChange({...settings,visualBlockPresets:(settings.visualBlockPresets||[]).filter(preset=>preset.id!==presetId)});
+    setNotice("الگوی انتخاب‌شده از کتابخانه حذف شد.");
+  };
   const insertVisualBlockPreset = (preset:VisualBlockPreset) => {
     if(!visualSelection){setNotice("ابتدا محل قرارگیری را در پیش‌نمایش انتخاب کن.");return;}
     const block:VisualContentBlock={...preset.block,id:"visual-"+Date.now(),after:visualSelection.selector,hidden:false};
@@ -373,7 +377,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
             <label>نوع بلوک<select value={newBlockType} onChange={e=>setNewBlockType(e.target.value as VisualContentBlock["type"])}><option value="text">متن ساده</option><option value="image">تصویر</option><option value="button">دکمه پیونددار</option><option value="card">کارت معرفی</option></select></label>
             <textarea rows={2} value={newBlockText} onChange={e=>setNewBlockText(e.target.value)} placeholder={newBlockType==="image"?"توضیح یا متن جایگزین تصویر…":"عنوان یا متن محتوای جدید…"}/>
             <button type="button" className="admin-action" disabled={!visualSelection||!newBlockText.trim()} onClick={addVisualBlock}>افزودن زیر بخش انتخاب‌شده</button></div>
-          <div className="admin-visual-presets"><b>کتابخانه الگوهای محتوایی ({settings.visualBlockPresets?.length||0})</b>{!(settings.visualBlockPresets||[]).length?<small>با ذخیره الگو از روی بلوک‌ها، این کتابخانه ساخته می‌شود.</small>:(settings.visualBlockPresets||[]).map(preset=><div key={preset.id}><span>{preset.name}</span><button type="button" className="admin-secondary" disabled={!visualSelection} onClick={()=>insertVisualBlockPreset(preset)}>افزودن به محل انتخاب‌شده</button></div>)}</div>
+          <div className="admin-visual-presets"><b>کتابخانه الگوهای محتوایی ({settings.visualBlockPresets?.length||0})</b>{!(settings.visualBlockPresets||[]).length?<small>با ذخیره الگو از روی بلوک‌ها، این کتابخانه ساخته می‌شود.</small>:(settings.visualBlockPresets||[]).map(preset=><div key={preset.id}><span>{preset.name}</span><div className="admin-visual-preset-actions"><button type="button" className="admin-secondary" disabled={!visualSelection} onClick={()=>insertVisualBlockPreset(preset)}>افزودن به محل انتخاب‌شده</button><button type="button" className="admin-secondary danger" onClick={()=>removeVisualBlockPreset(preset.id)}>حذف الگو</button></div></div>)}</div>
           <div className="admin-visual-block-list"><b>محتوای اضافه‌شده در این صفحه ({getPageOverrides().blocks.length})</b>
             {getPageOverrides().blocks.length===0 ? <small>هنوز محتوای سفارشی اضافه نشده است.</small> : getPageOverrides().blocks.map(block=><article key={block.id}>
               <label>نوع محتوا<select value={block.type||"text"} onChange={e=>updateVisualBlock(block.id,{type:e.target.value as VisualContentBlock["type"]})}><option value="text">متن ساده</option><option value="image">تصویر</option><option value="button">دکمه پیونددار</option><option value="card">کارت معرفی</option></select></label>
