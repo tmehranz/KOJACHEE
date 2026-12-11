@@ -240,7 +240,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     doc.head.appendChild(style);
     doc.addEventListener("click", event => {
       const target = event.target instanceof Element ? event.target : (event.target as Node | null)?.parentElement;
-      const element = target?.closest(".page-stage *, #root > header.top *, #root > footer *"); if (!element || element.closest("[data-kojachee-custom-block]")) return;
+      const element = target?.closest(".page-stage *, #root > header.top, #root > header.top *, #root > footer, #root > footer *"); if (!element || element.closest("[data-kojachee-custom-block]")) return;
       event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
       const selector = makeVisualSelector(element);
       setVisualSelection({ selector, tag:element.tagName.toLowerCase(), text:readDirectText(element), color:getComputedStyle(element).color, backgroundColor:getComputedStyle(element).backgroundColor, imageUrl:element instanceof HTMLImageElement ? element.src : "" });
