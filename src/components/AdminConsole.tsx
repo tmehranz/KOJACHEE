@@ -37,6 +37,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   const [section, setSection] = useState(() => { const requested = new URLSearchParams(window.location.search).get("adminSection"); const allowed = ["overview","visual","brand","appearance","design","motion","home","server","map","operations","seo","backup"]; const stored = readStore<string>("adminSection","overview"); return allowed.includes(requested || "") ? requested! : allowed.includes(stored) ? stored : "overview"; });
   const [notice, setNotice] = useState("");
   const [visualPage, setVisualPage] = useState("home");
+  const [previewDevice, setPreviewDevice] = useState<"desktop"|"tablet"|"mobile">("desktop");
   const visualFrame = useRef<HTMLIFrameElement>(null);
   const [visualSelection, setVisualSelection] = useState<{selector:string;tag:string;text:string;color:string;backgroundColor:string;imageUrl:string} | null>(null);
   const [newBlockText, setNewBlockText] = useState("");
@@ -313,7 +314,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
       <div className="admin-settings-intro"><h3>ویرایشگر زنده و بصری کجاچی</h3><p>صفحه را انتخاب کن، سپس روی متن، تصویر یا بخشی از پیش‌نمایش کلیک کن. تغییرات را همین‌جا ببین و در پایان از «ذخیره تنظیمات مرکزی» منتشر کن.</p></div>
       <div className="admin-visual-page-tabs">{visualPageOptions.map(([id,label])=><button type="button" key={id} className={visualPage===id?"active":""} onClick={()=>{setVisualPage(id);setVisualSelection(null);setVisualFrameReady(false);}}>{label}</button>)}</div>
       <div className="admin-visual-editor-grid">
-        <div className="admin-visual-preview"><div className="admin-visual-preview-head"><b>پیش‌نمایش واقعی صفحه</b><span>{visualFrameReady?"آماده انتخاب عناصر":"در حال بارگذاری صفحه…"}</span></div><iframe key={visualPage} ref={visualFrame} title={"پیش‌نمایش صفحه "+visualPage} src={window.location.pathname+"?tab="+visualPage+"&visualEditorPreview=1"} onLoad={onVisualFrameLoad}/></div>
+        <div className={"admin-visual-preview device-"+previewDevice}><div className="admin-visual-preview-head"><b>پیش‌نمایش واقعی صفحه</b><div className="admin-visual-device-controls"><button type="button" className={previewDevice==="desktop"?"active":""} onClick={()=>setPreviewDevice("desktop")}>رایانه</button><button type="button" className={previewDevice==="tablet"?"active":""} onClick={()=>setPreviewDevice("tablet")}>تبلت</button><button type="button" className={previewDevice==="mobile"?"active":""} onClick={()=>setPreviewDevice("mobile")}>موبایل</button></div><span>{visualFrameReady?"آماده انتخاب عناصر":"در حال بارگذاری صفحه…"}</span></div><div className="admin-visual-preview-stage"><iframe key={visualPage} ref={visualFrame} title={"پیش‌نمایش صفحه "+visualPage} src={window.location.pathname+"?tab="+visualPage+"&visualEditorPreview=1"} onLoad={onVisualFrameLoad}/></div></div>
         <aside className="admin-visual-properties">
           <h4>تنظیمات بخش انتخاب‌شده</h4>
           {!visualSelection ? <p>برای شروع، روی هر متن، تصویر، کارت یا بخش داخل پیش‌نمایش کلیک کن.</p> : <>
