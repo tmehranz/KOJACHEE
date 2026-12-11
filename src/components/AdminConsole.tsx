@@ -142,10 +142,12 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   const makeVisualSelector = (element: Element) => {
     const parts: string[] = []; let node: Element | null = element;
     while (node && node !== visualFrame.current?.contentDocument?.querySelector(".page-stage")) {
-      const parent = node.parentElement; if (!parent) break;
-      const siblings = Array.from(parent.children).filter(item => item.tagName === node!.tagName);
-      parts.unshift(node.tagName.toLowerCase() + ":nth-of-type(" + (siblings.indexOf(node) + 1) + ")");
-      node = parent;
+      const current: Element = node;
+      const parentElement: Element | null = current.parentElement; if (!parentElement) break;
+      const siblings: Element[] = Array.from(parentElement.children) as Element[];
+      const sameTagSiblings = siblings.filter((candidate: Element) => candidate.tagName === current.tagName);
+      parts.unshift(current.tagName.toLowerCase() + ":nth-of-type(" + (sameTagSiblings.indexOf(current) + 1) + ")");
+      node = parentElement;
       if (node?.classList.contains("page-stage")) break;
     }
     return ".page-stage > " + parts.join(" > ");
