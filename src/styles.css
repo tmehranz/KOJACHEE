@@ -5068,3 +5068,11 @@ body:before{opacity:.07!important;background-image:radial-gradient(rgba(138,112,
 @keyframes kojachee-card-arrive{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes kojachee-icon-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes kojachee-hero-enter{from{opacity:.55;filter:saturate(.7);transform:translateY(12px)}to{opacity:1;filter:saturate(1);transform:translateY(0)}}
+
+
+/* Stage 35 — homepage hero contrast and editable image background */
+.hero-copy{color:#fffaf1}
+.hero-copy .eyebrow,.hero-copy h1,.hero-copy p{color:inherit;text-shadow:0 2px 18px rgba(0,0,0,.24)}
+.hero-copy h1{color:inherit}
+.admin-live-preview-hero{color:#fffaf1;background-size:cover;background-position:center}
+.admin-live-preview-hero small,.admin-live-preview-hero h3,.admin-live-preview-hero p{color:inherit;text-shadow:0 2px 12px rgba(0,0,0,.28)}
