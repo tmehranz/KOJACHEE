@@ -159,6 +159,16 @@ test("visual media uploads optimize large images before storage", async () => {
   assert.match(admin, /upload\(path,optimizedFile/);
 });
 
+test("custom navigation and footer links support internal paths and open modes", async () => {
+  const admin = await read("../src/components/AdminOperations.tsx");
+  const app = await read("../src/App.tsx");
+  const data = await read("../src/lib/adminData.ts");
+  assert.match(admin, /new URL\(value,window\.location\.origin\)/);
+  assert.match(admin, /نحوه بازشدن/);
+  assert.match(app, /link\.target==="same"\?"_self":"_blank"/);
+  assert.match(data, /target\?: "same" \| "new"/);
+});
+
 test("admin can manage custom header navigation links", async () => {
   const admin = await read("../src/components/AdminOperations.tsx");
   const app = await read("../src/App.tsx");
