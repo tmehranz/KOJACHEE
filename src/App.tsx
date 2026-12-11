@@ -58,6 +58,24 @@ const defaultSiteSettings: SiteSettings = {
   motionEnabled: true, motionPage: true, motionScroll: true, motionHover: true, motionButtons: true, motionModals: true, motionSpeed: 1
 };
 
+
+function applyVisualOverrides(root: HTMLElement, page: string, overrides: SiteSettings["visualPageOverrides"]) {
+  const pageData=overrides?.[page]; if(!pageData)return;
+  for(const [selector,patch] of Object.entries(pageData.elements||{})){
+    try { const element=root.querySelector(selector) as HTMLElement|null; if(!element)continue;
+      if(patch.hidden)element.style.display="none";
+      if(patch.color)element.style.color=patch.color;
+      if(patch.backgroundColor)element.style.backgroundColor=patch.backgroundColor;
+      if(patch.imageUrl){if(element instanceof HTMLImageElement)element.src=patch.imageUrl;else element.style.backgroundImage="url("+JSON.stringify(patch.imageUrl)+")";}
+      if(patch.text!==undefined){const node=Array.from(element.childNodes).find(item=>item.nodeType===Node.TEXT_NODE);if(node)node.textContent=patch.text;else element.insertBefore(document.createTextNode(patch.text),element.firstChild);}
+    } catch { /* Ignore stale selectors after a page redesign. */ }
+  }
+  for(const block of pageData.blocks||[]){
+    if(root.querySelector('[data-kojachee-custom-block="'+block.id+'"]'))continue;
+    try{const anchor=root.querySelector(block.after);if(!anchor?.parentElement)continue;const section=document.createElement("section");section.dataset.kojacheeCustomBlock=block.id;section.textContent=block.text;section.style.cssText="padding:18px;margin:12px 0;border-radius:16px;line-height:2;color:"+(block.color||"#293b31")+";background:"+(block.backgroundColor||"#fffaf1");anchor.insertAdjacentElement("afterend",section);}catch{/* Ignore obsolete anchors. */}
+  }
+}
+
 function normalizeSiteSettings(input: Partial<SiteSettings> = {}): SiteSettings {
   const merged = { ...defaultSiteSettings, ...input };
   const legacyDefaults: Record<string, string> = {
@@ -466,6 +484,13 @@ export default function App() {
   }, []);
 
   useEffect(() => { persist("adminDestinations", catalogDestinations); }, [catalogDestinations]);
+  useEffect(() => {
+    if (tab === "management") return;
+    const root=document.querySelector<HTMLElement>(".page-stage"); if(!root)return;
+    const apply=()=>applyVisualOverrides(root,tab,siteSettings.visualPageOverrides);
+    apply(); const observer=new MutationObserver(apply); observer.observe(root,{childList:true,subtree:true});
+    return ()=>observer.disconnect();
+  },[tab,siteSettings.visualPageOverrides]);
   useEffect(() => { persist("siteSettings", siteSettings); document.documentElement.style.setProperty("--green", siteSettings.heroTone || siteSettings.primaryColor); document.documentElement.style.setProperty("--gold", siteSettings.goldTone || siteSettings.accentColor); document.documentElement.style.setProperty("--cream", siteSettings.luxuryBackground || siteSettings.pageBackground); document.body.style.backgroundColor = siteSettings.luxuryBackground || siteSettings.pageBackground; document.title = publicPage ? (publicPage.seo_title || (publicPage.title + " | " + siteSettings.brandName)) : (siteSettings.seoTitle || defaultSiteSettings.seoTitle); const descriptionMeta = document.querySelector<HTMLMetaElement>('meta[name="description"]') ?? document.createElement("meta"); if (!descriptionMeta.isConnected) { descriptionMeta.name = "description"; document.head.appendChild(descriptionMeta); } descriptionMeta.content = publicPage ? (publicPage.seo_description || publicPage.summary || "") : (siteSettings.seoDescription || defaultSiteSettings.seoDescription); }, [siteSettings, publicPage]);
 
   useEffect(() => { persist("cart", cart); }, [cart]);

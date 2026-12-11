@@ -1,3 +1,4 @@
+// Visual editor navigation is part of the primary admin workspace and is checked in CI.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -11,7 +12,7 @@ const map = await readFile(new URL("../src/components/MapExplorer.tsx", import.m
 test("every primary admin tab has a matching rendered section", () => {
   const tabsBlock = admin.match(/const tabs = \[([\s\S]*?)\];/)?.[1] || "";
   const ids = [...tabsBlock.matchAll(/\["([a-z]+)",\s*"[^"]+"\]/g)].map(match => match[1]);
-  assert.deepEqual(ids, ["overview","brand","appearance","design","motion","home","server","map","operations","seo","backup"]);
+  assert.deepEqual(ids, ["overview","visual","brand","appearance","design","motion","home","server","map","operations","seo","backup"]);
   for (const id of ids) assert.ok(admin.includes('section === "' + id + '"'), "missing admin section: " + id);
   const navigated = [...admin.matchAll(/setSection\("([a-z]+)"\)/g)].map(match => match[1]);
   for (const id of navigated) assert.ok(ids.includes(id), "admin shortcut points to an unregistered tab: " + id);
@@ -68,7 +69,7 @@ test("design and motion controls are exposed as dedicated editable admin tabs", 
 });
 
 test("each editable settings section has isolated five-step undo/redo history and its own save action", () => {
-  for (const id of ["brand","appearance","design","motion","home","seo","operations"]) {
+  for (const id of ["visual","brand","appearance","design","motion","home","seo","operations"]) {
     assert.ok(admin.includes(id + ": ["), "missing history scope for " + id);
   }
   assert.ok(admin.includes('past: next.past.slice(-5), future: next.future.slice(-5)'), "history must retain at most five snapshots");

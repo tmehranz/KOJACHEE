@@ -128,3 +128,15 @@ test("the map's cream-and-forest control language is applied consistently across
   assert.match(styles, /\.app \.desktop-nav button.*linear-gradient\(145deg,#2c6549,#1c4935\)/s);
   assert.match(styles, /\.app button\.primary.*linear-gradient\(145deg,#2e674b,#1d4935\)/s);
 });
+
+test("visual page editor persists element-level content and styling overrides", async () => {
+  const admin = await read("../src/components/AdminConsole.tsx");
+  const app = await read("../src/App.tsx");
+  const data = await read("../src/lib/adminData.ts");
+  assert.match(admin, /ویرایشگر زنده و بصری کجاچی/);
+  assert.match(admin, /کتابخانه ۱۰۰۰ طیف رنگی/);
+  assert.match(admin, /بارگذاری تصویر از دستگاه/);
+  assert.match(admin, /افزودن زیر بخش انتخاب‌شده/);
+  assert.match(app, /applyVisualOverrides/);
+  assert.match(data, /visualPageOverrides\?: VisualPageOverrides/);
+});

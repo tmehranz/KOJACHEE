@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { destinations, products } from "../data";
-import { getPublicSiteSettings, savePublicSiteSettings, type SiteSettings } from "../lib/adminData";
+import { getPublicSiteSettings, savePublicSiteSettings, type SiteSettings, type VisualElementOverride, type VisualContentBlock } from "../lib/adminData";
 
 const AdminServerCatalog = lazy(() => import("./AdminServerCatalog"));
 const MapExplorer = lazy(() => import("./MapExplorer"));
@@ -9,6 +9,7 @@ const AdminOperations = lazy(() => import("./AdminOperations"));
 
 type AdminHistory = { past: Record<string, unknown>[]; future: Record<string, unknown>[] };
 const SETTINGS_GROUPS: Record<string, string[]> = {
+  visual: ["visualPageOverrides"],
   brand: ["brandName","tagline","logoUrl"],
   appearance: ["primaryColor","accentColor","pageBackground","luxuryBackground","luxuryPanel","luxuryText","headerTone","heroTone","cardTone","searchSurface","buttonTone","goldTone","borderTone","radiusScale","glowIntensity","backgroundTexture"],
   design: ["luxuryBackground","luxuryPanel","luxuryText","headerTone","heroTone","cardTone","searchSurface","buttonTone","goldTone","borderTone","forestTabTone","turquoiseTabTone","cherryTabTone","carbonTabTone","jadeTabTone","roseTabTone","goldTabTone","radiusScale","glowIntensity","backgroundTexture"],
@@ -33,8 +34,13 @@ function readStore<T>(key: string, fallback: T): T {
 }
 
 export default function AdminConsole({ settings, onChange, products: catalog, onProductsChange, destinations: destinationCatalog, onDestinationsChange, defaultSettings }: { settings: SiteSettings; onChange: (value: SiteSettings) => void; products: typeof products; onProductsChange: (value: typeof products) => void; destinations: typeof destinations; onDestinationsChange: (value: typeof destinations) => void; defaultSettings: SiteSettings }) {
-  const [section, setSection] = useState(() => { const requested = new URLSearchParams(window.location.search).get("adminSection"); const allowed = ["overview","brand","appearance","design","motion","home","server","map","operations","seo","backup"]; const stored = readStore<string>("adminSection","overview"); return allowed.includes(requested || "") ? requested! : allowed.includes(stored) ? stored : "overview"; });
+  const [section, setSection] = useState(() => { const requested = new URLSearchParams(window.location.search).get("adminSection"); const allowed = ["overview","visual","brand","appearance","design","motion","home","server","map","operations","seo","backup"]; const stored = readStore<string>("adminSection","overview"); return allowed.includes(requested || "") ? requested! : allowed.includes(stored) ? stored : "overview"; });
   const [notice, setNotice] = useState("");
+  const [visualPage, setVisualPage] = useState("home");
+  const visualFrame = useRef<HTMLIFrameElement>(null);
+  const [visualSelection, setVisualSelection] = useState<{selector:string;tag:string;text:string;color:string;backgroundColor:string;imageUrl:string} | null>(null);
+  const [newBlockText, setNewBlockText] = useState("");
+  const [visualFrameReady, setVisualFrameReady] = useState(false);
   const [history, setHistory] = useState<Record<string, AdminHistory>>(() => readStore("adminSettingsHistory", {}));
   const previousSettings = useRef(settings);
   const skipHistoryCapture = useRef(false);
@@ -98,7 +104,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   useEffect(() => {
     const onAdminPopState = () => {
       const requested = new URLSearchParams(window.location.search).get("adminSection");
-      const allowed = ["overview","brand","appearance","design","motion","home","server","map","operations","seo","backup"];
+      const allowed = ["overview","visual","brand","appearance","design","motion","home","server","map","operations","seo","backup"];
       if (requested && allowed.includes(requested)) setSection(requested);
     };
     window.addEventListener("popstate", onAdminPopState);
@@ -119,7 +125,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     finally { setSavingSettings(false); }
   };
   const tabs = [
-    ["overview", "نمای کلی"], ["brand", "هویت برند"], ["appearance", "رنگ و ظاهر"], ["design", "طراحی اجزا"], ["motion", "موشن‌گرافی"], ["home", "صفحه اصلی"],
+    ["overview", "نمای کلی"], ["visual", "ویرایش بصری صفحات"], ["brand", "هویت برند"], ["appearance", "رنگ و ظاهر"], ["design", "طراحی اجزا"], ["motion", "موشن‌گرافی"], ["home", "صفحه اصلی"],
     ["server", "محصولات و مقصدها"], ["map", "نقشه و مکان‌ها"], ["operations", "عملیات و محتوا"], ["seo", "سئو و اطلاعات"], ["backup", "پشتیبان‌گیری"]
   ];
   const navigateSection = (next: string) => {
@@ -130,6 +136,66 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     window.history.pushState({ ...(window.history.state || {}), tab:"management", adminSection:next, kojacheeInternal:true }, "", url.pathname + url.search + url.hash);
     setSection(next);
   };
+
+  const visualPageOptions = [["home","صفحه اصلی"],["tourism","گردشگری"],["map","نقشه ایران"],["store","فروشگاه"],["trips","سفر من"]] as const;
+  const getPageOverrides = (page = visualPage) => settings.visualPageOverrides?.[page] || { elements: {}, blocks: [] };
+  const makeVisualSelector = (element: Element) => {
+    const parts: string[] = []; let node: Element | null = element;
+    while (node && node !== visualFrame.current?.contentDocument?.querySelector(".page-stage")) {
+      const current: Element = node;
+      const parentElement: Element | null = current.parentElement; if (!parentElement) break;
+      const siblings: Element[] = Array.from(parentElement.children) as Element[];
+      const sameTagSiblings = siblings.filter((candidate: Element) => candidate.tagName === current.tagName);
+      parts.unshift(current.tagName.toLowerCase() + ":nth-of-type(" + (sameTagSiblings.indexOf(current) + 1) + ")");
+      node = parentElement;
+      if (node?.classList.contains("page-stage")) break;
+    }
+    return ".page-stage > " + parts.join(" > ");
+  };
+  const readDirectText = (element: Element) => Array.from(element.childNodes).filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent || "").join("").trim();
+  const onVisualFrameLoad = () => {
+    const frame = visualFrame.current; const doc = frame?.contentDocument; if (!doc) return;
+    setVisualFrameReady(true);
+    const style = doc.createElement("style"); style.dataset.kojacheeEditor = "true";
+    style.textContent = "body{cursor:crosshair!important}.page-stage *{cursor:crosshair!important}.page-stage *:hover{outline:2px dashed #a9875a!important;outline-offset:2px}.page-stage [data-kojachee-custom-block]{outline:2px solid #285b43!important}";
+    doc.head.appendChild(style);
+    doc.addEventListener("click", event => {
+      const target = event.target instanceof Element ? event.target : (event.target as Node | null)?.parentElement;
+      const element = target?.closest(".page-stage *"); if (!element || element.closest("[data-kojachee-custom-block]")) return;
+      event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
+      const selector = makeVisualSelector(element);
+      setVisualSelection({ selector, tag:element.tagName.toLowerCase(), text:readDirectText(element), color:getComputedStyle(element).color, backgroundColor:getComputedStyle(element).backgroundColor, imageUrl:element instanceof HTMLImageElement ? element.src : "" });
+      doc.querySelectorAll("[data-kojachee-selected]").forEach(node=>node.removeAttribute("data-kojachee-selected"));
+      element.setAttribute("data-kojachee-selected","true");
+    }, true);
+  };
+  const updateVisualElement = (patch: VisualElementOverride) => {
+    if (!visualSelection) return;
+    const frameElement = visualFrame.current?.contentDocument?.querySelector(visualSelection.selector) as HTMLElement | null;
+    if (frameElement) {
+      if (patch.text !== undefined) { const textNode=Array.from(frameElement.childNodes).find(node=>node.nodeType===Node.TEXT_NODE); if(textNode) textNode.textContent=patch.text; else frameElement.insertBefore(frameElement.ownerDocument.createTextNode(patch.text),frameElement.firstChild); }
+      if (patch.color) frameElement.style.color=patch.color;
+      if (patch.backgroundColor) frameElement.style.backgroundColor=patch.backgroundColor;
+      if (patch.imageUrl) { if(frameElement instanceof HTMLImageElement) frameElement.src=patch.imageUrl; else frameElement.style.backgroundImage="url("+JSON.stringify(patch.imageUrl)+")"; }
+      if (patch.hidden !== undefined) frameElement.style.display=patch.hidden?"none":"";
+    }
+    const current=getPageOverrides();
+    const next={...current,elements:{...current.elements,[visualSelection.selector]:{...(current.elements[visualSelection.selector]||{}),...patch}}};
+    onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:next}});
+    setVisualSelection(value=>value?{...value,...patch}:value);
+  };
+  const addVisualBlock = () => {
+    if (!visualSelection || !newBlockText.trim()) return;
+    const block: VisualContentBlock={id:"visual-"+Date.now(),after:visualSelection.selector,text:newBlockText.trim(),color:"#293b31",backgroundColor:"#fffaf1"};
+    const current=getPageOverrides(); onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:{...current,blocks:[...current.blocks,block]}}});
+    setNewBlockText(""); setNotice("بخش جدید به پیش‌نمایش اضافه شد؛ برای انتشار، تنظیمات مرکزی را ذخیره کن.");
+  };
+  const uploadVisualImage = () => {
+    const input=document.createElement("input");input.type="file";input.accept="image/png,image/jpeg,image/webp";
+    input.onchange=()=>{const file=input.files?.[0];if(!file)return;if(file.size>900000){setNotice("تصویر باید کمتر از ۹۰۰ کیلوبایت باشد.");return;}const reader=new FileReader();reader.onload=()=>{if(typeof reader.result==="string")updateVisualElement({imageUrl:reader.result});};reader.readAsDataURL(file);};input.click();
+  };
+  const colorSwatches = Array.from({length:1000},(_,index)=>{const h=Math.floor(index/100)*36;const s=25+(Math.floor((index%100)/10))*7;const l=18+(index%10)*7;return "hsl("+h+" "+Math.min(s,88)+"% "+Math.min(l,82)+"%)";});
+
   const exportSettings = () => {
     const blob = new Blob([JSON.stringify({ format: "kojachee-admin-backup", version: 2, exportedAt: new Date().toISOString(), settings, products: catalog, destinations: destinationCatalog }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "kojachee-admin-backup.json"; a.click(); URL.revokeObjectURL(url);
@@ -158,7 +224,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   return <section className="admin-console">
     <div className="admin-console-head"><div><span className="eyebrow">مدیریت قابل ویرایش</span><h2>مرکز فرمان کجاچی</h2><p>کنترل هویت برند، ظاهر، صفحه اصلی، محصولات، مقصدها، نقشه، رسانه، عملیات و تنظیمات مرکزی.</p></div><div className="admin-console-head-actions"><span className="admin-demo-badge">ADMIN AUTHENTICATED</span><button className="admin-action" type="button" onClick={()=>void saveCentralSettings()} disabled={savingSettings}>{savingSettings?"در حال ذخیره…":"ذخیره تنظیمات مرکزی"}</button></div></div>
     <div className="admin-warning"><ShieldCheck size={18}/><span><b>مدیریت مرکزی:</b> تنظیمات عمومی اپ را در «عملیات و محتوا ← تنظیمات اپ» و کاتالوگ واقعی را در «داده‌های سرور» مدیریت کن. اطلاعات حساس، کلیدهای خصوصی و رمزها نباید در تنظیمات عمومی ذخیره شوند.</span></div>
-    <div className="admin-tabs" role="tablist">{tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={section === id} className={section === id ? "active" : ""} onClick={() => navigateSection(id)}>{label}</button>)}</div>
+    {section === "overview" ? <div className="admin-tabs" role="tablist">{tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={section === id} className={section === id ? "active" : ""} onClick={() => navigateSection(id)}>{label}</button>)}</div> : <div className="admin-editor-back"><button className="admin-secondary" type="button" onClick={() => navigateSection("overview")}>← بازگشت به صفحه اصلی مدیریت</button><span>مدیریت کجاچی / {tabs.find(([id])=>id===section)?.[1] || section}</span></div>}
     {SETTINGS_GROUPS[section] && <div className="admin-section-history" aria-label="تاریخچه و ذخیره تنظیمات این بخش">
       <div className="admin-history-status"><b>مدیریت نسخه‌های این بخش</b><small>تا ۵ نسخه قبلی نگهداری می‌شود · {historyFor(section).past.length} نسخه قبل · {historyFor(section).future.length} نسخه بعد</small></div>
       <div className="admin-history-actions">
@@ -167,7 +233,31 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
         <button className="admin-action" type="button" onClick={() => void saveCurrentSection()} disabled={savingSettings}>{savingSettings ? "در حال ذخیره…" : "ذخیره همین بخش"}</button>
       </div>
     </div>}
-    {section === "overview" && <div className="admin-overview"><div className="admin-overview-card"><b>هویت برند</b><strong>{settings.brandName}</strong><small>نام و لوگوی سربرگ</small></div><div className="admin-overview-card"><b>رنگ اصلی</b><strong className="color-preview"><i style={{ background: settings.primaryColor }}/>{settings.primaryColor}</strong><small>رنگ دکمه‌ها و اجزای اصلی</small></div><div className="admin-overview-card"><b>کالاهای قابل مدیریت</b><strong>{catalog.length} کالا</strong><small>فهرست محلی فروشگاه</small></div><div className="admin-overview-card"><b>مقصدهای گردشگری</b><strong>{destinationCatalog.length} مقصد</strong><small>فهرست محلی گردشگری</small></div><div className="admin-overview-card"><b>محتوای خانه</b><strong>{settings.heroButton}</strong><small>عنوان و پیام صفحه نخست</small></div><div className="admin-overview-card"><b>تنظیمات</b><strong>پایگاه داده مرکزی</strong><small>تنظیمات قابل انتشار برای همه کاربران</small></div><button className="admin-action" onClick={() => navigateSection("brand")}>ویرایش هویت برند</button><button className="admin-action" onClick={() => navigateSection("appearance")}>تغییر رنگ و ظاهر</button><button className="admin-action" onClick={() => navigateSection("home")}>ویرایش صفحه اصلی</button><button className="admin-action" onClick={() => navigateSection("server")}>مدیریت محصولات و مقصدها</button><button className="admin-action" onClick={() => navigateSection("map")}>مدیریت نقشه و گزارش‌ها</button><button className="admin-action" onClick={() => navigateSection("operations")}>عملیات و محتوا</button><button className="admin-action" onClick={() => navigateSection("seo")}>تنظیمات سئو</button><button className="admin-action" onClick={() => navigateSection("backup")}>پشتیبان‌گیری</button></div>}
+    {section === "overview" && <div className="admin-overview"><div className="admin-overview-card"><b>هویت برند</b><strong>{settings.brandName}</strong><small>نام و لوگوی سربرگ</small></div><div className="admin-overview-card"><b>رنگ اصلی</b><strong className="color-preview"><i style={{ background: settings.primaryColor }}/>{settings.primaryColor}</strong><small>رنگ دکمه‌ها و اجزای اصلی</small></div><div className="admin-overview-card"><b>کالاهای قابل مدیریت</b><strong>{catalog.length} کالا</strong><small>فهرست محلی فروشگاه</small></div><div className="admin-overview-card"><b>مقصدهای گردشگری</b><strong>{destinationCatalog.length} مقصد</strong><small>فهرست محلی گردشگری</small></div><div className="admin-overview-card"><b>محتوای خانه</b><strong>{settings.heroButton}</strong><small>عنوان و پیام صفحه نخست</small></div><div className="admin-overview-card"><b>تنظیمات</b><strong>پایگاه داده مرکزی</strong><small>تنظیمات قابل انتشار برای همه کاربران</small></div><button className="admin-action" onClick={() => navigateSection("visual")}>ویرایش بصری صفحات سایت</button><button className="admin-action" onClick={() => navigateSection("brand")}>ویرایش هویت برند</button><button className="admin-action" onClick={() => navigateSection("appearance")}>تغییر رنگ و ظاهر</button><button className="admin-action" onClick={() => navigateSection("home")}>ویرایش صفحه اصلی</button><button className="admin-action" onClick={() => navigateSection("server")}>مدیریت محصولات و مقصدها</button><button className="admin-action" onClick={() => navigateSection("map")}>مدیریت نقشه و گزارش‌ها</button><button className="admin-action" onClick={() => navigateSection("operations")}>عملیات و محتوا</button><button className="admin-action" onClick={() => navigateSection("seo")}>تنظیمات سئو</button><button className="admin-action" onClick={() => navigateSection("backup")}>پشتیبان‌گیری</button></div>}
+
+    {section === "visual" && <div className="admin-visual-editor">
+      <div className="admin-settings-intro"><h3>ویرایشگر زنده و بصری کجاچی</h3><p>صفحه را انتخاب کن، سپس روی متن، تصویر یا بخشی از پیش‌نمایش کلیک کن. تغییرات را همین‌جا ببین و در پایان از «ذخیره تنظیمات مرکزی» منتشر کن.</p></div>
+      <div className="admin-visual-page-tabs">{visualPageOptions.map(([id,label])=><button type="button" key={id} className={visualPage===id?"active":""} onClick={()=>{setVisualPage(id);setVisualSelection(null);setVisualFrameReady(false);}}>{label}</button>)}</div>
+      <div className="admin-visual-editor-grid">
+        <div className="admin-visual-preview"><div className="admin-visual-preview-head"><b>پیش‌نمایش واقعی صفحه</b><span>{visualFrameReady?"آماده انتخاب عناصر":"در حال بارگذاری صفحه…"}</span></div><iframe key={visualPage} ref={visualFrame} title={"پیش‌نمایش صفحه "+visualPage} src={window.location.pathname+"?tab="+visualPage+"&visualEditorPreview=1"} onLoad={onVisualFrameLoad}/></div>
+        <aside className="admin-visual-properties">
+          <h4>تنظیمات بخش انتخاب‌شده</h4>
+          {!visualSelection ? <p>برای شروع، روی هر متن، تصویر، کارت یا بخش داخل پیش‌نمایش کلیک کن.</p> : <>
+            <small>عنصر انتخاب‌شده: {visualSelection.tag}</small>
+            <label className="admin-field"><span>متن مستقیم عنصر</span><textarea rows={3} value={visualSelection.text} onChange={e=>updateVisualElement({text:e.target.value})}/></label>
+            <label className="admin-field"><span>رنگ نوشته</span><div className="admin-color-input-row"><input type="color" value={/^#[0-9a-f]{6}$/i.test(visualSelection.color)?visualSelection.color:"#293b31"} onChange={e=>updateVisualElement({color:e.target.value})}/><input value={visualSelection.color} onChange={e=>updateVisualElement({color:e.target.value})}/></div></label>
+            <label className="admin-field"><span>رنگ پس‌زمینه</span><div className="admin-color-input-row"><input type="color" value={/^#[0-9a-f]{6}$/i.test(visualSelection.backgroundColor)?visualSelection.backgroundColor:"#fffaf1"} onChange={e=>updateVisualElement({backgroundColor:e.target.value})}/><input value={visualSelection.backgroundColor} onChange={e=>updateVisualElement({backgroundColor:e.target.value})}/></div></label>
+            <details className="admin-color-library"><summary>کتابخانه ۱۰۰۰ طیف رنگی</summary><div>{colorSwatches.map((color,index)=><button type="button" key={index} title={color} style={{background:color}} onClick={()=>updateVisualElement({color})}/>)}</div></details>
+            <label className="admin-field"><span>تصویر یا نشانی تصویر جایگزین</span><input value={visualSelection.imageUrl} onChange={e=>updateVisualElement({imageUrl:e.target.value})} placeholder="https://..."/></label>
+            <button type="button" className="admin-secondary" onClick={uploadVisualImage}>بارگذاری تصویر از دستگاه</button>
+            <button type="button" className="admin-secondary danger" onClick={()=>updateVisualElement({hidden:true})}>حذف / پنهان‌کردن این بخش</button>
+          </>}
+          <div className="admin-visual-add-block"><b>افزودن محتوای جدید</b><textarea rows={2} value={newBlockText} onChange={e=>setNewBlockText(e.target.value)} placeholder="متن بخش جدید…"/><button type="button" className="admin-action" disabled={!visualSelection||!newBlockText.trim()} onClick={addVisualBlock}>افزودن زیر بخش انتخاب‌شده</button></div>
+        </aside>
+      </div>
+      <p className="admin-save-note">این ویرایشگر تغییرات متن، رنگ، تصویر، پنهان‌سازی و افزودن بلوک متنی را در تنظیمات مرکزی نگهداری می‌کند. برای انتشار روی همه دستگاه‌ها، ذخیره تنظیمات مرکزی را بزن.</p>
+    </div>}
+
     {section === "catalog" && <div className="admin-catalog">
       <div className="admin-catalog-head"><div><h3>مدیریت محصولات فروشگاه</h3><p>افزودن، ویرایش و حذف کالاها؛ تغییرات فوراً در کاتالوگ همین مرورگر نمایش داده می‌شود.</p></div><button className="admin-action" onClick={() => { setEditingProductId(null); setDraftProduct({ name: "", category: "تجهیزات سفر", price: "0", tag: "جدید", image: "" }); }}>+ محصول جدید</button></div>
       <form className="admin-product-form" onSubmit={event => { event.preventDefault(); const price = Math.max(0, Math.round(Number(draftProduct.price))); if (!draftProduct.name.trim() || !draftProduct.image.trim() || !Number.isFinite(price)) { setNotice("نام، تصویر و قیمت معتبر را وارد کن."); return; } if (editingProductId !== null) onProductsChange(catalog.map(p => p.id === editingProductId ? { ...p, ...draftProduct, name: draftProduct.name.trim(), price } : p)); else onProductsChange([{ id: Math.max(0, ...catalog.map(p => p.id)) + 1, ...draftProduct, name: draftProduct.name.trim(), price }, ...catalog]); setEditingProductId(null); setDraftProduct({ name: "", category: "تجهیزات سفر", price: "0", tag: "جدید", image: "" }); setNotice("کاتالوگ در این مرورگر به‌روزرسانی شد."); }}>

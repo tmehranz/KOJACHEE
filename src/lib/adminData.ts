@@ -4,7 +4,12 @@ import { mergeUserTripPlannerState, normalizeUserTripPlannerState, type UserTrip
 export type HomeSectionKey = "hero" | "search" | "destinations" | "features" | "store" | "planner";
 export type NavItemKey = "home" | "tourism" | "map" | "store" | "trips";
 
+export type VisualElementOverride = { text?: string; color?: string; backgroundColor?: string; imageUrl?: string; hidden?: boolean };
+export type VisualContentBlock = { id: string; after: string; text: string; color?: string; backgroundColor?: string; imageUrl?: string };
+export type VisualPageOverrides = Record<string, { elements: Record<string, VisualElementOverride>; blocks: VisualContentBlock[] }>;
+
 export type SiteSettings = {
+  visualPageOverrides?: VisualPageOverrides;
   brandName: string; tagline: string; logoUrl: string; primaryColor: string; accentColor: string; pageBackground: string;
   heroEyebrow: string; heroTitle: string; heroDescription: string; heroButton: string;
   heroButtonTarget: "tourism" | "map" | "store" | "trips";
