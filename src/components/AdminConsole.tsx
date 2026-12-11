@@ -201,11 +201,23 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     if(preview){
       if(patch.text!==undefined||patch.title!==undefined||patch.description!==undefined||patch.buttonLabel!==undefined||patch.href!==undefined||patch.imageUrl!==undefined||patch.type!==undefined){
         const current=getPageOverrides().blocks.find(block=>block.id===blockId);
-        if(current){preview.replaceChildren();if(current.type==="image"&&current.imageUrl){const img=document.createElement("img");img.src=isSafeVisualImage(current.imageUrl||"")?current.imageUrl||"":"";img.alt=current.text;img.style.cssText="width:100%;max-height:300px;object-fit:cover;border-radius:12px";preview.append(img);}else if(current.type==="button"){const link=document.createElement("a");link.textContent=current.buttonLabel||current.text;link.href=current.href||"#";preview.append(link);}else{if(current.type==="card"&&current.imageUrl){const img=document.createElement("img");img.src=isSafeVisualImage(current.imageUrl||"")?current.imageUrl||"":"";img.alt=current.title||current.text;img.style.cssText="width:100%;max-height:240px;object-fit:cover;border-radius:12px";preview.append(img);}if(current.title){const heading=document.createElement("h3");heading.textContent=current.title;preview.append(heading);}const body=document.createElement("p");body.textContent=current.description||current.text;preview.append(body);}}
+        if(current){preview.replaceChildren();if(current.type==="image"&&current.imageUrl){const img=document.createElement("img");img.src=isSafeVisualImage(current.imageUrl||"")?current.imageUrl||"":"";img.alt=current.text;img.style.cssText="width:100%;max-height:300px;object-fit:cover;border-radius:12px";preview.append(img);}else if(current.type==="button"){const link=document.createElement("a");link.textContent=current.buttonLabel||current.text;link.href=isSafeVisualLink(current.href||"")?current.href||"": "#";preview.append(link);}else{if(current.type==="card"&&current.imageUrl){const img=document.createElement("img");img.src=isSafeVisualImage(current.imageUrl||"")?current.imageUrl||"":"";img.alt=current.title||current.text;img.style.cssText="width:100%;max-height:240px;object-fit:cover;border-radius:12px";preview.append(img);}if(current.title){const heading=document.createElement("h3");heading.textContent=current.title;preview.append(heading);}const body=document.createElement("p");body.textContent=current.description||current.text;preview.append(body);}}
       }
       if(patch.color)preview.style.color=patch.color;
       if(patch.backgroundColor)preview.style.backgroundColor=patch.backgroundColor;
       if(patch.hidden!==undefined)preview.style.display=patch.hidden?"none":"";
+    } else if(patch.hidden===false) {
+      const restored=blocks.find(block=>block.id===blockId);
+      const doc=visualFrame.current?.contentDocument;
+      const anchor=restored&&doc?.querySelector(restored.after);
+      if(restored&&anchor?.parentElement){
+        const section=doc!.createElement("section");section.dataset.kojacheeCustomBlock=restored.id;
+        section.style.cssText="padding:18px;margin:12px 0;border-radius:16px;line-height:2;color:"+(restored.color||"#293b31")+";background:"+(restored.backgroundColor||"#fffaf1");
+        if(restored.type==="image"&&restored.imageUrl){const img=doc!.createElement("img");img.src=isSafeVisualImage(restored.imageUrl)?restored.imageUrl:"";img.alt=restored.text;img.style.cssText="width:100%;max-height:300px;object-fit:cover;border-radius:12px";section.append(img);}
+        else if(restored.type==="button"){const link=doc!.createElement("a");link.textContent=restored.buttonLabel||restored.text;link.href=isSafeVisualLink(restored.href||"")?restored.href||"": "#";section.append(link);}
+        else {if(restored.type==="card"&&restored.imageUrl){const img=doc!.createElement("img");img.src=isSafeVisualImage(restored.imageUrl)?restored.imageUrl:"";img.alt=restored.title||restored.text;img.style.cssText="width:100%;max-height:240px;object-fit:cover;border-radius:12px";section.append(img);}if(restored.title){const heading=doc!.createElement("h3");heading.textContent=restored.title;section.append(heading);}const body=doc!.createElement("p");body.textContent=restored.description||restored.text;section.append(body);}
+        anchor.insertAdjacentElement("afterend",section);
+      }
     }
   };
   const moveVisualBlock = (blockId: string, direction: -1 | 1) => {
