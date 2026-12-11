@@ -40,6 +40,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   const visualFrame = useRef<HTMLIFrameElement>(null);
   const [visualSelection, setVisualSelection] = useState<{selector:string;tag:string;text:string;color:string;backgroundColor:string;imageUrl:string} | null>(null);
   const [newBlockText, setNewBlockText] = useState("");
+  const [newBlockType, setNewBlockType] = useState<VisualContentBlock["type"]>("text");
   const [visualFrameReady, setVisualFrameReady] = useState(false);
   const [history, setHistory] = useState<Record<string, AdminHistory>>(() => readStore("adminSettingsHistory", {}));
   const previousSettings = useRef(settings);
@@ -186,7 +187,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   };
   const addVisualBlock = () => {
     if (!visualSelection || !newBlockText.trim()) return;
-    const block: VisualContentBlock={id:"visual-"+Date.now(),after:visualSelection.selector,text:newBlockText.trim(),color:"#293b31",backgroundColor:"#fffaf1"};
+    const block: VisualContentBlock={id:"visual-"+Date.now(),after:visualSelection.selector,type:newBlockType,text:newBlockText.trim(),title:newBlockText.trim(),description:"",buttonLabel:"بیشتر بدانید",href:"/tourism",color:"#293b31",backgroundColor:"#fffaf1"};
     const current=getPageOverrides(); onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:{...current,blocks:[...current.blocks,block]}}});
     const doc=visualFrame.current?.contentDocument; const anchor=doc?.querySelector(block.after);
     if(anchor?.parentElement){const section=doc.createElement("section");section.dataset.kojacheeCustomBlock=block.id;section.textContent=block.text;section.style.cssText="padding:18px;margin:12px 0;border-radius:16px;line-height:2;color:"+block.color+";background:"+block.backgroundColor;anchor.insertAdjacentElement("afterend",section);}
@@ -198,7 +199,10 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:{...current,blocks}}});
     const preview=visualFrame.current?.contentDocument?.querySelector('[data-kojachee-custom-block="'+blockId+'"]') as HTMLElement|null;
     if(preview){
-      if(patch.text!==undefined)preview.textContent=patch.text;
+      if(patch.text!==undefined||patch.title!==undefined||patch.description!==undefined||patch.buttonLabel!==undefined||patch.href!==undefined||patch.imageUrl!==undefined||patch.type!==undefined){
+        const current=getPageOverrides().blocks.find(block=>block.id===blockId);
+        if(current){preview.replaceChildren();if(current.type==="image"&&current.imageUrl){const img=document.createElement("img");img.src=current.imageUrl;img.alt=current.text;img.style.cssText="width:100%;max-height:300px;object-fit:cover;border-radius:12px";preview.append(img);}else if(current.type==="button"){const link=document.createElement("a");link.textContent=current.buttonLabel||current.text;link.href=current.href||"#";preview.append(link);}else{if(current.type==="card"&&current.imageUrl){const img=document.createElement("img");img.src=current.imageUrl;img.alt=current.title||current.text;img.style.cssText="width:100%;max-height:240px;object-fit:cover;border-radius:12px";preview.append(img);}if(current.title){const heading=document.createElement("h3");heading.textContent=current.title;preview.append(heading);}const body=document.createElement("p");body.textContent=current.description||current.text;preview.append(body);}}
+      }
       if(patch.color)preview.style.color=patch.color;
       if(patch.backgroundColor)preview.style.backgroundColor=patch.backgroundColor;
     }
@@ -272,10 +276,18 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
             <button type="button" className="admin-secondary danger" onClick={()=>updateVisualElement({hidden:true})}>حذف / پنهان‌کردن این بخش</button>
           </>}
           {visualSelection && getPageOverrides().elements[visualSelection.selector]?.hidden && <button type="button" className="admin-secondary" onClick={()=>updateVisualElement({hidden:false})}>نمایش مجدد این بخش</button>}
-          <div className="admin-visual-add-block"><b>افزودن محتوای جدید</b><textarea rows={2} value={newBlockText} onChange={e=>setNewBlockText(e.target.value)} placeholder="متن بخش جدید…"/><button type="button" className="admin-action" disabled={!visualSelection||!newBlockText.trim()} onClick={addVisualBlock}>افزودن زیر بخش انتخاب‌شده</button></div>
+          <div className="admin-visual-add-block"><b>افزودن محتوای جدید</b>
+            <label>نوع بلوک<select value={newBlockType} onChange={e=>setNewBlockType(e.target.value as VisualContentBlock["type"])}><option value="text">متن ساده</option><option value="image">تصویر</option><option value="button">دکمه پیونددار</option><option value="card">کارت معرفی</option></select></label>
+            <textarea rows={2} value={newBlockText} onChange={e=>setNewBlockText(e.target.value)} placeholder={newBlockType==="image"?"توضیح یا متن جایگزین تصویر…":"عنوان یا متن محتوای جدید…"}/>
+            <button type="button" className="admin-action" disabled={!visualSelection||!newBlockText.trim()} onClick={addVisualBlock}>افزودن زیر بخش انتخاب‌شده</button></div>
           <div className="admin-visual-block-list"><b>محتوای اضافه‌شده در این صفحه ({getPageOverrides().blocks.length})</b>
             {getPageOverrides().blocks.length===0 ? <small>هنوز محتوای سفارشی اضافه نشده است.</small> : getPageOverrides().blocks.map(block=><article key={block.id}>
+              <label>نوع محتوا<select value={block.type||"text"} onChange={e=>updateVisualBlock(block.id,{type:e.target.value as VisualContentBlock["type"]})}><option value="text">متن ساده</option><option value="image">تصویر</option><option value="button">دکمه پیونددار</option><option value="card">کارت معرفی</option></select></label>
+              <input aria-label="عنوان بلوک" value={block.title||""} placeholder="عنوان" onChange={e=>updateVisualBlock(block.id,{title:e.target.value})}/>
               <textarea rows={3} aria-label="ویرایش متن بلوک" value={block.text} onChange={e=>updateVisualBlock(block.id,{text:e.target.value})}/>
+              {(block.type==="card"||block.type==="text")&&<textarea rows={2} aria-label="توضیحات بلوک" value={block.description||""} placeholder="توضیحات تکمیلی" onChange={e=>updateVisualBlock(block.id,{description:e.target.value})}/>}
+              {(block.type==="image"||block.type==="card")&&<input aria-label="نشانی تصویر بلوک" value={block.imageUrl||""} placeholder="نشانی تصویر (https://…)" onChange={e=>updateVisualBlock(block.id,{imageUrl:e.target.value})}/>}
+              {block.type==="button"&&<><input aria-label="متن دکمه" value={block.buttonLabel||""} placeholder="متن دکمه" onChange={e=>updateVisualBlock(block.id,{buttonLabel:e.target.value})}/><input aria-label="پیوند دکمه" value={block.href||""} placeholder="/tourism یا https://…" onChange={e=>updateVisualBlock(block.id,{href:e.target.value})}/></>}
               <div><button type="button" className="admin-secondary danger" onClick={()=>removeVisualBlock(block.id)}>حذف این محتوا</button></div>
             </article>)}
           </div>
