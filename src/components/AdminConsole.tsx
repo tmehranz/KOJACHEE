@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ShieldCheck } from "lucide-react";
+import { supabase } from "../lib/supabase";
 import { destinations, products } from "../data";
 import { getPublicSiteSettings, savePublicSiteSettings, type SiteSettings, type VisualElementOverride, type VisualContentBlock, type VisualBlockPreset } from "../lib/adminData";
 
@@ -236,12 +237,26 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     for(const block of ordered){const node=doc?.querySelector('[data-kojachee-custom-block="'+block.id+'"]');if(node&&cursor?.parentElement){cursor.insertAdjacentElement("afterend",node);cursor=node;}}
   };
   const isSafeVisualImage = (value: string) => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(value)&&value.length<=1250000 || isSafeVisualLink(value);
+  const uploadImageToStorage = async (file: File): Promise<string|null> => {
+    const allowed=["image/jpeg","image/png","image/webp","image/avif"];
+    if(!allowed.includes(file.type)){setNotice("فقط تصاویر JPG، PNG، WebP و AVIF پذیرفته می‌شوند.");return null;}
+    if(file.size>8*1024*1024){setNotice("حجم تصویر نباید بیشتر از ۸ مگابایت باشد.");return null;}
+    if(!supabase){setNotice("اتصال امن فضای ذخیره‌سازی در دسترس نیست.");return null;}
+    try{
+      const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
+      if(sessionError||!sessionData.session){setNotice("برای بارگذاری تصویر باید با حساب مدیر وارد شوی.");return null;}
+      const safeName=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-90)||"image";
+      const path="visual/"+Date.now()+"-"+safeName;
+      const {data,error}=await supabase.storage.from("kojachee-media").upload(path,file,{cacheControl:"31536000",upsert:false,contentType:file.type});
+      if(error){setNotice("بارگذاری تصویر انجام نشد: "+error.message);return null;}
+      const {data:publicData}=supabase.storage.from("kojachee-media").getPublicUrl(data.path);
+      setNotice("تصویر با موفقیت در کتابخانه رسانه کجاچی ذخیره شد.");
+      return publicData.publicUrl;
+    }catch(error){setNotice(error instanceof Error?"خطا در بارگذاری تصویر: "+error.message:"خطای نامشخص در بارگذاری تصویر.");return null;}
+  };
   const uploadVisualBlockImage = (blockId: string) => {
-    const input=document.createElement("input");input.type="file";input.accept="image/png,image/jpeg,image/webp";
-    input.onchange=()=>{const file=input.files?.[0];if(!file)return;
-      if(file.size>900000){setNotice("تصویر باید کمتر از ۹۰۰ کیلوبایت باشد.");return;}
-      const reader=new FileReader();reader.onload=()=>{if(typeof reader.result==="string")updateVisualBlock(blockId,{imageUrl:reader.result});};reader.readAsDataURL(file);
-    };input.click();
+    const input=document.createElement("input");input.type="file";input.accept="image/png,image/jpeg,image/webp,image/avif";
+    input.onchange=async()=>{const file=input.files?.[0];if(!file)return;const url=await uploadImageToStorage(file);if(url)updateVisualBlock(blockId,{imageUrl:url});};input.click();
   };
   const isSafeVisualLink = (value: string) => {
     if(!value.trim())return false;
@@ -312,8 +327,8 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     setNotice("بلوک محتوایی از صفحه حذف شد؛ برای ثبت نهایی، تنظیمات مرکزی را ذخیره کن.");
   };
   const uploadVisualImage = () => {
-    const input=document.createElement("input");input.type="file";input.accept="image/png,image/jpeg,image/webp";
-    input.onchange=()=>{const file=input.files?.[0];if(!file)return;if(file.size>900000){setNotice("تصویر باید کمتر از ۹۰۰ کیلوبایت باشد.");return;}const reader=new FileReader();reader.onload=()=>{if(typeof reader.result==="string")updateVisualElement({imageUrl:reader.result});};reader.readAsDataURL(file);};input.click();
+    const input=document.createElement("input");input.type="file";input.accept="image/png,image/jpeg,image/webp,image/avif";
+    input.onchange=async()=>{const file=input.files?.[0];if(!file)return;const url=await uploadImageToStorage(file);if(url)updateVisualElement({imageUrl:url});};input.click();
   };
   const visualMediaItems = (() => {
     const found:{url:string;label:string;source:string}[]=[];
@@ -388,7 +403,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
             <textarea rows={2} value={newBlockText} onChange={e=>setNewBlockText(e.target.value)} placeholder={newBlockType==="image"?"توضیح یا متن جایگزین تصویر…":"عنوان یا متن محتوای جدید…"}/>
             <button type="button" className="admin-action" disabled={!visualSelection||!newBlockText.trim()} onClick={addVisualBlock}>افزودن زیر بخش انتخاب‌شده</button></div>
           <div className="admin-visual-presets"><b>کتابخانه الگوهای محتوایی ({settings.visualBlockPresets?.length||0})</b>{!(settings.visualBlockPresets||[]).length?<small>با ذخیره الگو از روی بلوک‌ها، این کتابخانه ساخته می‌شود.</small>:(settings.visualBlockPresets||[]).map(preset=><div key={preset.id}><span>{preset.name}</span><div className="admin-visual-preset-actions"><button type="button" className="admin-secondary" disabled={!visualSelection} onClick={()=>insertVisualBlockPreset(preset)}>افزودن به محل انتخاب‌شده</button><button type="button" className="admin-secondary danger" onClick={()=>removeVisualBlockPreset(preset.id)}>حذف الگو</button></div></div>)}</div>
-          <div className="admin-visual-media-library"><div><b>کتابخانه رسانه ({visualMediaItems.length})</b><input value={mediaSearch} onChange={e=>setMediaSearch(e.target.value)} placeholder="جست‌وجوی تصویر و منبع…"/></div>{visualMediaItems.length===0?<small>تصویری برای نمایش پیدا نشد. تصاویر صفحات و الگوهای ذخیره‌شده به‌صورت خودکار اینجا فهرست می‌شوند.</small>:<div className="admin-visual-media-grid">{visualMediaItems.map(item=><article key={item.url}><img src={isSafeVisualImage(item.url)?item.url:""} alt={item.label}/><small>{item.label}</small><button type="button" className="admin-secondary" disabled={!visualSelection} onClick={()=>updateVisualElement({imageUrl:item.url})}>استفاده در بخش انتخاب‌شده</button></article>)}</div>}</div>
+          <div className="admin-visual-media-library"><div><b>کتابخانه رسانه ({visualMediaItems.length})</b><button type="button" className="admin-secondary" disabled={!visualSelection} onClick={uploadVisualImage}>بارگذاری تصویر و استفاده در بخش انتخاب‌شده</button><input value={mediaSearch} onChange={e=>setMediaSearch(e.target.value)} placeholder="جست‌وجوی تصویر و منبع…"/></div>{visualMediaItems.length===0?<small>تصویری برای نمایش پیدا نشد. تصاویر صفحات و الگوهای ذخیره‌شده به‌صورت خودکار اینجا فهرست می‌شوند.</small>:<div className="admin-visual-media-grid">{visualMediaItems.map(item=><article key={item.url}><img src={isSafeVisualImage(item.url)?item.url:""} alt={item.label}/><small>{item.label}</small><button type="button" className="admin-secondary" disabled={!visualSelection} onClick={()=>updateVisualElement({imageUrl:item.url})}>استفاده در بخش انتخاب‌شده</button></article>)}</div>}</div>
           <div className="admin-visual-block-list"><b>محتوای اضافه‌شده در این صفحه ({getPageOverrides().blocks.length})</b>
             {getPageOverrides().blocks.length===0 ? <small>هنوز محتوای سفارشی اضافه نشده است.</small> : getPageOverrides().blocks.map(block=><article key={block.id}>
               <label>نوع محتوا<select value={block.type||"text"} onChange={e=>updateVisualBlock(block.id,{type:e.target.value as VisualContentBlock["type"]})}><option value="text">متن ساده</option><option value="image">تصویر</option><option value="button">دکمه پیونددار</option><option value="card">کارت معرفی</option></select></label>
