@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { destinations, products } from "../data";
-import { getPublicSiteSettings, savePublicSiteSettings, type SiteSettings, type VisualElementOverride, type VisualContentBlock, type VisualBlockPreset, type VisualPageRevision } from "../lib/adminData";
+import { getPublicSiteSettings, savePublicSiteSettings, type SiteSettings, type VisualElementOverride, type VisualContentBlock, type VisualBlockPreset, type VisualPageRevision, type VisualPageTemplate } from "../lib/adminData";
 
 const AdminServerCatalog = lazy(() => import("./AdminServerCatalog"));
 const MapExplorer = lazy(() => import("./MapExplorer"));
@@ -10,7 +10,7 @@ const AdminOperations = lazy(() => import("./AdminOperations"));
 
 type AdminHistory = { past: Record<string, unknown>[]; future: Record<string, unknown>[] };
 const SETTINGS_GROUPS: Record<string, string[]> = {
-  visual: ["visualPageOverrides","visualBlockPresets","visualPagePublishedAt","visualPageRevisions"],
+  visual: ["visualPageOverrides","visualBlockPresets","visualPagePublishedAt","visualPageRevisions","visualPageTemplates"],
   brand: ["brandName","tagline","logoUrl"],
   appearance: ["primaryColor","accentColor","pageBackground","luxuryBackground","luxuryPanel","luxuryText","headerTone","heroTone","cardTone","searchSurface","buttonTone","goldTone","borderTone","radiusScale","glowIntensity","backgroundTexture"],
   design: ["luxuryBackground","luxuryPanel","luxuryText","headerTone","heroTone","cardTone","searchSurface","buttonTone","goldTone","borderTone","forestTabTone","turquoiseTabTone","cherryTabTone","carbonTabTone","jadeTabTone","roseTabTone","goldTabTone","radiusScale","glowIntensity","backgroundTexture"],
@@ -157,6 +157,26 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
       onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:draft}});
       setPreviewReloadKey(value=>value+1);setNotice("پیش‌نویس بازیابی شد؛ برای نمایش عمومی باید آن را منتشر کنی.");
     }catch{setNotice("خواندن پیش‌نویس ناموفق بود.");}
+  };
+  const saveVisualPageTemplate = () => {
+    const name=window.prompt("نام قالب صفحه را وارد کن:",(visualPageOptions.find(([id])=>id===visualPage)?.[1]||visualPage)+" · قالب");
+    if(!name?.trim())return;
+    const template:VisualPageTemplate={id:"template-"+Date.now(),name:name.trim(),sourcePage:visualPage,createdAt:new Date().toISOString(),overrides:JSON.parse(JSON.stringify(getPageOverrides()))};
+    onChange({...settings,visualPageTemplates:[...(settings.visualPageTemplates||[]),template].slice(-20)});
+    setNotice("قالب صفحه در کتابخانه مرکزی ذخیره شد.");
+  };
+  const applyVisualPageTemplate = (template:VisualPageTemplate) => {
+    if(getPageOverrides().blocks.length||Object.keys(getPageOverrides().elements||{}).length){
+      if(!window.confirm("محتوای فعلی صفحه با این قالب جایگزین شود؟ تغییرات منتشر نمی‌شوند."))return;
+    }
+    const next={...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:template.overrides}};
+    onChange(next);
+    try{localStorage.setItem("kojachee:visual-draft:"+visualPage,JSON.stringify(template.overrides));}catch{/* The page remains editable in this session. */}
+    setPreviewReloadKey(value=>value+1);setVisualSelection(null);setNotice("قالب به‌صورت پیش‌نویس روی این صفحه اعمال شد؛ برای کاربران منتشر نشده است.");
+  };
+  const removeVisualPageTemplate = (templateId:string) => {
+    onChange({...settings,visualPageTemplates:(settings.visualPageTemplates||[]).filter(template=>template.id!==templateId)});
+    setNotice("قالب از کتابخانه حذف شد.");
   };
   const restoreVisualRevision = async (revision:VisualPageRevision,publishNow:boolean) => {
     if(publishNow&&!window.confirm("این نسخه فوراً برای کاربران منتشر شود؟"))return;
@@ -434,6 +454,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     {section === "visual" && <div className="admin-visual-editor">
       <div className="admin-settings-intro"><h3>ویرایشگر زنده و بصری کجاچی</h3><p>صفحه را انتخاب کن، سپس روی متن، تصویر یا بخشی از پیش‌نمایش کلیک کن. تغییرات را همین‌جا ببین و در پایان از «ذخیره تنظیمات مرکزی» منتشر کن.</p></div>
       <div className="admin-visual-publish-toolbar"><span>آخرین انتشار: {settings.visualPagePublishedAt?.[visualPage]?new Date(settings.visualPagePublishedAt[visualPage]).toLocaleString("fa-IR"):"هنوز ثبت نشده"}</span><button type="button" className="admin-secondary" onClick={saveVisualPageDraft}>ذخیره پیش‌نویس</button><button type="button" className="admin-secondary" onClick={loadVisualPageDraft}>بازیابی پیش‌نویس</button><button type="button" className="admin-action" disabled={savingSettings} onClick={publishVisualPage}>{savingSettings?"در حال انتشار…":"انتشار همین صفحه"}</button></div>
+      <div className="admin-visual-templates"><div><b>قالب‌های آماده صفحه ({settings.visualPageTemplates?.length||0})</b><button type="button" className="admin-secondary" onClick={saveVisualPageTemplate}>ذخیره صفحه به‌عنوان قالب</button></div>{!(settings.visualPageTemplates||[]).length?<small>از صفحه‌های تنظیم‌شده قالب بساز تا برای صفحه‌های دیگر هم استفاده کنی.</small>:(settings.visualPageTemplates||[]).map(template=><article key={template.id}><span>{template.name}</span><small>ساخته‌شده از: {visualPageOptions.find(([id])=>id===template.sourcePage)?.[1]||template.sourcePage}</small><div><button type="button" className="admin-secondary" onClick={()=>applyVisualPageTemplate(template)}>اعمال به این صفحه (پیش‌نویس)</button><button type="button" className="admin-secondary danger" onClick={()=>removeVisualPageTemplate(template.id)}>حذف قالب</button></div></article>)}</div>
       <div className="admin-visual-revisions"><b>تاریخچه نسخه‌های منتشرشده ({settings.visualPageRevisions?.[visualPage]?.length||0})</b>{!(settings.visualPageRevisions?.[visualPage]||[]).length?<small>پس از اولین انتشار، نسخه‌های قابل بازگردانی این صفحه در اینجا ثبت می‌شوند.</small>:(settings.visualPageRevisions?.[visualPage]||[]).slice().reverse().map(revision=><article key={revision.id}><span>{new Date(revision.publishedAt).toLocaleString("fa-IR")}</span><small>{revision.restoredFrom?"نسخه بازیابی‌شده":revision.id.slice(-6)}</small><div><button type="button" className="admin-secondary" onClick={()=>restoreVisualRevision(revision,false)}>بازیابی به پیش‌نویس</button><button type="button" className="admin-secondary danger" onClick={()=>restoreVisualRevision(revision,true)}>بازگردانی و انتشار</button></div></article>)}</div>
       <div className="admin-visual-page-tabs">{visualPageOptions.map(([id,label])=><button type="button" key={id} className={visualPage===id?"active":""} onClick={()=>{setVisualPage(id);setVisualSelection(null);setVisualFrameReady(false);}}>{label}</button>)}</div>
       <div className="admin-visual-editor-grid">

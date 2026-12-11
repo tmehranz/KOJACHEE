@@ -149,6 +149,16 @@ test("visual editor uploads media to the protected Kojachee Storage bucket", asy
   assert.match(admin, /8\*1024\*1024/);
 });
 
+test("visual editor supports reusable page templates", async () => {
+  const admin = await read("../src/components/AdminConsole.tsx");
+  const data = await read("../src/lib/adminData.ts");
+  assert.match(admin, /const saveVisualPageTemplate =/);
+  assert.match(admin, /const applyVisualPageTemplate =/);
+  assert.match(admin, /قالب‌های آماده صفحه/);
+  assert.match(admin, /پیش‌نویس/);
+  assert.match(data, /visualPageTemplates\?: VisualPageTemplate\[\]/);
+});
+
 test("visual page publishing stores rollback revisions and supports restore", async () => {
   const admin = await read("../src/components/AdminConsole.tsx");
   const data = await read("../src/lib/adminData.ts");
