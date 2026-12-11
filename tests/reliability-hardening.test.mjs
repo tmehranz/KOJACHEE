@@ -418,7 +418,9 @@ test("visual editor validates links and supports local image upload for custom b
   const admin = await read("../src/components/AdminConsole.tsx");
   const app = await read("../src/App.tsx");
   assert.match(admin, /const uploadVisualBlockImage =/);
-  assert.match(admin, /file\.size>25\*1024\*1024/);\n  assert.match(admin, /optimizedFile\.size>8\*1024\*1024/);\n  assert.match(admin, /supabase\.storage\.from\("kojachee-media"\)\.upload/);
+  assert.match(admin, /file\.size>25\*1024\*1024/);
+  assert.match(admin, /optimizedFile\.size>8\*1024\*1024/);
+  assert.match(admin, /supabase\.storage\.from\("kojachee-media"\)\.upload/);
   assert.match(admin, /const isSafeVisualLink =/);
   assert.match(admin, /aria-invalid=\{Boolean\(block\.href\)/);
   assert.match(app, /link\.href=safePageUrl\(current\.href\)\|\|"#"/);
