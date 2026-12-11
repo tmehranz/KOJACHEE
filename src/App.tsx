@@ -254,6 +254,8 @@ export default function App() {
   const [travelersCount, setTravelersCount] = useState("2");
   const [budgetToman, setBudgetToman] = useState("");
   const [menu, setMenu] = useState(false);
+  const [globalSearchOpen,setGlobalSearchOpen]=useState(false);
+  const [globalSearchQuery,setGlobalSearchQuery]=useState("");
   const [announcementNow,setAnnouncementNow] = useState(Date.now());
   useEffect(()=>{const timer=window.setInterval(()=>setAnnouncementNow(Date.now()),30000);return()=>window.clearInterval(timer);},[]);
 
@@ -646,6 +648,21 @@ export default function App() {
     if (tab !== "home") { go("home"); return; }
     setMenu(false);
   };
+  const globalSearchResults=useMemo(()=>{
+    const query=globalSearchQuery.trim().toLocaleLowerCase("fa-IR");if(query.length<2)return [];
+    const matches:{kind:"destination"|"product"|"page";id:number|string;title:string;subtitle:string}[]=[];
+    for(const item of publicDestinations){const hay=[item.name,item.province,item.region,item.description,item.tag].filter(Boolean).join(" ").toLocaleLowerCase("fa-IR");if(hay.includes(query))matches.push({kind:"destination",id:item.id,title:item.name,subtitle:"مقصد گردشگری · "+item.province});}
+    for(const item of publicProducts){const hay=[item.name,item.category,item.description,item.brand].filter(Boolean).join(" ").toLocaleLowerCase("fa-IR");if(hay.includes(query))matches.push({kind:"product",id:item.id,title:item.name,subtitle:"فروشگاه · "+item.category});}
+    for(const item of publicPages){if([item.title,item.slug].join(" ").toLocaleLowerCase("fa-IR").includes(query))matches.push({kind:"page",id:item.slug,title:item.title,subtitle:"صفحه محتوایی کجاچی"});}
+    return matches.slice(0,30);
+  },[globalSearchQuery,publicDestinations,publicProducts,publicPages]);
+  const openGlobalSearchResult=(result:typeof globalSearchResults[number])=>{
+    setGlobalSearchOpen(false);setGlobalSearchQuery("");
+    if(result.kind==="destination"){go("tourism");setSelectedDestination(Number(result.id));return;}
+    if(result.kind==="product"){go("store");setSelectedProduct(Number(result.id));return;}
+    const slug=String(result.id);const url=window.location.pathname+"?page="+encodeURIComponent(slug);
+    window.history.pushState({tab:"content",page:slug,kojacheeInternal:true},"",url);setPublicPageSlug(slug);setTab("content");setMenu(false);window.scrollTo({top:0,behavior:"smooth"});
+  };
   useEffect(() => {
     const root = document.querySelector(".page-stage");
     if (!root || siteSettings.motionEnabled === false || siteSettings.motionScroll === false || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -828,6 +845,7 @@ export default function App() {
     <header className="top">
       <button className="iconbtn" onClick={() => setMenu(!menu)} aria-label="باز کردن منو" aria-expanded={menu}><Menu /></button>
       <button className="brand" onClick={() => go("home")} aria-label="صفحه اصلی کجاچی">{siteSettings.logoUrl ? <img className="brand-logo-image" src={siteSettings.logoUrl} alt={siteSettings.brandName} loading="eager" decoding="async"/> : <span className="brandmark">ک</span>}<span><b>{siteSettings.brandName}</b><small>{siteSettings.tagline}</small></span></button>
+      <button className="global-search-trigger" type="button" onClick={()=>{setGlobalSearchOpen(true);setMenu(false);}}><Search size={17}/>جست‌وجوی کجاچی</button>
       <nav className="desktop-nav" aria-label="ناوبری اصلی دسکتاپ">{visibleNav.map(item => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => go(item.id)}><item.icon size={16}/><span>{item.label}</span></button>)}{ungroupedCustomNavLinks.map(link=><a key={link.id} href={link.url} target={link.target==="same"?"_self":"_blank"} rel={link.target==="same"?undefined:"noopener noreferrer"}>{link.label}</a>)}{customNavGroups.map(group=><details className="custom-nav-group" key={group}><summary>{group}</summary><div>{activeCustomNavLinks.filter(link=>link.group?.trim()===group).map(link=><a key={link.id} href={link.url} target={link.target==="same"?"_self":"_blank"} rel={link.target==="same"?undefined:"noopener noreferrer"}>{link.label}</a>)}</div></details>)}</nav>
       <div className={"connection-state " + (online ? "is-online" : "is-offline")} title={online ? "اتصال اینترنت برقرار است" : "اتصال اینترنت قطع است"}>{online ? <Wifi size={15}/> : <WifiOff size={15}/>}<span>{online ? "آنلاین" : "آفلاین"}</span></div>
       {installPrompt && <button className="installbtn" onClick={installApp}><Download size={16}/> نصب اپ</button>}
@@ -835,6 +853,7 @@ export default function App() {
       {!siteSettings.maintenanceMode && <button className="accountbtn" type="button" aria-haspopup="dialog" aria-expanded={accountOpen} aria-controls="kojachee-customer-account" onClick={() => { setMenu(false); setAccountOpen(true); }}><Users size={18}/>حساب من</button>}
       {!siteSettings.maintenanceMode && siteSettings.enableStore && publicProductsLive && publicProducts.some(product => (product.stockQuantity ?? 0) > 0) && <button className="cartbtn" onClick={() => { go("store"); setCartOpen(true); }} aria-label={"سبد خرید، " + count + " کالا"}><ShoppingBag size={19}/>{count > 0 && <i>{count}</i>}</button>}
     </header>
+    {globalSearchOpen&&<div className="global-search-backdrop" onClick={()=>setGlobalSearchOpen(false)}><section className="global-search-dialog" role="dialog" aria-modal="true" aria-label="جست‌وجوی کجاچی" onClick={event=>event.stopPropagation()}><div className="global-search-heading"><b>جست‌وجوی یکپارچه کجاچی</b><button type="button" aria-label="بستن جست‌وجو" onClick={()=>setGlobalSearchOpen(false)}><X size={18}/></button></div><label><Search size={18}/><input autoFocus value={globalSearchQuery} onChange={event=>setGlobalSearchQuery(event.target.value)} placeholder="نام مقصد، محصول یا صفحه را بنویس…"/></label>{globalSearchQuery.trim().length<2?<p>حداقل دو نویسه وارد کن تا مقصدها، محصولات و صفحه‌های محتوایی جست‌وجو شوند.</p>:globalSearchResults.length===0?<p>نتیجه‌ای پیدا نشد. عبارت دیگری را امتحان کن.</p>:<div className="global-search-results">{globalSearchResults.map(result=><button type="button" key={result.kind+"-"+result.id} onClick={()=>openGlobalSearchResult(result)}><span>{result.kind==="destination"?"مقصد":result.kind==="product"?"محصول":"صفحه"}</span><b>{result.title}</b><small>{result.subtitle}</small></button>)}</div>}</section></div>}
     {menu && <div className="menupanel" role="menu">{visibleNav.map(item => <button key={item.id} role="menuitem" onClick={() => go(item.id)}><item.icon size={18}/>{item.label}</button>)}{ungroupedCustomNavLinks.map(link=><a key={link.id} role="menuitem" href={link.url} target={link.target==="same"?"_self":"_blank"} rel={link.target==="same"?undefined:"noopener noreferrer"}>{link.label}</a>)}{customNavGroups.map(group=><details className="custom-nav-group" key={group}><summary>{group}</summary><div>{activeCustomNavLinks.filter(link=>link.group?.trim()===group).map(link=><a key={link.id} role="menuitem" href={link.url} target={link.target==="same"?"_self":"_blank"} rel={link.target==="same"?undefined:"noopener noreferrer"}>{link.label}</a>)}</div></details>)}<button role="menuitem" onClick={() => go("management")}><ShieldCheck size={18}/>پنل مدیریت</button></div>}
 
     <main key={tab} className={"page-stage page-stage-" + tab} style={{ viewTransitionName: "kojachee-page" }}>
