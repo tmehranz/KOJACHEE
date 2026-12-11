@@ -9,7 +9,8 @@ const AdminOperations = lazy(() => import("./AdminOperations"));
 
 type AdminHistory = { past: Record<string, unknown>[]; future: Record<string, unknown>[] };
 const SETTINGS_GROUPS: Record<string, string[]> = {
-  visual: ["visualPageOverrides"],\n  brand: ["brandName","tagline","logoUrl"],
+  visual: ["visualPageOverrides"],
+  brand: ["brandName","tagline","logoUrl"],
   appearance: ["primaryColor","accentColor","pageBackground","luxuryBackground","luxuryPanel","luxuryText","headerTone","heroTone","cardTone","searchSurface","buttonTone","goldTone","borderTone","radiusScale","glowIntensity","backgroundTexture"],
   design: ["luxuryBackground","luxuryPanel","luxuryText","headerTone","heroTone","cardTone","searchSurface","buttonTone","goldTone","borderTone","forestTabTone","turquoiseTabTone","cherryTabTone","carbonTabTone","jadeTabTone","roseTabTone","goldTabTone","radiusScale","glowIntensity","backgroundTexture"],
   motion: ["motionEnabled","motionPage","motionScroll","motionHover","motionButtons","motionModals","motionSpeed"],
@@ -192,7 +193,8 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     input.onchange=()=>{const file=input.files?.[0];if(!file)return;if(file.size>900000){setNotice("تصویر باید کمتر از ۹۰۰ کیلوبایت باشد.");return;}const reader=new FileReader();reader.onload=()=>{if(typeof reader.result==="string")updateVisualElement({imageUrl:reader.result});};reader.readAsDataURL(file);};input.click();
   };
   const colorSwatches = Array.from({length:1000},(_,index)=>{const h=Math.floor(index/100)*36;const s=25+(Math.floor((index%100)/10))*7;const l=18+(index%10)*7;return "hsl("+h+" "+Math.min(s,88)+"% "+Math.min(l,82)+"%)";});
-\n  const exportSettings = () => {
+
+  const exportSettings = () => {
     const blob = new Blob([JSON.stringify({ format: "kojachee-admin-backup", version: 2, exportedAt: new Date().toISOString(), settings, products: catalog, destinations: destinationCatalog }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "kojachee-admin-backup.json"; a.click(); URL.revokeObjectURL(url);
     setNotice("فایل پشتیبان تنظیمات دانلود شد.");
@@ -253,7 +255,8 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
       </div>
       <p className="admin-save-note">این ویرایشگر تغییرات متن، رنگ، تصویر، پنهان‌سازی و افزودن بلوک متنی را در تنظیمات مرکزی نگهداری می‌کند. برای انتشار روی همه دستگاه‌ها، ذخیره تنظیمات مرکزی را بزن.</p>
     </div>}
-\n    {section === "catalog" && <div className="admin-catalog">
+
+    {section === "catalog" && <div className="admin-catalog">
       <div className="admin-catalog-head"><div><h3>مدیریت محصولات فروشگاه</h3><p>افزودن، ویرایش و حذف کالاها؛ تغییرات فوراً در کاتالوگ همین مرورگر نمایش داده می‌شود.</p></div><button className="admin-action" onClick={() => { setEditingProductId(null); setDraftProduct({ name: "", category: "تجهیزات سفر", price: "0", tag: "جدید", image: "" }); }}>+ محصول جدید</button></div>
       <form className="admin-product-form" onSubmit={event => { event.preventDefault(); const price = Math.max(0, Math.round(Number(draftProduct.price))); if (!draftProduct.name.trim() || !draftProduct.image.trim() || !Number.isFinite(price)) { setNotice("نام، تصویر و قیمت معتبر را وارد کن."); return; } if (editingProductId !== null) onProductsChange(catalog.map(p => p.id === editingProductId ? { ...p, ...draftProduct, name: draftProduct.name.trim(), price } : p)); else onProductsChange([{ id: Math.max(0, ...catalog.map(p => p.id)) + 1, ...draftProduct, name: draftProduct.name.trim(), price }, ...catalog]); setEditingProductId(null); setDraftProduct({ name: "", category: "تجهیزات سفر", price: "0", tag: "جدید", image: "" }); setNotice("کاتالوگ در این مرورگر به‌روزرسانی شد."); }}>
         <label className="admin-field"><span>نام محصول</span><input value={draftProduct.name} onChange={e => setDraftProduct(v => ({...v,name:e.target.value}))} required/></label>
