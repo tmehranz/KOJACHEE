@@ -16,6 +16,7 @@ export type SiteSettings = {
   visualBlockPresets?: VisualBlockPreset[];
   visualPagePublishedAt?: Record<string, string>;
   visualPageRevisions?: Record<string, VisualPageRevision[]>;
+  visualPageSeo?: Record<string, { title: string; description: string; imageUrl?: string }>;
   visualPageTemplates?: VisualPageTemplate[];
   brandName: string; tagline: string; logoUrl: string; primaryColor: string; accentColor: string; pageBackground: string;
   heroEyebrow: string; heroTitle: string; heroDescription: string; heroButton: string;

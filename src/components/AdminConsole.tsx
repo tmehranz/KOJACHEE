@@ -10,7 +10,7 @@ const AdminOperations = lazy(() => import("./AdminOperations"));
 
 type AdminHistory = { past: Record<string, unknown>[]; future: Record<string, unknown>[] };
 const SETTINGS_GROUPS: Record<string, string[]> = {
-  visual: ["visualPageOverrides","visualBlockPresets","visualPagePublishedAt","visualPageRevisions","visualPageTemplates"],
+  visual: ["visualPageOverrides","visualBlockPresets","visualPagePublishedAt","visualPageRevisions","visualPageTemplates","visualPageSeo"],
   brand: ["brandName","tagline","logoUrl"],
   appearance: ["primaryColor","accentColor","pageBackground","luxuryBackground","luxuryPanel","luxuryText","headerTone","heroTone","cardTone","searchSurface","buttonTone","goldTone","borderTone","radiusScale","glowIntensity","backgroundTexture"],
   design: ["luxuryBackground","luxuryPanel","luxuryText","headerTone","heroTone","cardTone","searchSurface","buttonTone","goldTone","borderTone","forestTabTone","turquoiseTabTone","cherryTabTone","carbonTabTone","jadeTabTone","roseTabTone","goldTabTone","radiusScale","glowIntensity","backgroundTexture"],
@@ -144,8 +144,10 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
 
   const visualPageOptions = [["home","صفحه اصلی"],["tourism","گردشگری"],["map","نقشه ایران"],["store","فروشگاه"],["trips","سفر من"]] as const;
   const getPageOverrides = (page = visualPage) => settings.visualPageOverrides?.[page] || { elements: {}, blocks: [] };
+  const getPageSeo = (page = visualPage) => settings.visualPageSeo?.[page] || {title:"",description:"",imageUrl:""};
+  const updatePageSeo = (patch:Partial<{title:string;description:string;imageUrl:string}>) => onChange({...settings,visualPageSeo:{...(settings.visualPageSeo||{}),[visualPage]:{...getPageSeo(),...patch}}});
   const saveVisualPageDraft = () => {
-    try{localStorage.setItem("kojachee:visual-draft:"+visualPage,JSON.stringify(getPageOverrides()));setPreviewReloadKey(value=>value+1);setNotice("پیش‌نویس این صفحه فقط روی همین دستگاه ذخیره شد و هنوز برای کاربران منتشر نشده است.");}
+    try{localStorage.setItem("kojachee:visual-draft:"+visualPage,JSON.stringify(getPageOverrides()));localStorage.setItem("kojachee:visual-seo-draft:"+visualPage,JSON.stringify(getPageSeo()));setPreviewReloadKey(value=>value+1);setNotice("پیش‌نویس این صفحه فقط روی همین دستگاه ذخیره شد و هنوز برای کاربران منتشر نشده است.");}
     catch{setNotice("ذخیره پیش‌نویس انجام نشد؛ فضای ذخیره‌سازی مرورگر کافی نیست.");}
   };
   const loadVisualPageDraft = () => {
@@ -154,7 +156,8 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
       if(!raw){setNotice("برای این صفحه پیش‌نویس ذخیره‌شده‌ای وجود ندارد.");return;}
       const draft=JSON.parse(raw);
       if(!draft||typeof draft.elements!=="object"||!Array.isArray(draft.blocks)){setNotice("ساختار پیش‌نویس معتبر نیست.");return;}
-      onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:draft}});
+      let seo=getPageSeo();try{const seoRaw=localStorage.getItem("kojachee:visual-seo-draft:"+visualPage);if(seoRaw)seo=JSON.parse(seoRaw);}catch{/* Keep current page SEO. */}
+      onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:draft},visualPageSeo:{...(settings.visualPageSeo||{}),[visualPage]:seo}});
       setPreviewReloadKey(value=>value+1);setNotice("پیش‌نویس بازیابی شد؛ برای نمایش عمومی باید آن را منتشر کنی.");
     }catch{setNotice("خواندن پیش‌نویس ناموفق بود.");}
   };
@@ -193,8 +196,8 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
       const revisions={...(latest?.visualPageRevisions||{}),[visualPage]:[...(latest?.visualPageRevisions?.[visualPage]||[]),restored].slice(-10)};
       const merged={...defaultSettings,...(latest||{}),visualPageOverrides:{...(latest?.visualPageOverrides||{}),[visualPage]:revision.overrides},visualPagePublishedAt:{...(latest?.visualPagePublishedAt||{}),[visualPage]:now},visualPageRevisions:revisions} as SiteSettings;
       const saved=await savePublicSiteSettings(merged);
-      onChange({...settings,visualPageOverrides:saved.visualPageOverrides,visualPagePublishedAt:saved.visualPagePublishedAt,visualPageRevisions:saved.visualPageRevisions});
-      localStorage.removeItem("kojachee:visual-draft:"+visualPage);setPreviewReloadKey(value=>value+1);setNotice("نسخه انتخاب‌شده بازیابی و منتشر شد.");
+      onChange({...settings,visualPageOverrides:saved.visualPageOverrides,visualPagePublishedAt:saved.visualPagePublishedAt,visualPageRevisions:saved.visualPageRevisions,visualPageSeo:saved.visualPageSeo});
+      localStorage.removeItem("kojachee:visual-draft:"+visualPage);localStorage.removeItem("kojachee:visual-seo-draft:"+visualPage);setPreviewReloadKey(value=>value+1);setNotice("نسخه انتخاب‌شده بازیابی و منتشر شد.");
     }catch(error){setNotice("بازگردانی نسخه انجام نشد: "+(error instanceof Error?error.message:"خطای نامشخص"));}
     finally{setSavingSettings(false);}
   };
@@ -206,9 +209,9 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
       const publishedAt={...(latest?.visualPagePublishedAt||{}),[visualPage]:new Date().toISOString()};
       const revision:VisualPageRevision={id:"revision-"+Date.now(),publishedAt:publishedAt[visualPage],overrides:JSON.parse(JSON.stringify(getPageOverrides()))};
       const visualPageRevisions={...(latest?.visualPageRevisions||{}),[visualPage]:[...(latest?.visualPageRevisions?.[visualPage]||[]),revision].slice(-10)};
-      const merged={...defaultSettings,...(latest||{}),visualPageOverrides:{...(latest?.visualPageOverrides||{}),[visualPage]:getPageOverrides()},visualBlockPresets:settings.visualBlockPresets??latest?.visualBlockPresets??[],visualPagePublishedAt:publishedAt,visualPageRevisions} as SiteSettings;
+      const merged={...defaultSettings,...(latest||{}),visualPageOverrides:{...(latest?.visualPageOverrides||{}),[visualPage]:getPageOverrides()},visualBlockPresets:settings.visualBlockPresets??latest?.visualBlockPresets??[],visualPagePublishedAt:publishedAt,visualPageRevisions,visualPageSeo:{...(latest?.visualPageSeo||{}),[visualPage]:getPageSeo()}} as SiteSettings;
       const saved=await savePublicSiteSettings(merged);
-      onChange({...settings,visualPageOverrides:saved.visualPageOverrides,visualBlockPresets:saved.visualBlockPresets,visualPagePublishedAt:saved.visualPagePublishedAt,visualPageRevisions:saved.visualPageRevisions});
+      onChange({...settings,visualPageOverrides:saved.visualPageOverrides,visualBlockPresets:saved.visualBlockPresets,visualPagePublishedAt:saved.visualPagePublishedAt,visualPageRevisions:saved.visualPageRevisions,visualPageSeo:saved.visualPageSeo});
       localStorage.removeItem("kojachee:visual-draft:"+visualPage);setPreviewReloadKey(value=>value+1);
       setNotice("صفحه «"+(visualPageOptions.find(([id])=>id===visualPage)?.[1]||visualPage)+"» در پایگاه داده مرکزی منتشر شد.");
     }catch(error){setNotice("انتشار صفحه انجام نشد: "+(error instanceof Error?error.message:"خطای نامشخص"));}
@@ -457,6 +460,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
 
     {section === "visual" && <div className="admin-visual-editor">
       <div className="admin-settings-intro"><h3>ویرایشگر زنده و بصری کجاچی</h3><p>صفحه را انتخاب کن، سپس روی متن، تصویر یا بخشی از پیش‌نمایش کلیک کن. تغییرات را همین‌جا ببین و در پایان از «ذخیره تنظیمات مرکزی» منتشر کن.</p></div>
+      <div className="admin-visual-seo-panel"><b>سئوی اختصاصی این صفحه</b><label>عنوان صفحه<input value={getPageSeo().title} maxLength={70} onChange={e=>updatePageSeo({title:e.target.value})} placeholder="عنوان مناسب برای گوگل"/></label><label>توضیحات متا<textarea rows={2} maxLength={180} value={getPageSeo().description} onChange={e=>updatePageSeo({description:e.target.value})} placeholder="توضیح کوتاه و دقیق صفحه برای نتایج جست‌وجو"/></label><label>تصویر اشتراک‌گذاری (Open Graph)<input value={getPageSeo().imageUrl||""} onChange={e=>updatePageSeo({imageUrl:e.target.value})} placeholder="https://…"/></label><small>{getPageSeo().title.length}/۷۰ · {getPageSeo().description.length}/۱۸۰ نویسه</small></div>
       <div className="admin-visual-publish-toolbar"><span>آخرین انتشار: {settings.visualPagePublishedAt?.[visualPage]?new Date(settings.visualPagePublishedAt[visualPage]).toLocaleString("fa-IR"):"هنوز ثبت نشده"}</span><button type="button" className="admin-secondary" onClick={saveVisualPageDraft}>ذخیره پیش‌نویس</button><button type="button" className="admin-secondary" onClick={loadVisualPageDraft}>بازیابی پیش‌نویس</button><button type="button" className="admin-action" disabled={savingSettings} onClick={publishVisualPage}>{savingSettings?"در حال انتشار…":"انتشار همین صفحه"}</button></div>
       <div className="admin-visual-templates"><div><b>قالب‌های آماده صفحه ({settings.visualPageTemplates?.length||0})</b><button type="button" className="admin-secondary" onClick={saveVisualPageTemplate}>ذخیره صفحه به‌عنوان قالب</button></div>{!(settings.visualPageTemplates||[]).length?<small>از صفحه‌های تنظیم‌شده قالب بساز تا برای صفحه‌های دیگر هم استفاده کنی.</small>:(settings.visualPageTemplates||[]).map(template=><article key={template.id}><span>{template.name}</span><small>ساخته‌شده از: {visualPageOptions.find(([id])=>id===template.sourcePage)?.[1]||template.sourcePage}</small><div><button type="button" className="admin-secondary" onClick={()=>applyVisualPageTemplate(template)}>اعمال به این صفحه (پیش‌نویس)</button><button type="button" className="admin-secondary danger" onClick={()=>removeVisualPageTemplate(template.id)}>حذف قالب</button></div></article>)}</div>
       <div className="admin-visual-revisions"><b>تاریخچه نسخه‌های منتشرشده ({settings.visualPageRevisions?.[visualPage]?.length||0})</b>{!(settings.visualPageRevisions?.[visualPage]||[]).length?<small>پس از اولین انتشار، نسخه‌های قابل بازگردانی این صفحه در اینجا ثبت می‌شوند.</small>:(settings.visualPageRevisions?.[visualPage]||[]).slice().reverse().map(revision=><article key={revision.id}><span>{new Date(revision.publishedAt).toLocaleString("fa-IR")}</span><small>{revision.restoredFrom?"نسخه بازیابی‌شده":revision.id.slice(-6)}</small><div><button type="button" className="admin-secondary" onClick={()=>restoreVisualRevision(revision,false)}>بازیابی به پیش‌نویس</button><button type="button" className="admin-secondary danger" onClick={()=>restoreVisualRevision(revision,true)}>بازگردانی و انتشار</button></div></article>)}</div>

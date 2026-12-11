@@ -504,6 +504,27 @@ export default function App() {
     apply(); const observer=new MutationObserver(apply); observer.observe(root,{childList:true,subtree:true});
     return ()=>observer.disconnect();
   },[tab,siteSettings.visualPageOverrides]);
+  useEffect(() => {
+    if(tab==="management"||publicPage)return;
+    const params=new URLSearchParams(window.location.search);
+    let pageSeo=siteSettings.visualPageSeo?.[tab];
+    if(params.get("visualEditorPreview")==="1"){
+      try{const raw=localStorage.getItem("kojachee:visual-seo-draft:"+tab);if(raw)pageSeo=JSON.parse(raw);}catch{/* Use published SEO values. */}
+    }
+    const title=pageSeo?.title||siteSettings.seoTitle||siteSettings.brandName;
+    const description=pageSeo?.description||siteSettings.seoDescription||"";
+    document.title=title;
+    const setMeta=(selector:string,attribute:"name"|"property",key:string,value:string)=>{
+      let node=document.querySelector<HTMLMetaElement>(selector);
+      if(!node){node=document.createElement("meta");node.setAttribute(attribute,key);document.head.appendChild(node);}
+      node.content=value;
+    };
+    setMeta('meta[name="description"]',"name","description",description);
+    setMeta('meta[property="og:title"]',"property","og:title",title);
+    setMeta('meta[property="og:description"]',"property","og:description",description);
+    setMeta('meta[name="twitter:card"]',"name","twitter:card","summary_large_image");
+    if(pageSeo?.imageUrl&&safePageUrl(pageSeo.imageUrl)){setMeta('meta[property="og:image"]',"property","og:image",safePageUrl(pageSeo.imageUrl)||"");setMeta('meta[name="twitter:image"]',"name","twitter:image",safePageUrl(pageSeo.imageUrl)||"");}
+  },[tab,publicPage,siteSettings.visualPageSeo,siteSettings.seoTitle,siteSettings.seoDescription,siteSettings.brandName]);
   useEffect(() => { persist("siteSettings", siteSettings); document.documentElement.style.setProperty("--green", siteSettings.heroTone || siteSettings.primaryColor); document.documentElement.style.setProperty("--gold", siteSettings.goldTone || siteSettings.accentColor); document.documentElement.style.setProperty("--cream", siteSettings.luxuryBackground || siteSettings.pageBackground); document.body.style.backgroundColor = siteSettings.luxuryBackground || siteSettings.pageBackground; document.title = publicPage ? (publicPage.seo_title || (publicPage.title + " | " + siteSettings.brandName)) : (siteSettings.seoTitle || defaultSiteSettings.seoTitle); const descriptionMeta = document.querySelector<HTMLMetaElement>('meta[name="description"]') ?? document.createElement("meta"); if (!descriptionMeta.isConnected) { descriptionMeta.name = "description"; document.head.appendChild(descriptionMeta); } descriptionMeta.content = publicPage ? (publicPage.seo_description || publicPage.summary || "") : (siteSettings.seoDescription || defaultSiteSettings.seoDescription); }, [siteSettings, publicPage]);
 
   useEffect(() => { persist("cart", cart); }, [cart]);
