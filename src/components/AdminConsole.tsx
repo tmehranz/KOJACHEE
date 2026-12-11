@@ -211,7 +211,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
       const visualPageRevisions={...(latest?.visualPageRevisions||{}),[visualPage]:[...(latest?.visualPageRevisions?.[visualPage]||[]),revision].slice(-10)};
       const merged={...defaultSettings,...(latest||{}),visualPageOverrides:{...(latest?.visualPageOverrides||{}),[visualPage]:getPageOverrides()},visualBlockPresets:settings.visualBlockPresets??latest?.visualBlockPresets??[],visualPagePublishedAt:publishedAt,visualPageRevisions,visualPageSeo:{...(latest?.visualPageSeo||{}),[visualPage]:getPageSeo()}} as SiteSettings;
       const saved=await savePublicSiteSettings(merged);
-      onChange({...settings,visualPageOverrides:saved.visualPageOverrides,visualBlockPresets:saved.visualBlockPresets,visualPagePublishedAt:saved.visualPagePublishedAt,visualPageRevisions:saved.visualPageRevisions});
+      onChange({...settings,visualPageOverrides:saved.visualPageOverrides,visualBlockPresets:saved.visualBlockPresets,visualPagePublishedAt:saved.visualPagePublishedAt,visualPageRevisions:saved.visualPageRevisions,visualPageSeo:saved.visualPageSeo});
       localStorage.removeItem("kojachee:visual-draft:"+visualPage);setPreviewReloadKey(value=>value+1);
       setNotice("صفحه «"+(visualPageOptions.find(([id])=>id===visualPage)?.[1]||visualPage)+"» در پایگاه داده مرکزی منتشر شد.");
     }catch(error){setNotice("انتشار صفحه انجام نشد: "+(error instanceof Error?error.message:"خطای نامشخص"));}
