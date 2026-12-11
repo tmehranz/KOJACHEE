@@ -75,7 +75,8 @@ function applyVisualOverrides(root: HTMLElement, page: string, overrides: SiteSe
     try{const anchor=root.querySelector(block.after);if(!anchor?.parentElement)continue;const section=document.createElement("section");section.dataset.kojacheeCustomBlock=block.id;section.textContent=block.text;section.style.cssText="padding:18px;margin:12px 0;border-radius:16px;line-height:2;color:"+(block.color||"#293b31")+";background:"+(block.backgroundColor||"#fffaf1");anchor.insertAdjacentElement("afterend",section);}catch{/* Ignore obsolete anchors. */}
   }
 }
-\nfunction normalizeSiteSettings(input: Partial<SiteSettings> = {}): SiteSettings {
+
+function normalizeSiteSettings(input: Partial<SiteSettings> = {}): SiteSettings {
   const merged = { ...defaultSiteSettings, ...input };
   const legacyDefaults: Record<string, string> = {
     primaryColor: "#173b2c", accentColor: "#e0bd72", pageBackground: "#080d0c",
