@@ -77,7 +77,9 @@ test("admin authentication and role checks handle rejected network requests with
   const sessionLoad = gate.slice(gate.indexOf("supabase.auth.getSession()"), gate.indexOf("const { data: listener }"));
   const roleCheck = gate.slice(gate.indexOf('supabase.from("profiles")'), gate.indexOf("const signIn ="));
   assert.match(sessionLoad, /\.catch\(error\s*=>/);
-  assert.match(roleCheck, /\.catch\(error\s*=>/);
+  assert.match(roleCheck, /try\s*\{/);
+  assert.match(roleCheck, /catch\s*\(error\)/);
+  assert.match(roleCheck, /abortSignal\(AbortSignal\.timeout\(8000\)\)/);
   for (const [start, end] of [
     ["const signIn =", "const recover ="],
     ["const recover =", "const signOut ="],
