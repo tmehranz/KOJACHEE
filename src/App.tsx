@@ -70,13 +70,14 @@ function applyVisualOverrides(root: HTMLElement, page: string, overrides: SiteSe
       if(patch.text!==undefined){const node=Array.from(element.childNodes).find(item=>item.nodeType===Node.TEXT_NODE);if(node)node.textContent=patch.text;else element.insertBefore(document.createTextNode(patch.text),element.firstChild);}
     } catch { /* Ignore stale selectors after a page redesign. */ }
   }
+  const insertionCursors = new Map<string, Element>();
   for(const block of pageData.blocks||[]){
     if(root.querySelector('[data-kojachee-custom-block="'+block.id+'"]'))continue;
-    try{const anchor=root.querySelector(block.after);if(!anchor?.parentElement)continue;const section=document.createElement("section");section.dataset.kojacheeCustomBlock=block.id;section.style.cssText="padding:18px;margin:12px 0;border-radius:16px;line-height:2;color:"+(block.color||"#293b31")+";background:"+(block.backgroundColor||"#fffaf1");
+    try{const anchor=insertionCursors.get(block.after)||root.querySelector(block.after);if(!anchor?.parentElement)continue;const section=document.createElement("section");section.dataset.kojacheeCustomBlock=block.id;section.style.cssText="padding:18px;margin:12px 0;border-radius:16px;line-height:2;color:"+(block.color||"#293b31")+";background:"+(block.backgroundColor||"#fffaf1");
       if(block.type==="image"&&block.imageUrl){const img=document.createElement("img");img.src=safePageUrl(block.imageUrl)||"";img.alt=block.text;img.loading="lazy";img.style.cssText="display:block;width:100%;max-height:360px;object-fit:cover;border-radius:12px";section.append(img);}
       else if(block.type==="button"){const link=document.createElement("a");link.textContent=block.buttonLabel||block.text;link.href=safePageUrl(block.href)||"#";link.style.cssText="display:inline-flex;padding:10px 18px;border-radius:999px;background:#285b43;color:#fffaf1;text-decoration:none";section.append(link);}
       else {if(block.type==="card"&&block.imageUrl){const img=document.createElement("img");img.src=safePageUrl(block.imageUrl)||"";img.alt=block.title||block.text;img.loading="lazy";img.style.cssText="display:block;width:100%;max-height:260px;object-fit:cover;border-radius:12px;margin-bottom:12px";section.append(img);}if(block.title){const heading=document.createElement("h3");heading.textContent=block.title;section.append(heading);}const body=document.createElement("p");body.textContent=block.type==="image"?block.text:(block.description||block.text);section.append(body);}
-      anchor.insertAdjacentElement("afterend",section);}catch{/* Ignore obsolete anchors. */}
+      anchor.insertAdjacentElement("afterend",section);insertionCursors.set(block.after,section);}catch{/* Ignore obsolete anchors. */}
   }
 }
 
