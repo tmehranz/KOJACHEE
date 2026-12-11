@@ -238,6 +238,17 @@ test("visual editor runs a pre-publication quality gate", async () => {
   assert.match(styles, /admin-visual-preflight/);
 });
 
+test("visual editor supports image focal-position controls", async () => {
+  const admin = await read("../src/components/AdminConsole.tsx");
+  const app = await read("../src/App.tsx");
+  const data = await read("../src/lib/adminData.ts");
+  assert.match(admin, /جایگاه کانونی تصویر/);
+  assert.match(admin, /imagePosition:e\.target\.value/);
+  assert.match(app, /patch\.imagePosition/);
+  assert.match(app, /block\.imagePosition\|\|"center"/);
+  assert.match(data, /imagePosition\?: string/);
+});
+
 test("visual editor supports page-specific SEO and social metadata", async () => {
   const admin = await read("../src/components/AdminConsole.tsx");
   const app = await read("../src/App.tsx");
