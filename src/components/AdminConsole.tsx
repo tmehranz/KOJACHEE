@@ -9,7 +9,7 @@ const AdminOperations = lazy(() => import("./AdminOperations"));
 
 type AdminHistory = { past: Record<string, unknown>[]; future: Record<string, unknown>[] };
 const SETTINGS_GROUPS: Record<string, string[]> = {
-  brand: ["brandName","tagline","logoUrl"],
+  visual: ["visualPageOverrides"],\n  brand: ["brandName","tagline","logoUrl"],
   appearance: ["primaryColor","accentColor","pageBackground","luxuryBackground","luxuryPanel","luxuryText","headerTone","heroTone","cardTone","searchSurface","buttonTone","goldTone","borderTone","radiusScale","glowIntensity","backgroundTexture"],
   design: ["luxuryBackground","luxuryPanel","luxuryText","headerTone","heroTone","cardTone","searchSurface","buttonTone","goldTone","borderTone","forestTabTone","turquoiseTabTone","cherryTabTone","carbonTabTone","jadeTabTone","roseTabTone","goldTabTone","radiusScale","glowIntensity","backgroundTexture"],
   motion: ["motionEnabled","motionPage","motionScroll","motionHover","motionButtons","motionModals","motionSpeed"],
