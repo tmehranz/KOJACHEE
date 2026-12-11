@@ -15,9 +15,9 @@ test("admin unified search spans products, destinations and content pages", () =
 });
 
 test("unified admin search normalizes Persian and Arabic letter variants and Persian digits", () => {
-  assert.match(admin, /replace\(\/[يى]\/g,"ی"\)/);
+  assert.match(admin, /replace\(\/\\[يى\\]\/g,"ی"\)/);
   assert.match(admin, /replace\(\/ك\/g,"ک"\)/);
-  assert.match(admin, /replace\(\/[۰-۹]\/g/);
+  assert.match(admin, /replace\(\/\\[۰-۹\\]\/g/);
   assert.match(admin, /replace\(\/\\s\+\/g," "\)/);
 });
 
