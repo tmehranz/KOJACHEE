@@ -139,6 +139,15 @@ test("visual page editor can edit and delete custom content blocks and restore h
   assert.match(admin, /blocks:current\.blocks\.filter\(block=>block\.id!==blockId\)/);
 });
 
+test("visual editor supports reordering custom content blocks", async () => {
+  const admin = await read("../src/components/AdminConsole.tsx");
+  const app = await read("../src/App.tsx");
+  assert.match(admin, /const moveVisualBlock =/);
+  assert.match(admin, /انتقال محتوا به بالا/);
+  assert.match(admin, /انتقال محتوا به پایین/);
+  assert.match(app, /insertionCursors/);
+});
+
 test("visual editor supports image, button and card content blocks", async () => {
   const admin = await read("../src/components/AdminConsole.tsx");
   const app = await read("../src/App.tsx");
