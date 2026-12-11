@@ -9,10 +9,10 @@ test("password recovery and sign-out always release the busy state after network
   const reset = account.slice(account.indexOf("const resetPassword="), account.indexOf("const logout="));
   const logout = account.slice(account.indexOf("const logout="), account.indexOf("const cancelOrder="));
   assert.match(reset, /try\s*\{/);
-  assert.match(reset, /catch\(error\)/);
+  assert.match(reset, /catch\s*\(error\)/);
   assert.match(reset, /finally\s*\{setBusy\(false\);\}/);
   assert.match(logout, /try\s*\{/);
-  assert.match(logout, /catch\(error\)/);
+  assert.match(logout, /catch\s*\(error\)/);
   assert.match(logout, /finally\s*\{setBusy\(false\);\}/);
 });
 
@@ -69,4 +69,27 @@ test("external Persian font stylesheet cannot block initial page rendering", asy
   const html = await read("../index.html");
   assert.match(html, /rel="stylesheet" media="print" onload="this\.media='all'"/);
   assert.match(html, /<noscript>/);
+});
+
+
+test("admin authentication and role checks handle rejected network requests without leaving loading or busy states", async () => {
+  const gate = await read("../src/components/AdminAuthGate.tsx");
+  const sessionLoad = gate.slice(gate.indexOf("supabase.auth.getSession()"), gate.indexOf("const { data: listener }"));
+  const roleCheck = gate.slice(gate.indexOf("void (async () =>"), gate.indexOf("const signIn ="));
+  assert.match(sessionLoad, /\.catch\(error\s*=>/);
+  assert.match(roleCheck, /try\s*\{/);
+  assert.match(roleCheck, /catch\s*\(error\)/);
+  assert.match(roleCheck, /abortSignal\(AbortSignal\.timeout\(8000\)\)/);
+  for (const [start, end] of [
+    ["const signIn =", "const recover ="],
+    ["const recover =", "const signOut ="],
+    ["const signOut =", "const updatePassword ="],
+    ["const updatePassword =", "if (!isSupabaseConfigured"]
+  ]) {
+    const action = gate.slice(gate.indexOf(start), gate.indexOf(end));
+    assert.match(action, /try\s*\{/);
+    assert.ok(action.includes("catch (error)"));
+    assert.match(action, /finally\s*\{/);
+    assert.match(action, /setBusy\(false\)/);
+  }
 });
