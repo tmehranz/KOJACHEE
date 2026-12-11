@@ -86,7 +86,7 @@ test("admin authentication and role checks handle rejected network requests with
   ]) {
     const action = gate.slice(gate.indexOf(start), gate.indexOf(end));
     assert.match(action, /try\s*\{/);
-    assert.match(action, /catch\\s*\\(error\\)/);
+    assert.ok(action.includes("catch (error)"));
     assert.match(action, /finally\s*\{/);
     assert.match(action, /setBusy\(false\)/);
   }
