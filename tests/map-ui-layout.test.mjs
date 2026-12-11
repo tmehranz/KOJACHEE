@@ -7,7 +7,7 @@ const styles = await readFile(new URL("../src/styles.css", import.meta.url), "ut
 const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
 
 test("map exposes search, Iran/world switch and core map tools", () => {
-  assert.match(component, /className="kojachee-map-search"/);
+  assert.match(component, /className="kojachee-map-search(?:\\s|")/);
   assert.match(component, /نقشه ایران/);
   assert.match(component, /نقشه جهان/);
   assert.match(component, /به‌روزرسانی داده‌ها/);
