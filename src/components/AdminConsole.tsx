@@ -272,7 +272,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     const block: VisualContentBlock={id:"visual-"+Date.now(),after:visualSelection.selector,type:newBlockType,text:newBlockText.trim(),title:newBlockText.trim(),description:"",buttonLabel:"بیشتر بدانید",href:"/tourism",color:"#293b31",backgroundColor:"#fffaf1"};
     const current=getPageOverrides(); onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:{...current,blocks:[...current.blocks,block]}}});
     const doc=visualFrame.current?.contentDocument; const anchor=doc?.querySelector(block.after);
-    if(anchor?.parentElement){const section=doc.createElement("section");section.dataset.kojacheeCustomBlock=block.id;section.textContent=block.text;section.style.cssText="padding:18px;margin:12px 0;border-radius:16px;line-height:2;color:"+block.color+";background:"+block.backgroundColor;anchor.insertAdjacentElement("afterend",section);}
+    if(doc&&anchor?.parentElement){const section=doc.createElement("section");section.dataset.kojacheeCustomBlock=block.id;section.textContent=block.text;section.style.cssText="padding:18px;margin:12px 0;border-radius:16px;line-height:2;color:"+block.color+";background:"+block.backgroundColor;anchor.insertAdjacentElement("afterend",section);}
     setNewBlockText(""); setNotice("بخش جدید به پیش‌نمایش اضافه شد؛ برای انتشار، تنظیمات مرکزی را ذخیره کن.");
   };
   const updateVisualBlock = (blockId: string, patch: Partial<VisualContentBlock>) => {
@@ -377,7 +377,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     const current=getPageOverrides();
     onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:{...current,blocks:[...current.blocks,block]}}});
     const doc=visualFrame.current?.contentDocument;const anchor=doc?.querySelector(block.after);
-    if(anchor?.parentElement){const section=doc.createElement("section");section.dataset.kojacheeCustomBlock=block.id;section.style.cssText="padding:18px;margin:12px 0;border-radius:16px;line-height:2;color:"+(block.color||"#293b31")+";background:"+(block.backgroundColor||"#fffaf1");
+    if(doc&&anchor?.parentElement){const section=doc.createElement("section");section.dataset.kojacheeCustomBlock=block.id;section.style.cssText="padding:18px;margin:12px 0;border-radius:16px;line-height:2;color:"+(block.color||"#293b31")+";background:"+(block.backgroundColor||"#fffaf1");
       if(block.type==="image"&&block.imageUrl){const img=doc.createElement("img");img.src=isSafeVisualImage(block.imageUrl)?block.imageUrl:"";img.alt=block.imageAlt||block.text;img.style.cssText="width:100%;max-height:300px;object-fit:cover;border-radius:12px";section.append(img);}
       else if(block.type==="button"){const link=doc.createElement("a");link.textContent=block.buttonLabel||block.text;link.href=isSafeVisualLink(block.href||"")?block.href||"": "#";section.append(link);}
       else{if(block.type==="card"&&block.imageUrl){const img=doc.createElement("img");img.src=isSafeVisualImage(block.imageUrl)?block.imageUrl:"";img.alt=block.imageAlt||block.title||block.text;img.style.cssText="width:100%;max-height:240px;object-fit:cover;border-radius:12px";section.append(img);}if(block.title){const h=doc.createElement("h3");h.textContent=block.title;section.append(h);}const p=doc.createElement("p");p.textContent=block.description||block.text;section.append(p);}
