@@ -41,3 +41,49 @@ test("validates route input coordinates and waypoint count", () => {
   assert.equal(validateRoutePoints([{ lat: 0, lon: 0 }]), null);
   assert.equal(validateRoutePoints(Array.from({ length: 21 }, () => ({ lat: 0, lon: 0 }))), null);
 });
+
+
+import { buildPublicRouteFallbackUrl } from "../src/lib/map-routing.ts";
+
+test("public route fallback selects a real walking profile instead of a car profile", () => {
+  const url = buildPublicRouteFallbackUrl("pedestrian", [
+    { lat: 35.6892, lon: 51.3890 }, { lat: 34.6416, lon: 50.8746 },
+  ]);
+  assert.ok(url);
+  assert.match(url, /^https:\/\/routing\.openstreetmap\.de\/routed-foot\/route\/v1\/driving\//);
+  assert.match(url, /alternatives=false/);
+});
+
+test("public route fallback selects the cycling profile and preserves intermediate stops", () => {
+  const url = buildPublicRouteFallbackUrl("bicycle", [
+    { lat: 35.6892, lon: 51.3890 }, { lat: 35.2, lon: 51.1 }, { lat: 34.6416, lon: 50.8746 },
+  ]);
+  assert.ok(url);
+  assert.match(url, /routed-bike\/route\/v1\/driving\//);
+  assert.equal((url.match(/;/g) || []).length, 2);
+});
+
+test("car fallback keeps its established endpoint and supports alternatives", () => {
+  const url = buildPublicRouteFallbackUrl("auto", [
+    { lat: 35.6892, lon: 51.3890 }, { lat: 34.6416, lon: 50.8746 },
+  ], true);
+  assert.ok(url);
+  assert.match(url, /^https:\/\/router\.project-osrm\.org\/route\/v1\/driving\//);
+  assert.match(url, /alternatives=true/);
+});
+
+test("public route fallback rejects malformed points", () => {
+  assert.equal(buildPublicRouteFallbackUrl("pedestrian", [{ lat: 95, lon: 0 }, { lat: 0, lon: 0 }]), null);
+});
+
+test("route recalculation clears old route geometry and alternatives before starting a new request", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/components/MapExplorer.tsx", import.meta.url), "utf8");
+  const start = source.indexOf("const calculateRoute=async");
+  const end = source.indexOf("const optimizeRouteStops=async", start);
+  const body = source.slice(start, end);
+  const reset = body.indexOf("setRouteInfo(null);setRouteAlternatives([]);setSelectedRouteAlternative(0);setRouteCoordinates([]);");
+  assert.ok(reset >= 0);
+  assert.ok(reset < body.indexOf("setRouteLoading(true)"));
+  assert.ok(body.includes('setData({type:"FeatureCollection",features:[]})'));
+});
