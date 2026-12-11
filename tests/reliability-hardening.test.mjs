@@ -139,6 +139,16 @@ test("visual page editor can edit and delete custom content blocks and restore h
   assert.match(admin, /blocks:current\.blocks\.filter\(block=>block\.id!==blockId\)/);
 });
 
+test("visual editor validates links and supports local image upload for custom blocks", async () => {
+  const admin = await read("../src/components/AdminConsole.tsx");
+  const app = await read("../src/App.tsx");
+  assert.match(admin, /const uploadVisualBlockImage =/);
+  assert.match(admin, /file\.size>900000/);
+  assert.match(admin, /const isSafeVisualLink =/);
+  assert.match(admin, /aria-invalid=\{Boolean\(block\.href\)/);
+  assert.match(app, /link\.href=safePageUrl\(current\.href\)\|\|"#"/);
+});
+
 test("visual editor supports reordering custom content blocks", async () => {
   const admin = await read("../src/components/AdminConsole.tsx");
   const app = await read("../src/App.tsx");
