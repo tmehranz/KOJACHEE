@@ -190,6 +190,23 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     const current=getPageOverrides(); onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:{...current,blocks:[...current.blocks,block]}}});
     setNewBlockText(""); setNotice("بخش جدید به پیش‌نمایش اضافه شد؛ برای انتشار، تنظیمات مرکزی را ذخیره کن.");
   };
+  const updateVisualBlock = (blockId: string, patch: Partial<VisualContentBlock>) => {
+    const current=getPageOverrides();
+    const blocks=current.blocks.map(block=>block.id===blockId?{...block,...patch}:block);
+    onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:{...current,blocks}}});
+    const preview=visualFrame.current?.contentDocument?.querySelector('[data-kojachee-custom-block="'+blockId+'"]') as HTMLElement|null;
+    if(preview){
+      if(patch.text!==undefined)preview.textContent=patch.text;
+      if(patch.color)preview.style.color=patch.color;
+      if(patch.backgroundColor)preview.style.backgroundColor=patch.backgroundColor;
+    }
+  };
+  const removeVisualBlock = (blockId: string) => {
+    const current=getPageOverrides();
+    onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:{...current,blocks:current.blocks.filter(block=>block.id!==blockId)}}});
+    visualFrame.current?.contentDocument?.querySelector('[data-kojachee-custom-block="'+blockId+'"]')?.remove();
+    setNotice("بلوک محتوایی از صفحه حذف شد؛ برای ثبت نهایی، تنظیمات مرکزی را ذخیره کن.");
+  };
   const uploadVisualImage = () => {
     const input=document.createElement("input");input.type="file";input.accept="image/png,image/jpeg,image/webp";
     input.onchange=()=>{const file=input.files?.[0];if(!file)return;if(file.size>900000){setNotice("تصویر باید کمتر از ۹۰۰ کیلوبایت باشد.");return;}const reader=new FileReader();reader.onload=()=>{if(typeof reader.result==="string")updateVisualElement({imageUrl:reader.result});};reader.readAsDataURL(file);};input.click();
@@ -252,7 +269,14 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
             <button type="button" className="admin-secondary" onClick={uploadVisualImage}>بارگذاری تصویر از دستگاه</button>
             <button type="button" className="admin-secondary danger" onClick={()=>updateVisualElement({hidden:true})}>حذف / پنهان‌کردن این بخش</button>
           </>}
+          {visualSelection && getPageOverrides().elements[visualSelection.selector]?.hidden && <button type="button" className="admin-secondary" onClick={()=>updateVisualElement({hidden:false})}>نمایش مجدد این بخش</button>}
           <div className="admin-visual-add-block"><b>افزودن محتوای جدید</b><textarea rows={2} value={newBlockText} onChange={e=>setNewBlockText(e.target.value)} placeholder="متن بخش جدید…"/><button type="button" className="admin-action" disabled={!visualSelection||!newBlockText.trim()} onClick={addVisualBlock}>افزودن زیر بخش انتخاب‌شده</button></div>
+          <div className="admin-visual-block-list"><b>محتوای اضافه‌شده در این صفحه ({getPageOverrides().blocks.length})</b>
+            {getPageOverrides().blocks.length===0 ? <small>هنوز محتوای سفارشی اضافه نشده است.</small> : getPageOverrides().blocks.map(block=><article key={block.id}>
+              <textarea rows={3} aria-label="ویرایش متن بلوک" value={block.text} onChange={e=>updateVisualBlock(block.id,{text:e.target.value})}/>
+              <div><button type="button" className="admin-secondary danger" onClick={()=>removeVisualBlock(block.id)}>حذف این محتوا</button></div>
+            </article>)}
+          </div>
         </aside>
       </div>
       <p className="admin-save-note">این ویرایشگر تغییرات متن، رنگ، تصویر، پنهان‌سازی و افزودن بلوک متنی را در تنظیمات مرکزی نگهداری می‌کند. برای انتشار روی همه دستگاه‌ها، ذخیره تنظیمات مرکزی را بزن.</p>
