@@ -116,3 +116,15 @@ test("public map defaults to restrained near-white cartography and never applies
   assert.match(map, /const resolvedBaseStyle=baseStyle==="dark"\?"positron":baseStyle/);
   assert.match(styles, /\.kojachee-map-app \.kojachee-map-canvas-wrap\{\s*background:#fffdf8!important/);
 });
+
+
+test("the map's cream-and-forest control language is applied consistently across the app", async () => {
+  const styles = await read("../src/styles.css");
+  assert.match(styles, /--control-surface:#e9e2d4/);
+  assert.match(styles, /--control-border:#c9b99d/);
+  assert.match(styles, /--control-active:#285b43/);
+  assert.match(styles, /\.app button:not\(\.productvisual\).*background:var\(--control-surface\)!important/s);
+  assert.match(styles, /\.app button\.selected.*linear-gradient\(145deg,var\(--control-active\),var\(--control-active-deep\)\)/s);
+  assert.match(styles, /\.app \.desktop-nav button.*linear-gradient\(145deg,#2c6549,#1c4935\)/s);
+  assert.match(styles, /\.app button\.primary.*linear-gradient\(145deg,#2e674b,#1d4935\)/s);
+});
