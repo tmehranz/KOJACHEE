@@ -46,7 +46,7 @@ export type SiteSettings = {
   homePlannerEyebrow: string; homePlannerTitle: string; homePlannerDescription: string; homePlannerButton: string; homePlannerButtonTarget: "tourism" | "map" | "store" | "trips";
   tourismIntro: string; mapIntro: string; storeIntro: string; heroImageUrl: string; homeShopImageUrl: string;
   luxuryBackground?: string; luxuryPanel?: string; luxuryText?: string; searchSurface?: string; goldTone?: string; borderTone?: string;
-  headerTone?: string; heroTone?: string; buttonTone?: string; cardTone?: string; radiusScale?: number; glowIntensity?: number; backgroundTexture?: boolean;
+  headerTone?: string; heroTone?: string; heroTextColor?: string; heroBackgroundImageUrl?: string; buttonTone?: string; cardTone?: string; radiusScale?: number; glowIntensity?: number; backgroundTexture?: boolean;
   forestTabTone?: string; turquoiseTabTone?: string; cherryTabTone?: string; carbonTabTone?: string; jadeTabTone?: string; roseTabTone?: string; goldTabTone?: string;
   motionEnabled?: boolean; motionPage?: boolean; motionScroll?: boolean; motionHover?: boolean; motionButtons?: boolean; motionModals?: boolean; motionSpeed?: number;
 };
