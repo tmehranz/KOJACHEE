@@ -210,11 +210,11 @@ test("scheduled announcement supports a validated optional call-to-action", asyn
   const data = await read("../src/lib/adminData.ts");
   assert.match(admin, /عنوان دکمه اختیاری/);
   assert.match(admin, /announcementLinkLabel/);
-  assert.match(admin, /safeContentUrl\\(settingsDraft\\.announcementLink\\)/);
-  assert.match(app, /siteSettings\\.announcementLink&&siteSettings\\.announcementLinkLabel/);
-  assert.match(app, /safePageUrl\\(siteSettings\\.announcementLink\\)/);
-  assert.match(data, /announcementLink\\?: string/);
-  assert.match(data, /announcementLinkLabel\\.length > 40/);
+  assert.match(admin, /safeContentUrl\(settingsDraft\.announcementLink\)/);
+  assert.match(app, /siteSettings\.announcementLink&&siteSettings\.announcementLinkLabel/);
+  assert.match(app, /safePageUrl\(siteSettings\.announcementLink\)/);
+  assert.match(data, /announcementLink\?: string/);
+  assert.match(data, /announcementLinkLabel\.length > 40/);
 });
 
 test("custom navigation links can be grouped into accessible nested menus", async () => {
