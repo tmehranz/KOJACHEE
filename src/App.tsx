@@ -934,7 +934,7 @@ export default function App() {
         {siteSettings.contactPhone && <a href={"tel:"+siteSettings.contactPhone}>تماس با ما</a>}
         {siteSettings.whatsapp && <a href={"https://wa.me/"+siteSettings.whatsapp.replace(/\D/g,"")} target="_blank" rel="noopener noreferrer">واتساپ</a>}
         {siteSettings.supportEmail && <a href={"mailto:"+siteSettings.supportEmail}>ایمیل پشتیبانی</a>}
-        {siteSettings.instagramUrl && <a href={siteSettings.instagramUrl} target="_blank" rel="noopener noreferrer">اینستاگرام</a>}
+        {siteSettings.instagramUrl && <a href={siteSettings.instagramUrl} target="_blank" rel="noopener noreferrer">اینستاگرام</a>}{(siteSettings.customSocialLinks||[]).filter(link=>link.enabled&&link.label?.trim()&&safePageUrl(link.url)).map(link=><a key={link.id} href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a>)}
       </div>
       <small>نسخه در حال توسعه · KOJACHEE</small></footer>
     {selectedDestination !== null && <Suspense fallback={<div className="modalback" role="status"><section className="empty">در حال آماده‌سازی…</section></div>}><DestinationModal destination={publicDestinations.find(d => d.id === selectedDestination)!} live={publicDestinationsLive} close={() => setSelectedDestination(null)} save={() => toggleSaved(selectedDestination)} saved={saved.includes(selectedDestination)} plan={() => addTrip(selectedDestination)}/></Suspense> }
