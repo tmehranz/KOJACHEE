@@ -159,6 +159,16 @@ test("visual media uploads optimize large images before storage", async () => {
   assert.match(admin, /upload\(path,optimizedFile/);
 });
 
+test("admin can drag and drop homepage sections while retaining button controls", async () => {
+  const admin = await read("../src/components/AdminOperations.tsx");
+  const styles = await read("../src/styles.css");
+  assert.match(admin, /const reorderHomeSection=/);
+  assert.match(admin, /draggable onDragStart/);
+  assert.match(admin, /onDrop=\{event=>\{event\.preventDefault\(\)/);
+  assert.match(admin, /انتقال بخش به بالا/);
+  assert.match(styles, /admin-home-section-sortable/);
+});
+
 test("admin can manage multiple social profile links", async () => {
   const admin = await read("../src/components/AdminOperations.tsx");
   const app = await read("../src/App.tsx");
