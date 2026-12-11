@@ -31,3 +31,25 @@ test("map consumer styling remains isolated from admin map styling", () => {
   assert.match(styles, /kojachee-map-app:not\(\.kojachee-map-admin\)/);
   assert.match(styles, /kojachee-map-app:not\(\.kojachee-map-admin\) \.kojachee-map-bottom-dock/);
 });
+
+
+test("map search is placed in the upper toolbar below the map header, not duplicated over the canvas", () => {
+  const toolbar = component.slice(component.indexOf('className="kojachee-map-toolbar"'), component.indexOf('className="kojachee-map-freshness"'));
+  const floating = component.slice(component.indexOf('className="kojachee-map-float-ui"'), component.indexOf('className="kojachee-map-right-tools"'));
+  assert.match(toolbar, /kojachee-map-search/);
+  assert.doesNotMatch(floating, /kojachee-map-search-overlay/);
+  assert.match(styles, /Stage 36 — map controls, right workspace and search hierarchy/);
+});
+
+test("map exposes explicit north reset and visible plus/minus zoom controls", () => {
+  assert.match(component, /aria-label="بازگشت به حالت شمالی"/);
+  assert.match(component, /map\.easeTo\(\{bearing:0,duration:450\}\)/);
+  assert.match(component, /aria-label="بزرگ‌نمایی"/);
+  assert.match(component, /aria-label="کوچک‌نمایی"/);
+  assert.match(styles, /kojachee-map-zoom button/);
+});
+
+test("map side workspace expands on desktop and remains responsive on mobile", () => {
+  assert.match(styles, /width:min\(410px,40vw\)!important/);
+  assert.match(styles, /@media\(max-width:600px\)/);
+});
