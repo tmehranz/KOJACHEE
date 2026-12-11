@@ -149,6 +149,19 @@ test("visual editor uploads media to the protected Kojachee Storage bucket", asy
   assert.match(admin, /8\*1024\*1024/);
 });
 
+test("admin can manage ordered custom footer links", async () => {
+  const admin = await read("../src/components/AdminOperations.tsx");
+  const app = await read("../src/App.tsx");
+  const data = await read("../src/lib/adminData.ts");
+  assert.match(admin, /const addFooterLink=/);
+  assert.match(admin, /const moveFooterLink=/);
+  assert.match(admin, /مدیریت پیوندهای پابرگ/);
+  assert.match(admin, /نشانی کامل/);
+  assert.match(admin, /safeContentUrl\(link\.url\)/);
+  assert.match(app, /siteSettings\.customFooterLinks/);
+  assert.match(data, /customFooterLinks\?:/);
+});
+
 test("visual editor runs a pre-publication quality gate", async () => {
   const admin = await read("../src/components/AdminConsole.tsx");
   const styles = await read("../src/styles.css");
