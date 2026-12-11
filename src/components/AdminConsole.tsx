@@ -201,7 +201,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     if(preview){
       if(patch.text!==undefined||patch.title!==undefined||patch.description!==undefined||patch.buttonLabel!==undefined||patch.href!==undefined||patch.imageUrl!==undefined||patch.type!==undefined){
         const current=getPageOverrides().blocks.find(block=>block.id===blockId);
-        if(current){preview.replaceChildren();if(current.type==="image"&&current.imageUrl){const img=document.createElement("img");img.src=current.imageUrl;img.alt=current.text;img.style.cssText="width:100%;max-height:300px;object-fit:cover;border-radius:12px";preview.append(img);}else if(current.type==="button"){const link=document.createElement("a");link.textContent=current.buttonLabel||current.text;link.href=current.href||"#";preview.append(link);}else{if(current.type==="card"&&current.imageUrl){const img=document.createElement("img");img.src=current.imageUrl;img.alt=current.title||current.text;img.style.cssText="width:100%;max-height:240px;object-fit:cover;border-radius:12px";preview.append(img);}if(current.title){const heading=document.createElement("h3");heading.textContent=current.title;preview.append(heading);}const body=document.createElement("p");body.textContent=current.description||current.text;preview.append(body);}}
+        if(current){preview.replaceChildren();if(current.type==="image"&&current.imageUrl){const img=document.createElement("img");img.src=isSafeVisualImage(current.imageUrl||"")?current.imageUrl||"":"";img.alt=current.text;img.style.cssText="width:100%;max-height:300px;object-fit:cover;border-radius:12px";preview.append(img);}else if(current.type==="button"){const link=document.createElement("a");link.textContent=current.buttonLabel||current.text;link.href=current.href||"#";preview.append(link);}else{if(current.type==="card"&&current.imageUrl){const img=document.createElement("img");img.src=isSafeVisualImage(current.imageUrl||"")?current.imageUrl||"":"";img.alt=current.title||current.text;img.style.cssText="width:100%;max-height:240px;object-fit:cover;border-radius:12px";preview.append(img);}if(current.title){const heading=document.createElement("h3");heading.textContent=current.title;preview.append(heading);}const body=document.createElement("p");body.textContent=current.description||current.text;preview.append(body);}}
       }
       if(patch.color)preview.style.color=patch.color;
       if(patch.backgroundColor)preview.style.backgroundColor=patch.backgroundColor;
@@ -220,6 +220,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     let cursor=doc?.querySelector(ordered[0]?.after||"");
     for(const block of ordered){const node=doc?.querySelector('[data-kojachee-custom-block="'+block.id+'"]');if(node&&cursor?.parentElement){cursor.insertAdjacentElement("afterend",node);cursor=node;}}
   };
+  const isSafeVisualImage = (value: string) => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(value)&&value.length<=1250000 || isSafeVisualLink(value);
   const uploadVisualBlockImage = (blockId: string) => {
     const input=document.createElement("input");input.type="file";input.accept="image/png,image/jpeg,image/webp";
     input.onchange=()=>{const file=input.files?.[0];if(!file)return;
