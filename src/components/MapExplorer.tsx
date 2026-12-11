@@ -212,7 +212,7 @@ const mapReportTypes=[
   {id:"wrong_direction",label:"اشتباه در مسیر یا جهت",icon:"↪️",hours:24},
   {id:"new_road",label:"راه یا مسیر جدید",icon:"🆕",hours:24*30}
 ] as const;
-const defaultMapPalette={background:"#090a0d",water:"#102b36",green:"#142a20",road:"#59462c",majorRoad:"#d7ad59",building:"#28252a",text:"#f4e8cc",halo:"#090a0d"} as const;
+const defaultMapPalette={background:"#fffdf8",water:"#e8efed",green:"#eef1e8",road:"#d8d2c7",majorRoad:"#b9ad98",building:"#f0eee8",text:"#667268",halo:"#fffdf8"} as const;
 let neshanSdkPromise:Promise<any>|null=null;
 function withMapLoadTimeout<T>(promise:Promise<T>,milliseconds:number,message:string,onTimeout?:()=>void):Promise<T>{
   return new Promise((resolve,reject)=>{
@@ -542,21 +542,21 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const [mapReady,setMapReady]=useState(false);
   const [mapError,setMapError]=useState("");
   const [world,setWorld]=useState(false);
-  const [baseStyle,setBaseStyle]=useState("dark");
+  const [baseStyle,setBaseStyle]=useState("positron");
   const [mapView3D,setMapView3D]=useState(false);
-  const [mapVisualLayer,setMapVisualLayer]=useState("luxury");
+  const [mapVisualLayer,setMapVisualLayer]=useState("kojachee");
   const [visualLayerNotice,setVisualLayerNotice]=useState("");
   const [neshanTrafficEnabled,setNeshanTrafficEnabled]=useState(true);
   const [neshanPoiEnabled,setNeshanPoiEnabled]=useState(true);
-  const [mapSettings,setMapSettings]=useState<any>({defaultStyle:"dark",mapProvider:"neshan",neshanWebKey:"",neshanStyle:"dark",mapHeight:420,panelWidth:340,markerSize:34,markerColor:"#d8b56e",routeColor:"#d8b56e",palette:defaultMapPalette,categories:categories.map(([id,label,icon])=>({id,label,icon,enabled:true}))});
+  const [mapSettings,setMapSettings]=useState<any>({defaultStyle:"positron",mapProvider:"neshan",neshanWebKey:"",neshanStyle:"light",mapHeight:420,panelWidth:340,markerSize:34,markerColor:"#285b43",routeColor:"#285b43",palette:defaultMapPalette,categories:categories.map(([id,label,icon])=>({id,label,icon,enabled:true}))});
   const neshanWebKey=String(mapSettings.neshanWebKey||"").trim();
   const [appliedNeshanWebKey,setAppliedNeshanWebKey]=useState("");
   const useNeshanMap=mapSettings.mapProvider==="neshan"&&Boolean(appliedNeshanWebKey)&&!world&&navigator.onLine;
-  const resolvedNeshanStyle=mapVisualLayer==="luxury"?"dark":(mapSettings.neshanStyle||"light");
-  const resolvedBaseStyle=mapVisualLayer==="luxury"?"dark":baseStyle;
+  const resolvedNeshanStyle=mapVisualLayer==="luxury"?"light":(mapSettings.neshanStyle==="dark"?"light":(mapSettings.neshanStyle||"light"));
+  const resolvedBaseStyle=mapVisualLayer==="luxury"?"positron":(baseStyle==="dark"?"positron":baseStyle);
   const activeMapStyle=useNeshanMap?"neshan:"+resolvedNeshanStyle:"openfreemap:"+resolvedBaseStyle;
   const mapStyleUrl=useNeshanMap?"https://static.neshan.org/sdk/maplibre/styles/"+resolvedNeshanStyle+".json":"https://tiles.openfreemap.org/styles/"+resolvedBaseStyle;
-  const mapPalette=useMemo(()=>mapVisualLayer==="luxury"?defaultMapPalette:{...defaultMapPalette,...(mapSettings.palette||{})},[mapSettings.palette,mapVisualLayer]);
+  const mapPalette=useMemo(()=>({...defaultMapPalette,...(mapVisualLayer==="luxury"?{}:(mapSettings.palette||{})),background:defaultMapPalette.background,text:defaultMapPalette.text,halo:defaultMapPalette.halo}),[mapSettings.palette,mapVisualLayer]);
   const [mapDataUpdatedAt,setMapDataUpdatedAt]=useState<string>("");
   const [refreshingMap,setRefreshingMap]=useState(false);
   const [reportOpen,setReportOpen]=useState(false);
@@ -872,7 +872,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       if(!alive||!data?.config)return;
       setMapSettings((current:any)=>({...current,...data.config,categories:categories.map(([id,label,icon])=>({...({id,label,icon,enabled:true}),...(data.config.categories||[]).find((item:any)=>item.id===id)}))}));
       setAppliedNeshanWebKey(String(data.config.neshanWebKey||"").trim());
-      if(data.config.defaultStyle)setBaseStyle(data.config.defaultStyle);
+      if(data.config.defaultStyle)setBaseStyle(data.config.defaultStyle==="dark"?"positron":data.config.defaultStyle);
     }catch(error){if(alive)setNotice("تنظیمات نقشه با موفقیت دریافت نشد؛ تنظیمات پیش‌فرض فعال‌اند. "+(error instanceof Error?error.message:""));}
   })();return()=>{alive=false;};},[]);
 
