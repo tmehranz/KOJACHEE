@@ -159,6 +159,7 @@ test("admin can manage ordered custom footer links", async () => {
   assert.match(admin, /نشانی کامل/);
   assert.match(admin, /safeContentUrl\(link\.url\)/);
   assert.match(app, /siteSettings\.customFooterLinks/);
+  assert.match(app, /href=\{safePageUrl\(link\.url\)\|\|"#"/);
   assert.match(data, /customFooterLinks\?:/);
 });
 
