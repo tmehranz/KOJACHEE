@@ -149,6 +149,15 @@ test("visual editor uploads media to the protected Kojachee Storage bucket", asy
   assert.match(admin, /8\*1024\*1024/);
 });
 
+test("visual editor can select shared header navigation and footer elements", async () => {
+  const admin = await read("../src/components/AdminConsole.tsx");
+  const app = await read("../src/App.tsx");
+  assert.match(admin, /#root > header\.top \*, #root > footer \*/);
+  assert.match(admin, /insidePage\?"\.page-stage > ":"#root > "/);
+  assert.match(app, /querySelector<HTMLElement>\("#root"\)/);
+  assert.match(app, /applyVisualOverrides\(root,tab,overrides\)/);
+});
+
 test("visual editor supports reusable page templates", async () => {
   const admin = await read("../src/components/AdminConsole.tsx");
   const data = await read("../src/lib/adminData.ts");

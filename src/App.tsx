@@ -493,7 +493,7 @@ export default function App() {
   useEffect(() => { persist("adminDestinations", catalogDestinations); }, [catalogDestinations]);
   useEffect(() => {
     if (tab === "management") return;
-    const root=document.querySelector<HTMLElement>(".page-stage"); if(!root)return;
+    const root=document.querySelector<HTMLElement>("#root")||document.body;
     const apply=()=>{
       let overrides=siteSettings.visualPageOverrides;
       if(new URLSearchParams(window.location.search).get("visualEditorPreview")==="1"){
