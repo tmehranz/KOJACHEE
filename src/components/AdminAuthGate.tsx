@@ -46,8 +46,10 @@ export default function AdminAuthGate({ children }: Props) {
     if (!supabase || !session?.user) return;
     let alive = true;
     setState("checking-role");
-    void supabase.from("profiles").select("role").eq("id", session.user.id).maybeSingle()
-      .then(({ data, error }) => {
+    void (async () => {
+      try {
+        const { data, error } = await supabase.from("profiles").select("role")
+          .eq("id", session.user.id).abortSignal(AbortSignal.timeout(8000)).maybeSingle();
         if (!alive) return;
         if (error) {
           setMessage("بررسی نقش مدیر ناموفق بود: " + error.message);
@@ -61,11 +63,12 @@ export default function AdminAuthGate({ children }: Props) {
             : "برای این حساب پروفایل مدیریتی ثبت نشده است. ابتدا پروفایل را در Supabase ایجاد و نقش admin را از مسیر امن پایگاه داده اختصاص بده.");
           setState("denied");
         }
-      }).catch(error => {
+      } catch (error) {
         if (!alive) return;
         setMessage("ارتباط برای بررسی نقش مدیر برقرار نشد: " + (error instanceof Error ? error.message : "خطای ناشناخته"));
         setState("denied");
-      });
+      }
+    })();
     return () => { alive = false; };
   }, [session?.user.id]);
 
