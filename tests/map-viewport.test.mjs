@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createMapResizeScheduler } from "../src/lib/map-viewport.ts";
+import { createMapResizeScheduler } from "../src/lib/map-viewport.js";
 
 test("map viewport resize notifications are coalesced into one animation frame", () => {
   const callbacks = new Map();
