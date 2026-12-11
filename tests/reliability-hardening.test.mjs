@@ -139,6 +139,16 @@ test("visual page editor can edit and delete custom content blocks and restore h
   assert.match(admin, /blocks:current\.blocks\.filter\(block=>block\.id!==blockId\)/);
 });
 
+test("custom image blocks support accessible alternative text", async () => {
+  const admin = await read("../src/components/AdminConsole.tsx");
+  const app = await read("../src/App.tsx");
+  const data = await read("../src/lib/adminData.ts");
+  assert.match(admin, /متن جایگزین تصویر/);
+  assert.match(admin, /imageAlt:e\.target\.value/);
+  assert.match(app, /img\.alt=block\.imageAlt\|\|block\.text/);
+  assert.match(data, /imageAlt\?: string/);
+});
+
 test("custom visual blocks can be duplicated as independent content", async () => {
   const admin = await read("../src/components/AdminConsole.tsx");
   assert.match(admin, /const duplicateVisualBlock =/);
