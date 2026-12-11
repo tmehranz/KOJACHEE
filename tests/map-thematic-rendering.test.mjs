@@ -237,7 +237,9 @@ test("MapLibre core stylesheet and responsive canvas sizing are loaded before in
   assert.ok(map.includes('function ensureMapLibreCss():Promise<void>'));
   assert.ok(map.includes('maplibre-gl@6.21.0/dist/maplibre-gl.css'));
   assert.ok(map.includes('await ensureMapLibreCss()'));
-  assert.ok(map.includes('new ResizeObserver(()=>map.resize())'));
+  assert.ok(map.includes('new ResizeObserver(scheduleMapResize)'));
+  assert.ok(map.includes('window.visualViewport?.addEventListener("resize",scheduleMapResize'));
+  assert.ok(map.includes('document.addEventListener("visibilitychange",handleVisibilityChange'));
   assert.ok(map.includes('map.dragPan?.enable?.()'));
   assert.ok(map.includes('map.touchZoomRotate?.enable?.()'));
   assert.ok(css.includes('.maplibregl-canvas-container{cursor:grab;touch-action:pan-x pan-y'));
