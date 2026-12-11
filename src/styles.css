@@ -4599,3 +4599,138 @@ main,.page-stage{background:transparent!important;color:#f6ecd7!important}
 @keyframes kojachee-map-panel-in{from{opacity:0;transform:translateY(14px) scale(.98);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
 @media(max-width:700px){.accountmodal{width:calc(100vw - 18px)!important;max-height:calc(100dvh - 28px)!important;border-radius:20px!important}.desktop-nav button,.bottomnav button{font-weight:900!important}}
 @media(prefers-reduced-motion:reduce){.page-stage,.accountmodal,.kojachee-map-app:not(.kojachee-map-admin),.kojachee-map-side.is-open,.kojachee-map-layers{animation:none!important}}
+
+
+/* KOJACHEE warm nature identity — cream canvas, tree-brown details, forest/jade accents */
+:root{
+  --cream:#f4efe3;--sand:#e9dfcc;--tree-brown:#8a704f;--forest:#285b43;
+  --forest-deep:#1c4332;--jade:#3f8067;--turquoise:#398e91;--ink:#293b31;
+  --muted:#718074;--surface:#fffaf1;--line:#dfd4c1;
+  background:var(--cream)!important;color:var(--ink)!important;
+}
+html,body{background:var(--cream)!important;color:var(--ink)!important}
+body:before{opacity:.07!important;background-image:radial-gradient(rgba(138,112,79,.14) .7px,transparent .7px)!important}
+.app{background:var(--cream)!important}
+.top,.bottomnav,footer{
+  background:rgba(248,243,232,.96)!important;color:var(--ink)!important;
+  border-color:#dfd4c1!important;box-shadow:0 6px 22px rgba(67,77,57,.07)!important;
+}
+.brand,.brand b,.stafflink,.brand small,.connection-state,.bottomnav button,footer,.footbrand small,footer p,footer>small{color:var(--ink)!important}
+.brandmark{background:linear-gradient(145deg,#285b43,#1c4332)!important;color:#fff8e9!important;box-shadow:0 5px 15px rgba(28,67,50,.16)!important}
+.iconbtn,.cartbtn{background:#e8e1d2!important;color:var(--forest)!important}
+.cartbtn i{background:var(--tree-brown)!important}
+.desktop-nav button,.bottomnav button{
+  background:linear-gradient(145deg,#2c6549,#1c4935)!important;color:#fff8e9!important;
+  border:1px solid #6d9477!important;box-shadow:0 4px 12px rgba(28,67,50,.14)!important;
+}
+.desktop-nav button:nth-child(n),.bottomnav button:nth-child(n){background:linear-gradient(145deg,#2c6549,#1c4935)!important}
+.desktop-nav button.active,.bottomnav button.active{
+  background:linear-gradient(145deg,#39785a,#24543d)!important;border-color:#a88b62!important;
+  color:#fffaf1!important;box-shadow:0 0 0 2px rgba(168,139,98,.18),0 6px 16px rgba(28,67,50,.18)!important;filter:none!important;
+}
+.desktop-nav button:after,.bottomnav button:after{opacity:.12!important}
+.categorychips button,.destination-filters button,.store-filter-row button,.admin-tabs button,
+.admin-operations-tabs button,.admin-catalog-filters button,.admin-destination-filters button,
+.auth-mode-tabs button,.planner-finance-tabs button,.planner-finance-actions button,.planner-task-filters button,
+.planner-task-assignee-filter button,.trip-checklist-filters button,.trip-workspace-tabs button,
+.kojachee-map-world-tabs button,.kojachee-map-view-toggle button,.kojachee-map-layer-grid button,
+.kojachee-map-layer-chips button,.kojachee-map-bottom-dock button{
+  background:#e9e2d4!important;color:#315640!important;border:1px solid #c9b99d!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7)!important;border-radius:12px!important;font-weight:750!important;
+}
+.categorychips button:nth-child(n),.destination-filters button:nth-child(n),.store-filter-row button:nth-child(n),
+.admin-tabs button:nth-child(n),.admin-operations-tabs button:nth-child(n),.admin-catalog-filters button:nth-child(n),
+.admin-destination-filters button:nth-child(n),.auth-mode-tabs button:nth-child(n),.planner-finance-tabs button:nth-child(n),
+.planner-task-filters button:nth-child(n),.planner-task-assignee-filter button:nth-child(n),
+.trip-checklist-filters button:nth-child(n),.trip-workspace-tabs button:nth-child(n){
+  background:#e9e2d4!important;color:#315640!important;
+}
+.categorychips button.selected,.destination-filters button.selected,.store-filter-row button.selected,
+.admin-tabs button.active,.admin-operations-tabs button.active,.admin-catalog-filters button.active,
+.admin-destination-filters button.active,.auth-mode-tabs button.active,.planner-finance-tabs button.active,
+.planner-task-filters button.active,.planner-task-assignee-filter button.active,.trip-checklist-filters button.active,
+.trip-workspace-tabs button.active,.kojachee-map-world-tabs button.active,.kojachee-map-view-toggle button.selected,
+.kojachee-map-layer-grid button.selected,.kojachee-map-layer-chips button.selected{
+  background:linear-gradient(145deg,#285b43,#1c4332)!important;color:#fff8e9!important;
+  border-color:#8eaa8e!important;box-shadow:0 4px 12px rgba(28,67,50,.16)!important;filter:none!important;
+}
+.searchbox,.destination-search,.storesearch,.kojachee-map-search{
+  background:#fffaf1!important;border:1px solid #b9a17c!important;color:#293b31!important;
+  box-shadow:0 5px 16px rgba(82,73,53,.07)!important;
+}
+.searchbox input,.destination-search input,.storesearch input,.kojachee-map-search input{color:#293b31!important}
+.searchbox input::placeholder,.destination-search input::placeholder,.storesearch input::placeholder,.kojachee-map-search input::placeholder{color:#8a806e!important}
+.hero,.home-shop,.feature-strip>.feature-card,.region-card,.destination,.product{
+  box-shadow:0 10px 28px rgba(57,72,52,.09)!important;
+}
+.hero{border-color:#d7c8ad!important}
+.hero-copy h1,.hero-copy p,.sectionhead h2,.pagetitle h1,.pagetitle p,.destbody h3,.destbody>small,
+.productbody h3,.productbody>small,.productbody>b,.home-shop-content h2,.home-shop-content p{color:var(--ink)!important}
+.primary,.addbtn,.installbtn,.kojachee-map-route-button,.kojachee-map-add-floating{
+  background:linear-gradient(145deg,#2e674b,#1d4935)!important;color:#fff8e9!important;
+  border:1px solid #6e9579!important;box-shadow:0 5px 14px rgba(28,67,50,.14)!important;
+}
+.secondary,.admin-secondary{background:#e9e2d4!important;color:#315640!important;border:1px solid #c9b99d!important}
+.admin-console,.adminmodules,.admin-action,.admin-secondary,.destinationmodal,.cartmodal,.modulemodal,
+.productmodal,.accountmodal,.checkoutmodal,.menupanel,.planner-tab-panel,.trip-overview-panel,
+.trip-budget-panel,.trip-itinerary-panel,.trip-checklist-panel,.trip-members-panel,.packing-panel,
+.tripform-advanced,.backup-tools,.planner-history,.trip-card,.packing-group{
+  background:#fffaf1!important;color:#293b31!important;border-color:#dfd4c1!important;
+  box-shadow:0 16px 42px rgba(48,62,47,.12)!important;
+}
+.admin-console-head,.admin-section-history{background:linear-gradient(130deg,#e9e1d1,#f8f3e8)!important;color:#293b31!important;border-color:#c9b99d!important}
+.admin-console-head h2,.admin-overview-card>b,.admin-overview-card>strong,.admin-field>span{color:#293b31!important}
+.modalback{background:rgba(34,49,39,.48)!important;backdrop-filter:blur(9px)!important}
+.accountmodal{background:#fffaf1!important;color:#293b31!important;border:1px solid #c9b99d!important}
+.accountmodal .cartmodalhead h2,.accountmodal label,.accountmodal .account-session,.accountmodal .account-order,.accountmodal .empty{color:#293b31!important}
+.accountmodal input{background:#fff!important;color:#293b31!important;border:1px solid #c9b99d!important}
+.menupanel button{color:#315640!important}
+.menupanel button:hover{background:#e9efe5!important}
+.eyebrow,.sectionhead .eyebrow,.pagetitle .eyebrow{color:#8a704f!important}
+
+/* Map workspace stays cream; the actual cartographic canvas is near-white and restrained */
+.kojachee-map-app,.kojachee-map-app:not(.kojachee-map-admin){
+  --map-gold:#a9875a;--map-black:#fffdf8!important;
+  background:#f4efe3!important;color:#293b31!important;border:1px solid #d5c7ae!important;
+  border-radius:24px!important;box-shadow:0 12px 34px rgba(49,67,48,.09)!important;
+  padding:clamp(12px,2vw,24px)!important;isolation:isolate;
+}
+.kojachee-map-app:before{display:none!important}
+.kojachee-map-app .kojachee-map-heading h2,.kojachee-map-app .kojachee-map-heading p,
+.kojachee-map-app .kojachee-map-heading .eyebrow,.kojachee-map-app .kojachee-map-freshness,
+.kojachee-map-app .kojachee-map-footnote{color:#354b3c!important}
+.kojachee-map-app .kojachee-map-brand-mark{background:linear-gradient(145deg,#285b43,#1c4332)!important;color:#fff8e9!important;border:1px solid #8eaa8e!important;box-shadow:none!important}
+.kojachee-map-app .kojachee-map-toolbar,.kojachee-map-app .kojachee-map-side,
+.kojachee-map-app .kojachee-map-layers,.kojachee-map-app .kojachee-map-category-drawer,
+.kojachee-map-app .kojachee-map-route-panel,.kojachee-map-app .kojachee-map-place-detail,
+.kojachee-map-app .kojachee-map-layer-drawer,.kojachee-map-app .kojachee-map-settings-panel,
+.kojachee-map-app .kojachee-map-nearby{
+  background:#fffaf1!important;border:1px solid #d9cdb8!important;color:#354b3c!important;
+  box-shadow:0 8px 22px rgba(49,67,48,.07)!important;
+}
+.kojachee-map-app .kojachee-map-toolbar button,.kojachee-map-app .kojachee-map-side button,
+.kojachee-map-app .kojachee-map-layers button,.kojachee-map-app .kojachee-map-category-drawer button,
+.kojachee-map-app .kojachee-map-bottom-dock button,.kojachee-map-app .kojachee-map-right-tools button{
+  background:#e9e2d4!important;color:#315640!important;border:1px solid #c9b99d!important;
+  box-shadow:none!important;
+}
+.kojachee-map-app .kojachee-map-toolbar button.active,.kojachee-map-app .kojachee-map-bottom-dock button.active,
+.kojachee-map-app .kojachee-map-right-tools button.active,.kojachee-map-app .kojachee-map-layer-grid button.selected{
+  background:#285b43!important;color:#fff8e9!important;border-color:#8eaa8e!important;
+}
+.kojachee-map-app .kojachee-map-search{background:#fffaf1!important;border:1px solid #b9a17c!important;color:#293b31!important}
+.kojachee-map-app .kojachee-map-canvas-wrap{
+  background:#fffdf8!important;border:1px solid #d7d0c3!important;
+  box-shadow:0 8px 24px rgba(49,67,48,.07)!important;
+}
+.kojachee-map-app .kojachee-map-canvas{background:#fffdf8!important}
+.kojachee-map-app .maplibregl-canvas-container,.kojachee-map-app .maplibregl-canvas{background:#fffdf8!important}
+.kojachee-map-app .maplibregl-ctrl-group{background:#fffaf1!important;border:1px solid #d4c7b1!important;box-shadow:0 3px 10px rgba(49,67,48,.1)!important}
+.kojachee-map-app .maplibregl-ctrl-group button{background:#fffaf1!important}
+.kojachee-map-app .maplibregl-ctrl-attrib{background:#fffaf1eF!important;color:#657365!important}
+.kojachee-map-app .kojachee-map-side-head{background:#f1eadc!important;color:#315640!important}
+.kojachee-map-app .kojachee-map-bottom-dock{background:#fffaf1!important;border:1px solid #d9cdb8!important;box-shadow:0 8px 22px rgba(49,67,48,.1)!important}
+.kojachee-map-app .kojachee-map-route-button{background:#285b43!important;color:#fff8e9!important}
+.kojachee-map-app .kojachee-map-loading{background:#fffdf8!important;color:#526b59!important}
+.kojachee-map-app .kojachee-map-error{background:#fff7f2!important;color:#8b4e3b!important}
+.kojachee-map-app .kojachee-map-notice{background:#f4efe3!important;color:#4b634f!important;border-color:#d9cdb8!important}
