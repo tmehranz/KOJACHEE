@@ -139,6 +139,16 @@ test("visual page editor can edit and delete custom content blocks and restore h
   assert.match(admin, /blocks:current\.blocks\.filter\(block=>block\.id!==blockId\)/);
 });
 
+test("uploaded custom block images remain visible on published pages", async () => {
+  const app = await read("../src/App.tsx");
+  const admin = await read("../src/components/AdminConsole.tsx");
+  assert.match(app, /function safeVisualImageSource/);
+  assert.match(app, /data:image\\\/(png\|jpeg\|webp);base64/);
+  assert.match(app, /safeVisualImageSource\(block\.imageUrl\)/);
+  assert.match(admin, /const isSafeVisualImage =/);
+  assert.match(admin, /img\.src=isSafeVisualImage/);
+});
+
 test("visual editor exposes independent text and background colors for custom blocks", async () => {
   const admin = await read("../src/components/AdminConsole.tsx");
   const app = await read("../src/App.tsx");
