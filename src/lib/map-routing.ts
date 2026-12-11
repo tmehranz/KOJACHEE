@@ -56,3 +56,27 @@ export function validateRoutePoints(value: unknown): Array<{ lat: number; lon: n
   }
   return points;
 }
+
+
+/** Build an explicitly mode-correct public OSRM fallback URL. */
+export function buildPublicRouteFallbackUrl(
+  mode: "auto" | "pedestrian" | "bicycle",
+  points: unknown,
+  includeAlternatives = false,
+): string | null {
+  const validated = validateRoutePoints(points);
+  if (!validated) return null;
+  const base = mode === "auto"
+    ? "https://router.project-osrm.org/route/v1/driving/"
+    : mode === "pedestrian"
+      ? "https://routing.openstreetmap.de/routed-foot/route/v1/driving/"
+      : "https://routing.openstreetmap.de/routed-bike/route/v1/driving/";
+  const coordinates = validated.map(point => point.lon + "," + point.lat).join(";");
+  const params = new URLSearchParams({
+    overview: "full",
+    geometries: "geojson",
+    steps: "true",
+    alternatives: mode === "auto" && includeAlternatives ? "true" : "false",
+  });
+  return base + coordinates + "?" + params.toString();
+}
