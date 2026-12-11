@@ -187,3 +187,72 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .menupanel button{color:#493a29}
 .auth-mode-tabs button.active{background:#b88e50!important;color:#302315!important}
 .toast{background:#493521;color:#fff8e9}
+
+
+/* Consistent warm controls across catalogue, trip planner, account and admin */
+.secondary-action,.trip-card-actions button,.textbtn,.accountbtn,
+.packing-footer button,.packing-item>button,.modalclose{
+  color:#60472e!important;
+}
+.secondary-action,.packing-footer button,.accountbtn{
+  border:1px solid #c9ad7d!important;
+  background:linear-gradient(145deg,#fff9ec,#ead9b8)!important;
+}
+.categorychips button{
+  border:1px solid #c9ad7d!important;
+  background:linear-gradient(145deg,#fff9ec,#f0e2c6)!important;
+  color:#60472e!important;
+}
+.categorychips button.selected{
+  border-color:#a77b3f!important;
+  background:linear-gradient(135deg,#d9bd87,#b58a4f)!important;
+  color:#342719!important;
+}
+.qty button:not(.addbtn){
+  border:1px solid #c9ad7d!important;
+  background:#f4e8d1!important;
+  color:#60472e!important;
+}
+.addbtn{
+  border:1px solid #a77b3f!important;
+  background:linear-gradient(135deg,#d9bd87,#b58a4f)!important;
+  color:#342719!important;
+}
+.tripform-advanced,.packing-panel,.backup-tools,.storetools,
+.destination-filters,.stat,.adminmodules button{
+  border-color:#d8c49d!important;
+}
+.tripform-heading,.tripform-heading b,.packing-header h2,
+.management-banner,.management-banner b,.stat b,.module-copy b{
+  color:#3f3020!important;
+}
+.tripform-heading small,.tripform-actions small,.packing-header p,
+.backup-tools small,.packing-footer small,.module-copy small{
+  color:#685d4c!important;
+}
+.tripform-advanced label span,.checkout-form label{color:#59452e!important}
+.tripform-advanced input,.tripform-advanced select,.tripform-advanced textarea,
+.packing-add input,.packing-add select,.checkout-form input,.checkout-form textarea{
+  border-color:#cdb88e!important;
+  background:#fffaf0!important;
+  color:#3d3021!important;
+}
+.packing-group h3,.packing-item label,.trip-card-title h3,
+.trip-card-main p,.trip-card-main>small{color:#514632!important}
+.packing-empty,.saved-empty,.notice{
+  background:#f5eddd!important;color:#5d503e!important;
+}
+.management-banner p{color:#5f5545!important}
+.stat,.adminmodules button,.packing-panel,.tripform-advanced{
+  background:linear-gradient(145deg,#fffaf0,#f1e5ce)!important;
+}
+.module-icon,.stat>svg,.trip-card-icon,.tripform-heading>svg{
+  background:#e6d5b3!important;color:#624a2b!important;
+}
+.trip-card{background:#fffaf0!important;border-color:#d8c49d!important}
+.trip-card-actions button.delete-trip{color:#965044!important}
+.status-planning{background:#f0e2c5!important;color:#684c28!important}
+.status-done{background:#e8e0ca!important;color:#4f6848!important}
+@media(max-width:620px){
+  .feature-strip>.feature-card{grid-template-columns:38px minmax(0,1fr)!important}
+}
