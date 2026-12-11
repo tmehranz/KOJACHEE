@@ -1,4 +1,5 @@
-// Visual editor navigation is part of the primary admin workspace and is checked in CI.\nimport test from "node:test";
+// Visual editor navigation is part of the primary admin workspace and is checked in CI.
+import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
