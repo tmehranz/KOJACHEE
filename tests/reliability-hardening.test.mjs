@@ -149,6 +149,16 @@ test("visual editor uploads media to the protected Kojachee Storage bucket", asy
   assert.match(admin, /8\*1024\*1024/);
 });
 
+test("visual editor runs a pre-publication quality gate", async () => {
+  const admin = await read("../src/components/AdminConsole.tsx");
+  const styles = await read("../src/styles.css");
+  assert.match(admin, /const visualQualityIssues =/);
+  assert.match(admin, /کنترل کیفیت پیش از انتشار/);
+  assert.match(admin, /visualQualityIssues\.some\(issue=>issue\.level==="error"\)/);
+  assert.match(admin, /متن جایگزین دسترس‌پذیری/);
+  assert.match(styles, /admin-visual-preflight/);
+});
+
 test("visual editor supports page-specific SEO and social metadata", async () => {
   const admin = await read("../src/components/AdminConsole.tsx");
   const app = await read("../src/App.tsx");
