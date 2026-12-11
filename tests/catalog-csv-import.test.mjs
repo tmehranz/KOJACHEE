@@ -41,7 +41,7 @@ test("bulk catalog insert requires a fully valid preview and inserts new records
   assert.match(admin, /catalogImportRows\.some\(row => !row\.valid\)/);
   assert.match(admin, /from\("products"\)\.insert\(payload\)/);
   assert.match(admin, /from\("destinations"\)\.insert\(payload\)/);
-  assert.match(admin, /هنوز هیچ رکوردی ثبت نشده است/);
+  assert.match(admin, /هنوز هیچ رکوردی در دیتابیس ثبت نشده است/);
   assert.match(admin, /ثبت .* ردیف در دیتابیس/);
 });
 
