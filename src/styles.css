@@ -5189,3 +5189,13 @@ body:before{opacity:.07!important;background-image:radial-gradient(rgba(138,112,
     top:56px!important
   }
 }
+
+
+/* Stage 39 — keep the mobile map canvas full-height inside the animated page stage */
+@media(max-width:600px){
+  .kojachee-map-app:not(.kojachee-map-admin){
+    top:69px!important;bottom:auto!important;
+    height:calc(100dvh - 69px - 96px - env(safe-area-inset-bottom,0px))!important;
+    min-height:0!important
+  }
+}
