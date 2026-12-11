@@ -4808,3 +4808,27 @@ body:before{opacity:.07!important;background-image:radial-gradient(rgba(138,112,
 @media(prefers-reduced-motion:reduce){
   .app button{transition:none!important}
 }
+
+/* Visual page editor: live iframe preview and contextual property inspector */
+.admin-editor-back{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0 16px;color:#718073;font-size:11px}
+.admin-visual-page-tabs{display:flex;gap:8px;overflow:auto;padding:8px 0 14px}
+.admin-visual-page-tabs button{flex:0 0 auto;padding:10px 16px;border:1px solid #c9b99d;border-radius:12px;background:#e9e2d4;color:#315640;font-weight:800}
+.admin-visual-page-tabs button.active{background:#285b43;color:#fff8e9;border-color:#285b43}
+.admin-visual-editor-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(270px,.8fr);gap:14px;align-items:start}
+.admin-visual-preview,.admin-visual-properties{min-width:0;border:1px solid #e4ddcf;border-radius:17px;background:#fffaf1;overflow:hidden}
+.admin-visual-preview-head{display:flex;justify-content:space-between;gap:8px;padding:12px 14px;background:#f0e9dc;color:#315640;font-size:11px}
+.admin-visual-preview-head span{color:#7b806f}
+.admin-visual-preview iframe{display:block;width:100%;height:680px;border:0;background:#f4efe3}
+.admin-visual-properties{display:grid;gap:12px;padding:15px;position:sticky;top:88px;max-height:740px;overflow:auto}
+.admin-visual-properties h4{margin:0;color:#285b43}
+.admin-visual-properties>p,.admin-visual-properties>small{margin:0;color:#788477;font-size:11px;line-height:1.9}
+.admin-color-input-row{display:flex;gap:8px}
+.admin-color-input-row input[type=color]{width:52px;height:42px}
+.admin-color-input-row input:not([type=color]){flex:1;min-width:0}
+.admin-color-library summary{padding:10px;border:1px solid #d9cfbd;border-radius:10px;color:#315640;font-size:11px;font-weight:800;cursor:pointer}
+.admin-color-library>div{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;max-height:220px;overflow:auto;padding:8px}
+.admin-color-library button{aspect-ratio:1;border:1px solid #ffffff80;border-radius:5px;min-width:0}
+.admin-visual-add-block{display:grid;gap:8px;padding-top:12px;border-top:1px solid #e9e1d4}
+.admin-visual-add-block>b{color:#315640;font-size:12px}
+.admin-visual-add-block textarea{width:100%;padding:10px;border:1px solid #d9cfbd;border-radius:10px;background:white;color:#293b31}
+@media(max-width:900px){.admin-visual-editor-grid{grid-template-columns:1fr}.admin-visual-properties{position:static;max-height:none}.admin-visual-preview iframe{height:540px}}
