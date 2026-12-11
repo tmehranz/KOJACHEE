@@ -139,6 +139,17 @@ test("visual page editor can edit and delete custom content blocks and restore h
   assert.match(admin, /blocks:current\.blocks\.filter\(block=>block\.id!==blockId\)/);
 });
 
+test("visual editor indexes reusable media from pages and presets", async () => {
+  const admin = await read("../src/components/AdminConsole.tsx");
+  const styles = await read("../src/styles.css");
+  assert.match(admin, /const visualMediaItems =/);
+  assert.match(admin, /کتابخانه رسانه/);
+  assert.match(admin, /جست‌وجوی تصویر و منبع/);
+  assert.match(admin, /استفاده در بخش انتخاب‌شده/);
+  assert.match(admin, /visualBlockPresets/);
+  assert.match(styles, /admin-visual-media-grid/);
+});
+
 test("visual editor supports reusable custom content presets", async () => {
   const admin = await read("../src/components/AdminConsole.tsx");
   const data = await read("../src/lib/adminData.ts");
