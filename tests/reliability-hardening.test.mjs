@@ -70,3 +70,24 @@ test("external Persian font stylesheet cannot block initial page rendering", asy
   assert.match(html, /rel="stylesheet" media="print" onload="this\.media='all'"/);
   assert.match(html, /<noscript>/);
 });
+
+
+test("admin authentication and role checks handle rejected network requests without leaving loading or busy states", async () => {
+  const gate = await read("../src/components/AdminAuthGate.tsx");
+  const sessionLoad = gate.slice(gate.indexOf("supabase.auth.getSession()"), gate.indexOf("const { data: listener }"));
+  const roleCheck = gate.slice(gate.indexOf('supabase.from("profiles")'), gate.indexOf("const signIn ="));
+  assert.match(sessionLoad, /\.catch\(error\s*=>/);
+  assert.match(roleCheck, /\.catch\(error\s*=>/);
+  for (const [start, end] of [
+    ["const signIn =", "const recover ="],
+    ["const recover =", "const signOut ="],
+    ["const signOut =", "const updatePassword ="],
+    ["const updatePassword =", "if (!isSupabaseConfigured"]
+  ]) {
+    const action = gate.slice(gate.indexOf(start), gate.indexOf(end));
+    assert.match(action, /try\s*\{/);
+    assert.match(action, /catch\(error\)/);
+    assert.match(action, /finally\s*\{/);
+    assert.match(action, /setBusy\(false\)/);
+  }
+});
