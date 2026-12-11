@@ -19,7 +19,7 @@ export type SiteSettings = {
   visualPageSeo?: Record<string, { title: string; description: string; imageUrl?: string }>;
   visualPageTemplates?: VisualPageTemplate[];
   customFooterLinks?: { id: string; label: string; url: string; enabled: boolean; target?: "same" | "new" }[];
-  customNavLinks?: { id: string; label: string; url: string; enabled: boolean; target?: "same" | "new" }[];
+  customNavLinks?: { id: string; label: string; url: string; enabled: boolean; target?: "same" | "new"; group?: string }[];
   announcementEnabled?: boolean;
   announcementStartAt?: string;
   announcementEndAt?: string;
