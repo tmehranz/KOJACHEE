@@ -23,6 +23,7 @@ export type SiteSettings = {
   announcementEnabled?: boolean;
   announcementStartAt?: string;
   announcementEndAt?: string;
+  customSocialLinks?: { id: string; platform: string; label: string; url: string; enabled: boolean }[];
   brandName: string; tagline: string; logoUrl: string; primaryColor: string; accentColor: string; pageBackground: string;
   heroEyebrow: string; heroTitle: string; heroDescription: string; heroButton: string;
   heroButtonTarget: "tourism" | "map" | "store" | "trips";

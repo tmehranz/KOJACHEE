@@ -159,6 +159,18 @@ test("visual media uploads optimize large images before storage", async () => {
   assert.match(admin, /upload\(path,optimizedFile/);
 });
 
+test("admin can manage multiple social profile links", async () => {
+  const admin = await read("../src/components/AdminOperations.tsx");
+  const app = await read("../src/App.tsx");
+  const data = await read("../src/lib/adminData.ts");
+  assert.match(admin, /const addSocialLink=/);
+  assert.match(admin, /مدیریت شبکه‌های اجتماعی/);
+  assert.match(admin, /value="telegram">تلگرام/);
+  assert.match(admin, /invalidSocial/);
+  assert.match(app, /siteSettings\.customSocialLinks/);
+  assert.match(data, /customSocialLinks\?:/);
+});
+
 test("site announcements support scheduled activation and expiration", async () => {
   const admin = await read("../src/components/AdminOperations.tsx");
   const app = await read("../src/App.tsx");
