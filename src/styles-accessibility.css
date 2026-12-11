@@ -136,3 +136,54 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .feature-strip>.feature-card small{font-size:10px}
   .primary,.installbtn,.searchbox button:not(.clearsearch){min-height:42px}
 }
+
+
+/* Exact selectors used by the live KOJACHEE app */
+.bottomnav{
+  border:1.5px solid #c9ad7d!important;
+  background:rgba(255,249,236,.97)!important;
+  box-shadow:0 12px 30px rgba(76,55,31,.16)!important;
+}
+.bottomnav button{
+  border:1px solid #c9ad7d!important;
+  border-radius:14px!important;
+  background:linear-gradient(145deg,#fff9ec,#ead9b8)!important;
+  color:#59432b!important;
+}
+.bottomnav button.active{
+  border-color:#a77b3f!important;
+  background:linear-gradient(135deg,#d9bd87,#b58a4f)!important;
+  color:#342719!important;
+}
+.bottomnav button span{color:inherit!important}
+.feature-strip>.feature-card{
+  min-height:116px;
+  grid-template-columns:42px minmax(0,1fr);
+  border-radius:18px!important;
+  padding:16px 18px!important;
+}
+.feature-strip>.feature-card b{color:#3f3020!important}
+.feature-strip>.feature-card small{color:#65513a!important}
+.feature-strip>.feature-card .feature-card-action{color:#654a2d!important}
+.feature-strip>.feature-card svg{
+  background:#d9c092!important;
+  color:#513b25!important;
+}
+@media(max-width:620px){
+  .feature-strip{grid-template-columns:1fr!important}
+  .feature-strip>.feature-card{min-height:82px;padding:13px 15px!important}
+  .feature-strip>div{min-height:82px;padding:13px 15px}
+  .bottomnav{bottom:10px;width:calc(100% - 24px);gap:4px;padding:6px;border-radius:19px!important}
+  .bottomnav button{padding:7px 3px;border-radius:13px!important}
+  .bottomnav button span{font-size:9px}
+}
+/* Improve contrast in all common copy and control states. */
+.pagetitle h1,.sectionhead h2,.destbody h3,.productbody h3,
+.modalcontent h2,.productmodal h2,.home-planner h2{color:#302d24}
+.pagetitle p,.destbody p,.destbody>small,.productbody>small,
+.modalcontent p,.productmodal p,.home-planner p{color:#625d52}
+.empty{color:#625d52}
+.empty b{color:#3f3020}
+.menupanel button{color:#493a29}
+.auth-mode-tabs button.active{background:#b88e50!important;color:#302315!important}
+.toast{background:#493521;color:#fff8e9}
