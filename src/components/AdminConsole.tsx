@@ -144,7 +144,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
 
   const visualPageOptions = [["home","صفحه اصلی"],["tourism","گردشگری"],["map","نقشه ایران"],["store","فروشگاه"],["trips","سفر من"]] as const;
   const getPageOverrides = (page = visualPage) => settings.visualPageOverrides?.[page] || { elements: {}, blocks: [] };
-  const getPageSeo = (page = visualPage) => settings.visualPageSeo?.[page] || {title:"",description:"",imageUrl:""};
+  const getPageSeo = (page = visualPage) => {const seo=settings.visualPageSeo?.[page];return {title:seo?.title||"",description:seo?.description||"",imageUrl:seo?.imageUrl||""};};
   const updatePageSeo = (patch:Partial<{title:string;description:string;imageUrl:string}>) => onChange({...settings,visualPageSeo:{...(settings.visualPageSeo||{}),[visualPage]:{...getPageSeo(),...patch}}});
   const saveVisualPageDraft = () => {
     try{localStorage.setItem("kojachee:visual-draft:"+visualPage,JSON.stringify(getPageOverrides()));localStorage.setItem("kojachee:visual-seo-draft:"+visualPage,JSON.stringify(getPageSeo()));setPreviewReloadKey(value=>value+1);setNotice("پیش‌نویس این صفحه فقط روی همین دستگاه ذخیره شد و هنوز برای کاربران منتشر نشده است.");}
