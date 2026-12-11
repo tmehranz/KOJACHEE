@@ -4859,3 +4859,5 @@ body:before{opacity:.07!important;background-image:radial-gradient(rgba(138,112,
 .admin-visual-presets>small{font-size:11px;color:#788477}
 .admin-visual-presets>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px;background:#fffaf1;border-radius:9px}
 .admin-visual-presets>div span{font-size:11px;color:#344a3c;overflow-wrap:anywhere}
+
+.admin-visual-preset-actions{display:flex;gap:6px;flex-wrap:wrap}
