@@ -6,10 +6,12 @@ export type NavItemKey = "home" | "tourism" | "map" | "store" | "trips";
 
 export type VisualElementOverride = { text?: string; color?: string; backgroundColor?: string; imageUrl?: string; hidden?: boolean };
 export type VisualContentBlock = { id: string; after: string; type?: "text" | "image" | "button" | "card"; text: string; title?: string; description?: string; imageAlt?: string; buttonLabel?: string; href?: string; color?: string; backgroundColor?: string; imageUrl?: string; hidden?: boolean };
+export type VisualBlockPreset = { id: string; name: string; block: Omit<VisualContentBlock, "id" | "after"> };
 export type VisualPageOverrides = Record<string, { elements: Record<string, VisualElementOverride>; blocks: VisualContentBlock[] }>;
 
 export type SiteSettings = {
   visualPageOverrides?: VisualPageOverrides;
+  visualBlockPresets?: VisualBlockPreset[];
   brandName: string; tagline: string; logoUrl: string; primaryColor: string; accentColor: string; pageBackground: string;
   heroEyebrow: string; heroTitle: string; heroDescription: string; heroButton: string;
   heroButtonTarget: "tourism" | "map" | "store" | "trips";

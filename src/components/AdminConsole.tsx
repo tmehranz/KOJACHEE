@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { destinations, products } from "../data";
-import { getPublicSiteSettings, savePublicSiteSettings, type SiteSettings, type VisualElementOverride, type VisualContentBlock } from "../lib/adminData";
+import { getPublicSiteSettings, savePublicSiteSettings, type SiteSettings, type VisualElementOverride, type VisualContentBlock, type VisualBlockPreset } from "../lib/adminData";
 
 const AdminServerCatalog = lazy(() => import("./AdminServerCatalog"));
 const MapExplorer = lazy(() => import("./MapExplorer"));
@@ -9,7 +9,7 @@ const AdminOperations = lazy(() => import("./AdminOperations"));
 
 type AdminHistory = { past: Record<string, unknown>[]; future: Record<string, unknown>[] };
 const SETTINGS_GROUPS: Record<string, string[]> = {
-  visual: ["visualPageOverrides"],
+  visual: ["visualPageOverrides","visualBlockPresets"],
   brand: ["brandName","tagline","logoUrl"],
   appearance: ["primaryColor","accentColor","pageBackground","luxuryBackground","luxuryPanel","luxuryText","headerTone","heroTone","cardTone","searchSurface","buttonTone","goldTone","borderTone","radiusScale","glowIntensity","backgroundTexture"],
   design: ["luxuryBackground","luxuryPanel","luxuryText","headerTone","heroTone","cardTone","searchSurface","buttonTone","goldTone","borderTone","forestTabTone","turquoiseTabTone","cherryTabTone","carbonTabTone","jadeTabTone","roseTabTone","goldTabTone","radiusScale","glowIntensity","backgroundTexture"],
@@ -246,6 +246,33 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     if(!value.trim())return false;
     try{const url=new URL(value,window.location.origin);return url.protocol==="https:"||url.protocol==="http:";}catch{return false;}
   };
+  const saveVisualBlockPreset = (blockId: string) => {
+    const block=getPageOverrides().blocks.find(item=>item.id===blockId);
+    if(!block)return;
+    const name=window.prompt("نام الگوی محتوا را وارد کن:",block.title||block.text.slice(0,40)||"الگوی جدید");
+    if(!name?.trim())return;
+    const preset:VisualBlockPreset={id:"preset-"+Date.now(),name:name.trim(),block:{type:block.type,text:block.text,title:block.title,description:block.description,imageAlt:block.imageAlt,buttonLabel:block.buttonLabel,href:block.href,color:block.color,backgroundColor:block.backgroundColor,imageUrl:block.imageUrl,hidden:false}};
+    onChange({...settings,visualBlockPresets:[...(settings.visualBlockPresets||[]),preset]});
+    setNotice("الگوی محتوایی در کتابخانه مرکزی ذخیره شد.");
+  };
+  const removeVisualBlockPreset = (presetId:string) => {
+    onChange({...settings,visualBlockPresets:(settings.visualBlockPresets||[]).filter(preset=>preset.id!==presetId)});
+    setNotice("الگوی انتخاب‌شده از کتابخانه حذف شد.");
+  };
+  const insertVisualBlockPreset = (preset:VisualBlockPreset) => {
+    if(!visualSelection){setNotice("ابتدا محل قرارگیری را در پیش‌نمایش انتخاب کن.");return;}
+    const block:VisualContentBlock={...preset.block,id:"visual-"+Date.now(),after:visualSelection.selector,hidden:false};
+    const current=getPageOverrides();
+    onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:{...current,blocks:[...current.blocks,block]}}});
+    const doc=visualFrame.current?.contentDocument;const anchor=doc?.querySelector(block.after);
+    if(anchor?.parentElement){const section=doc.createElement("section");section.dataset.kojacheeCustomBlock=block.id;section.style.cssText="padding:18px;margin:12px 0;border-radius:16px;line-height:2;color:"+(block.color||"#293b31")+";background:"+(block.backgroundColor||"#fffaf1");
+      if(block.type==="image"&&block.imageUrl){const img=doc.createElement("img");img.src=isSafeVisualImage(block.imageUrl)?block.imageUrl:"";img.alt=block.imageAlt||block.text;img.style.cssText="width:100%;max-height:300px;object-fit:cover;border-radius:12px";section.append(img);}
+      else if(block.type==="button"){const link=doc.createElement("a");link.textContent=block.buttonLabel||block.text;link.href=isSafeVisualLink(block.href||"")?block.href||"": "#";section.append(link);}
+      else{if(block.type==="card"&&block.imageUrl){const img=doc.createElement("img");img.src=isSafeVisualImage(block.imageUrl)?block.imageUrl:"";img.alt=block.imageAlt||block.title||block.text;img.style.cssText="width:100%;max-height:240px;object-fit:cover;border-radius:12px";section.append(img);}if(block.title){const h=doc.createElement("h3");h.textContent=block.title;section.append(h);}const p=doc.createElement("p");p.textContent=block.description||block.text;section.append(p);}
+      anchor.insertAdjacentElement("afterend",section);
+    }
+    setNotice("الگوی انتخاب‌شده به صفحه اضافه شد.");
+  };
   const moveVisualBlockToSelection = (blockId: string) => {
     if(!visualSelection)return;
     const current=getPageOverrides();
@@ -350,6 +377,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
             <label>نوع بلوک<select value={newBlockType} onChange={e=>setNewBlockType(e.target.value as VisualContentBlock["type"])}><option value="text">متن ساده</option><option value="image">تصویر</option><option value="button">دکمه پیونددار</option><option value="card">کارت معرفی</option></select></label>
             <textarea rows={2} value={newBlockText} onChange={e=>setNewBlockText(e.target.value)} placeholder={newBlockType==="image"?"توضیح یا متن جایگزین تصویر…":"عنوان یا متن محتوای جدید…"}/>
             <button type="button" className="admin-action" disabled={!visualSelection||!newBlockText.trim()} onClick={addVisualBlock}>افزودن زیر بخش انتخاب‌شده</button></div>
+          <div className="admin-visual-presets"><b>کتابخانه الگوهای محتوایی ({settings.visualBlockPresets?.length||0})</b>{!(settings.visualBlockPresets||[]).length?<small>با ذخیره الگو از روی بلوک‌ها، این کتابخانه ساخته می‌شود.</small>:(settings.visualBlockPresets||[]).map(preset=><div key={preset.id}><span>{preset.name}</span><div className="admin-visual-preset-actions"><button type="button" className="admin-secondary" disabled={!visualSelection} onClick={()=>insertVisualBlockPreset(preset)}>افزودن به محل انتخاب‌شده</button><button type="button" className="admin-secondary danger" onClick={()=>removeVisualBlockPreset(preset.id)}>حذف الگو</button></div></div>)}</div>
           <div className="admin-visual-block-list"><b>محتوای اضافه‌شده در این صفحه ({getPageOverrides().blocks.length})</b>
             {getPageOverrides().blocks.length===0 ? <small>هنوز محتوای سفارشی اضافه نشده است.</small> : getPageOverrides().blocks.map(block=><article key={block.id}>
               <label>نوع محتوا<select value={block.type||"text"} onChange={e=>updateVisualBlock(block.id,{type:e.target.value as VisualContentBlock["type"]})}><option value="text">متن ساده</option><option value="image">تصویر</option><option value="button">دکمه پیونددار</option><option value="card">کارت معرفی</option></select></label>
@@ -359,7 +387,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
               {(block.type==="image"||block.type==="card")&&<><input aria-label="متن جایگزین تصویر" value={block.imageAlt||""} placeholder="متن جایگزین برای دسترس‌پذیری تصویر" onChange={e=>updateVisualBlock(block.id,{imageAlt:e.target.value})}/><input aria-label="نشانی تصویر بلوک" value={block.imageUrl||""} placeholder="نشانی تصویر (https://…)" onChange={e=>updateVisualBlock(block.id,{imageUrl:e.target.value})}/><button type="button" className="admin-secondary" onClick={()=>uploadVisualBlockImage(block.id)}>بارگذاری تصویر از دستگاه</button></>}
               {block.type==="button"&&<><input aria-label="متن دکمه" value={block.buttonLabel||""} placeholder="متن دکمه" onChange={e=>updateVisualBlock(block.id,{buttonLabel:e.target.value})}/><input aria-label="پیوند دکمه" value={block.href||""} aria-invalid={Boolean(block.href)&&!isSafeVisualLink(block.href||"")} placeholder="/tourism یا https://…" onChange={e=>updateVisualBlock(block.id,{href:e.target.value})}/>{Boolean(block.href)&&!isSafeVisualLink(block.href||"")&&<small className="admin-field-error">پیوند باید با http://، https:// یا یک مسیر معتبر آغاز شود.</small>}</>}
               <div className="admin-visual-block-colors"><label>رنگ متن <input type="color" aria-label="رنگ متن بلوک" value={block.color||"#293b31"} onChange={e=>updateVisualBlock(block.id,{color:e.target.value})}/></label><label>رنگ پس‌زمینه <input type="color" aria-label="رنگ پس‌زمینه بلوک" value={block.backgroundColor||"#fffaf1"} onChange={e=>updateVisualBlock(block.id,{backgroundColor:e.target.value})}/></label></div>
-              <div className="admin-visual-block-actions"><button type="button" className="admin-secondary" disabled={!visualSelection||visualSelection.selector===block.after||visualSelection.selector.includes(block.id)} onClick={()=>moveVisualBlockToSelection(block.id)}>انتقال به بخش انتخاب‌شده</button><button type="button" className="admin-secondary" onClick={()=>updateVisualBlock(block.id,{hidden:!block.hidden})}>{block.hidden?"نمایش محتوا":"پنهان‌کردن محتوا"}</button><button type="button" className="admin-secondary" aria-label="انتقال محتوا به بالا" disabled={getPageOverrides().blocks.findIndex(item=>item.id===block.id)===0||getPageOverrides().blocks[getPageOverrides().blocks.findIndex(item=>item.id===block.id)-1]?.after!==block.after} onClick={()=>moveVisualBlock(block.id,-1)}>↑ بالا</button><button type="button" className="admin-secondary" aria-label="انتقال محتوا به پایین" disabled={getPageOverrides().blocks.findIndex(item=>item.id===block.id)===getPageOverrides().blocks.length-1||getPageOverrides().blocks[getPageOverrides().blocks.findIndex(item=>item.id===block.id)+1]?.after!==block.after} onClick={()=>moveVisualBlock(block.id,1)}>↓ پایین</button><button type="button" className="admin-secondary" onClick={()=>duplicateVisualBlock(block.id)}>کپی محتوا</button><button type="button" className="admin-secondary danger" onClick={()=>removeVisualBlock(block.id)}>حذف این محتوا</button></div>
+              <div className="admin-visual-block-actions"><button type="button" className="admin-secondary" disabled={!visualSelection||visualSelection.selector===block.after||visualSelection.selector.includes(block.id)} onClick={()=>moveVisualBlockToSelection(block.id)}>انتقال به بخش انتخاب‌شده</button><button type="button" className="admin-secondary" onClick={()=>updateVisualBlock(block.id,{hidden:!block.hidden})}>{block.hidden?"نمایش محتوا":"پنهان‌کردن محتوا"}</button><button type="button" className="admin-secondary" aria-label="انتقال محتوا به بالا" disabled={getPageOverrides().blocks.findIndex(item=>item.id===block.id)===0||getPageOverrides().blocks[getPageOverrides().blocks.findIndex(item=>item.id===block.id)-1]?.after!==block.after} onClick={()=>moveVisualBlock(block.id,-1)}>↑ بالا</button><button type="button" className="admin-secondary" aria-label="انتقال محتوا به پایین" disabled={getPageOverrides().blocks.findIndex(item=>item.id===block.id)===getPageOverrides().blocks.length-1||getPageOverrides().blocks[getPageOverrides().blocks.findIndex(item=>item.id===block.id)+1]?.after!==block.after} onClick={()=>moveVisualBlock(block.id,1)}>↓ پایین</button><button type="button" className="admin-secondary" onClick={()=>saveVisualBlockPreset(block.id)}>ذخیره الگو</button><button type="button" className="admin-secondary" onClick={()=>duplicateVisualBlock(block.id)}>کپی محتوا</button><button type="button" className="admin-secondary danger" onClick={()=>removeVisualBlock(block.id)}>حذف این محتوا</button></div>
             </article>)}
           </div>
         </aside>
