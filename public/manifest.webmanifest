@@ -6,8 +6,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080d0c",
-  "theme_color": "#080d0c",
+  "background_color": "#f4efe3",
+  "theme_color": "#f4efe3",
   "description": "کشف ایران و برنامه‌ریزی سفر",
   "icons": [
     {

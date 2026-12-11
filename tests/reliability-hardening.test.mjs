@@ -56,13 +56,13 @@ test("legacy saved palettes are migrated to the requested luxury palette on star
   assert.match(app, /normalizeSiteSettings\(readStore<Partial<SiteSettings>>\("siteSettings", \{\}\)\)/);
 });
 
-test("dark luxury theme is consistent across browser chrome and installed PWA metadata", async () => {
+test("cream nature theme is consistent across browser chrome and installed PWA metadata", async () => {
   const html = await read("../index.html");
   const manifest = await read("../public/manifest.webmanifest");
-  assert.match(html, /name="color-scheme" content="dark"/);
-  assert.match(html, /name="theme-color" content="#080d0c"/);
-  assert.match(manifest, /"background_color": "#080d0c"/);
-  assert.match(manifest, /"theme_color": "#080d0c"/);
+  assert.match(html, /name="color-scheme" content="light"/);
+  assert.match(html, /name="theme-color" content="#f4efe3"/);
+  assert.match(manifest, /"background_color": "#f4efe3"/);
+  assert.match(manifest, /"theme_color": "#f4efe3"/);
 });
 
 test("external Persian font stylesheet cannot block initial page rendering", async () => {
@@ -92,4 +92,26 @@ test("admin authentication and role checks handle rejected network requests with
     assert.match(action, /finally\s*\{/);
     assert.match(action, /setBusy\(false\)/);
   }
+});
+
+
+test("cream and forest visual system replaces black surfaces and keeps navigation families consistent", async () => {
+  const app = await read("../src/App.tsx");
+  const styles = await read("../src/styles.css");
+  assert.match(app, /pageBackground: "#f4efe3"/);
+  assert.match(app, /luxuryBackground: "#f4efe3"/);
+  assert.match(app, /luxuryPanel: "#fffaf1"/);
+  assert.match(app, /luxuryText: "#293b31"/);
+  assert.match(styles, /\.desktop-nav button:nth-child\(n\),\.bottomnav button:nth-child\(n\)\{background:linear-gradient\(145deg,#2c6549,#1c4935\)!important\}/);
+  assert.match(styles, /\.categorychips button:nth-child\(n\).*background:#e9e2d4!important/s);
+});
+
+test("public map defaults to restrained near-white cartography and never applies a dark base style", async () => {
+  const map = await read("../src/components/MapExplorer.tsx");
+  const styles = await read("../src/styles.css");
+  assert.match(map, /defaultMapPalette=\{background:"#fffdf8"/);
+  assert.match(map, /useState\("positron"\)/);
+  assert.match(map, /neshanStyle:"light"/);
+  assert.match(map, /const resolvedBaseStyle=baseStyle==="dark"\?"positron":baseStyle/);
+  assert.match(styles, /\.kojachee-map-app \.kojachee-map-canvas-wrap\{\s*background:#fffdf8!important/);
 });

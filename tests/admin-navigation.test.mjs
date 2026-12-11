@@ -86,11 +86,11 @@ test("app back navigation returns to the previous tab and map exit uses app hist
   assert.ok(app.includes("<MapExplorer onExit={goBack}/>"));
   assert.ok(!app.includes('<MapExplorer onExit={() => go("home")}/>'));
 });
-test("map launches with luxury black-gold palette and exposes a dedicated luxury layer", () => {
-  assert.ok(map.includes('useState("dark")'));
-  assert.ok(map.includes('useState("luxury")'));
+test("map launches with a light cream palette and exposes the KOJACHEE cartography layer", () => {
+  assert.ok(map.includes('useState("positron")'));
+  assert.ok(map.includes('useState("kojachee")'));
   assert.ok(map.includes('mapVisualLayer==="luxury"'));
-  assert.ok(map.includes("پوسته لوکس مشکی و طلایی کجاچی فعال شد"));
+  assert.ok(map.includes("نمای روشن و مینیمال نقشه کجاچی فعال شد."));
 });
 test("real page transitions and glossy jewel tabs are styled", async () => {
   const styles = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
