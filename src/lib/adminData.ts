@@ -4,8 +4,8 @@ import { mergeUserTripPlannerState, normalizeUserTripPlannerState, type UserTrip
 export type HomeSectionKey = "hero" | "search" | "destinations" | "features" | "store" | "planner";
 export type NavItemKey = "home" | "tourism" | "map" | "store" | "trips";
 
-export type VisualElementOverride = { text?: string; color?: string; backgroundColor?: string; imageUrl?: string; hidden?: boolean };
-export type VisualContentBlock = { id: string; after: string; type?: "text" | "image" | "button" | "card"; text: string; title?: string; description?: string; imageAlt?: string; buttonLabel?: string; href?: string; color?: string; backgroundColor?: string; imageUrl?: string; hidden?: boolean };
+export type VisualElementOverride = { text?: string; color?: string; backgroundColor?: string; imageUrl?: string; imagePosition?: string; hidden?: boolean };
+export type VisualContentBlock = { id: string; after: string; type?: "text" | "image" | "button" | "card"; text: string; title?: string; description?: string; imageAlt?: string; buttonLabel?: string; href?: string; color?: string; backgroundColor?: string; imageUrl?: string; imagePosition?: string; hidden?: boolean };
 export type VisualBlockPreset = { id: string; name: string; block: Omit<VisualContentBlock, "id" | "after"> };
 export type VisualPageOverrides = Record<string, { elements: Record<string, VisualElementOverride>; blocks: VisualContentBlock[] }>;
 export type VisualPageRevision = { id: string; publishedAt: string; overrides: VisualPageOverrides[string]; restoredFrom?: string };
