@@ -1934,6 +1934,8 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     </div>
     <div className="kojachee-map-toolbar">
       <form className="kojachee-map-search" onSubmit={searchMap} aria-busy={searching}><Search size={17}/><input aria-label="جست‌وجوی شهر، مکان یا نشانی" value={searchText} onChange={event=>setSearchText(event.target.value)} placeholder={world?"جست‌وجوی شهر یا مکان در جهان":"جست‌وجوی شهر، جاذبه یا نشانی در ایران"}/>{searchText&&<button type="button" className="kojachee-map-search-clear" aria-label="پاک‌کردن جست‌وجو" onClick={()=>{setSearchText("");setSearchResults([]);}}> <X size={15}/> </button>}<button type="submit" disabled={searching}>{searching?"در حال جست‌وجو…":"جست‌وجو"}</button></form>
+      {recentSearches.length>0&&<div className="kojachee-map-recent-searches" aria-label="جست‌وجوهای اخیر"><span>اخیر:</span>{recentSearches.slice(0,5).map(term=><button type="button" key={term} onClick={()=>setSearchText(term)}>{term}</button>)}<button type="button" aria-label="پاک‌کردن جست‌وجوهای اخیر" onClick={()=>setRecentSearches([])}>پاک‌کردن</button></div>}
+      
       <button type="button" className="kojachee-map-tool" onClick={locateMe}><LocateFixed size={17}/> موقعیت من</button>
       {!adminMode&&<button type="button" className="kojachee-map-tool" onClick={()=>{setAirQualityOpen(true);void loadAirQuality();}} disabled={airQualityLoading}><Wind size={17}/> کیفیت هوای محدوده</button>}
       {adminMode&&<button type="button" className={"kojachee-map-tool "+(editMode?"active":"")} onClick={()=>{setEditMode(value=>!value);setFormOpen(false);}}><Pencil size={16}/> {editMode?"خروج از ویرایش":"حالت ویرایش نقشه"}</button>}
@@ -1973,19 +1975,14 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       <div className="kojachee-map-canvas-wrap" style={{height:mapSettings.mapHeight}}>
         <div ref={mapElement} className="kojachee-map-canvas" aria-label="نقشه تعاملی کجاچی"/>
         {!adminMode&&<div className="kojachee-map-float-ui" dir="rtl">
-          <form className="kojachee-map-search kojachee-map-search-overlay" onSubmit={searchMap} aria-busy={searching}>
-            <Search size={19}/><input aria-label="جست‌وجوی شهر، مکان یا نشانی" value={searchText} onChange={event=>setSearchText(event.target.value)} placeholder={world?"جست‌وجوی شهر یا مکان در جهان":"کجا می‌خوای بری؟ جست‌وجوی شهر، مکان یا نشانی"}/>
-            {searchText&&<button type="button" className="kojachee-map-search-clear" aria-label="پاک‌کردن جست‌وجو" onClick={()=>{setSearchText("");setSearchResults([]);}}><X size={15}/></button>}
-            <button type="button" className={"kojachee-map-search-mic "+(voiceSearchListening?"listening":"")} aria-label="جست‌وجوی صوتی فارسی" onClick={startVoiceSearch}><Mic size={18}/></button>
-            <button type="submit" disabled={searching}>{searching?"…":"جست‌وجو"}</button>
-          </form>
-          {recentSearches.length>0&&<div className="kojachee-map-recent-searches" aria-label="جست‌وجوهای اخیر"><span>اخیر:</span>{recentSearches.slice(0,5).map(term=><button type="button" key={term} onClick={()=>setSearchText(term)}>{term}</button>)}<button type="button" aria-label="پاک‌کردن جست‌وجوهای اخیر" onClick={()=>setRecentSearches([])}>پاک‌کردن</button></div>}
+
           <div className="kojachee-map-provenance-float" role="note"><b>پوسته: {useNeshanMap?"نشان":"OpenFreeMap"}</b><span>مکان‌ها: بانک کجاچی + OpenStreetMap</span><small>پوشش نقاط و ترافیک زنده به اتصال و منبع داده وابسته است.</small></div>
           <div className="kojachee-map-float-top" aria-label="محدوده نقشه">
             <div className="kojachee-map-world-switch"><button type="button" className={!world?"active":""} onClick={()=>setWorld(false)}>ایران</button><button type="button" className={world?"active":""} onClick={()=>setWorld(true)}>جهان</button></div>
           </div>
         </div>}
         {!adminMode&&<div className="kojachee-map-right-tools" aria-label="ابزارهای اصلی نقشه">
+          <button type="button" className="kojachee-map-icon-button kojachee-map-north-reset" title="بازگشت به حالت شمالی" aria-label="بازگشت به حالت شمالی" onClick={()=>{const map=mapRef.current;if(!map)return;map.easeTo({bearing:0,duration:450});setNotice("جهت نقشه به سمت شمال تنظیم شد.");}}><Compass size={20}/></button>
           <button type="button" className={"kojachee-map-icon-button "+(showLayers?"active":"")} title="لایه‌های نقشه" aria-label="لایه‌های نقشه" aria-pressed={showLayers} onClick={()=>{setShowLayers(value=>!value);setMapPanelOpen(false);setCategoryPanelOpen(false);}}><Layers3 size={20}/></button>
           <button type="button" className={"kojachee-map-icon-button "+(mapPanelOpen?"active":"")} title="مسیریابی" aria-label="مسیریابی" aria-pressed={mapPanelOpen} onClick={()=>{setMapPanelOpen(true);setShowLayers(false);setCategoryPanelOpen(false);}}><RouteIcon size={20}/></button>
           <button type="button" className={"kojachee-map-icon-button "+(followLocation?"active":"")} title="موقعیت من" aria-label="موقعیت من" onClick={locateMe}><LocateFixed size={20}/></button>
@@ -1994,7 +1991,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         </div>}
         {!mapReady&&!mapError&&<div className="kojachee-map-loading">در حال بارگذاری نقشه زنده…</div>}
         {mapError&&<div className="kojachee-map-error"><AlertCircle/>{mapError}</div>}
-        <div className="kojachee-map-zoom"><button type="button" onClick={()=>mapRef.current?.zoomIn()} aria-label="بزرگ‌نمایی"><Plus/></button><button type="button" onClick={()=>mapRef.current?.zoomOut()} aria-label="کوچک‌نمایی"><Minus/></button></div>
+        <div className="kojachee-map-zoom" aria-label="کنترل بزرگ‌نمایی نقشه"><button type="button" onClick={()=>mapRef.current?.zoomIn()} aria-label="بزرگ‌نمایی" title="بزرگ‌نمایی"><Plus/></button><button type="button" onClick={()=>mapRef.current?.zoomOut()} aria-label="کوچک‌نمایی" title="کوچک‌نمایی"><Minus/></button></div>
         {adminMode&&<button className="kojachee-map-add-floating" type="button" onClick={openNewPlace}><Plus size={17}/> افزودن مکان</button>}
         {gpsPoint&&<div className="kojachee-map-gps-chip"><span className="kojachee-live-status-dot"/> {gpsLive?"موقعیت زنده فعال":"آخرین موقعیت ثبت‌شده"} · دقت {gpsAccuracy?Math.round(gpsAccuracy).toLocaleString("fa-IR")+" متر":"نامشخص"}{gpsSpeed!==null?" · سرعت GPS "+Math.round(gpsSpeed).toLocaleString("fa-IR")+" کیلومتر/ساعت":""}</div>}{gpsStatus==="error"&&<button type="button" className="kojachee-map-gps-retry" onClick={()=>void locateMe()}>تلاش مجدد مکان‌یابی</button>}
          {mapPointMenu&&<div className="kojachee-map-point-menu" dir="rtl"><b>نقطه انتخاب‌شده</b><small>{mapPointMenu.label} · {coordinateLabel(mapPointMenu)}</small><div><button type="button" onClick={()=>{invalidateCalculatedRoute("مبدأ تغییر کرد؛ مقصد را انتخاب و دوباره مسیریابی کن.");setRouteStart(mapPointMenu);setRoutePick("end");setMapPanelOpen(true);setMapPointMenu(null);setNotice("نقطه به‌عنوان مبدأ ثبت شد؛ مقصد را انتخاب کن.");}}>ثبت به‌عنوان مبدأ</button><button type="button" onClick={()=>{invalidateCalculatedRoute("مقصد تغییر کرد؛ مسیر قبلی پاک شد.");setRouteEnd(mapPointMenu);setRoutePick(null);setMapPanelOpen(true);setMapPointMenu(null);setNotice("نقطه به‌عنوان مقصد ثبت شد.");}}>ثبت به‌عنوان مقصد</button><button type="button" onClick={()=>{invalidateCalculatedRoute("توقفگاه جدید اضافه شد؛ مسیر قبلی پاک شد.");addRouteStop(mapPointMenu);setMapPointMenu(null);setNotice("نقطه به‌عنوان توقفگاه مسیر اضافه شد.");}}>ثبت به‌عنوان توقفگاه</button><button type="button" onClick={()=>{setReportPoint(mapPointMenu);setReportOpen(true);setMapPointMenu(null);}}>گزارش این نقطه</button><button type="button" onClick={()=>setMapPointMenu(null)}>بستن</button></div></div>}
