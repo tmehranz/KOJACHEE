@@ -417,6 +417,26 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     for(const preset of settings.visualBlockPresets||[])if(preset.block.imageUrl)found.push({url:preset.block.imageUrl,label:preset.name,source:"الگو"});
     return Array.from(new Map(found.map(item=>[item.url,item])).values()).filter(item=>(item.label+" "+item.source).toLowerCase().includes(mediaSearch.toLowerCase()));
   })();
+  const visualQualityIssues = (() => {
+    const issues:{level:"error"|"warning";message:string}[]=[];
+    const page=getPageOverrides();const doc=visualFrame.current?.contentDocument;
+    for(const [selector] of Object.entries(page.elements||{})){
+      try{if(doc&&!doc.querySelector(selector))issues.push({level:"warning",message:"عنصر ذخیره‌شده دیگر در صفحه پیدا نشد: "+selector.slice(0,55)});}
+      catch{issues.push({level:"error",message:"مسیر انتخاب عنصر نامعتبر است."});}
+    }
+    for(const block of page.blocks){
+      if(block.hidden)continue;
+      if(block.type==="image"&&!block.imageUrl)issues.push({level:"error",message:"برای بلوک تصویری، تصویر انتخاب نشده است."});
+      if((block.type==="image"||block.type==="card")&&block.imageUrl&&!isSafeVisualImage(block.imageUrl))issues.push({level:"error",message:"نشانی تصویر یکی از بلوک‌ها معتبر نیست."});
+      if((block.type==="image"||block.type==="card")&&block.imageUrl&&!block.imageAlt?.trim())issues.push({level:"warning",message:"برای یکی از تصاویر متن جایگزین دسترس‌پذیری ثبت نشده است."});
+      if(block.type==="button"&&(!block.buttonLabel?.trim()||!isSafeVisualLink(block.href||"")))issues.push({level:"error",message:"متن یا نشانی دکمه یکی از بلوک‌ها ناقص یا نامعتبر است."});
+      if((!block.type||block.type==="text")&&!block.text.trim())issues.push({level:"error",message:"یک بلوک متنی خالی وجود دارد."});
+      if(block.type==="card"&&!block.title?.trim()&&!block.text.trim())issues.push({level:"warning",message:"کارت معرفی بدون عنوان یا متن است."});
+    }
+    if(!getPageSeo().title.trim())issues.push({level:"warning",message:"عنوان اختصاصی سئو برای این صفحه ثبت نشده است."});
+    if(!getPageSeo().description.trim())issues.push({level:"warning",message:"توضیحات متای این صفحه ثبت نشده است."});
+    return issues;
+  })();
   const colorSwatches = Array.from({length:1000},(_,index)=>{const h=Math.floor(index/100)*36;const s=25+(Math.floor((index%100)/10))*7;const l=18+(index%10)*7;return "hsl("+h+" "+Math.min(s,88)+"% "+Math.min(l,82)+"%)";});
 
   const exportSettings = () => {
@@ -461,7 +481,8 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     {section === "visual" && <div className="admin-visual-editor">
       <div className="admin-settings-intro"><h3>ویرایشگر زنده و بصری کجاچی</h3><p>صفحه را انتخاب کن، سپس روی متن، تصویر یا بخشی از پیش‌نمایش کلیک کن. تغییرات را همین‌جا ببین و در پایان از «ذخیره تنظیمات مرکزی» منتشر کن.</p></div>
       <div className="admin-visual-seo-panel"><b>سئوی اختصاصی این صفحه</b><label>عنوان صفحه<input value={getPageSeo().title} maxLength={70} onChange={e=>updatePageSeo({title:e.target.value})} placeholder="عنوان مناسب برای گوگل"/></label><label>توضیحات متا<textarea rows={2} maxLength={180} value={getPageSeo().description} onChange={e=>updatePageSeo({description:e.target.value})} placeholder="توضیح کوتاه و دقیق صفحه برای نتایج جست‌وجو"/></label><label>تصویر اشتراک‌گذاری (Open Graph)<input value={getPageSeo().imageUrl||""} onChange={e=>updatePageSeo({imageUrl:e.target.value})} placeholder="https://…"/></label><small>{getPageSeo().title.length}/۷۰ · {getPageSeo().description.length}/۱۸۰ نویسه</small></div>
-      <div className="admin-visual-publish-toolbar"><span>آخرین انتشار: {settings.visualPagePublishedAt?.[visualPage]?new Date(settings.visualPagePublishedAt[visualPage]).toLocaleString("fa-IR"):"هنوز ثبت نشده"}</span><button type="button" className="admin-secondary" onClick={saveVisualPageDraft}>ذخیره پیش‌نویس</button><button type="button" className="admin-secondary" onClick={loadVisualPageDraft}>بازیابی پیش‌نویس</button><button type="button" className="admin-action" disabled={savingSettings} onClick={publishVisualPage}>{savingSettings?"در حال انتشار…":"انتشار همین صفحه"}</button></div>
+      <div className="admin-visual-preflight"><div><b>کنترل کیفیت پیش از انتشار</b><span>{visualQualityIssues.filter(issue=>issue.level==="error").length} خطا · {visualQualityIssues.filter(issue=>issue.level==="warning").length} هشدار</span></div>{visualQualityIssues.length===0?<small>موردی برای اصلاح پیدا نشد؛ صفحه آماده انتشار است.</small>:<ul>{visualQualityIssues.map((issue,index)=><li key={index} className={issue.level}>{issue.message}</li>)}</ul>}</div>
+      <div className="admin-visual-publish-toolbar"><span>آخرین انتشار: {settings.visualPagePublishedAt?.[visualPage]?new Date(settings.visualPagePublishedAt[visualPage]).toLocaleString("fa-IR"):"هنوز ثبت نشده"}</span><button type="button" className="admin-secondary" onClick={saveVisualPageDraft}>ذخیره پیش‌نویس</button><button type="button" className="admin-secondary" onClick={loadVisualPageDraft}>بازیابی پیش‌نویس</button><button type="button" className="admin-action" disabled={savingSettings||visualQualityIssues.some(issue=>issue.level==="error")} onClick={publishVisualPage}>{savingSettings?"در حال انتشار…":"انتشار همین صفحه"}</button></div>
       <div className="admin-visual-templates"><div><b>قالب‌های آماده صفحه ({settings.visualPageTemplates?.length||0})</b><button type="button" className="admin-secondary" onClick={saveVisualPageTemplate}>ذخیره صفحه به‌عنوان قالب</button></div>{!(settings.visualPageTemplates||[]).length?<small>از صفحه‌های تنظیم‌شده قالب بساز تا برای صفحه‌های دیگر هم استفاده کنی.</small>:(settings.visualPageTemplates||[]).map(template=><article key={template.id}><span>{template.name}</span><small>ساخته‌شده از: {visualPageOptions.find(([id])=>id===template.sourcePage)?.[1]||template.sourcePage}</small><div><button type="button" className="admin-secondary" onClick={()=>applyVisualPageTemplate(template)}>اعمال به این صفحه (پیش‌نویس)</button><button type="button" className="admin-secondary danger" onClick={()=>removeVisualPageTemplate(template.id)}>حذف قالب</button></div></article>)}</div>
       <div className="admin-visual-revisions"><b>تاریخچه نسخه‌های منتشرشده ({settings.visualPageRevisions?.[visualPage]?.length||0})</b>{!(settings.visualPageRevisions?.[visualPage]||[]).length?<small>پس از اولین انتشار، نسخه‌های قابل بازگردانی این صفحه در اینجا ثبت می‌شوند.</small>:(settings.visualPageRevisions?.[visualPage]||[]).slice().reverse().map(revision=><article key={revision.id}><span>{new Date(revision.publishedAt).toLocaleString("fa-IR")}</span><small>{revision.restoredFrom?"نسخه بازیابی‌شده":revision.id.slice(-6)}</small><div><button type="button" className="admin-secondary" onClick={()=>restoreVisualRevision(revision,false)}>بازیابی به پیش‌نویس</button><button type="button" className="admin-secondary danger" onClick={()=>restoreVisualRevision(revision,true)}>بازگردانی و انتشار</button></div></article>)}</div>
       <div className="admin-visual-page-tabs">{visualPageOptions.map(([id,label])=><button type="button" key={id} className={visualPage===id?"active":""} onClick={()=>{setVisualPage(id);setVisualSelection(null);setVisualFrameReady(false);}}>{label}</button>)}</div>
