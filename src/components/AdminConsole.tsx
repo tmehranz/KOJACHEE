@@ -10,7 +10,7 @@ const AdminOperations = lazy(() => import("./AdminOperations"));
 
 type AdminHistory = { past: Record<string, unknown>[]; future: Record<string, unknown>[] };
 const SETTINGS_GROUPS: Record<string, string[]> = {
-  visual: ["visualPageOverrides","visualBlockPresets"],
+  visual: ["visualPageOverrides","visualBlockPresets","visualPagePublishedAt"],
   brand: ["brandName","tagline","logoUrl"],
   appearance: ["primaryColor","accentColor","pageBackground","luxuryBackground","luxuryPanel","luxuryText","headerTone","heroTone","cardTone","searchSurface","buttonTone","goldTone","borderTone","radiusScale","glowIntensity","backgroundTexture"],
   design: ["luxuryBackground","luxuryPanel","luxuryText","headerTone","heroTone","cardTone","searchSurface","buttonTone","goldTone","borderTone","forestTabTone","turquoiseTabTone","cherryTabTone","carbonTabTone","jadeTabTone","roseTabTone","goldTabTone","radiusScale","glowIntensity","backgroundTexture"],
@@ -38,6 +38,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   const [section, setSection] = useState(() => { const requested = new URLSearchParams(window.location.search).get("adminSection"); const allowed = ["overview","visual","brand","appearance","design","motion","home","server","map","operations","seo","backup"]; const stored = readStore<string>("adminSection","overview"); return allowed.includes(requested || "") ? requested! : allowed.includes(stored) ? stored : "overview"; });
   const [notice, setNotice] = useState("");
   const [visualPage, setVisualPage] = useState("home");
+  const [previewReloadKey, setPreviewReloadKey] = useState(0);
   const [previewDevice, setPreviewDevice] = useState<"desktop"|"tablet"|"mobile">("desktop");
   const [mediaSearch, setMediaSearch] = useState("");
   const visualFrame = useRef<HTMLIFrameElement>(null);
@@ -143,6 +144,34 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
 
   const visualPageOptions = [["home","صفحه اصلی"],["tourism","گردشگری"],["map","نقشه ایران"],["store","فروشگاه"],["trips","سفر من"]] as const;
   const getPageOverrides = (page = visualPage) => settings.visualPageOverrides?.[page] || { elements: {}, blocks: [] };
+  const saveVisualPageDraft = () => {
+    try{localStorage.setItem("kojachee:visual-draft:"+visualPage,JSON.stringify(getPageOverrides()));setPreviewReloadKey(value=>value+1);setNotice("پیش‌نویس این صفحه فقط روی همین دستگاه ذخیره شد و هنوز برای کاربران منتشر نشده است.");}
+    catch{setNotice("ذخیره پیش‌نویس انجام نشد؛ فضای ذخیره‌سازی مرورگر کافی نیست.");}
+  };
+  const loadVisualPageDraft = () => {
+    try{
+      const raw=localStorage.getItem("kojachee:visual-draft:"+visualPage);
+      if(!raw){setNotice("برای این صفحه پیش‌نویس ذخیره‌شده‌ای وجود ندارد.");return;}
+      const draft=JSON.parse(raw);
+      if(!draft||typeof draft.elements!=="object"||!Array.isArray(draft.blocks)){setNotice("ساختار پیش‌نویس معتبر نیست.");return;}
+      onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:draft}});
+      setPreviewReloadKey(value=>value+1);setNotice("پیش‌نویس بازیابی شد؛ برای نمایش عمومی باید آن را منتشر کنی.");
+    }catch{setNotice("خواندن پیش‌نویس ناموفق بود.");}
+  };
+  const publishVisualPage = async () => {
+    if(savingSettings)return;
+    setSavingSettings(true);setNotice("");
+    try{
+      const latest=await getPublicSiteSettings();
+      const publishedAt={...(latest?.visualPagePublishedAt||{}),[visualPage]:new Date().toISOString()};
+      const merged={...defaultSettings,...(latest||{}),visualPageOverrides:{...(latest?.visualPageOverrides||{}),[visualPage]:getPageOverrides()},visualBlockPresets:settings.visualBlockPresets??latest?.visualBlockPresets??[],visualPagePublishedAt:publishedAt} as SiteSettings;
+      const saved=await savePublicSiteSettings(merged);
+      onChange({...settings,visualPageOverrides:saved.visualPageOverrides,visualBlockPresets:saved.visualBlockPresets,visualPagePublishedAt:saved.visualPagePublishedAt});
+      localStorage.removeItem("kojachee:visual-draft:"+visualPage);setPreviewReloadKey(value=>value+1);
+      setNotice("صفحه «"+(visualPageOptions.find(([id])=>id===visualPage)?.[1]||visualPage)+"» در پایگاه داده مرکزی منتشر شد.");
+    }catch(error){setNotice("انتشار صفحه انجام نشد: "+(error instanceof Error?error.message:"خطای نامشخص"));}
+    finally{setSavingSettings(false);}
+  };
   const makeVisualSelector = (element: Element) => {
     const parts: string[] = []; let node: Element | null = element;
     while (node && node !== visualFrame.current?.contentDocument?.querySelector(".page-stage")) {
@@ -382,9 +411,10 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
 
     {section === "visual" && <div className="admin-visual-editor">
       <div className="admin-settings-intro"><h3>ویرایشگر زنده و بصری کجاچی</h3><p>صفحه را انتخاب کن، سپس روی متن، تصویر یا بخشی از پیش‌نمایش کلیک کن. تغییرات را همین‌جا ببین و در پایان از «ذخیره تنظیمات مرکزی» منتشر کن.</p></div>
+      <div className="admin-visual-publish-toolbar"><span>آخرین انتشار: {settings.visualPagePublishedAt?.[visualPage]?new Date(settings.visualPagePublishedAt[visualPage]).toLocaleString("fa-IR"):"هنوز ثبت نشده"}</span><button type="button" className="admin-secondary" onClick={saveVisualPageDraft}>ذخیره پیش‌نویس</button><button type="button" className="admin-secondary" onClick={loadVisualPageDraft}>بازیابی پیش‌نویس</button><button type="button" className="admin-action" disabled={savingSettings} onClick={publishVisualPage}>{savingSettings?"در حال انتشار…":"انتشار همین صفحه"}</button></div>
       <div className="admin-visual-page-tabs">{visualPageOptions.map(([id,label])=><button type="button" key={id} className={visualPage===id?"active":""} onClick={()=>{setVisualPage(id);setVisualSelection(null);setVisualFrameReady(false);}}>{label}</button>)}</div>
       <div className="admin-visual-editor-grid">
-        <div className={"admin-visual-preview device-"+previewDevice}><div className="admin-visual-preview-head"><b>پیش‌نمایش واقعی صفحه</b><div className="admin-visual-device-controls"><button type="button" className={previewDevice==="desktop"?"active":""} onClick={()=>setPreviewDevice("desktop")}>رایانه</button><button type="button" className={previewDevice==="tablet"?"active":""} onClick={()=>setPreviewDevice("tablet")}>تبلت</button><button type="button" className={previewDevice==="mobile"?"active":""} onClick={()=>setPreviewDevice("mobile")}>موبایل</button></div><span>{visualFrameReady?"آماده انتخاب عناصر":"در حال بارگذاری صفحه…"}</span></div><div className="admin-visual-preview-stage"><iframe key={visualPage} ref={visualFrame} title={"پیش‌نمایش صفحه "+visualPage} src={window.location.pathname+"?tab="+visualPage+"&visualEditorPreview=1"} onLoad={onVisualFrameLoad}/></div></div>
+        <div className={"admin-visual-preview device-"+previewDevice}><div className="admin-visual-preview-head"><b>پیش‌نمایش واقعی صفحه</b><div className="admin-visual-device-controls"><button type="button" className={previewDevice==="desktop"?"active":""} onClick={()=>setPreviewDevice("desktop")}>رایانه</button><button type="button" className={previewDevice==="tablet"?"active":""} onClick={()=>setPreviewDevice("tablet")}>تبلت</button><button type="button" className={previewDevice==="mobile"?"active":""} onClick={()=>setPreviewDevice("mobile")}>موبایل</button></div><span>{visualFrameReady?"آماده انتخاب عناصر":"در حال بارگذاری صفحه…"}</span></div><div className="admin-visual-preview-stage"><iframe key={visualPage+"-"+previewReloadKey} ref={visualFrame} title={"پیش‌نمایش صفحه "+visualPage} src={window.location.pathname+"?tab="+visualPage+"&visualEditorPreview=1"} onLoad={onVisualFrameLoad}/></div></div>
         <aside className="admin-visual-properties">
           <h4>تنظیمات بخش انتخاب‌شده</h4>
           {!visualSelection ? <p>برای شروع، روی هر متن، تصویر، کارت یا بخش داخل پیش‌نمایش کلیک کن.</p> : <>

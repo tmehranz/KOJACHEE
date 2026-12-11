@@ -149,6 +149,18 @@ test("visual editor uploads media to the protected Kojachee Storage bucket", asy
   assert.match(admin, /8\*1024\*1024/);
 });
 
+test("visual editor supports page-specific draft saving and publishing", async () => {
+  const admin = await read("../src/components/AdminConsole.tsx");
+  const app = await read("../src/App.tsx");
+  const data = await read("../src/lib/adminData.ts");
+  assert.match(admin, /const saveVisualPageDraft =/);
+  assert.match(admin, /const loadVisualPageDraft =/);
+  assert.match(admin, /const publishVisualPage =/);
+  assert.match(admin, /انتشار همین صفحه/);
+  assert.match(app, /kojachee:visual-draft:/);
+  assert.match(data, /visualPagePublishedAt\?: Record<string, string>/);
+});
+
 test("visual editor indexes reusable media from pages and presets", async () => {
   const admin = await read("../src/components/AdminConsole.tsx");
   const styles = await read("../src/styles.css");

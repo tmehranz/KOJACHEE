@@ -494,7 +494,13 @@ export default function App() {
   useEffect(() => {
     if (tab === "management") return;
     const root=document.querySelector<HTMLElement>(".page-stage"); if(!root)return;
-    const apply=()=>applyVisualOverrides(root,tab,siteSettings.visualPageOverrides);
+    const apply=()=>{
+      let overrides=siteSettings.visualPageOverrides;
+      if(new URLSearchParams(window.location.search).get("visualEditorPreview")==="1"){
+        try{const raw=localStorage.getItem("kojachee:visual-draft:"+tab);if(raw){const draft=JSON.parse(raw);if(draft&&typeof draft.elements==="object"&&Array.isArray(draft.blocks))overrides={...(overrides||{}),[tab]:draft};}}catch{/* Ignore an invalid local draft and keep published content. */}
+      }
+      applyVisualOverrides(root,tab,overrides);
+    };
     apply(); const observer=new MutationObserver(apply); observer.observe(root,{childList:true,subtree:true});
     return ()=>observer.disconnect();
   },[tab,siteSettings.visualPageOverrides]);

@@ -12,6 +12,7 @@ export type VisualPageOverrides = Record<string, { elements: Record<string, Visu
 export type SiteSettings = {
   visualPageOverrides?: VisualPageOverrides;
   visualBlockPresets?: VisualBlockPreset[];
+  visualPagePublishedAt?: Record<string, string>;
   brandName: string; tagline: string; logoUrl: string; primaryColor: string; accentColor: string; pageBackground: string;
   heroEyebrow: string; heroTitle: string; heroDescription: string; heroButton: string;
   heroButtonTarget: "tourism" | "map" | "store" | "trips";
