@@ -9,10 +9,10 @@ test("password recovery and sign-out always release the busy state after network
   const reset = account.slice(account.indexOf("const resetPassword="), account.indexOf("const logout="));
   const logout = account.slice(account.indexOf("const logout="), account.indexOf("const cancelOrder="));
   assert.match(reset, /try\s*\{/);
-  assert.match(reset, /catch\(error\)/);
+  assert.match(reset, /catch\\s*\\(error\\)/);
   assert.match(reset, /finally\s*\{setBusy\(false\);\}/);
   assert.match(logout, /try\s*\{/);
-  assert.match(logout, /catch\(error\)/);
+  assert.match(logout, /catch\\s*\\(error\\)/);
   assert.match(logout, /finally\s*\{setBusy\(false\);\}/);
 });
 
@@ -86,7 +86,7 @@ test("admin authentication and role checks handle rejected network requests with
   ]) {
     const action = gate.slice(gate.indexOf(start), gate.indexOf(end));
     assert.match(action, /try\s*\{/);
-    assert.match(action, /catch\(error\)/);
+    assert.match(action, /catch\\s*\\(error\\)/);
     assert.match(action, /finally\s*\{/);
     assert.match(action, /setBusy\(false\)/);
   }
