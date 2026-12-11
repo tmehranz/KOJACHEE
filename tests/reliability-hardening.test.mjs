@@ -112,6 +112,7 @@ test("public map defaults to restrained near-white cartography and never applies
   assert.match(map, /defaultMapPalette=\{background:"#fffdf8"/);
   assert.match(map, /useState\("positron"\)/);
   assert.match(map, /neshanStyle:"light"/);
+  assert.match(map, /const resolvedNeshanStyle="light"/);
   assert.match(map, /const resolvedBaseStyle=baseStyle==="dark"\?"positron":baseStyle/);
   assert.match(styles, /\.kojachee-map-app \.kojachee-map-canvas-wrap\{\s*background:#fffdf8!important/);
 });
