@@ -72,18 +72,17 @@ export function StorePage(props: {
   const comparisonProducts = publicProducts.filter(product => compareIds.includes(product.id));
   const specificationLabels = Array.from(new Set(comparisonProducts.flatMap(product => (product.specifications ?? []).map(spec => spec.label)))).sort((a, b) => a.localeCompare(b, "fa"));
   const toggleComparison = (product: Product) => {
-    setCompareIds(current => {
-      if (current.includes(product.id)) {
-        setToast("محصول از فهرست مقایسه حذف شد.");
-        return current.filter(id => id !== product.id);
-      }
-      if (current.length >= 3) {
-        setToast("برای مقایسه، حداکثر ۳ محصول را انتخاب کن.");
-        return current;
-      }
-      setToast("محصول به فهرست مقایسه اضافه شد.");
-      return [...current, product.id];
-    });
+    if (compareIds.includes(product.id)) {
+      setCompareIds(current => current.filter(id => id !== product.id));
+      setToast("محصول از فهرست مقایسه حذف شد.");
+      return;
+    }
+    if (compareIds.length >= 3) {
+      setToast("برای مقایسه، حداکثر ۳ محصول را انتخاب کن.");
+      return;
+    }
+    setCompareIds(current => current.includes(product.id) || current.length >= 3 ? current : [...current, product.id]);
+    setToast("محصول به فهرست مقایسه اضافه شد.");
   };
   const comparisonRows: Array<{ label: string; values: string[] }> = [
     { label: "قیمت فروش", values: comparisonProducts.map(product => toman(product.price)) },
