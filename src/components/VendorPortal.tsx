@@ -8,6 +8,9 @@ type StoreRow = { id:string; owner_user_id:string; store_name:string; brand_name
 type ProductRow = { id:string; name:string; slug:string; category_label:string|null; description:string|null; price_toman:number; compare_at_price_toman:number|null; stock_quantity:number; status:string; review_status:string; sku:string|null; brand:string|null; unit:string; gallery_urls:string[]; shipping_fee_toman:number; shipping_additional_unit_toman:number };
 type MediaRow = { id:string; media_type:"image"|"video"; media_url:string; storage_path:string|null; alt_text:string; is_primary:boolean; sort_order:number };
 type SpecRow = { id:string; label:string; value:string; sort_order:number };
+type SellerOrder = {order_item_id:string;order_id:string;order_number:number;order_created_at:string;order_status:string;payment_status:string;payment_method:string|null;recipient_name:string;recipient_phone:string;shipping_address:string;shipping_city:string;shipping_province:string;customer_note:string|null;product_id:string|null;product_name:string;sku:string|null;quantity:number;unit_price_toman:number;line_total_toman:number;shipping_toman:number;seller_status:string;tracking_number:string|null;seller_note:string|null;seller_updated_at:string|null};
+type SellerSummary = {products_total:number;products_published:number;products_pending:number;products_low_stock:number;orders_total_30d:number;orders_open:number;units_sold_30d:number;gross_sales_30d_toman:number};
+const sellerOrderStatus:Record<string,string>={pending:"جدید",accepted:"تأییدشده",preparing:"در حال آماده‌سازی",shipped:"ارسال‌شده",delivered:"تحویل‌شده",rejected:"ردشده"};
 const money = (value:string) => Number(value.trim());
 const slugFor = (value:string) => {
   const latin=value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,70);
@@ -65,7 +68,15 @@ export default function VendorPortal({close}:{close:()=>void}) {
         const result=await supabase.from("products").select("id,name,slug,category_label,description,price_toman,compare_at_price_toman,stock_quantity,status,review_status,sku,brand,unit,gallery_urls,shipping_fee_toman,shipping_additional_unit_toman").eq("seller_store_id",next.id).order("updated_at",{ascending:false});
         if(result.error)throw result.error;
         setProducts((result.data||[]) as ProductRow[]);
-      }else setProducts([]);
+        const [ordersResult,summaryResult]=await Promise.all([
+          supabase.rpc("get_seller_orders"),
+          supabase.rpc("get_seller_dashboard_summary")
+        ]);
+        if(ordersResult.error)throw ordersResult.error;
+        if(summaryResult.error)throw summaryResult.error;
+        setSellerOrders((ordersResult.data||[]) as SellerOrder[]);
+        setSellerSummary((summaryResult.data||{}) as SellerSummary);
+      }else {setProducts([]);setSellerOrders([]);setSellerSummary(null);}
     }catch(error){setMessage("دریافت اطلاعات فروشگاه ناموفق بود: "+errorText(error));}
     finally{setStoreLoading(false);}
   },[session?.user.id]);
@@ -229,6 +240,26 @@ export default function VendorPortal({close}:{close:()=>void}) {
     finally{setBusy(false);}
   };
 
+  const updateSellerOrder=async(order:SellerOrder,nextStatus:"accepted"|"preparing"|"shipped"|"delivered"|"rejected")=>{
+    if(!supabase||busy)return;
+    let tracking=order.tracking_number||null;
+    if(nextStatus==="shipped"){
+      const entered=window.prompt("کد رهگیری یا شناسه مرسوله را وارد کن:");
+      if(!entered||entered.trim().length<4){setMessage("برای ثبت ارسال، کد رهگیری معتبر لازم است.");return;}
+      tracking=entered.trim();
+    }
+    if(nextStatus==="rejected"&&!window.confirm("این ردیف سفارش را رد می‌کنی؟"))return;
+    setBusy(true);setMessage("");
+    try{
+      const {error}=await supabase.rpc("update_seller_order_item",{
+        p_order_item_id:order.order_item_id,p_status:nextStatus,p_tracking_number:tracking,p_note:null
+      });
+      if(error)throw error;
+      setMessage("وضعیت سفارش به «"+sellerOrderStatus[nextStatus]+"» تغییر کرد.");
+      await loadWorkspace();
+    }catch(error){setMessage("به‌روزرسانی سفارش انجام نشد: "+errorText(error));}
+    finally{setBusy(false);}
+  };
   const approvedCount=useMemo(()=>products.filter(item=>item.review_status==="approved"&&item.status==="published").length,[products]);
   const reviewLabel=(item:ProductRow)=>item.review_status==="approved"&&item.status==="published"?"منتشرشده":item.review_status==="rejected"?"نیازمند اصلاح":"در انتظار بررسی";
 
