@@ -1,17 +1,19 @@
 import { useCallback,useEffect,useRef,useState,type FormEvent } from "react";
-import { Check,ImagePlus,PackagePlus,RefreshCw,Store,Star,Video,XCircle } from "lucide-react";
+import { Check,ImagePlus,MessageCircle,PackagePlus,RefreshCw,Store,Star,Video,XCircle } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { toman } from "../data";
 
 type Seller={id:string;store_name:string;brand_name:string;slug:string;description:string;status:string;created_at:string;owner_user_id:string};
 type PendingProduct={id:string;name:string;brand:string|null;price_toman:number;status:string;review_status:string;seller_store_id:string|null;seller_stores?:{store_name:string;brand_name:string}|null};
 type Review={id:string;product_id:string;rating:number;title:string;body:string;status:string;created_at:string;products?:{name:string}|null};
+type Question={id:string;product_id:string;question:string;created_at:string;products?:{name:string}|null};
 const slugFor=(value:string)=>{const latin=value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(latin)return latin;return "fa-"+Array.from(value.trim()).map(c=>(c.codePointAt(0)||0).toString(16)).join("-").slice(0,170);};
 const empty={name:"",category:"تجهیزات سفر",price:"0",compareAt:"",stock:"0",brand:"کجاچی",sku:"",description:"",shipping:"0",shippingAdditional:"0",status:"draft"};
 export default function AdminMarketplace(){
  const [sellers,setSellers]=useState<Seller[]>([]);
  const [pendingProducts,setPendingProducts]=useState<PendingProduct[]>([]);
  const [reviews,setReviews]=useState<Review[]>([]);
+ const [questions,setQuestions]=useState<Question[]>([]);
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
  const [product,setProduct]=useState(empty),[specText,setSpecText]=useState(""),[files,setFiles]=useState<File[]>([]),[primaryIndex,setPrimaryIndex]=useState(0);
  const fileRef=useRef<HTMLInputElement|null>(null);
@@ -19,13 +21,14 @@ export default function AdminMarketplace(){
   if(!supabase){setLoading(false);setNotice("اتصال پایگاه داده در دسترس نیست.");return;}
   setLoading(true);
   try{
-   const [s,p,r]=await Promise.all([
+   const [s,p,r,q]=await Promise.all([
     supabase.from("seller_stores").select("id,store_name,brand_name,slug,description,status,created_at,owner_user_id").order("created_at",{ascending:false}),
     supabase.from("products").select("id,name,brand,price_toman,status,review_status,seller_store_id,seller_stores(store_name,brand_name)").not("seller_store_id","is",null).order("created_at",{ascending:false}),
-    supabase.from("product_reviews").select("id,product_id,rating,title,body,status,created_at,products(name)").eq("status","pending").order("created_at",{ascending:false})
+    supabase.from("product_reviews").select("id,product_id,rating,title,body,status,created_at,products(name)").eq("status","pending").order("created_at",{ascending:false}),
+    supabase.from("product_questions").select("id,product_id,question,created_at,products(name)").eq("status","pending").order("created_at",{ascending:false})
    ]);
-   if(s.error||p.error||r.error)throw s.error||p.error||r.error;
-   setSellers((s.data||[]) as Seller[]);setPendingProducts((p.data||[]) as unknown as PendingProduct[]);setReviews((r.data||[]) as unknown as Review[]);setNotice("");
+   if(s.error||p.error||r.error||q.error)throw s.error||p.error||r.error||q.error;
+   setSellers((s.data||[]) as Seller[]);setPendingProducts((p.data||[]) as unknown as PendingProduct[]);setReviews((r.data||[]) as unknown as Review[]);setQuestions((q.data||[]) as unknown as Question[]);setNotice("");
   }catch(error){setNotice("دریافت اطلاعات بازارگاه ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}
   finally{setLoading(false);}
  },[]);
@@ -46,6 +49,12 @@ export default function AdminMarketplace(){
   if(!supabase||busy)return;setBusy(true);setNotice("");
   try{const {error}=await supabase.from("product_reviews").update({status:approved?"approved":"rejected"}).eq("id",id);if(error)throw error;setNotice(approved?"نظر تأیید و منتشر شد.":"نظر رد شد.");await load();}
   catch(error){setNotice("بررسی نظر ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}
+  finally{setBusy(false);}
+ };
+ const moderateQuestion=async(id:string,approved:boolean)=>{
+  if(!supabase||busy)return;setBusy(true);setNotice("");
+  try{const {error}=await supabase.from("product_questions").update({status:approved?"approved":"rejected"}).eq("id",id);if(error)throw error;setNotice(approved?"پرسش تأیید و برای خریداران منتشر شد.":"پرسش رد شد.");await load();}
+  catch(error){setNotice("بررسی پرسش ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}
   finally{setBusy(false);}
  };
  const addFiles=(list:FileList|null)=>{
@@ -115,6 +124,9 @@ export default function AdminMarketplace(){
   </div>
   <section className="admin-marketplace-panel admin-marketplace-reviews"><h4><Star size={16}/> نظرات در انتظار تأیید <span>{reviews.length.toLocaleString("fa-IR")}</span></h4>
    {reviews.length===0?<p>نظر جدیدی در انتظار بررسی نیست.</p>:reviews.map(r=><article className="admin-marketplace-review" key={r.id}><div><b>{r.products?.name||"محصول"}</b><span>{"★".repeat(r.rating)}{"☆".repeat(5-r.rating)}</span></div><strong>{r.title||"بدون عنوان"}</strong><p>{r.body}</p><div className="admin-marketplace-review-actions"><button type="button" onClick={()=>void moderateReview(r.id,true)} disabled={busy}><Check size={14}/> تأیید و انتشار</button><button type="button" className="danger" onClick={()=>void moderateReview(r.id,false)} disabled={busy}><XCircle size={14}/> رد نظر</button></div></article>)}
+  </section>
+  <section className="admin-marketplace-panel admin-marketplace-questions"><h4><MessageCircle size={16}/> پرسش‌های محصولات در انتظار تأیید <span>{questions.length.toLocaleString("fa-IR")}</span></h4>
+   {questions.length===0?<p>پرسش جدیدی در انتظار بررسی نیست.</p>:questions.map(q=><article className="admin-marketplace-review" key={q.id}><div><b>{q.products?.name||"محصول"}</b><small>{new Date(q.created_at).toLocaleDateString("fa-IR")}</small></div><p>{q.question}</p><div className="admin-marketplace-review-actions"><button type="button" onClick={()=>void moderateQuestion(q.id,true)} disabled={busy}><Check size={14}/> تأیید و انتشار</button><button type="button" className="danger" onClick={()=>void moderateQuestion(q.id,false)} disabled={busy}><XCircle size={14}/> رد پرسش</button></div></article>)}
   </section>
   <details className="admin-marketplace-create"><summary><PackagePlus size={17}/> افزودن محصول جدید کجاچی با مشخصات و گالری کامل</summary>
    <form className="admin-product-form" onSubmit={createOwnerProduct}>

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { ArrowLeft, CalendarDays, Heart, Minus, Mountain, Package, Plus, Route, ShoppingBag, ShieldCheck, Trash2, X, Star, Store, Film } from "lucide-react";
+import { ArrowLeft, CalendarDays, Heart, Minus, Mountain, Package, Plus, Route, ShoppingBag, ShieldCheck, Trash2, X, Star, Store, Film, MessageCircle } from "lucide-react";
 import { destinations, products, toman } from "../data";
 import { cancelPendingOrder, getMyOrders } from "../lib/adminData";
 import { supabase } from "../lib/supabase";
@@ -28,12 +28,22 @@ export function ProductModal({ product, live, available, canAdd, close, add }: {
   const [reviews,setReviews]=useState<Array<{id:string;rating:number;title:string;body:string;created_at:string}>>([]);
   const [rating,setRating]=useState(5),[reviewTitle,setReviewTitle]=useState(""),[reviewBody,setReviewBody]=useState("");
   const [reviewBusy,setReviewBusy]=useState(false),[reviewMessage,setReviewMessage]=useState(""),[reviewsLoading,setReviewsLoading]=useState(false);
+  const [questions,setQuestions]=useState<Array<{id:string;question:string;answer:string|null;created_at:string;answered_at:string|null}>>([]);
+  const [questionText,setQuestionText]=useState("");
+  const [questionBusy,setQuestionBusy]=useState(false),[questionMessage,setQuestionMessage]=useState(""),[questionsLoading,setQuestionsLoading]=useState(false);
   useEffect(()=>{
     setActiveMedia(Math.max(0,media.findIndex(item=>item.isPrimary)));
     if(!live||!product.dbId||!supabase){setReviews([]);return;}
     let active=true;setReviewsLoading(true);
     void supabase.from("product_reviews").select("id,rating,title,body,created_at").eq("product_id",product.dbId).eq("status","approved").order("created_at",{ascending:false}).limit(30)
       .then(({data,error})=>{if(active){if(error)setReviewMessage("دریافت نظرات ناموفق بود.");else setReviews((data||[]) as typeof reviews);setReviewsLoading(false);}},()=>{if(active)setReviewsLoading(false);});
+    return()=>{active=false;};
+  },[product.dbId,live]);
+  useEffect(()=>{
+    if(!live||!product.dbId||!supabase){setQuestions([]);return;}
+    let active=true;setQuestionsLoading(true);
+    void supabase.from("product_questions").select("id,question,answer,created_at,answered_at").eq("product_id",product.dbId).eq("status","approved").order("created_at",{ascending:false}).limit(30)
+      .then(({data,error})=>{if(active){if(error)setQuestionMessage("دریافت پرسش‌ها ناموفق بود.");else setQuestions((data||[]) as typeof questions);setQuestionsLoading(false);}},()=>{if(active)setQuestionsLoading(false);});
     return()=>{active=false;};
   },[product.dbId,live]);
   const average=reviews.length?reviews.reduce((sum,item)=>sum+item.rating,0)/reviews.length:0;
@@ -49,6 +59,19 @@ export function ProductModal({ product, live, available, canAdd, close, add }: {
       setReviewTitle("");setReviewBody("");setRating(5);setReviewMessage("نظر ثبت شد و پس از بررسی منتشر می‌شود.");
     }catch(error){setReviewMessage(error instanceof Error&&error.message.includes("duplicate")?"برای این محصول قبلاً نظر ثبت کرده‌ای.":"ثبت نظر ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}
     finally{setReviewBusy(false);}
+  };
+  const submitQuestion=async(event:FormEvent)=>{
+    event.preventDefault();if(!supabase||!product.dbId||questionBusy)return;
+    if(questionText.trim().length<5){setQuestionMessage("متن پرسش باید حداقل ۵ نویسه باشد.");return;}
+    setQuestionBusy(true);setQuestionMessage("");
+    try{
+      const {data:userData,error:userError}=await supabase.auth.getUser();if(userError)throw userError;
+      if(!userData.user){setQuestionMessage("برای ثبت پرسش ابتدا از بخش «حساب من» وارد شو.");return;}
+      const {error}=await supabase.from("product_questions").insert({product_id:product.dbId,user_id:userData.user.id,question:questionText.trim(),status:"pending"});
+      if(error)throw error;
+      setQuestionText("");setQuestionMessage("پرسش ثبت شد و پس از بررسی منتشر می‌شود.");
+    }catch(error){setQuestionMessage("ثبت پرسش ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}
+    finally{setQuestionBusy(false);}
   };
   const selected=media[activeMedia];
   const specifications=product.specifications||[];
@@ -72,6 +95,10 @@ export function ProductModal({ product, live, available, canAdd, close, add }: {
       <section className="product-reviews"><div className="product-reviews-heading"><h3>نظر خریداران</h3><span>{reviews.length.toLocaleString("fa-IR")} نظر تأییدشده</span></div>
         {reviewsLoading?<small>در حال دریافت نظرات…</small>:reviews.length===0?<p className="product-reviews-empty">هنوز نظری برای این محصول منتشر نشده است. اولین نفری باش که تجربه‌اش را ثبت می‌کند.</p>:<div className="product-review-list">{reviews.map(item=><article key={item.id}><div className="product-review-line"><b>{item.title||"نظر کاربر"}</b><span className="review-stars">{Array.from({length:5},(_,i)=><Star key={i} size={12} fill={i<item.rating?"currentColor":"none"}/>)}</span></div><p>{item.body}</p><small>{new Date(item.created_at).toLocaleDateString("fa-IR")}</small></article>)}</div>}
         {live&&product.dbId&&<form className="product-review-form" onSubmit={submitReview}><b>تجربه‌ات را ثبت کن</b><label>امتیاز شما<div className="review-rating-picker">{[1,2,3,4,5].map(value=><button type="button" key={value} onClick={()=>setRating(value)} aria-label={value+" ستاره"} className={value<=rating?"selected":""}><Star size={21} fill={value<=rating?"currentColor":"none"}/></button>)}</div></label><label>عنوان نظر<input value={reviewTitle} onChange={e=>setReviewTitle(e.target.value)} maxLength={120} placeholder="خلاصه تجربه شما"/></label><label>متن نظر<textarea rows={3} value={reviewBody} onChange={e=>setReviewBody(e.target.value)} minLength={5} maxLength={2000} required placeholder="کیفیت، کاربرد و تجربه استفاده از محصول…"/></label><button className="secondary-action" type="submit" disabled={reviewBusy}>{reviewBusy?"در حال ثبت…":"ارسال نظر برای بررسی"}</button>{reviewMessage&&<small role="status">{reviewMessage}</small>}</form>}
+      </section>
+      <section className="product-questions"><div className="product-reviews-heading"><h3><MessageCircle size={17}/> پرسش و پاسخ</h3><span>{questions.length.toLocaleString("fa-IR")} پرسش منتشرشده</span></div>
+        {questionsLoading?<small>در حال دریافت پرسش‌ها…</small>:questions.length===0?<p className="product-reviews-empty">هنوز پرسشی برای این کالا منتشر نشده است.</p>:<div className="product-question-list">{questions.map(item=><article key={item.id}><div className="product-question-row"><b>پرسش خریدار</b><small>{new Date(item.created_at).toLocaleDateString("fa-IR")}</small></div><p>{item.question}</p>{item.answer&&<div className="product-question-answer"><b><Store size={14}/> پاسخ فروشنده</b><p>{item.answer}</p>{item.answered_at&&<small>{new Date(item.answered_at).toLocaleDateString("fa-IR")}</small>}</div>}</article>)}</div>}
+        {live&&product.dbId&&<form className="product-question-form" onSubmit={submitQuestion}><b>سؤالت درباره این محصول چیه؟</b><textarea rows={3} value={questionText} onChange={e=>setQuestionText(e.target.value)} minLength={5} maxLength={1200} required placeholder="درباره جنس، ابعاد، سازگاری، نحوه استفاده یا ارسال بپرس…"/><button className="secondary-action" type="submit" disabled={questionBusy}>{questionBusy?"در حال ثبت…":"ارسال پرسش برای بررسی"}</button>{questionMessage&&<small role="status">{questionMessage}</small>}</form>}
       </section>
     </div>
   </section></div>;

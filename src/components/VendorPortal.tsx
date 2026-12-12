@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { ArrowRight, BadgeCheck, Camera, CheckCircle2, CircleAlert, Film, ImagePlus, LogIn, LogOut, PackagePlus, Pencil, Save, ShieldCheck, Store, Trash2, Video, X } from "lucide-react";
+import { ArrowRight, BadgeCheck, Camera, CheckCircle2, CircleAlert, Film, ImagePlus, LogIn, LogOut, PackagePlus, Pencil, Save, ShieldCheck, Store, Trash2, Video, X, MessageCircle } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { toman } from "../data";
 
@@ -10,6 +10,7 @@ type MediaRow = { id:string; media_type:"image"|"video"; media_url:string; stora
 type SpecRow = { id:string; label:string; value:string; sort_order:number };
 type SellerOrder = {order_item_id:string;order_id:string;order_number:number;order_created_at:string;order_status:string;payment_status:string;payment_method:string|null;recipient_name:string;recipient_phone:string;shipping_address:string;shipping_city:string;shipping_province:string;customer_note:string|null;product_id:string|null;product_name:string;sku:string|null;quantity:number;unit_price_toman:number;line_total_toman:number;shipping_toman:number;seller_status:string;tracking_number:string|null;seller_note:string|null;seller_updated_at:string|null};
 type SellerSummary = {products_total:number;products_published:number;products_pending:number;products_low_stock:number;orders_total_30d:number;orders_open:number;units_sold_30d:number;gross_sales_30d_toman:number};
+type SellerQuestion = {id:string;product_id:string;question:string;answer:string|null;created_at:string;products?:{name:string;seller_store_id:string}|null};
 const sellerOrderStatus:Record<string,string>={pending:"جدید",accepted:"تأییدشده",preparing:"در حال آماده‌سازی",shipped:"ارسال‌شده",delivered:"تحویل‌شده",rejected:"ردشده"};
 const money = (value:string) => Number(value.trim());
 const slugFor = (value:string) => {
@@ -44,6 +45,9 @@ export default function VendorPortal({close}:{close:()=>void}) {
   const [primaryIndex,setPrimaryIndex]=useState(0);
   const [sellerOrders,setSellerOrders]=useState<SellerOrder[]>([]);
   const [sellerSummary,setSellerSummary]=useState<SellerSummary|null>(null);
+  const [sellerQuestions,setSellerQuestions]=useState<SellerQuestion[]>([]);
+  const [questionDrafts,setQuestionDrafts]=useState<Record<string,string>>({});
+  const [answeringQuestionId,setAnsweringQuestionId]=useState<string|null>(null);
   const fileRef=useRef<HTMLInputElement|null>(null);
 
   useEffect(()=>{
@@ -70,15 +74,18 @@ export default function VendorPortal({close}:{close:()=>void}) {
         const result=await supabase.from("products").select("id,name,slug,category_label,description,price_toman,compare_at_price_toman,stock_quantity,status,review_status,sku,brand,unit,gallery_urls,shipping_fee_toman,shipping_additional_unit_toman").eq("seller_store_id",next.id).order("updated_at",{ascending:false});
         if(result.error)throw result.error;
         setProducts((result.data||[]) as ProductRow[]);
-        const [ordersResult,summaryResult]=await Promise.all([
+        const [ordersResult,summaryResult,questionsResult]=await Promise.all([
           supabase.rpc("get_seller_orders"),
-          supabase.rpc("get_seller_dashboard_summary")
+          supabase.rpc("get_seller_dashboard_summary"),
+           supabase.from("product_questions").select("id,product_id,question,answer,created_at,products!inner(name,seller_store_id)").eq("status","approved").eq("products.seller_store_id",next.id).order("created_at",{ascending:false}).limit(100)
         ]);
         if(ordersResult.error)throw ordersResult.error;
         if(summaryResult.error)throw summaryResult.error;
+         if(questionsResult.error)throw questionsResult.error;
+         setSellerQuestions((questionsResult.data||[]) as unknown as SellerQuestion[]);
         setSellerOrders((ordersResult.data||[]) as SellerOrder[]);
         setSellerSummary((summaryResult.data||{}) as SellerSummary);
-      }else {setProducts([]);setSellerOrders([]);setSellerSummary(null);}
+      }else {setProducts([]);setSellerOrders([]);setSellerSummary(null);setSellerQuestions([]);}
     }catch(error){setMessage("دریافت اطلاعات فروشگاه ناموفق بود: "+errorText(error));}
     finally{setStoreLoading(false);}
   },[session?.user.id]);
@@ -242,6 +249,21 @@ export default function VendorPortal({close}:{close:()=>void}) {
     finally{setBusy(false);}
   };
 
+  const answerQuestion=async(question:SellerQuestion)=>{
+    if(!supabase||answeringQuestionId)return;
+    const answer=(questionDrafts[question.id]||"").trim();
+    if(answer.length<2||answer.length>2000){setMessage("پاسخ باید بین ۲ تا ۲۰۰۰ نویسه باشد.");return;}
+    setAnsweringQuestionId(question.id);setMessage("");
+    try{
+      const {error}=await supabase.rpc("answer_product_question",{p_question_id:question.id,p_answer:answer});
+      if(error)throw error;
+      setSellerQuestions(current=>current.map(item=>item.id===question.id?{...item,answer}:item));
+      setQuestionDrafts(current=>({...current,[question.id]:""}));
+      setMessage("پاسخ شما با موفقیت منتشر شد.");
+    }catch(error){setMessage("ثبت پاسخ انجام نشد: "+errorText(error));}
+    finally{setAnsweringQuestionId(null);}
+  };
+
   const updateSellerOrder=async(order:SellerOrder,nextStatus:"accepted"|"preparing"|"shipped"|"delivered"|"rejected")=>{
     if(!supabase||busy)return;
     let tracking=order.tracking_number||null;
@@ -307,7 +329,14 @@ export default function VendorPortal({close}:{close:()=>void}) {
             <span>در انتظار تأیید: <b>{(sellerSummary?.products_pending??products.filter(item=>item.review_status==="pending").length).toLocaleString("fa-IR")}</b></span>
             <span className={(sellerSummary?.products_low_stock||0)>0?"warning":""}>کم‌موجود: <b>{(sellerSummary?.products_low_stock||0).toLocaleString("fa-IR")}</b></span>
           </div>
-          <section className="vendor-orders">
+          <section className="vendor-questions">
+             <div className="vendor-section-title"><div><small>ارتباط با خریداران</small><b><MessageCircle size={16}/> پرسش‌های محصولات</b></div><span>{sellerQuestions.length.toLocaleString("fa-IR")}</span></div>
+             {sellerQuestions.length===0?<div className="empty">هنوز پرسشی برای محصولات این فروشگاه منتشر نشده است.</div>:sellerQuestions.map(question=><article className="vendor-question-card" key={question.id}>
+               <b>{question.products?.name||"محصول فروشگاه"}</b><p>{question.question}</p>
+               {question.answer?<div className="vendor-question-answered"><small>پاسخ ثبت‌شده</small><p>{question.answer}</p></div>:<><textarea rows={3} value={questionDrafts[question.id]||""} onChange={e=>setQuestionDrafts(current=>({...current,[question.id]:e.target.value}))} maxLength={2000} placeholder="پاسخ دقیق و کاربردی به خریدار…"/><button type="button" className="vendor-save" onClick={()=>void answerQuestion(question)} disabled={answeringQuestionId===question.id}>{answeringQuestionId===question.id?"در حال ثبت…":"ثبت پاسخ"}</button></>}
+             </article>)}
+           </section>
+           <section className="vendor-orders">
             <div className="vendor-section-title"><div><small>عملیات فروش</small><b>سفارش‌های فروشگاه من</b></div><button type="button" className="vendor-save" onClick={()=>void loadWorkspace()} disabled={storeLoading}><CheckCircle2 size={14}/> تازه‌سازی</button></div>
             {sellerOrders.length===0?<div className="empty">هنوز سفارشی برای محصولات این فروشگاه ثبت نشده است.</div>:sellerOrders.map(order=><article className="vendor-order-card" key={order.order_item_id}>
               <header><div><b>سفارش شماره {Number(order.order_number).toLocaleString("fa-IR")}</b><small>{new Date(order.order_created_at).toLocaleString("fa-IR")} · {order.recipient_name}</small></div><span className={"vendor-order-state state-"+order.seller_status}>{sellerOrderStatus[order.seller_status]||order.seller_status}</span></header>

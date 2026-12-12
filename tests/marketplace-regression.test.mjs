@@ -82,3 +82,22 @@ test("product favorites persist locally and synchronize to the authenticated acc
   assert.match(favoritesMigration, /\(select auth\.uid\(\)\) = user_id/);
   assert.match(favoritesMigration, /revoke all on public\.user_product_favorites from anon, public/);
 });
+
+test("product Q&A is moderated, publicly readable only after approval, and seller answers are ownership-checked", async () => {
+  const questionsMigration = await readFile(new URL("../supabase/migrations/20261212170000_product_questions_and_seller_answers.sql", import.meta.url), "utf8");
+  const modalSource = await readFile(new URL("../src/components/PublicModals.tsx", import.meta.url), "utf8");
+  const sellerSource = await readFile(new URL("../src/components/VendorPortal.tsx", import.meta.url), "utf8");
+  const adminSource = await readFile(new URL("../src/components/AdminMarketplace.tsx", import.meta.url), "utf8");
+  assert.match(questionsMigration, /product questions public approved read/);
+  assert.match(questionsMigration, /status\s*=\s*'approved'/);
+  assert.match(questionsMigration, /status\s*=\s*'pending'/);
+  assert.match(questionsMigration, /private\.is_store_owner\(v_store_id\)/);
+  assert.match(questionsMigration, /revoke all on function public\.answer_product_question/);
+  assert.match(modalSource, /from\("product_questions"\)/);
+  assert.match(modalSource, /submitQuestion/);
+  assert.match(modalSource, /product-question-list/);
+  assert.match(sellerSource, /rpc\("answer_product_question"/);
+  assert.match(sellerSource, /vendor-question-card/);
+  assert.match(adminSource, /moderateQuestion/);
+  assert.match(adminSource, /admin-marketplace-questions/);
+});
