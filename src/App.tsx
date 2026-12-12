@@ -574,7 +574,7 @@ export default function App() {
       }
     })().catch(() => { if (active) setToast("همگام‌سازی علاقه‌مندی‌ها انجام نشد؛ فهرست این دستگاه حفظ شده است."); });
     return () => { active = false; };
-  }, [plannerCloudUserId, publicProducts, publicProductsLive]);
+  }, [plannerCloudUserId, publicProducts, publicProductsLive, favoriteProductIds]);
   useEffect(() => { persist("tripPlans", trips); }, [trips]);
   useEffect(() => { persist("packingItems", packingItems); }, [packingItems]);
   useEffect(() => { persist("deletedTrips", deletedTrips); }, [deletedTrips]);
