@@ -65,20 +65,20 @@ self.addEventListener("fetch", event => {
     event.respondWith((async () => {
       const cache = await caches.open(IMAGE_CACHE_NAME);
       const cached = await cache.match(request);
-      const refresh = fetch(request).then(async response => {
+      // Public image URLs are immutable/versioned in the content workflow.
+      // Return cached bytes immediately; never delay rendering for a background revalidation.
+      if (cached) return cached;
+      try {
+        const response = await fetch(request);
         if (response.ok || response.type === "opaque") {
           await cache.put(request, response.clone());
           const keys = await cache.keys();
           if (keys.length > IMAGE_CACHE_LIMIT) await Promise.all(keys.slice(0, keys.length - IMAGE_CACHE_LIMIT).map(key => cache.delete(key)));
         }
         return response;
-      });
-      if (cached) {
-        event.waitUntil(refresh.then(() => undefined).catch(() => undefined));
-        return cached;
+      } catch {
+        return new Response("", { status: 504, statusText: "Image unavailable offline" });
       }
-      try { return await refresh; }
-      catch { return new Response("", { status: 504, statusText: "Image unavailable offline" }); }
     })());
     return;
   }
