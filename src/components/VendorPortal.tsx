@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { ArrowRight, BadgeCheck, Camera, CheckCircle2, CircleAlert, Film, ImagePlus, LogIn, LogOut, PackagePlus, Pencil, Plus, Save, ShieldCheck, Store, Trash2, Upload, Video, X } from "lucide-react";
+import { ArrowRight, BadgeCheck, Camera, CheckCircle2, CircleAlert, Film, ImagePlus, LogIn, LogOut, PackagePlus, Pencil, Save, ShieldCheck, Store, Trash2, Video, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { toman } from "../data";
 
