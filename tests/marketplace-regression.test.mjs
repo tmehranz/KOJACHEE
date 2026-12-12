@@ -62,4 +62,7 @@ test("public catalog exposes approved seller directory and individual storefront
   assert.match(publicPages, /product-seller-link/);
   assert.match(publicPages, /visibleProducts\.map\(product/);
   assert.match(publicPages, /فروشگاه تأییدشده توسط کجاچی/);
+  assert.match(publicPages, /seller-storefront-description/);
+  assert.match(await readFile(new URL("../src/App.tsx", import.meta.url), "utf8"), /description:row\.seller_stores\.description/);
+  assert.match(await readFile(new URL("../src/lib/adminData.ts", import.meta.url), "utf8"), /seller_stores\(store_name,brand_name,logo_url,slug,description\)/);
 });
