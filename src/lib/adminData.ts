@@ -132,7 +132,7 @@ export async function listPublishedDestinations() {
 
 export async function listContentPages() {
   const { data, error } = await client().from("content_pages")
-    .select("*").order("updated_at", { ascending: false });
+    .select("id,title,slug,summary,content,seo_title,seo_description,status,updated_at").order("updated_at", { ascending: false }).limit(200);
   if (error) throw error;
   return data ?? [];
 }
@@ -182,7 +182,7 @@ export async function deleteContentPage(id: string) {
 
 export async function listMediaAssets() {
   const { data, error } = await client().from("media_assets")
-    .select("*").order("created_at", { ascending: false });
+    .select("id,file_name,public_url,alt_text,caption,size_bytes,created_at").order("created_at", { ascending: false }).limit(200);
   if (error) throw error;
   return data ?? [];
 }
@@ -345,7 +345,7 @@ export async function recordExpense(input:{account_id:string;title:string;catego
 
 export async function listSuppliers() {
   const { data, error } = await client().from("suppliers")
-    .select("*").order("name");
+    .select("id,name,phone,email,website,address,verification_status,notes").order("name").limit(300);
   if (error) throw error;
   return data ?? [];
 }
@@ -463,7 +463,7 @@ export async function listInventoryMovements() {
 export async function listInventoryProducts() {
   const { data, error } = await client().from("products")
     .select("id,sku,name,stock_quantity,low_stock_threshold,status")
-    .eq("is_demo", false).neq("status", "archived").order("name");
+    .eq("is_demo", false).neq("status", "archived").order("name").limit(500);
   if (error) throw error;
   return data ?? [];
 }
