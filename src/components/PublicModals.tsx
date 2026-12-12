@@ -51,7 +51,7 @@ export function ProductModal({ product, live, available, canAdd, close, add }: {
     }catch(error){setReviewMessage(error instanceof Error&&error.message.includes("duplicate")?"برای این محصول قبلاً نظر ثبت کرده‌ای.":"ثبت نظر ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}
     finally{setReviewBusy(false);}
   };
-  const selected=media[activeMedia];
+  const selected=media[activeMedia];\n  const specifications=product.specifications||[];
   return <div className="modalback" role="presentation" onClick={close}><section className="productmodal productmodal-marketplace" role="dialog" aria-modal="true" aria-label={"جزئیات "+product.name} onClick={event=>event.stopPropagation()}>
     <button className="modalclose" onClick={close} aria-label="بستن"><X/></button>
     <div className="productmodal-visual product-gallery-main">
@@ -64,7 +64,7 @@ export function ProductModal({ product, live, available, canAdd, close, add }: {
       {reviews.length>0&&<div className="product-review-summary"><span className="review-stars">{Array.from({length:5},(_,i)=><Star key={i} size={15} fill={i<Math.round(average)?"currentColor":"none"}/>)}</span><b>{average.toFixed(1)}</b><small>از {reviews.length.toLocaleString("fa-IR")} نظر</small></div>}
       <p>{product.description?.trim()||(live?"توضیحات تکمیلی این کالا هنوز ثبت نشده است؛ پیش از خرید مشخصات فنی را از فروشنده استعلام کن.":"این کالا و اطلاعات آن نمونه اولیه است و برای سفارش واقعی تأیید نشده است.")}</p>
       {(product.brand||product.sku||product.barcode||product.unit)&&<div className="productmodal-identifiers">{product.brand&&<span><small>برند</small><b>{product.brand}</b></span>}{product.sku&&<span><small>کد کالا</small><b>{product.sku}</b></span>}{product.barcode&&<span><small>بارکد</small><b>{product.barcode}</b></span>}{product.unit&&<span><small>واحد فروش</small><b>{product.unit}</b></span>}</div>}
-      {product.specifications?.length>0&&<section className="product-specifications"><h3>مشخصات فنی</h3><dl>{[...product.specifications].sort((a,b)=>a.sortOrder-b.sortOrder).map((spec,index)=><div key={spec.id||index}><dt>{spec.label}</dt><dd>{spec.value}</dd></div>)}</dl></section>}
+      {specifications.length>0&&<section className="product-specifications"><h3>مشخصات فنی</h3><dl>{[...specifications].sort((a,b)=>a.sortOrder-b.sortOrder).map((spec,index)=><div key={spec.id||index}><dt>{spec.label}</dt><dd>{spec.value}</dd></div>)}</dl></section>}
       {live&&<div className="productmodal-meta"><div><small>وضعیت موجودی</small><b>{available?"موجود":"ناموجود"}</b></div><div><small>هزینه پایه ارسال</small><b>{toman(product.shippingFeeToman??0)}</b></div><div><small>هر واحد اضافه</small><b>{toman(product.shippingAdditionalUnitToman??0)}</b></div></div>}
       <div className="productmodal-prices">{product.compareAtPrice && product.compareAtPrice > product.price && <del>{toman(product.compareAtPrice)}</del>}<strong className="product-price">{toman(product.price)}</strong></div>
       <button className="primary" onClick={add} disabled={!live || !available || !canAdd}>{!live?"نمونه · غیرقابل سفارش":!available?"ناموجود":canAdd?"افزودن به سبد":"سقف خرید تکمیل شده"} <ShoppingBag size={16}/></button>
