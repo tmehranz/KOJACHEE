@@ -50,6 +50,6 @@ test("owner can approve sellers and products and moderate customer reviews", () 
   assert.match(owner, /updateSeller/);
   assert.match(owner, /moderateProduct/);
   assert.match(owner, /moderateReview/);
-  assert.match(owner, /status:"approved"/);
+  assert.match(owner, /status==="approved"/);
   assert.match(owner, /review_status:"approved"/);
 });
