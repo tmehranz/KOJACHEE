@@ -235,7 +235,9 @@ export function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { 
         <label>نام تحویل‌گیرنده<input value={recipientName} onChange={event=>setRecipientName(event.target.value)} minLength={2} maxLength={100} required/></label>
         <label>شماره تماس<input type="tel" inputMode="tel" value={phone} onChange={event=>setPhone(event.target.value)} minLength={8} maxLength={20} required/></label>
         <label>نشانی کامل<textarea value={address} onChange={event=>setAddress(event.target.value)} minLength={10} maxLength={1000} rows={3} required/></label>
-        <label>کد تخفیف (اختیاری)<input value={couponCode} onChange={event=>setCouponCode(event.target.value.toUpperCase())} maxLength={40} placeholder="کد تخفیف را وارد کن"/></label>\n        <small className="notice">اعتبار، سقف مصرف و مبلغ تخفیف هنگام ثبت سفارش در سرور بررسی می‌شود.</small>\n        <label>توضیحات سفارش (اختیاری)<textarea value={note} onChange={event=>setNote(event.target.value)} maxLength={1000} rows={2}/></label>
+        <label>کد تخفیف (اختیاری)<input value={couponCode} onChange={event=>setCouponCode(event.target.value.toUpperCase())} maxLength={40} placeholder="کد تخفیف را وارد کن"/></label>
+        <small className="notice">اعتبار، سقف مصرف و مبلغ تخفیف هنگام ثبت سفارش در سرور بررسی می‌شود.</small>
+        <label>توضیحات سفارش (اختیاری)<textarea value={note} onChange={event=>setNote(event.target.value)} maxLength={1000} rows={2}/></label>
         <div className="checkout-summary"><div><span>جمع کالاها</span><b>{toman(goodsTotal)}</b></div><div><span>هزینه ارسال (محاسبه‌شده از تعرفه کالاها)</span><b>{toman(fee)}</b></div><div className="checkout-total"><span>مبلغ قابل پرداخت در محل</span><b>{toman(goodsTotal+fee)}</b></div></div>
         {message && <p className="auth-message" role="alert">{message}</p>}
         <button className="primary" type="submit" disabled={busy || !session || !items.length}>{busy?"در حال ثبت سفارش…":"ثبت سفارش و پرداخت در محل"}</button>
