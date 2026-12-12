@@ -33,7 +33,7 @@ export default function AdminMarketplace(){
     supabase.from("seller_settlement_batches").select("id,seller_store_id,gross_toman,commission_toman,net_toman,status,created_at,payment_reference,seller_stores(store_name)").order("created_at",{ascending:false}).limit(100)
    ]);
    if(s.error||p.error||r.error||q.error||c.error||b.error)throw s.error||p.error||r.error||q.error||c.error||b.error;
-   setSellers((s.data||[]) as Seller[]);setPendingProducts((p.data||[]) as unknown as PendingProduct[]);setReviews((r.data||[]) as unknown as Review[]);setQuestions((q.data||[]) as unknown as Question[]);setNotice("");
+   setSellers((s.data||[]) as Seller[]);setPendingProducts((p.data||[]) as unknown as PendingProduct[]);setReviews((r.data||[]) as unknown as Review[]);setQuestions((q.data||[]) as unknown as Question[]);setCommissionBps(String(c.data.commission_bps));setSettlements((b.data||[]) as unknown as Settlement[]);setNotice("");
   }catch(error){setNotice("دریافت اطلاعات بازارگاه ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}
   finally{setLoading(false);}
  },[]);
