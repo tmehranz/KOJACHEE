@@ -21,6 +21,16 @@ import {
   Mic, Heart, Share2, Volume2, VolumeX, Wind, Navigation2, Home, Satellite
 } from "lucide-react";
 
+function withTimeout<T>(task: PromiseLike<T>, milliseconds: number, label: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error(label)), milliseconds);
+    Promise.resolve(task).then(
+      value => { window.clearTimeout(timer); resolve(value); },
+      error => { window.clearTimeout(timer); reject(error); }
+    );
+  });
+}
+
 type MapPlace = {
   id: string; name: string; category: string; province: string | null; city: string | null;
   address: string | null; description: string | null; latitude: number; longitude: number;
@@ -777,7 +787,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     setAirQualityLoading(true);setAirQualityOpen(true);
     try{
       const params=new URLSearchParams({latitude:String(center.lat),longitude:String(center.lon),current:"us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide",timezone:"auto"});
-      const response=await fetch("https://air-quality-api.open-meteo.com/v1/air-quality?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8000)});
+      const response=await withTimeout(fetch("https://air-quality-api.open-meteo.com/v1/air-quality?"+params.toString(),{headers:{Accept:"application/json"}}),8000,"دریافت کیفیت هوا بیش از ۸ ثانیه طول کشید.");
       if(!response.ok)throw new Error(response.status===429?"سرویس کیفیت هوا موقتاً محدود شده است.":"داده کیفیت هوا در دسترس نیست.");
       const result=await response.json();const current=result.current||{};
       setAirQuality({aqi:Number.isFinite(Number(current.us_aqi))?Number(current.us_aqi):null,pm25:Number.isFinite(Number(current.pm2_5))?Number(current.pm2_5):null,pm10:Number.isFinite(Number(current.pm10))?Number(current.pm10):null,ozone:Number.isFinite(Number(current.ozone))?Number(current.ozone):null,no2:Number.isFinite(Number(current.nitrogen_dioxide))?Number(current.nitrogen_dioxide):null,time:String(current.time||new Date().toISOString())});
@@ -814,7 +824,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       }catch{/* Open reverse geocoder fallback. */}
     }
     try{
-      const response=await fetch("https://photon.komoot.io/reverse?"+new URLSearchParams({lat:String(point.lat),lon:String(point.lon),lang:"fa"}).toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(6000)});
+      const response=await withTimeout(fetch("https://photon.komoot.io/reverse?"+new URLSearchParams({lat:String(point.lat),lon:String(point.lon),lang:"fa"}).toString(),{headers:{Accept:"application/json"}}),6000,"دریافت نشانی مکان بیش از ۶ ثانیه طول کشید.");
       if(response.ok){const item=(await response.json()).features?.[0];const p=item?.properties||{};const label=[p.name,p.street,p.city||p.locality,p.state].filter(Boolean).join("، ");if(label)return {...point,label};}
     }catch{/* Keep the coordinate label. */}
     return point;
@@ -824,10 +834,10 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     if(!supabase){setLoadingPlaces(false);setNotice("اتصال پایگاه داده نقشه پیکربندی نشده است.");return;}
     setLoadingPlaces(true);
     try{
-      let query=supabase.from("map_places").select("id,name,category,province,city,address,description,latitude,longitude,phone,website,opening_hours,travel_modes,tags,access_notes,safety_notes,official_source_url,verification_status,status,created_at,image_url").eq("is_demo",false).order("name").limit(600).abortSignal(AbortSignal.timeout(8000));
-      let destinationsQuery=supabase.from("destinations").select("id,name,province,region,summary,description,latitude,longitude,cover_image_url,status,is_demo,verification_status,official_source_url,access_notes,safety_notes,tags").eq("is_demo",false).order("name").limit(600).abortSignal(AbortSignal.timeout(8000));
+      let query=supabase.from("map_places").select("id,name,category,province,city,address,description,latitude,longitude,phone,website,opening_hours,travel_modes,tags,access_notes,safety_notes,official_source_url,verification_status,status,created_at,image_url").eq("is_demo",false).order("name").limit(600);
+      let destinationsQuery=supabase.from("destinations").select("id,name,province,region,summary,description,latitude,longitude,cover_image_url,status,is_demo,verification_status,official_source_url,access_notes,safety_notes,tags").eq("is_demo",false).order("name").limit(600);
       if(!adminMode){query=query.eq("status","published");destinationsQuery=destinationsQuery.eq("status","published");}
-      const [placesResult,destinationsResult]=await Promise.allSettled([query,destinationsQuery]);
+      const [placesResult,destinationsResult]=await withTimeout(Promise.allSettled([query,destinationsQuery]),8000,"بارگذاری مکان‌های نقشه بیش از ۸ ثانیه طول کشید.");
       const data=placesResult.status==="fulfilled"&&!placesResult.value.error?placesResult.value.data:null;
       const error=placesResult.status==="rejected"?placesResult.reason:placesResult.value.error;
       const destinationRows=destinationsResult.status==="fulfilled"&&!destinationsResult.value.error?destinationsResult.value.data:null;
@@ -856,9 +866,9 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const fetchMapReports=useCallback(async()=>{
     if(!supabase)return;
     try{
-      let query=supabase.from("map_reports").select("id,report_type,title,description,latitude,longitude,status,expires_at,place_name,created_at,created_by,reviewed_by,reviewed_at,updated_at,source").order("created_at",{ascending:false}).limit(100).abortSignal(AbortSignal.timeout(8000));
+      let query=supabase.from("map_reports").select("id,report_type,title,description,latitude,longitude,status,expires_at,place_name,created_at,created_by,reviewed_by,reviewed_at,updated_at,source").order("created_at",{ascending:false}).limit(100);
       if(!adminMode)query=query.eq("status","verified").gt("expires_at",new Date().toISOString());
-      const {data,error}=await query;
+      const {data,error}=await withTimeout(query,8000,"بارگذاری گزارش‌های نقشه بیش از ۸ ثانیه طول کشید.");
       if(error)throw error;
       setMapReports(data||[]);
     }catch(error){setNotice("گزارش‌های نقشه موقتاً بارگذاری نشدند. "+(error instanceof Error?error.message:""));}
@@ -868,7 +878,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   useEffect(()=>{let alive=true;(async()=>{
     if(!supabase)return;
     try{
-      const {data,error}=await supabase.from("map_settings").select("config").eq("id",1).abortSignal(AbortSignal.timeout(8000)).maybeSingle();
+      const {data,error}=await withTimeout(supabase.from("map_settings").select("config").eq("id",1).maybeSingle(),8000,"بارگذاری تنظیمات نقشه بیش از ۸ ثانیه طول کشید.");
       if(error)throw error;
       if(!alive||!data?.config)return;
       setMapSettings((current:any)=>({...current,...data.config,categories:categories.map(([id,label,icon])=>({...({id,label,icon,enabled:true}),...(data.config.categories||[]).find((item:any)=>item.id===id)}))}));
