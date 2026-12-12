@@ -294,7 +294,33 @@ export default function VendorPortal({close}:{close:()=>void}) {
           <label>لوگو (URL)<input type="url" value={storeForm.logoUrl} onChange={e=>setStoreForm(v=>({...v,logoUrl:e.target.value}))}/></label>
         </form>
         {store.status==="approved"?<>
-          <div className="vendor-metrics"><div><b>{products.length.toLocaleString("fa-IR")}</b><small>همه محصولات</small></div><div><b>{approvedCount.toLocaleString("fa-IR")}</b><small>منتشرشده</small></div><div><b>{products.filter(item=>item.review_status==="pending").length.toLocaleString("fa-IR")}</b><small>در انتظار بررسی</small></div></div>
+          <div className="vendor-metrics">
+            <div><b>{(sellerSummary?.orders_open||0).toLocaleString("fa-IR")}</b><small>سفارش باز</small></div>
+            <div><b>{toman(Number(sellerSummary?.gross_sales_30d_toman||0))}</b><small>فروش ناخالص ۳۰ روز</small></div>
+            <div><b>{(sellerSummary?.units_sold_30d||0).toLocaleString("fa-IR")}</b><small>تعداد کالای فروخته‌شده</small></div>
+          </div>
+          <div className="vendor-quickstats">
+            <span>کل کالاها: <b>{(sellerSummary?.products_total??products.length).toLocaleString("fa-IR")}</b></span>
+            <span>منتشرشده: <b>{(sellerSummary?.products_published??approvedCount).toLocaleString("fa-IR")}</b></span>
+            <span>در انتظار تأیید: <b>{(sellerSummary?.products_pending??products.filter(item=>item.review_status==="pending").length).toLocaleString("fa-IR")}</b></span>
+            <span className={(sellerSummary?.products_low_stock||0)>0?"warning":""}>کم‌موجود: <b>{(sellerSummary?.products_low_stock||0).toLocaleString("fa-IR")}</b></span>
+          </div>
+          <section className="vendor-orders">
+            <div className="vendor-section-title"><div><small>عملیات فروش</small><b>سفارش‌های فروشگاه من</b></div><button type="button" className="vendor-save" onClick={()=>void loadWorkspace()} disabled={storeLoading}><CheckCircle2 size={14}/> تازه‌سازی</button></div>
+            {sellerOrders.length===0?<div className="empty">هنوز سفارشی برای محصولات این فروشگاه ثبت نشده است.</div>:sellerOrders.map(order=><article className="vendor-order-card" key={order.order_item_id}>
+              <header><div><b>سفارش شماره {Number(order.order_number).toLocaleString("fa-IR")}</b><small>{new Date(order.order_created_at).toLocaleString("fa-IR")} · {order.recipient_name}</small></div><span className={"vendor-order-state state-"+order.seller_status}>{sellerOrderStatus[order.seller_status]||order.seller_status}</span></header>
+              <b className="vendor-order-product">{order.product_name} × {Number(order.quantity).toLocaleString("fa-IR")}</b>
+              <div className="vendor-order-values"><span>مبلغ کالا: <b>{toman(Number(order.line_total_toman))}</b></span><span>ارسال: <b>{toman(Number(order.shipping_toman))}</b></span></div>
+              <div className="vendor-order-destination"><b>گیرنده: {order.recipient_name}</b><a href={"tel:"+order.recipient_phone}>{order.recipient_phone}</a><span>{[order.shipping_province,order.shipping_city,order.shipping_address].filter(Boolean).join("، ")}</span>{order.customer_note&&<small>یادداشت مشتری: {order.customer_note}</small>}</div>
+              {order.tracking_number&&<div className="vendor-order-tracking">کد رهگیری: <b>{order.tracking_number}</b></div>}
+              <div className="vendor-order-actions">
+                {order.seller_status==="pending"&&<><button type="button" onClick={()=>void updateSellerOrder(order,"accepted")} disabled={busy}>تأیید سفارش</button><button type="button" className="danger" onClick={()=>void updateSellerOrder(order,"rejected")} disabled={busy}>رد سفارش</button></>}
+                {order.seller_status==="accepted"&&<button type="button" onClick={()=>void updateSellerOrder(order,"preparing")} disabled={busy}>شروع آماده‌سازی</button>}
+                {order.seller_status==="preparing"&&<button type="button" onClick={()=>void updateSellerOrder(order,"shipped")} disabled={busy}>ثبت ارسال و کد رهگیری</button>}
+                {order.seller_status==="shipped"&&<button type="button" onClick={()=>void updateSellerOrder(order,"delivered")} disabled={busy}>تأیید تحویل</button>}
+              </div>
+            </article>)}
+          </section>
           <form className="vendor-product-form" onSubmit={saveProduct}>
             <div className="vendor-section-title"><div><small>مدیریت کالا</small><b>{editingId?"ویرایش محصول":"افزودن محصول جدید"}</b></div>{editingId&&<button type="button" className="vendor-save" onClick={resetProduct}>انصراف</button>}</div>
             <div className="vendor-form-grid">
