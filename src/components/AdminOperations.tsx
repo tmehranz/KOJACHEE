@@ -106,9 +106,11 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  useEffect(()=>{try{localStorage.setItem("kojachee:adminOperationsTab",tab);}catch{/* Keep active tab for this session. */}const url=new URL(window.location.href);url.searchParams.set("tab","management");url.searchParams.set("adminTab",tab);window.history.replaceState({...((window.history.state||{}) as object),tab:"management",adminTab:tab},"",url.pathname+url.search+url.hash);},[tab]);
  useEffect(()=>{const onPopState=()=>{const requested=new URLSearchParams(window.location.search).get("adminTab");const allowed=["overview","suppliers","customers","pages","media","orders","inventory","purchasing","finance","reports","settings"];if(requested&&allowed.includes(requested))setTab(requested as typeof tab);};window.addEventListener("popstate",onPopState);return()=>window.removeEventListener("popstate",onPopState);},[]);
  const loadedTabs=useRef(new Set<string>());
+ const loadSequence=useRef(0);
  const load=useCallback(async(force=false)=>{
-  if(!force&&loadedTabs.current.has(tab)){setLoading(false);return;}
-  setLoading(true);
+  if(!force&&loadedTabs.current.has(tab)){setLoadFailures([]);setNotice("");setLoading(false);return;}
+  const sequence=++loadSequence.current;
+  setLoadFailures([]);setNotice("");setLoading(true);
   const requests:Array<{key:string;label:string;run:()=>Promise<unknown>} >=[];
   const add=(key:string,label:string,run:()=>Promise<unknown>)=>requests.push({key,label,run});
   // Fetch only the active workspace. Large operational tables are never downloaded just to open the admin panel.
@@ -143,6 +145,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   }
   if(!requests.length){loadedTabs.current.add(tab);setLoadFailures([]);setLoading(false);return;}
   const results=await Promise.allSettled(requests.map(item=>item.run()));
+  if(sequence!==loadSequence.current)return;
   const values:Record<string,unknown>={};
   const failed:string[]=[];
   results.forEach((result,index)=>{
