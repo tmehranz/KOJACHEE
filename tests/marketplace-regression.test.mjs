@@ -168,6 +168,8 @@ test("discount coupons are server-validated, usage-limited and reflected in chec
   assert.match(couponMigration, /per_customer_limit/);
   assert.match(couponMigration, /for update/);
   assert.match(couponMigration, /discount_toman/);
+  const couponValuePatch = await readFile(new URL("../supabase/migrations/20261212203000_widen_coupon_discount_value.sql", import.meta.url), "utf8");
+  assert.match(couponValuePatch, /discount_value type bigint/);
   const allocationMigration = await readFile(new URL("../supabase/migrations/20261212202000_allocate_coupon_discount_to_seller_lines.sql", import.meta.url), "utf8");
   const shippingMigration = await readFile(new URL("../supabase/migrations/20261212201000_preserve_coupon_discount_when_shipping_changes.sql", import.meta.url), "utf8");
   assert.match(allocationMigration, /discount_allocated_toman/);
