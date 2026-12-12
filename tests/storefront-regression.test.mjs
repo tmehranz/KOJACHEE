@@ -61,3 +61,10 @@ test("store and tourism memoized listings refresh when the server catalog change
   assert.ok(app.includes("publicProducts.filter(product =>"));
   assert.ok(app.includes("}, [publicProducts, productCategory, productQuery, sortProducts, storeInStockOnly]);"));
 });
+
+
+test("storefront uses one compact mobile hero and communicates live catalog status there", () => {
+  assert.doesNotMatch(store, /PageTitle eyebrow="تجهیزات راه و طبیعت"/);
+  assert.match(store, /<p>\{description\}<\/p>/);
+  assert.match(store, /کاتالوگ سرور در دسترس است، اما هنوز کالایی برای فروش منتشر نشده است/);
+});
