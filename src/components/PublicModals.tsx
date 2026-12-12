@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { ArrowLeft, CalendarDays, Heart, Minus, Mountain, Package, Plus, Route, ShoppingBag, ShieldCheck, Trash2, X, Star, Store, Film } from "lucide-react";
+import { ArrowLeft, CalendarDays, Heart, Minus, Mountain, Package, Plus, Route, ShoppingBag, ShieldCheck, Trash2, X, Star, Store, Film, MessageCircle } from "lucide-react";
 import { destinations, products, toman } from "../data";
 import { cancelPendingOrder, getMyOrders } from "../lib/adminData";
 import { supabase } from "../lib/supabase";
@@ -28,12 +28,22 @@ export function ProductModal({ product, live, available, canAdd, close, add }: {
   const [reviews,setReviews]=useState<Array<{id:string;rating:number;title:string;body:string;created_at:string}>>([]);
   const [rating,setRating]=useState(5),[reviewTitle,setReviewTitle]=useState(""),[reviewBody,setReviewBody]=useState("");
   const [reviewBusy,setReviewBusy]=useState(false),[reviewMessage,setReviewMessage]=useState(""),[reviewsLoading,setReviewsLoading]=useState(false);
+  const [questions,setQuestions]=useState<Array<{id:string;question:string;answer:string|null;created_at:string;answered_at:string|null}>>([]);
+  const [questionText,setQuestionText]=useState("");
+  const [questionBusy,setQuestionBusy]=useState(false),[questionMessage,setQuestionMessage]=useState(""),[questionsLoading,setQuestionsLoading]=useState(false);
   useEffect(()=>{
     setActiveMedia(Math.max(0,media.findIndex(item=>item.isPrimary)));
     if(!live||!product.dbId||!supabase){setReviews([]);return;}
     let active=true;setReviewsLoading(true);
     void supabase.from("product_reviews").select("id,rating,title,body,created_at").eq("product_id",product.dbId).eq("status","approved").order("created_at",{ascending:false}).limit(30)
       .then(({data,error})=>{if(active){if(error)setReviewMessage("دریافت نظرات ناموفق بود.");else setReviews((data||[]) as typeof reviews);setReviewsLoading(false);}},()=>{if(active)setReviewsLoading(false);});
+    return()=>{active=false;};
+  },[product.dbId,live]);
+  useEffect(()=>{
+    if(!live||!product.dbId||!supabase){setQuestions([]);return;}
+    let active=true;setQuestionsLoading(true);
+    void supabase.from("product_questions").select("id,question,answer,created_at,answered_at").eq("product_id",product.dbId).eq("status","approved").order("created_at",{ascending:false}).limit(30)
+      .then(({data,error})=>{if(active){if(error)setQuestionMessage("دریافت پرسش‌ها ناموفق بود.");else setQuestions((data||[]) as typeof questions);setQuestionsLoading(false);}},()=>{if(active)setQuestionsLoading(false);});
     return()=>{active=false;};
   },[product.dbId,live]);
   const average=reviews.length?reviews.reduce((sum,item)=>sum+item.rating,0)/reviews.length:0;
@@ -49,6 +59,19 @@ export function ProductModal({ product, live, available, canAdd, close, add }: {
       setReviewTitle("");setReviewBody("");setRating(5);setReviewMessage("نظر ثبت شد و پس از بررسی منتشر می‌شود.");
     }catch(error){setReviewMessage(error instanceof Error&&error.message.includes("duplicate")?"برای این محصول قبلاً نظر ثبت کرده‌ای.":"ثبت نظر ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}
     finally{setReviewBusy(false);}
+  };
+  const submitQuestion=async(event:FormEvent)=>{
+    event.preventDefault();if(!supabase||!product.dbId||questionBusy)return;
+    if(questionText.trim().length<5){setQuestionMessage("متن پرسش باید حداقل ۵ نویسه باشد.");return;}
+    setQuestionBusy(true);setQuestionMessage("");
+    try{
+      const {data:userData,error:userError}=await supabase.auth.getUser();if(userError)throw userError;
+      if(!userData.user){setQuestionMessage("برای ثبت پرسش ابتدا از بخش «حساب من» وارد شو.");return;}
+      const {error}=await supabase.from("product_questions").insert({product_id:product.dbId,user_id:userData.user.id,question:questionText.trim(),status:"pending"});
+      if(error)throw error;
+      setQuestionText("");setQuestionMessage("پرسش ثبت شد و پس از بررسی منتشر می‌شود.");
+    }catch(error){setQuestionMessage("ثبت پرسش ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}
+    finally{setQuestionBusy(false);}
   };
   const selected=media[activeMedia];
   const specifications=product.specifications||[];
