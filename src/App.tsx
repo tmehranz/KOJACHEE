@@ -929,6 +929,7 @@ export default function App() {
         storeInStockOnly={storeInStockOnly} setStoreInStockOnly={setStoreInStockOnly}
         sortProducts={sortProducts} setSortProducts={setSortProducts}
         filteredProducts={filteredProducts}
+        favoriteProductIds={favoriteProductIds} toggleFavoriteProduct={toggleFavoriteProduct}
         cart={cart} setCart={setCart}
         setSelectedProduct={setSelectedProduct}
         setToast={setToast}
