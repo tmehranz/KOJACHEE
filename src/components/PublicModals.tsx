@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { ArrowLeft, CalendarDays, Heart, Minus, Mountain, Package, Plus, Route, ShoppingBag, ShieldCheck, Trash2, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, Heart, Minus, Mountain, Package, Plus, Route, ShoppingBag, ShieldCheck, Trash2, X, Star, Store, Film } from "lucide-react";
 import { destinations, products, toman } from "../data";
 import { cancelPendingOrder, getMyOrders } from "../lib/adminData";
 import { supabase } from "../lib/supabase";
@@ -23,18 +23,57 @@ export function DestinationModal({ destination, live, close, save, saved, plan }
 }
 
 export function ProductModal({ product, live, available, canAdd, close, add }: { product: typeof products[number]; live: boolean; available: boolean; canAdd: boolean; close: () => void; add: () => void }) {
-  return <div className="modalback" role="presentation" onClick={close}><section className="productmodal" role="dialog" aria-modal="true" aria-label={"جزئیات " + product.name} onClick={event => event.stopPropagation()}>
+  const media=product.media?.length?product.media:product.image?[{id:"cover",mediaType:"image" as const,url:product.image,altText:product.name,isPrimary:true,sortOrder:0}]:[];
+  const [activeMedia,setActiveMedia]=useState(Math.max(0,media.findIndex(item=>item.isPrimary)));
+  const [reviews,setReviews]=useState<Array<{id:string;rating:number;title:string;body:string;created_at:string}>>([]);
+  const [rating,setRating]=useState(5),[reviewTitle,setReviewTitle]=useState(""),[reviewBody,setReviewBody]=useState("");
+  const [reviewBusy,setReviewBusy]=useState(false),[reviewMessage,setReviewMessage]=useState(""),[reviewsLoading,setReviewsLoading]=useState(false);
+  useEffect(()=>{
+    setActiveMedia(Math.max(0,media.findIndex(item=>item.isPrimary)));
+    if(!live||!product.dbId||!supabase){setReviews([]);return;}
+    let active=true;setReviewsLoading(true);
+    void supabase.from("product_reviews").select("id,rating,title,body,created_at").eq("product_id",product.dbId).eq("status","approved").order("created_at",{ascending:false}).limit(30)
+      .then(({data,error})=>{if(active){if(error)setReviewMessage("دریافت نظرات ناموفق بود.");else setReviews((data||[]) as typeof reviews);}})
+      .finally(()=>{if(active)setReviewsLoading(false);});
+    return()=>{active=false;};
+  },[product.dbId,live]);
+  const average=reviews.length?reviews.reduce((sum,item)=>sum+item.rating,0)/reviews.length:0;
+  const submitReview=async(event:FormEvent)=>{
+    event.preventDefault();if(!supabase||!product.dbId||reviewBusy)return;
+    if(reviewBody.trim().length<5){setReviewMessage("متن نظر باید حداقل ۵ نویسه باشد.");return;}
+    setReviewBusy(true);setReviewMessage("");
+    try{
+      const {data:userData,error:userError}=await supabase.auth.getUser();if(userError)throw userError;
+      if(!userData.user){setReviewMessage("برای ثبت نظر ابتدا از بخش «حساب من» وارد شو.");return;}
+      const {error}=await supabase.from("product_reviews").insert({product_id:product.dbId,user_id:userData.user.id,rating,title:reviewTitle.trim(),body:reviewBody.trim(),status:"pending"});
+      if(error)throw error;
+      setReviewTitle("");setReviewBody("");setRating(5);setReviewMessage("نظر ثبت شد و پس از بررسی منتشر می‌شود.");
+    }catch(error){setReviewMessage(error instanceof Error&&error.message.includes("duplicate")?"برای این محصول قبلاً نظر ثبت کرده‌ای.":"ثبت نظر ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}
+    finally{setReviewBusy(false);}
+  };
+  const selected=media[activeMedia];
+  return <div className="modalback" role="presentation" onClick={close}><section className="productmodal productmodal-marketplace" role="dialog" aria-modal="true" aria-label={"جزئیات "+product.name} onClick={event=>event.stopPropagation()}>
     <button className="modalclose" onClick={close} aria-label="بستن"><X/></button>
-    <div className="productmodal-visual">
-      {product.image
-        ? <img src={product.image} alt={(live ? "تصویر محصول " : "تصویر نمونه مشابه از ") + product.name} loading="lazy" decoding="async"/>
-        : <div className="productmodal-image-placeholder"><Package size={38}/><span>تصویر این محصول ثبت نشده است</span></div>}
-      <span className="productmodal-image-status">{live ? (product.image ? "تصویر ثبت‌شده" : "بدون تصویر") : "تصویر نمونه مشابه"}</span>
+    <div className="productmodal-visual product-gallery-main">
+      {selected?.mediaType==="video"?<video src={selected.url} controls playsInline preload="metadata" aria-label={"ویدئوی "+product.name}/>:selected?.url?<img src={selected.url} alt={selected.altText||product.name} loading="lazy" decoding="async"/>:<div className="productmodal-image-placeholder"><Package size={38}/><span>تصویر این محصول ثبت نشده است</span></div>}
+      <span className="productmodal-image-status">{live?(selected?.mediaType==="video"?"ویدئوی محصول":selected?"تصویر ثبت‌شده":"بدون تصویر"):"تصویر نمونه مشابه"}</span>
     </div>
-    <div className="productmodal-content"><span className="eyebrow">{product.category} · {live ? "اطلاعات منتشرشده" : "نمونه اولیه"}</span><h2>{product.name}</h2><p>{product.description?.trim() || (live ? "توضیحات تکمیلی این کالا هنوز ثبت نشده است؛ پیش از خرید مشخصات فنی را از فروشنده استعلام کن." : "این کالا و اطلاعات آن نمونه اولیه است و برای سفارش واقعی تأیید نشده است.")}</p>
-      {(product.brand || product.sku || product.barcode || product.unit) && <div className="productmodal-identifiers">{product.brand && <span><small>برند</small><b>{product.brand}</b></span>}{product.sku && <span><small>کد کالا</small><b>{product.sku}</b></span>}{product.barcode && <span><small>بارکد</small><b>{product.barcode}</b></span>}{product.unit && <span><small>واحد فروش</small><b>{product.unit}</b></span>}</div>}
-      {live && <div className="productmodal-meta"><div><small>وضعیت موجودی</small><b>{available ? "موجود" : "ناموجود"}</b></div><div><small>هزینه پایه ارسال</small><b>{toman(product.shippingFeeToman ?? 0)}</b></div><div><small>هر واحد اضافه</small><b>{toman(product.shippingAdditionalUnitToman ?? 0)}</b></div></div>}
-      <div className="productmodal-prices">{product.compareAtPrice && product.compareAtPrice > product.price && <del>{toman(product.compareAtPrice)}</del>}<strong className="product-price">{toman(product.price)}</strong></div><button className="primary" onClick={add} disabled={!live || !available || !canAdd}>{!live ? "نمونه · غیرقابل سفارش" : !available ? "ناموجود" : canAdd ? "افزودن به سبد" : "سقف خرید تکمیل شده"} <ShoppingBag size={16}/></button><small className="notice">{!live ? "قیمت و تصویر این محصول نمونه‌اند و به معنی موجودی یا امکان ثبت سفارش واقعی نیستند." : available ? "ثبت سفارش به‌صورت پرداخت در محل انجام می‌شود؛ پرداخت آنلاین هنوز متصل نیست." : "موجودی این محصول در حال حاضر صفر است."}</small></div>
+    {media.length>1&&<div className="product-gallery-thumbs" aria-label="گالری عکس و ویدئو">{media.map((item,index)=><button type="button" key={item.id} className={activeMedia===index?"active":""} onClick={()=>setActiveMedia(index)} aria-label={(item.mediaType==="video"?"ویدئو ":"تصویر ")+(index+1)}>{item.mediaType==="video"?<><video src={item.url+"#t=0.1"} muted playsInline/><Film size={14}/></>:<img src={item.url} alt={item.altText||product.name}/>}</button>)}</div>}
+    <div className="productmodal-content"><span className="eyebrow">{product.category} · {live?"اطلاعات منتشرشده":"نمونه اولیه"}</span><h2>{product.name}</h2>
+      {product.seller&&<div className="product-seller-chip"><Store size={15}/><span>عرضه‌کننده: <b>{product.seller.storeName}</b> · برند {product.seller.brandName}</span></div>}
+      {reviews.length>0&&<div className="product-review-summary"><span className="review-stars">{Array.from({length:5},(_,i)=><Star key={i} size={15} fill={i<Math.round(average)?"currentColor":"none"}/>)}</span><b>{average.toFixed(1)}</b><small>از {reviews.length.toLocaleString("fa-IR")} نظر</small></div>}
+      <p>{product.description?.trim()||(live?"توضیحات تکمیلی این کالا هنوز ثبت نشده است؛ پیش از خرید مشخصات فنی را از فروشنده استعلام کن.":"این کالا و اطلاعات آن نمونه اولیه است و برای سفارش واقعی تأیید نشده است.")}</p>
+      {(product.brand||product.sku||product.barcode||product.unit)&&<div className="productmodal-identifiers">{product.brand&&<span><small>برند</small><b>{product.brand}</b></span>}{product.sku&&<span><small>کد کالا</small><b>{product.sku}</b></span>}{product.barcode&&<span><small>بارکد</small><b>{product.barcode}</b></span>}{product.unit&&<span><small>واحد فروش</small><b>{product.unit}</b></span>}</div>}
+      {product.specifications?.length>0&&<section className="product-specifications"><h3>مشخصات فنی</h3><dl>{[...product.specifications].sort((a,b)=>a.sortOrder-b.sortOrder).map((spec,index)=><div key={spec.id||index}><dt>{spec.label}</dt><dd>{spec.value}</dd></div>)}</dl></section>}
+      {live&&<div className="productmodal-meta"><div><small>وضعیت موجودی</small><b>{available?"موجود":"ناموجود"}</b></div><div><small>هزینه پایه ارسال</small><b>{toman(product.shippingFeeToman??0)}</b></div><div><small>هر واحد اضافه</small><b>{toman(product.shippingAdditionalUnitToman??0)}</b></div></div>}
+      <div className="productmodal-prices">{product.compareAtPrice&&product.compareAtPrice>product.price&&<del>{toman(product.compareAtPrice)}</del>}<strong className="product-price">{toman(product.price)}</strong></div>
+      <button className="primary" onClick={add} disabled={!live||!available||!canAdd}>{!live?"نمونه · غیرقابل سفارش":!available?"ناموجود":canAdd?"افزودن به سبد":"سقف خرید تکمیل شده"} <ShoppingBag size={16}/></button>
+      <small className="notice">{!live?"قیمت و تصویر این محصول نمونه‌اند و به معنی موجودی یا امکان ثبت سفارش واقعی نیستند.":available?"ثبت سفارش به‌صورت پرداخت در محل انجام می‌شود؛ پرداخت آنلاین هنوز متصل نیست.":"موجودی این محصول در حال حاضر صفر است."}</small>
+      <section className="product-reviews"><div className="product-reviews-heading"><h3>نظر خریداران</h3><span>{reviews.length.toLocaleString("fa-IR")} نظر تأییدشده</span></div>
+        {reviewsLoading?<small>در حال دریافت نظرات…</small>:reviews.length===0?<p className="product-reviews-empty">هنوز نظری برای این محصول منتشر نشده است. اولین نفری باش که تجربه‌اش را ثبت می‌کند.</p>:<div className="product-review-list">{reviews.map(item=><article key={item.id}><div className="product-review-line"><b>{item.title||"نظر کاربر"}</b><span className="review-stars">{Array.from({length:5},(_,i)=><Star key={i} size={12} fill={i<item.rating?"currentColor":"none"}/>)}</span></div><p>{item.body}</p><small>{new Date(item.created_at).toLocaleDateString("fa-IR")}</small></article>)}</div>}
+        {live&&product.dbId&&<form className="product-review-form" onSubmit={submitReview}><b>تجربه‌ات را ثبت کن</b><label>امتیاز شما<div className="review-rating-picker">{[1,2,3,4,5].map(value=><button type="button" key={value} onClick={()=>setRating(value)} aria-label={value+" ستاره"} className={value<=rating?"selected":""}><Star size={21} fill={value<=rating?"currentColor":"none"}/></button>)}</div></label><label>عنوان نظر<input value={reviewTitle} onChange={e=>setReviewTitle(e.target.value)} maxLength={120} placeholder="خلاصه تجربه شما"/></label><label>متن نظر<textarea rows={3} value={reviewBody} onChange={e=>setReviewBody(e.target.value)} minLength={5} maxLength={2000} required placeholder="کیفیت، کاربرد و تجربه استفاده از محصول…"/></label><button className="secondary-action" type="submit" disabled={reviewBusy}>{reviewBusy?"در حال ثبت…":"ارسال نظر برای بررسی"}</button>{reviewMessage&&<small role="status">{reviewMessage}</small>}</form>}
+      </section>
+    </div>
   </section></div>;
 }
 
