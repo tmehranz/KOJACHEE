@@ -109,6 +109,9 @@ type PublishedProductRow = {
   stock_quantity: number; gallery_urls: string[] | null; shipping_fee_toman: number | string; shipping_additional_unit_toman: number | string;
   brand: string | null; sku: string | null; barcode: string | null; unit: string | null; compare_at_price_toman: number | string | null; low_stock_threshold: number;
   categories?: { name?: string } | null;
+  product_media?: Array<{id:string;media_type:"image"|"video";media_url:string;alt_text?:string;is_primary:boolean;sort_order:number}>;
+  product_specifications?: Array<{id:string;label:string;value:string;sort_order:number}>;
+  seller_stores?: {store_name:string;brand_name:string;logo_url:string|null;slug:string}|null;
 };
 type PublishedDestinationRow = {
   id: string; name: string; province: string; region: string | null; summary: string | null;
@@ -126,7 +129,8 @@ function mapServerProduct(row: PublishedProductRow) {
     category: row.categories?.name || "تجهیزات سفر",
     price: Math.max(0, Number(row.price_toman) || 0),
     tag: row.seller_stores?.brand_name || "محصول کجاچی", image: row.product_media?.find(item=>item.is_primary&&item.media_type==="image")?.media_url || row.gallery_urls?.[0] || "", description: row.description || "",
-    media: (row.product_media||[]).map(item=>({id:item.id,mediaType:item.media_type,url:item.media_url,altText:item.alt_text||"",isPrimary:item.is_primary,sortOrder:item.sort_order})),\n    specifications: (row.product_specifications||[]).map(item=>({id:item.id,label:item.label,value:item.value,sortOrder:item.sort_order})),\n    seller: row.seller_stores ? {storeName:row.seller_stores.store_name,brandName:row.seller_stores.brand_name,logoUrl:row.seller_stores.logo_url,slug:row.seller_stores.slug} : null,
+    media: (row.product_media||[]).map(item=>({id:item.id,mediaType:item.media_type,url:item.media_url,altText:item.alt_text||"",isPrimary:item.is_primary,sortOrder:item.sort_order})),
+    specifications: (row.product_specifications||[]).map(item=>({id:item.id,label:item.label,value:item.value,sortOrder:item.sort_order})),\n    seller: row.seller_stores ? {storeName:row.seller_stores.store_name,brandName:row.seller_stores.brand_name,logoUrl:row.seller_stores.logo_url,slug:row.seller_stores.slug} : null,
     brand: row.brand || "", sku: row.sku || "", barcode: row.barcode || "", unit: row.unit || "عدد",
     compareAtPrice: row.compare_at_price_toman === null ? null : Math.max(0, Number(row.compare_at_price_toman) || 0),
     lowStockThreshold: Math.max(0, Number(row.low_stock_threshold) || 0),
