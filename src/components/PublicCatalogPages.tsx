@@ -1,5 +1,5 @@
-import type { Dispatch, SetStateAction } from "react";
-import { ArrowLeft, Heart, MapPin, Minus, Mountain, PackageCheck, Plus, Search, ShieldCheck, SlidersHorizontal, Sparkles, Tent, Truck, X } from "lucide-react";
+import { useState, type Dispatch, type SetStateAction } from "react";
+import { ArrowLeft, Heart, MapPin, Minus, Mountain, PackageCheck, Plus, Scale, Search, ShieldCheck, SlidersHorizontal, Sparkles, Tent, Truck, X } from "lucide-react";
 import { updateStoreCartQuantity } from "../lib/store-cart";
 import { destinations, products, toman } from "../data";
 
@@ -68,6 +68,32 @@ export function StorePage(props: {
     storeInStockOnly, setStoreInStockOnly, sortProducts, setSortProducts, filteredProducts,
     cart, setCart, setSelectedProduct, setToast, count, total, openCart
   } = props;
+  const [compareIds, setCompareIds] = useState<number[]>([]);
+  const comparisonProducts = publicProducts.filter(product => compareIds.includes(product.id));
+  const specificationLabels = Array.from(new Set(comparisonProducts.flatMap(product => (product.specifications ?? []).map(spec => spec.label)))).sort((a, b) => a.localeCompare(b, "fa"));
+  const toggleComparison = (product: Product) => {
+    if (compareIds.includes(product.id)) {
+      setCompareIds(current => current.filter(id => id !== product.id));
+      setToast("محصول از فهرست مقایسه حذف شد.");
+      return;
+    }
+    if (compareIds.length >= 3) {
+      setToast("برای مقایسه، حداکثر ۳ محصول را انتخاب کن.");
+      return;
+    }
+    setCompareIds(current => current.includes(product.id) || current.length >= 3 ? current : [...current, product.id]);
+    setToast("محصول به فهرست مقایسه اضافه شد.");
+  };
+  const comparisonRows: Array<{ label: string; values: string[] }> = [
+    { label: "قیمت فروش", values: comparisonProducts.map(product => toman(product.price)) },
+    { label: "برند", values: comparisonProducts.map(product => product.brand || "ثبت نشده") },
+    { label: "فروشنده", values: comparisonProducts.map(product => product.seller?.storeName || "فروشگاه کجاچی") },
+    { label: "دسته‌بندی", values: comparisonProducts.map(product => product.category || "ثبت نشده") },
+    { label: "موجودی", values: comparisonProducts.map(product => product.stockQuantity == null ? "ثبت نشده" : product.stockQuantity > 0 ? product.stockQuantity.toLocaleString("fa-IR") + " عدد" : "ناموجود") },
+    { label: "هزینه پایه ارسال", values: comparisonProducts.map(product => product.shippingFeeToman == null ? "ثبت نشده" : toman(product.shippingFeeToman)) },
+    { label: "شناسه کالا", values: comparisonProducts.map(product => product.sku || "ثبت نشده") },
+    { label: "واحد فروش", values: comparisonProducts.map(product => product.unit || "ثبت نشده") }
+  ];
   const hasStock = publicProducts.some(product => (product.stockQuantity ?? 0) > 0);
   const description = !publicProductsLive
     ? "در حال نمایش فهرست نمونه اولیه؛ قیمت‌ها و تصاویر نمایشی‌اند و قابل سفارش نیستند."
@@ -127,6 +153,7 @@ export function StorePage(props: {
           <div className="product-price-row"><b>{toman(product.price)}</b>{discount > 0 && <del>{toman(product.compareAtPrice!)}</del>}</div>
           {publicProductsLive && stock > 0 && stock <= Math.max(2, product.lowStockThreshold ?? 0) && <small className="product-stock-note">تنها {stock} عدد باقی مانده</small>}
           <button type="button" className="product-detail-btn" onClick={() => setSelectedProduct(product.id)}>مشخصات و جزئیات <ArrowLeft size={14}/></button>
+          <button type="button" className={"product-compare-btn " + (compareIds.includes(product.id) ? "selected" : "")} aria-pressed={compareIds.includes(product.id)} onClick={() => toggleComparison(product)}><Scale size={14}/>{compareIds.includes(product.id) ? "حذف از مقایسه" : "مقایسه کالا"}</button>
           <div className="qty">
             {publicProductsLive
               ? stock > 0
@@ -140,6 +167,17 @@ export function StorePage(props: {
         </div>
       </article>;
     })}</div>
+    {comparisonProducts.length > 0 && <section className="product-compare-panel" aria-label="مقایسه محصولات">
+      <header className="product-compare-heading"><div><span className="eyebrow">انتخاب هوشمندانه‌تر</span><h3>مقایسه کالاها <small>{comparisonProducts.length.toLocaleString("fa-IR")} از ۳</small></h3></div><button type="button" className="store-clear-filters" onClick={() => setCompareIds([])}>پاک‌کردن مقایسه <X size={14}/></button></header>
+      {comparisonProducts.length < 2
+        ? <p className="product-compare-hint">برای مشاهده جدول مقایسه، یک محصول دیگر هم انتخاب کن. حداکثر ۳ محصول قابل مقایسه است.</p>
+        : <div className="product-compare-scroll"><table className="product-compare-table">
+          <thead><tr><th scope="col">ویژگی</th>{comparisonProducts.map(product => <th scope="col" key={product.id}><span>{product.name}</span><button type="button" aria-label={"حذف " + product.name + " از مقایسه"} onClick={() => setCompareIds(current => current.filter(id => id !== product.id))}><X size={14}/></button></th>)}</tr></thead>
+          <tbody>{comparisonRows.map(row => <tr key={row.label}><th scope="row">{row.label}</th>{row.values.map((value, index) => <td key={comparisonProducts[index].id}>{value}</td>)}</tr>)}
+            {specificationLabels.map(label => <tr key={label}><th scope="row">{label}</th>{comparisonProducts.map(product => <td key={product.id}>{product.specifications?.find(spec => spec.label === label)?.value || "—"}</td>)}</tr>)}
+          </tbody>
+        </table></div>}
+    </section>}
     {filteredProducts.length === 0 && <div className="empty storeempty"><Search/><b>{publicProductsLive && publicProducts.length === 0 ? "هنوز محصولی در فروشگاه منتشر نشده است" : "محصولی با این مشخصات پیدا نشد"}</b><span>{publicProductsLive && publicProducts.length === 0 ? "پس از انتشار محصول و ثبت موجودی واقعی، کالاها در اینجا نمایش داده می‌شوند." : "عبارت جست‌وجو یا فیلترها را تغییر بده."}</span>{(productQuery || productCategory !== "همه" || storeInStockOnly || sortProducts !== "recommended") && <button type="button" className="textbtn" onClick={clearFilters}>نمایش همه محصولات</button>}</div>}
     {count > 0 && publicProductsLive && <aside className="checkout" aria-label="خلاصه سبد خرید"><div><b>سبد خرید</b><small>{count} کالا · {toman(total)}</small></div><button className="primary" onClick={openCart}>مرور سبد خرید <ArrowLeft size={15}/></button></aside>}
     {!publicProductsLive
