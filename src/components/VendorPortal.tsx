@@ -12,6 +12,7 @@ type SellerOrder = {order_item_id:string;order_id:string;order_number:number;ord
 type SellerSummary = {products_total:number;products_published:number;products_pending:number;products_low_stock:number;orders_total_30d:number;orders_open:number;units_sold_30d:number;gross_sales_30d_toman:number};
 type SellerQuestion = {id:string;product_id:string;question:string;answer:string|null;created_at:string;products?:{name:string;seller_store_id:string}|null};
 type SellerSettlement = {id:string;gross_toman:number;commission_toman:number;net_toman:number;status:"pending"|"paid";created_at:string;payment_reference:string|null;paid_at:string|null};
+type SellerReturn = {id:string;order_item_id:string;reason:string;details:string;status:string;created_at:string;seller_note:string|null;order_items?:{product_name_snapshot:string;quantity:number;line_total_toman:number}|null};
 const sellerOrderStatus:Record<string,string>={pending:"جدید",accepted:"تأییدشده",preparing:"در حال آماده‌سازی",shipped:"ارسال‌شده",delivered:"تحویل‌شده",rejected:"ردشده"};
 const money = (value:string) => Number(value.trim());
 const slugFor = (value:string) => {
@@ -48,6 +49,7 @@ export default function VendorPortal({close}:{close:()=>void}) {
   const [sellerSummary,setSellerSummary]=useState<SellerSummary|null>(null);
   const [sellerQuestions,setSellerQuestions]=useState<SellerQuestion[]>([]);
   const [sellerSettlements,setSellerSettlements]=useState<SellerSettlement[]>([]);
+  const [sellerReturns,setSellerReturns]=useState<SellerReturn[]>([]);
   const [questionDrafts,setQuestionDrafts]=useState<Record<string,string>>({});
   const [answeringQuestionId,setAnsweringQuestionId]=useState<string|null>(null);
   const fileRef=useRef<HTMLInputElement|null>(null);
@@ -76,21 +78,24 @@ export default function VendorPortal({close}:{close:()=>void}) {
         const result=await supabase.from("products").select("id,name,slug,category_label,description,price_toman,compare_at_price_toman,stock_quantity,status,review_status,sku,brand,unit,gallery_urls,shipping_fee_toman,shipping_additional_unit_toman").eq("seller_store_id",next.id).order("updated_at",{ascending:false});
         if(result.error)throw result.error;
         setProducts((result.data||[]) as ProductRow[]);
-        const [ordersResult,summaryResult,questionsResult,settlementsResult]=await Promise.all([
+        const [ordersResult,summaryResult,questionsResult,settlementsResult,returnsResult]=await Promise.all([
           supabase.rpc("get_seller_orders"),
           supabase.rpc("get_seller_dashboard_summary"),
            supabase.from("product_questions").select("id,product_id,question,answer,created_at,products!inner(name,seller_store_id)").eq("status","approved").eq("products.seller_store_id",next.id).order("created_at",{ascending:false}).limit(100),
-          supabase.from("seller_settlement_batches").select("id,gross_toman,commission_toman,net_toman,status,created_at,payment_reference,paid_at").eq("seller_store_id",next.id).order("created_at",{ascending:false}).limit(50)
+          supabase.from("seller_settlement_batches").select("id,gross_toman,commission_toman,net_toman,status,created_at,payment_reference,paid_at").eq("seller_store_id",next.id).order("created_at",{ascending:false}).limit(50),
+          supabase.from("order_item_return_requests").select("id,order_item_id,reason,details,status,created_at,seller_note,order_items(product_name_snapshot,quantity,line_total_toman)").eq("seller_store_id",next.id).order("created_at",{ascending:false}).limit(100)
         ]);
         if(ordersResult.error)throw ordersResult.error;
         if(summaryResult.error)throw summaryResult.error;
          if(questionsResult.error)throw questionsResult.error;
         if(settlementsResult.error)throw settlementsResult.error;
+        if(returnsResult.error)throw returnsResult.error;
          setSellerQuestions((questionsResult.data||[]) as unknown as SellerQuestion[]);
         setSellerSettlements((settlementsResult.data||[]) as SellerSettlement[]);
+        setSellerReturns((returnsResult.data||[]) as unknown as SellerReturn[]);
         setSellerOrders((ordersResult.data||[]) as SellerOrder[]);
         setSellerSummary((summaryResult.data||{}) as SellerSummary);
-      }else {setProducts([]);setSellerOrders([]);setSellerSummary(null);setSellerQuestions([]);setSellerSettlements([]);}
+      }else {setProducts([]);setSellerOrders([]);setSellerSummary(null);setSellerQuestions([]);setSellerSettlements([]);setSellerReturns([]);}
     }catch(error){setMessage("دریافت اطلاعات فروشگاه ناموفق بود: "+errorText(error));}
     finally{setStoreLoading(false);}
   },[session?.user.id]);
@@ -289,6 +294,8 @@ export default function VendorPortal({close}:{close:()=>void}) {
     }catch(error){setMessage("به‌روزرسانی سفارش انجام نشد: "+errorText(error));}
     finally{setBusy(false);}
   };
+  const updateSellerReturn=async(item:SellerReturn,next:"approved"|"rejected"|"received")=>{if(!supabase||busy)return;const note=window.prompt("یادداشت برای خریدار (اختیاری):")||"";setBusy(true);setMessage("");try{const {error}=await supabase.rpc("seller_update_return_request",{p_request_id:item.id,p_status:next,p_note:note});if(error)throw error;setMessage("وضعیت درخواست مرجوعی به‌روزرسانی شد.");await loadWorkspace();}catch(error){setMessage("به‌روزرسانی مرجوعی ناموفق بود: "+errorText(error));}finally{setBusy(false);}};
+  const returnStatusLabel:Record<string,string>={requested:"در انتظار بررسی",approved:"تأیید شده؛ منتظر دریافت کالا",rejected:"رد شده",received:"کالا دریافت شده؛ منتظر بازپرداخت",refund_recorded:"بازپرداخت ثبت شده",closed:"بسته شده"};
   const approvedCount=useMemo(()=>products.filter(item=>item.review_status==="approved"&&item.status==="published").length,[products]);
   const reviewLabel=(item:ProductRow)=>item.review_status==="approved"&&item.status==="published"?"منتشرشده":item.review_status==="rejected"?"نیازمند اصلاح":"در انتظار بررسی";
 
@@ -335,6 +342,7 @@ export default function VendorPortal({close}:{close:()=>void}) {
             <span className={(sellerSummary?.products_low_stock||0)>0?"warning":""}>کم‌موجود: <b>{(sellerSummary?.products_low_stock||0).toLocaleString("fa-IR")}</b></span>
           </div>
           <section className="vendor-settlements"><div className="vendor-section-title"><div><small>مالی و حسابداری</small><b>تسویه‌حساب‌های من</b></div><span>{sellerSettlements.length.toLocaleString("fa-IR")}</span></div>{sellerSettlements.length===0?<div className="empty">هنوز تسویه‌ای ثبت نشده است. سفارش‌های تحویل‌شده پس از تأیید پرداخت مشتری در محاسبات قرار می‌گیرند.</div>:sellerSettlements.map(item=><article className="vendor-order-card" key={item.id}><header><b>{toman(Number(item.net_toman))} قابل دریافت</b><span className={"vendor-order-state "+(item.status==="paid"?"state-delivered":"state-pending")}>{item.status==="paid"?"پرداخت‌شده":"در انتظار پرداخت"}</span></header><div className="vendor-order-values"><span>فروش ناخالص: <b>{toman(Number(item.gross_toman))}</b></span><span>کارمزد کجاچی: <b>{toman(Number(item.commission_toman))}</b></span></div><small>تاریخ ایجاد: {new Date(item.created_at).toLocaleDateString("fa-IR")}{item.paid_at?" · پرداخت: "+new Date(item.paid_at).toLocaleDateString("fa-IR"):""}</small>{item.payment_reference&&<small>شناسه پیگیری: {item.payment_reference}</small>}</article>)}</section>
+          <section className="vendor-returns"><div className="vendor-section-title"><div><small>خدمات پس از فروش</small><b>درخواست‌های مرجوعی</b></div><span>{sellerReturns.filter(item=>item.status==="requested").length.toLocaleString("fa-IR")}</span></div>{sellerReturns.length===0?<div className="empty">درخواستی برای مرجوعی کالاهای این فروشگاه وجود ندارد.</div>:sellerReturns.map(item=><article className="vendor-order-card" key={item.id}><header><b>{item.order_items?.product_name_snapshot||"قلم سفارش"} × {Number(item.order_items?.quantity||0).toLocaleString("fa-IR")}</b><span className="vendor-order-state">{returnStatusLabel[item.status]||item.status}</span></header><p>دلیل: {item.reason} · {item.details||"بدون توضیح تکمیلی"}</p>{item.seller_note&&<small>یادداشت شما: {item.seller_note}</small>}<div className="vendor-order-actions">{item.status==="requested"&&<><button type="button" onClick={()=>void updateSellerReturn(item,"approved")} disabled={busy}>تأیید مرجوعی</button><button type="button" className="danger" onClick={()=>void updateSellerReturn(item,"rejected")} disabled={busy}>رد درخواست</button></>}{item.status==="approved"&&<button type="button" onClick={()=>void updateSellerReturn(item,"received")} disabled={busy}>ثبت دریافت کالا</button>}</div></article>)}</section>
           <section className="vendor-questions">
              <div className="vendor-section-title"><div><small>ارتباط با خریداران</small><b><MessageCircle size={16}/> پرسش‌های محصولات</b></div><span>{sellerQuestions.length.toLocaleString("fa-IR")}</span></div>
              {sellerQuestions.length===0?<div className="empty">هنوز پرسشی برای محصولات این فروشگاه منتشر نشده است.</div>:sellerQuestions.map(question=><article className="vendor-question-card" key={question.id}>
