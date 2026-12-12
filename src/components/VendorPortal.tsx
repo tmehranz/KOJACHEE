@@ -42,6 +42,8 @@ export default function VendorPortal({close}:{close:()=>void}) {
   const [media,setMedia]=useState<MediaRow[]>([]);
   const [files,setFiles]=useState<File[]>([]);
   const [primaryIndex,setPrimaryIndex]=useState(0);
+  const [sellerOrders,setSellerOrders]=useState<SellerOrder[]>([]);
+  const [sellerSummary,setSellerSummary]=useState<SellerSummary|null>(null);
   const fileRef=useRef<HTMLInputElement|null>(null);
 
   useEffect(()=>{
