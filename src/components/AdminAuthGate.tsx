@@ -1,12 +1,20 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
 type Props = { children: ReactNode };
 type GateState = "loading" | "signed-out" | "checking-role" | "allowed" | "denied";
 
+function withTimeout<T>(task: PromiseLike<T>, milliseconds: number, label: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error(label)), milliseconds);
+    Promise.resolve(task).then(value => { window.clearTimeout(timer); resolve(value); }, error => { window.clearTimeout(timer); reject(error); });
+  });
+}
+
 export default function AdminAuthGate({ children }: Props) {
   const [session, setSession] = useState<Session | null>(null);
+  const currentUserId = useRef<string | null>(null);
   const [state, setState] = useState<GateState>("loading");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -18,28 +26,54 @@ export default function AdminAuthGate({ children }: Props) {
   useEffect(() => {
     if (!supabase) { setState("signed-out"); return; }
     let alive = true;
-    void supabase.auth.getSession().then(({ data, error }) => {
+    let sessionResolved = false;
+    const sessionTimer = window.setTimeout(() => {
+      if (!alive || sessionResolved) return;
+      sessionResolved = true;
+      setMessage("بررسی نشست بیش از ۱۰ ثانیه طول کشید. اتصال شبکه یا سرویس ورود پاسخ نمی‌دهد؛ دوباره تلاش کن.");
+      setState("signed-out");
+    }, 10000);
+
+    // Subscribe before reading the persisted session so INITIAL_SESSION cannot be missed.
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!alive) return;
+      const nextUserId = nextSession?.user.id ?? null;
+      const identityChanged = currentUserId.current !== nextUserId;
+      currentUserId.current = nextUserId;
+      if (event === "PASSWORD_RECOVERY") setRecovering(true);
+      setSession(nextSession);
+      // Token refreshes keep the same user and must not send an already-authorized
+      // administrator back to "checking-role" without retriggering the role effect.
+      if (identityChanged || event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "PASSWORD_RECOVERY") {
+        setState(nextSession ? "checking-role" : "signed-out");
+        setMessage("");
+      }
+    });
+
+    void withTimeout(
+      supabase.auth.getSession(),
+      10000,
+      "مهلت بازیابی نشست به پایان رسید."
+    ).then(({ data, error }) => {
+      if (!alive) return;
+      sessionResolved = true;
+      window.clearTimeout(sessionTimer);
       if (error) {
         setMessage("بازیابی نشست ناموفق بود: " + error.message);
         setState("signed-out");
         return;
       }
+      currentUserId.current = data.session?.user.id ?? null;
       setSession(data.session);
       setState(data.session ? "checking-role" : "signed-out");
     }).catch(error => {
       if (!alive) return;
-      setMessage("ارتباط برای بازیابی نشست برقرار نشد: " + (error instanceof Error ? error.message : "خطای ناشناخته"));
+      sessionResolved = true;
+      window.clearTimeout(sessionTimer);
+      setMessage("بازیابی نشست انجام نشد: " + (error instanceof Error ? error.message : "خطای ناشناخته"));
       setState("signed-out");
     });
-    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      if (!alive) return;
-      if (event === "PASSWORD_RECOVERY") setRecovering(true);
-      setSession(nextSession);
-      setState(nextSession ? "checking-role" : "signed-out");
-      setMessage("");
-    });
-    return () => { alive = false; listener.subscription.unsubscribe(); };
+    return () => { alive = false; window.clearTimeout(sessionTimer); listener.subscription.unsubscribe(); };
   }, []);
 
   useEffect(() => {
@@ -48,8 +82,11 @@ export default function AdminAuthGate({ children }: Props) {
     setState("checking-role");
     void (async () => {
       try {
-        const { data, error } = await supabase.from("profiles").select("role")
-          .eq("id", session.user.id).abortSignal(AbortSignal.timeout(8000)).maybeSingle();
+        const { data, error } = await withTimeout(
+          supabase.from("profiles").select("role").eq("id", session.user.id).maybeSingle(),
+          8000,
+          "مهلت بررسی نقش مدیر به پایان رسید."
+        );
         if (!alive) return;
         if (error) {
           setMessage("بررسی نقش مدیر ناموفق بود: " + error.message);
