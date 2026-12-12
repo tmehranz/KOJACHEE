@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const vendor = await readFile(new URL("../src/components/VendorPortal.tsx", import.meta.url), "utf8");
-const migration = await readFile(new URL("../supabase/migrations/20261212120000_seller_order_operations.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations/20261212115428_seller_order_operations.sql", import.meta.url), "utf8");
 const styles = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
 
 test("seller order rows are attributed to the owning seller at checkout", () => {
