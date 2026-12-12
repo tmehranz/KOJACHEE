@@ -287,7 +287,8 @@ export default function App() {
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(() => normalizeSiteSettings(readStore<Partial<SiteSettings>>("siteSettings", {})));
   const [catalogProducts, setCatalogProducts] = useState<typeof products>(() => readStore("adminProducts", products));
   const [catalogDestinations, setCatalogDestinations] = useState<typeof destinations>(() => readStore("adminDestinations", destinations));
-  const [publicProducts, setPublicProducts] = useState<typeof products>(() => readStore("publicCatalogProducts", products));
+  const [publicProducts, setPublicProducts] = useState<Array<(typeof products)[number] & { dbId?: string }>>(() => readStore("publicCatalogProducts", products));
+  const [favoriteProductIds, setFavoriteProductIds] = useState<number[]>(() => readStore("favoriteProductIds", []));
   const [publicDestinations, setPublicDestinations] = useState<typeof destinations>(() => readStore("publicCatalogDestinations", destinations));
   const [publicPages, setPublicPages] = useState<Array<{title:string;slug:string}>>(() => readStore("publicCatalogPages", []));
   const [publicProductsLive, setPublicProductsLive] = useState(false);
@@ -554,6 +555,26 @@ export default function App() {
     }
   }, [publicProducts, publicProductsLive, selectedProduct]);
   useEffect(() => { persist("saved", saved); }, [saved]);
+  useEffect(() => { persist("favoriteProductIds", favoriteProductIds); }, [favoriteProductIds]);
+  useEffect(() => {
+    if (!supabase || !plannerCloudUserId || !publicProductsLive) return;
+    let active = true;
+    void (async () => {
+      const { data, error } = await supabase.from("user_product_favorites").select("product_id").eq("user_id", plannerCloudUserId).limit(500);
+      if (error) throw error;
+      if (!active) return;
+      const idByDbId = new Map(publicProducts.filter(product => product.dbId).map(product => [product.dbId!, product.id]));
+      const cloudIds = (data || []).map(row => idByDbId.get(row.product_id)).filter((id): id is number => typeof id === "number");
+      const merged = Array.from(new Set([...favoriteProductIds, ...cloudIds])).slice(0, 500);
+      setFavoriteProductIds(merged);
+      const missingRemote = publicProducts.filter(product => product.dbId && merged.includes(product.id)).map(product => ({ user_id: plannerCloudUserId, product_id: product.dbId! }));
+      if (missingRemote.length) {
+        const { error: syncError } = await supabase.from("user_product_favorites").upsert(missingRemote, { onConflict: "user_id,product_id", ignoreDuplicates: true });
+        if (syncError) throw syncError;
+      }
+    })().catch(() => { if (active) setToast("همگام‌سازی علاقه‌مندی‌ها انجام نشد؛ فهرست این دستگاه حفظ شده است."); });
+    return () => { active = false; };
+  }, [plannerCloudUserId, publicProducts, publicProductsLive]);
   useEffect(() => { persist("tripPlans", trips); }, [trips]);
   useEffect(() => { persist("packingItems", packingItems); }, [packingItems]);
   useEffect(() => { persist("deletedTrips", deletedTrips); }, [deletedTrips]);
@@ -689,6 +710,23 @@ export default function App() {
     return () => observer.disconnect();
   }, [tab, siteSettings.motionEnabled, siteSettings.motionScroll]);
   const toggleSaved = (id: number) => setSaved(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
+  const toggleFavoriteProduct = (id: number) => {
+    const product = publicProducts.find(item => item.id === id);
+    const removing = favoriteProductIds.includes(id);
+    setFavoriteProductIds(current => removing ? current.filter(item => item !== id) : Array.from(new Set([...current, id])).slice(0, 500));
+    if (!supabase || !plannerCloudUserId || !product?.dbId || !publicProductsLive) {
+      setToast(removing ? "از علاقه‌مندی‌های این دستگاه حذف شد." : "ذخیره شد؛ برای همگام‌سازی بین دستگاه‌ها وارد حساب کاربری شو.");
+      return;
+    }
+    void (async () => {
+      const query = supabase.from("user_product_favorites");
+      const result = removing
+        ? await query.delete().eq("user_id", plannerCloudUserId).eq("product_id", product.dbId!)
+        : await query.upsert({ user_id: plannerCloudUserId, product_id: product.dbId! }, { onConflict: "user_id,product_id", ignoreDuplicates: true });
+      if (result.error) throw result.error;
+      setToast(removing ? "از علاقه‌مندی‌ها حذف شد." : "به علاقه‌مندی‌های حساب کاربری اضافه شد.");
+    })().catch(() => setToast("ذخیره ابری انجام نشد؛ وضعیت فعلی روی همین دستگاه نگهداری می‌شود."));
+  };
   const addTrip = (destinationId?: number) => {
     if (destinationId) {
       const destination = publicDestinations.find(item => item.id === destinationId);
