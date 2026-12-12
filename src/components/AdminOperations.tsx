@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 const AdminSalesProfitReport = lazy(() => import("./AdminSalesProfitReport"));
 const AdminProductProfitability = lazy(() => import("./AdminProductProfitability"));
 const AdminProductReplenishment = lazy(() => import("./AdminProductReplenishment"));
@@ -105,7 +105,9 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  const [loadFailures,setLoadFailures]=useState<string[]>([]);
  useEffect(()=>{try{localStorage.setItem("kojachee:adminOperationsTab",tab);}catch{/* Keep active tab for this session. */}const url=new URL(window.location.href);url.searchParams.set("tab","management");url.searchParams.set("adminTab",tab);window.history.replaceState({...((window.history.state||{}) as object),tab:"management",adminTab:tab},"",url.pathname+url.search+url.hash);},[tab]);
  useEffect(()=>{const onPopState=()=>{const requested=new URLSearchParams(window.location.search).get("adminTab");const allowed=["overview","suppliers","customers","pages","media","orders","inventory","purchasing","finance","reports","settings"];if(requested&&allowed.includes(requested))setTab(requested as typeof tab);};window.addEventListener("popstate",onPopState);return()=>window.removeEventListener("popstate",onPopState);},[]);
- const load=useCallback(async()=>{
+ const loadedTabs=useRef(new Set<string>());
+ const load=useCallback(async(force=false)=>{
+  if(!force&&loadedTabs.current.has(tab)){setLoading(false);return;}
   setLoading(true);
   const requests:Array<{key:string;label:string;run:()=>Promise<unknown>} >=[];
   const add=(key:string,label:string,run:()=>Promise<unknown>)=>requests.push({key,label,run});
@@ -139,7 +141,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
    add("expenses","هزینه‌ها",listExpenses);
    add("supplierBalances","مانده بدهی تأمین‌کنندگان",listSupplierPurchaseBalances);
   }
-  if(!requests.length){setLoadFailures([]);setLoading(false);return;}
+  if(!requests.length){loadedTabs.current.add(tab);setLoadFailures([]);setLoading(false);return;}
   const results=await Promise.allSettled(requests.map(item=>item.run()));
   const values:Record<string,unknown>={};
   const failed:string[]=[];
@@ -164,6 +166,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   if("inventoryCost" in values)setInventoryCostRows(values.inventoryCost as InventoryCostRow[]);
   const failedSections=failed;
   setLoadFailures(failedSections);
+  if(failedSections.length===0)loadedTabs.current.add(tab);
   setNotice(failedSections.length?("بارگذاری "+failedSections.length+" بخش ناموفق بود؛ بخش‌های سالم همچنان در دسترس‌اند. داده خالی به معنی نبود رکورد نیست. بخش‌های ناموفق: "+failedSections.join("، ")+". اتصال و مجوزها را بررسی و دوباره بارگذاری کن."):"");
   setLoading(false);
  },[tab]);
@@ -202,7 +205,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   const shipping=Number(orderShippingDraft[order.id]??order.shipping_toman);
   if(!Number.isSafeInteger(shipping)||shipping<0||shipping>1000000000000){setNotice("هزینه ارسال سفارش باید عدد صحیح و غیرمنفی باشد.");return;}
   setBusy(true);setNotice("");
-  try{await updateOrderShipping(order.id,shipping);setNotice("هزینه ارسال این سفارش و مبلغ نهایی آن به‌روزرسانی شد.");await load();}
+  try{await updateOrderShipping(order.id,shipping);setNotice("هزینه ارسال این سفارش و مبلغ نهایی آن به‌روزرسانی شد.");await load(true);}
   catch(e){setNotice("ویرایش هزینه ارسال سفارش ناموفق بود: "+errorText(e));}
   finally{setBusy(false);}
  };
@@ -242,7 +245,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  const upload=async(e:FormEvent)=>{e.preventDefault();if(!file||busy)return;setBusy(true);setNotice("");try{await uploadMediaAsset(file,alt,caption);setFile(null);setAlt("");setCaption("");const input=document.getElementById("kojachee-media-file") as HTMLInputElement|null;if(input)input.value="";setNotice("تصویر در فضای ذخیره‌سازی بارگذاری و در کتابخانه ثبت شد.");await load();}catch(e){setNotice("بارگذاری تصویر ناموفق بود: "+errorText(e));}finally{setBusy(false);}};
  const editPage=(item:Page)=>{const content=Array.isArray(item.content)?item.content as Array<{type?:string;text?:string;url?:string;alt?:string}>:[];const allowed:PageBlockType[]=["heading","paragraph","quote","image","button","list"];const blocks=content.map(x=>({type:allowed.includes(x.type as PageBlockType)?x.type as PageBlockType:"paragraph",text:x.text||"",url:x.url||"",alt:x.alt||""}));setPageId(item.id);setPage({title:item.title,slug:item.slug,summary:item.summary||"",seo_title:item.seo_title||"",seo_description:item.seo_description||"",status:item.status});setPageBlocks(blocks.length?blocks:[{...emptyPageBlock}]);setTab("pages");};
  return <section className="admin-catalog">
-  <div className="admin-catalog-head"><div><h3>مدیریت عملیات و محتوا</h3><p>مشتریان، تأمین‌کنندگان، صفحه‌ساز، رسانه، سفارش‌ها، انبار، خرید و تأمین، مالی و تنظیمات مرکزی در یک پنل.</p></div><button className="admin-secondary" type="button" onClick={()=>void load()} disabled={loading||busy}>بازخوانی</button></div>{loadFailures.length>0&&<div className="admin-load-warning" role="alert"><b>برخی داده‌ها دریافت نشدند</b><span>{loadFailures.join(" · ")}</span><button type="button" className="admin-secondary" onClick={()=>void load()} disabled={loading||busy}>تلاش مجدد</button></div>}
+  <div className="admin-catalog-head"><div><h3>مدیریت عملیات و محتوا</h3><p>مشتریان، تأمین‌کنندگان، صفحه‌ساز، رسانه، سفارش‌ها، انبار، خرید و تأمین، مالی و تنظیمات مرکزی در یک پنل.</p></div><button className="admin-secondary" type="button" onClick={()=>void load(true)} disabled={loading||busy}>بازخوانی</button></div>{loadFailures.length>0&&<div className="admin-load-warning" role="alert"><b>برخی داده‌ها دریافت نشدند</b><span>{loadFailures.join(" · ")}</span><button type="button" className="admin-secondary" onClick={()=>void load()} disabled={loading||busy}>تلاش مجدد</button></div>}
   <div className="admin-tabs admin-operations-tabs" role="group" aria-label="بخش‌های پنل مدیریت"><button type="button" className={tab==="overview"?"active":""} aria-pressed={tab==="overview"} onClick={()=>setTab("overview")}>نمای کلی</button><button type="button" className={tab==="reports"?"active":""} aria-pressed={tab==="reports"} onClick={()=>setTab("reports")}>گزارش‌ها</button><button type="button" className={tab==="suppliers"?"active":""} aria-pressed={tab==="suppliers"} onClick={()=>setTab("suppliers")}>تأمین‌کنندگان ({suppliers.length})</button><button type="button" className={tab==="customers"?"active":""} aria-pressed={tab==="customers"} onClick={()=>setTab("customers")}>مشتریان ({customers.length})</button><button type="button" className={tab==="pages"?"active":""} aria-pressed={tab==="pages"} onClick={()=>setTab("pages")}>صفحات محتوا ({pages.length})</button><button type="button" className={tab==="media"?"active":""} aria-pressed={tab==="media"} onClick={()=>setTab("media")}>کتابخانه رسانه ({media.length})</button><button type="button" className={tab==="orders"?"active":""} aria-pressed={tab==="orders"} onClick={()=>setTab("orders")}>سفارش‌ها ({orders.length})</button><button type="button" className={tab==="inventory"?"active":""} aria-pressed={tab==="inventory"} onClick={()=>setTab("inventory")}>انبار ({inventoryProducts.length})</button><button type="button" className={tab==="purchasing"?"active":""} aria-pressed={tab==="purchasing"} onClick={()=>setTab("purchasing")}>خرید و تأمین ({purchaseOrders.length})</button><button type="button" className={tab==="finance"?"active":""} aria-pressed={tab==="finance"} onClick={()=>setTab("finance")}>مالی ({financialTransactions.length})</button><button type="button" className={tab==="settings"?"active":""} aria-pressed={tab==="settings"} onClick={()=>setTab("settings")}>تنظیمات اپ</button></div>
   {tab==="overview"&&<section className="admin-insights">
    <div className="admin-insights-heading"><div><span className="eyebrow">مرکز فرمان کجاچی</span><h3>نمای کلی کسب‌وکار</h3><p>شاخص‌ها از اطلاعات موجود در پنل استخراج شده‌اند؛ با افزودن داده واقعی، این داشبورد به‌روز می‌شود.</p></div><button className="admin-secondary" type="button" onClick={()=>void load()} disabled={loading||busy}>به‌روزرسانی داده‌ها</button></div>
