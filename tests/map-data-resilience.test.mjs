@@ -23,6 +23,6 @@ test("community map report and map settings reads handle network failures", () =
 });
 
 test("map external data lookups have bounded network timeouts", () => {
-  assert.match(map, /air-quality-api\.open-meteo\.com[^\n]+withTimeout/);
-  assert.match(map, /photon\.komoot\.io\/reverse[^\n]+withTimeout/);
+  assert.match(map, /withTimeout\(fetch\("https:\/\/air-quality-api\.open-meteo\.com/);
+  assert.match(map, /withTimeout\(fetch\("https:\/\/photon\.komoot\.io\/reverse/);
 });
