@@ -40,3 +40,11 @@ test("seller operations dashboard is responsive and visually styled", () => {
   assert.match(styles, /\.vendor-order-actions/);
   assert.match(styles, /\.vendor-quickstats/);
 });
+
+test("marketplace foreign key indexes cover media, reviews and seller order events", async () => {
+  const indexes = await readFile(new URL("../supabase/migrations/20261212155808_add_missing_marketplace_foreign_key_indexes.sql", import.meta.url), "utf8");
+  assert.match(indexes, /product_media_uploaded_by_idx/);
+  assert.match(indexes, /product_reviews_user_id_idx/);
+  assert.match(indexes, /seller_order_events_actor_id_idx/);
+  assert.match(indexes, /seller_order_events_store_created_idx/);
+});
