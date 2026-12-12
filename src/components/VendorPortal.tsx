@@ -160,9 +160,6 @@ export default function VendorPortal({close}:{close:()=>void}) {
     if(specs.length>40||specs.some(row=>row.label.length>80||row.value.length>300)||new Set(specs.map(row=>row.label)).size!==specs.length){setMessage("مشخصات فنی نامعتبر است؛ هر خط را به شکل «عنوان: مقدار» وارد کن و عنوان‌ها تکراری نباشند.");return;}
     setBusy(true);setMessage("");
     try{
-      const categorySlug=slugFor(product.category.trim());
-      const categoryResult=await supabase.from("categories").upsert({name:product.category.trim(),slug:categorySlug},{onConflict:"slug"}).select("id").single();
-      if(categoryResult.error)throw categoryResult.error;
       const payload={
         name:product.name.trim(),slug:editingId?products.find(row=>row.id===editingId)?.slug||slugFor(product.name):uniqueSlug(product.name),
         description:product.description.trim()||null,price_toman:price,compare_at_price_toman:compare,
