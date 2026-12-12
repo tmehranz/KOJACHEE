@@ -563,7 +563,7 @@ export default function App() {
       const { data, error } = await supabase.from("user_product_favorites").select("product_id").eq("user_id", plannerCloudUserId).limit(500);
       if (error) throw error;
       if (!active) return;
-      const idByDbId = new Map(publicProducts.filter(product => product.dbId).map(product => [product.dbId!, product.id]));
+      const idByDbId = new globalThis.Map(publicProducts.filter(product => product.dbId).map(product => [product.dbId!, product.id]));
       const cloudIds = (data || []).map(row => idByDbId.get(row.product_id)).filter((id): id is number => typeof id === "number");
       const merged = Array.from(new Set([...favoriteProductIds, ...cloudIds])).slice(0, 500);
       setFavoriteProductIds(merged);
