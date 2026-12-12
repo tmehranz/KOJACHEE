@@ -86,10 +86,10 @@ export default function AdminServerCatalog() {
     setLoading(true);
     try {
       const [p, d, media, pages] = await Promise.all([
-        supabase.from("products").select("id,name,slug,description,price_toman,compare_at_price_toman,shipping_fee_toman,shipping_additional_unit_toman,sku,brand,barcode,unit,low_stock_threshold,status,is_demo,gallery_urls,category_id,updated_at,categories(name)").order("updated_at", { ascending: false }).limit(500),
+        supabase.from("products").select("id,name,slug,description,price_toman,compare_at_price_toman,shipping_fee_toman,shipping_additional_unit_toman,sku,brand,barcode,unit,low_stock_threshold,status,is_demo,gallery_urls,category_id,updated_at,categories(name)").order("updated_at", { ascending: false }).limit(500).abortSignal(AbortSignal.timeout(12000)),
         supabase.from("destinations").select("id,name,slug,province,region,description,cover_image_url,status,is_demo,best_seasons,difficulty,latitude,longitude,visit_duration_minutes,verification_status,official_source_url,source_verified_at,access_notes,safety_notes,tags,updated_at").order("updated_at", { ascending: false }).limit(500),
         listMediaAssets().catch(() => []),
-        supabase.from("content_pages").select("id,title,slug,summary,status,updated_at").order("updated_at", { ascending: false }).limit(500)
+        supabase.from("content_pages").select("id,title,slug,summary,status,updated_at").order("updated_at", { ascending: false }).limit(500).abortSignal(AbortSignal.timeout(12000))
       ]);
       setMediaAssets(media as MediaAsset[]);
       setContentPages((pages.data ?? []) as ContentPageRow[]);
