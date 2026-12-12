@@ -196,16 +196,18 @@ export default function VendorPortal({close}:{close:()=>void}) {
           const {data:mediaData,error}=await supabase.from("product_media").insert({
             product_id:productId,media_type:file.type.startsWith("video/")?"video":"image",
             media_url:publicData.publicUrl,storage_path:path,alt_text:product.name.trim(),
-            is_primary:primaryIndex===existingCount+index,sort_order:existingCount+index,uploaded_by:session?.user.id
+            is_primary:false,sort_order:existingCount+index,uploaded_by:session?.user.id
           }).select("id,media_type,media_url,storage_path,alt_text,is_primary,sort_order").single();
           if(error)throw error;
           mediaRows.push(mediaData as MediaRow);
         }
-      } else if(mediaRows.length){
-        await supabase.from("product_media").update({is_primary:false}).eq("product_id",productId);
-        const chosen=mediaRows[Math.min(primaryIndex,mediaRows.length-1)];
-        const {error}=await supabase.from("product_media").update({is_primary:true}).eq("id",chosen.id);
-        if(error)throw error;
+      }
+      if(mediaRows.length){
+        const {error:clearPrimaryError}=await supabase.from("product_media").update({is_primary:false}).eq("product_id",productId);
+        if(clearPrimaryError)throw clearPrimaryError;
+        const chosenMedia=mediaRows[Math.min(primaryIndex,mediaRows.length-1)];
+        const {error:setPrimaryError}=await supabase.from("product_media").update({is_primary:true}).eq("id",chosenMedia.id);
+        if(setPrimaryError)throw setPrimaryError;
       }
       const chosen=mediaRows[Math.min(primaryIndex,Math.max(0,mediaRows.length-1))];
       const imageUrls=mediaRows.filter(row=>row.media_type==="image").map(row=>row.media_url);
