@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { X } from "lucide-react";
 import { cancelPendingOrder, getMyOrders } from "../lib/adminData";
@@ -14,6 +14,10 @@ export function CustomerAccountModal({close}:{close:()=>void}) {
   const [busy,setBusy]=useState(false);
   const [loading,setLoading]=useState(false);
   const [message,setMessage]=useState("");
+  const [returnRequests,setReturnRequests]=useState<Array<Record<string,any>>>([]);
+  const [returnItemId,setReturnItemId]=useState<string|null>(null);
+  const [returnReason,setReturnReason]=useState("damaged");
+  const [returnDetails,setReturnDetails]=useState("");
   const dialogRef=useRef<HTMLElement|null>(null);
   const closeRef=useRef(close);
   closeRef.current=close;
@@ -45,9 +49,9 @@ export function CustomerAccountModal({close}:{close:()=>void}) {
     return()=>{active=false;listener.subscription.unsubscribe();};
   },[]);
   useEffect(()=>{
-    if(!session){setOrders([]);return;}
+    if(!session){setOrders([]);setReturnRequests([]);return;}
     let active=true;setLoading(true);
-    void getMyOrders().then(rows=>{if(active)setOrders(rows as Array<Record<string,any>>);})
+    void Promise.all([getMyOrders(),supabase!.from("order_item_return_requests").select("id,order_item_id,reason,details,status,refund_reference,created_at").eq("customer_id",session.user.id).order("created_at",{ascending:false})]).then(([rows,returns])=>{if(returns.error)throw returns.error;if(active){setOrders(rows as Array<Record<string,any>>);setReturnRequests((returns.data||[]) as Array<Record<string,any>>);}})
       .catch(error=>{if(active)setMessage(error instanceof Error?error.message:"بارگذاری سفارش‌ها ناموفق بود.");})
       .finally(()=>{if(active)setLoading(false);});
     return()=>{active=false;};
@@ -95,6 +99,17 @@ export function CustomerAccountModal({close}:{close:()=>void}) {
     catch(error){setMessage(error instanceof Error?error.message:"لغو سفارش ناموفق بود.");}
     finally{setBusy(false);}
   };
+  const submitReturn=async(event:FormEvent,itemId:string)=>{
+    event.preventDefault();if(!supabase||busy)return;
+    setBusy(true);setMessage("");
+    try{const {error}=await supabase.rpc("request_order_item_return",{p_order_item_id:itemId,p_reason:returnReason,p_details:returnDetails.trim()});if(error)throw error;
+      const {data,error:loadError}=await supabase.from("order_item_return_requests").select("id,order_item_id,reason,details,status,refund_reference,created_at").eq("customer_id",session?.user.id).order("created_at",{ascending:false});
+      if(loadError)throw loadError;setReturnRequests((data||[]) as Array<Record<string,any>>);setReturnItemId(null);setReturnDetails("");setMessage("درخواست مرجوعی ثبت شد و برای بررسی به فروشنده ارسال شد.");
+    }catch(error){setMessage("ثبت درخواست مرجوعی ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}
+    finally{setBusy(false);}
+  };
+  const returnLabels:Record<string,string>={requested:"در انتظار بررسی فروشنده",approved:"درخواست تأیید شد؛ کالا را ارسال کن",rejected:"درخواست رد شد",received:"کالا دریافت شد؛ در انتظار بررسی بازپرداخت",refund_recorded:"بازپرداخت ثبت شد",closed:"پرونده بسته شد"};
+  const returnReasonLabels:Record<string,string>={damaged:"کالای آسیب‌دیده",wrong_item:"کالای اشتباه",not_as_described:"مغایرت با توضیحات",missing_parts:"کسری قطعات",changed_mind:"انصراف از خرید",other:"سایر موارد"};
   const statusLabels:Record<string,string>={pending:"در انتظار بررسی",confirmed:"تأییدشده",processing:"در حال آماده‌سازی",shipped:"ارسال‌شده",delivered:"تحویل‌شده",cancelled:"لغوشده",refunded:"مرجوع‌شده"};
   return <div className="modalback" role="presentation" onClick={close}>
     <section ref={dialogRef} id="kojachee-customer-account" className="cartmodal accountmodal" role="dialog" aria-modal="true" aria-labelledby="kojachee-account-title" onClick={event=>event.stopPropagation()}>
@@ -111,7 +126,7 @@ export function CustomerAccountModal({close}:{close:()=>void}) {
         {loading?<div className="empty">در حال دریافت سفارش‌ها…</div>:orders.length===0?<div className="empty">هنوز سفارشی برای این حساب ثبت نشده است.</div>:<div className="account-orders">{orders.map(order=><article className="account-order" key={order.id}>
           <div className="account-order-head"><b>سفارش #{new Intl.NumberFormat("fa-IR").format(order.order_number)}</b><span>{statusLabels[order.status]||order.status}</span></div>
           <small>{new Date(order.created_at).toLocaleString("fa-IR")}</small>
-          <div className="account-order-items">{(order.order_items||[]).map((item:any)=><span key={item.id}>{item.product_name_snapshot} × {new Intl.NumberFormat("fa-IR").format(item.quantity)}</span>)}</div>
+          <div className="account-order-items">{(order.order_items||[]).map((item:any)=>{const request=returnRequests.find(row=>row.order_item_id===item.id);const canRequest=order.status==="delivered"&&order.payment_status==="paid"&&(!item.seller_store_id||item.seller_status==="delivered")&&!request;return <div className="account-order-line" key={item.id}><span>{item.product_name_snapshot} × {new Intl.NumberFormat("fa-IR").format(item.quantity)}</span>{request?<small className="account-return-state">{returnLabels[request.status]||request.status}{request.refund_reference?" · پیگیری: "+request.refund_reference:""}</small>:canRequest?<button className="textbtn" type="button" onClick={()=>{setReturnItemId(returnItemId===item.id?null:item.id);setReturnDetails("");}}>درخواست مرجوعی</button>:null}{returnItemId===item.id&&<form className="account-return-form" onSubmit={event=>void submitReturn(event,item.id)}><label>دلیل مرجوعی<select value={returnReason} onChange={event=>setReturnReason(event.target.value)}>{Object.entries(returnReasonLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label>شرح موضوع (اختیاری)<textarea rows={2} maxLength={1500} value={returnDetails} onChange={event=>setReturnDetails(event.target.value)}/></label><button className="primary" type="submit" disabled={busy}>{busy?"در حال ثبت…":"ثبت درخواست"}</button></form>}</div>;})}</div>
           <strong>{new Intl.NumberFormat("fa-IR").format(order.total_toman)} تومان</strong>
           {order.status==="pending"&&<button className="admin-secondary" type="button" disabled={busy} onClick={()=>void cancelOrder(order.id)}>لغو سفارش</button>}
         </article>)}</div>}
