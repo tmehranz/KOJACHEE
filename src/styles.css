@@ -5670,3 +5670,12 @@ body:before{opacity:.07!important;background-image:radial-gradient(rgba(138,112,
 .admin-marketplace-onboarding{margin:0;padding:10px 12px;border-right:3px solid #b99352;border-radius:8px;background:#f7f0e2;color:#756348;font-size:10px;line-height:1.9}
 .admin-marketplace [id^="marketplace-"]{scroll-margin-top:100px}
 @media(max-width:700px){.admin-marketplace-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-marketplace-dashboard-title{align-items:flex-start;flex-direction:column}.admin-marketplace-dashboard-title>span{white-space:normal}}
+
+
+/* Admin workspace navigation: touch-friendly, readable and keyboard-visible */
+.admin-operations-tabs{position:sticky;top:82px;z-index:25;gap:7px;padding:10px 4px 12px;border:1px solid #e6dfcf;border-radius:13px;background:rgba(255,253,247,.96);box-shadow:0 6px 18px rgba(48,57,38,.06);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);scroll-padding-inline:8px}
+.admin-operations-tabs button{min-height:42px;padding:10px 14px;border:1px solid transparent;border-radius:10px;background:#f1eee5;color:#655b49;transition:background .18s,color .18s,border-color .18s}
+.admin-operations-tabs button:hover{border-color:#d4c39f;background:#ebe3d2;color:#3e503e}
+.admin-operations-tabs button.active{border-color:#294b36;background:#294b36;color:#fffaf0;box-shadow:0 5px 13px rgba(34,68,46,.18)}
+.admin-operations-tabs button:focus-visible{outline:3px solid #c8a86a;outline-offset:2px}
+@media(max-width:700px){.admin-operations-tabs{top:68px;gap:6px;border-radius:11px}.admin-operations-tabs button{min-height:40px;padding:9px 12px;font-size:11px}}
