@@ -1,0 +1,55 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
+const seller = await readFile(new URL("../src/components/VendorPortal.tsx", import.meta.url), "utf8");
+const owner = await readFile(new URL("../src/components/AdminMarketplace.tsx", import.meta.url), "utf8");
+const modal = await readFile(new URL("../src/components/PublicModals.tsx", import.meta.url), "utf8");
+const catalog = await readFile(new URL("../src/lib/adminData.ts", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations/20261212033250_marketplace_multivendor_product_media_reviews.sql", import.meta.url), "utf8");
+const categoryMigration = await readFile(new URL("../supabase/migrations/20261212034628_add_vendor_product_category_label.sql", import.meta.url), "utf8");
+
+test("hamburger menu opens an independent seller registration and workspace", () => {
+  assert.match(app, /فروشگاه من/);
+  assert.match(app, /setSellerPortalOpen\(true\)/);
+  assert.match(seller, /signUp\(/);
+  assert.match(seller, /seller_stores/);
+});
+
+test("seller data and product writes are restricted to an approved store owner", () => {
+  assert.match(migration, /private\.is_store_owner/);
+  assert.match(migration, /products seller own insert/);
+  assert.match(migration, /products seller own update/);
+  assert.match(migration, /new\.status := 'draft'/);
+  assert.match(migration, /new\.review_status := 'pending'/);
+  assert.match(migration, /seller stores owner request/);
+});
+
+test("seller product editor supports descriptions, technical specs and multi-file media with a primary selection", () => {
+  assert.match(seller, /description:product\.description\.trim\(\)/);
+  assert.match(seller, /product_specifications/);
+  assert.match(seller, /multiple/);
+  assert.match(seller, /kojachee-product-media/);
+  assert.match(seller, /is_primary:true/);
+  assert.match(seller, /primaryIndex/);
+  assert.match(categoryMigration, /category_label/);
+});
+
+test("public product details display a gallery, video, specifications and moderated reviews", () => {
+  assert.match(catalog, /product_media\(/);
+  assert.match(catalog, /product_specifications\(/);
+  assert.match(modal, /product-gallery-thumbs/);
+  assert.match(modal, /<video/);
+  assert.match(modal, /product-specifications/);
+  assert.match(modal, /product_reviews/);
+  assert.match(modal, /status:"pending"/);
+});
+
+test("owner can approve sellers and products and moderate customer reviews", () => {
+  assert.match(owner, /updateSeller/);
+  assert.match(owner, /moderateProduct/);
+  assert.match(owner, /moderateReview/);
+  assert.match(owner, /status==="approved"/);
+  assert.match(owner, /review_status:"approved"/);
+});
