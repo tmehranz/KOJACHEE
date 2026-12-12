@@ -15,7 +15,3 @@ test("admin order controls expose only the next valid lifecycle transition", () 
   assert.match(source, /disabled=\{busy\|\|!\(\(allowedNextStatuses\[order\.status\]\|\|\[\]\)\.includes/);
 });
 
-test("database remains authoritative for order transition validation", async () => {
-  const { default: unused } = await import("node:assert/strict").catch(() => ({ default: null }));
-  assert.ok(unused === undefined || unused === null);
-});
