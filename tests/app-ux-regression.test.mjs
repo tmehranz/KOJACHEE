@@ -9,7 +9,7 @@ const css = await readFile(new URL("../src/styles.css", import.meta.url), "utf8"
 
 test("tourism and shop use normalized multi-token Persian search", () => {
   assert.match(app, /matchesSearch\(query, \[d\.name, d\.province, d\.tag, d\.description\]\)/);
-  assert.match(app, /matchesSearch\(productQuery, \[product\.name, product\.category, product\.tag\]\)/);
+  assert.match(app, /matchesSearch\(productQuery, \[product\.name, product\.category, product\.tag, product\.brand, product\.sku, product\.barcode, product\.description\]\)/);
 });
 
 test("trip creation and backup import validate calendar dates", () => {
