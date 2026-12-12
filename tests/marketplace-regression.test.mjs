@@ -156,3 +156,23 @@ test("customer returns are authenticated, order-owner scoped, and progress throu
   assert.match(seller, /seller_update_return_request/);
   assert.match(seller, /vendor-returns/);
 });
+
+test("discount coupons are server-validated, usage-limited and reflected in checkout and order records", async () => {
+  const couponMigration = await readFile(new URL("../supabase/migrations/20261212200000_server_validated_discount_coupons.sql", import.meta.url), "utf8");
+  const checkout = await readFile(new URL("../src/components/PublicModals.tsx", import.meta.url), "utf8");
+  const admin = await readFile(new URL("../src/components/AdminMarketplace.tsx", import.meta.url), "utf8");
+  const operations = await readFile(new URL("../src/components/AdminOperations.tsx", import.meta.url), "utf8");
+  const customer = await readFile(new URL("../src/components/CustomerAccountModal.tsx", import.meta.url), "utf8");
+  assert.match(couponMigration, /create_cod_order_with_coupon/);
+  assert.match(couponMigration, /usage_limit/);
+  assert.match(couponMigration, /per_customer_limit/);
+  assert.match(couponMigration, /for update/);
+  assert.match(couponMigration, /discount_toman/);
+  assert.match(couponMigration, /revoke all on function public\.create_cod_order_with_coupon/);
+  assert.match(checkout, /p_coupon_code:couponCode\.trim\(\)/);
+  assert.match(checkout, /create_cod_order_with_coupon/);
+  assert.match(admin, /createCoupon/);
+  assert.match(admin, /discount_coupons/);
+  assert.match(operations, /order\.discount_toman/);
+  assert.match(customer, /order\.coupon_code/);
+});
