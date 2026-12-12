@@ -8,6 +8,9 @@ type StoreRow = { id:string; owner_user_id:string; store_name:string; brand_name
 type ProductRow = { id:string; name:string; slug:string; category_label:string|null; description:string|null; price_toman:number; compare_at_price_toman:number|null; stock_quantity:number; status:string; review_status:string; sku:string|null; brand:string|null; unit:string; gallery_urls:string[]; shipping_fee_toman:number; shipping_additional_unit_toman:number };
 type MediaRow = { id:string; media_type:"image"|"video"; media_url:string; storage_path:string|null; alt_text:string; is_primary:boolean; sort_order:number };
 type SpecRow = { id:string; label:string; value:string; sort_order:number };
+type SellerOrder = {order_item_id:string;order_id:string;order_number:number;order_created_at:string;order_status:string;payment_status:string;payment_method:string|null;recipient_name:string;recipient_phone:string;shipping_address:string;shipping_city:string;shipping_province:string;customer_note:string|null;product_id:string|null;product_name:string;sku:string|null;quantity:number;unit_price_toman:number;line_total_toman:number;shipping_toman:number;seller_status:string;tracking_number:string|null;seller_note:string|null;seller_updated_at:string|null};
+type SellerSummary = {products_total:number;products_published:number;products_pending:number;products_low_stock:number;orders_total_30d:number;orders_open:number;units_sold_30d:number;gross_sales_30d_toman:number};
+const sellerOrderStatus:Record<string,string>={pending:"جدید",accepted:"تأییدشده",preparing:"در حال آماده‌سازی",shipped:"ارسال‌شده",delivered:"تحویل‌شده",rejected:"ردشده"};
 const money = (value:string) => Number(value.trim());
 const slugFor = (value:string) => {
   const latin=value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,70);
@@ -39,6 +42,8 @@ export default function VendorPortal({close}:{close:()=>void}) {
   const [media,setMedia]=useState<MediaRow[]>([]);
   const [files,setFiles]=useState<File[]>([]);
   const [primaryIndex,setPrimaryIndex]=useState(0);
+  const [sellerOrders,setSellerOrders]=useState<SellerOrder[]>([]);
+  const [sellerSummary,setSellerSummary]=useState<SellerSummary|null>(null);
   const fileRef=useRef<HTMLInputElement|null>(null);
 
   useEffect(()=>{
@@ -65,7 +70,15 @@ export default function VendorPortal({close}:{close:()=>void}) {
         const result=await supabase.from("products").select("id,name,slug,category_label,description,price_toman,compare_at_price_toman,stock_quantity,status,review_status,sku,brand,unit,gallery_urls,shipping_fee_toman,shipping_additional_unit_toman").eq("seller_store_id",next.id).order("updated_at",{ascending:false});
         if(result.error)throw result.error;
         setProducts((result.data||[]) as ProductRow[]);
-      }else setProducts([]);
+        const [ordersResult,summaryResult]=await Promise.all([
+          supabase.rpc("get_seller_orders"),
+          supabase.rpc("get_seller_dashboard_summary")
+        ]);
+        if(ordersResult.error)throw ordersResult.error;
+        if(summaryResult.error)throw summaryResult.error;
+        setSellerOrders((ordersResult.data||[]) as SellerOrder[]);
+        setSellerSummary((summaryResult.data||{}) as SellerSummary);
+      }else {setProducts([]);setSellerOrders([]);setSellerSummary(null);}
     }catch(error){setMessage("دریافت اطلاعات فروشگاه ناموفق بود: "+errorText(error));}
     finally{setStoreLoading(false);}
   },[session?.user.id]);
@@ -229,6 +242,26 @@ export default function VendorPortal({close}:{close:()=>void}) {
     finally{setBusy(false);}
   };
 
+  const updateSellerOrder=async(order:SellerOrder,nextStatus:"accepted"|"preparing"|"shipped"|"delivered"|"rejected")=>{
+    if(!supabase||busy)return;
+    let tracking=order.tracking_number||null;
+    if(nextStatus==="shipped"){
+      const entered=window.prompt("کد رهگیری یا شناسه مرسوله را وارد کن:");
+      if(!entered||entered.trim().length<4){setMessage("برای ثبت ارسال، کد رهگیری معتبر لازم است.");return;}
+      tracking=entered.trim();
+    }
+    if(nextStatus==="rejected"&&!window.confirm("این ردیف سفارش را رد می‌کنی؟"))return;
+    setBusy(true);setMessage("");
+    try{
+      const {error}=await supabase.rpc("update_seller_order_item",{
+        p_order_item_id:order.order_item_id,p_status:nextStatus,p_tracking_number:tracking,p_note:null
+      });
+      if(error)throw error;
+      setMessage("وضعیت سفارش به «"+sellerOrderStatus[nextStatus]+"» تغییر کرد.");
+      await loadWorkspace();
+    }catch(error){setMessage("به‌روزرسانی سفارش انجام نشد: "+errorText(error));}
+    finally{setBusy(false);}
+  };
   const approvedCount=useMemo(()=>products.filter(item=>item.review_status==="approved"&&item.status==="published").length,[products]);
   const reviewLabel=(item:ProductRow)=>item.review_status==="approved"&&item.status==="published"?"منتشرشده":item.review_status==="rejected"?"نیازمند اصلاح":"در انتظار بررسی";
 
@@ -263,7 +296,33 @@ export default function VendorPortal({close}:{close:()=>void}) {
           <label>لوگو (URL)<input type="url" value={storeForm.logoUrl} onChange={e=>setStoreForm(v=>({...v,logoUrl:e.target.value}))}/></label>
         </form>
         {store.status==="approved"?<>
-          <div className="vendor-metrics"><div><b>{products.length.toLocaleString("fa-IR")}</b><small>همه محصولات</small></div><div><b>{approvedCount.toLocaleString("fa-IR")}</b><small>منتشرشده</small></div><div><b>{products.filter(item=>item.review_status==="pending").length.toLocaleString("fa-IR")}</b><small>در انتظار بررسی</small></div></div>
+          <div className="vendor-metrics">
+            <div><b>{(sellerSummary?.orders_open||0).toLocaleString("fa-IR")}</b><small>سفارش باز</small></div>
+            <div><b>{toman(Number(sellerSummary?.gross_sales_30d_toman||0))}</b><small>فروش ناخالص ۳۰ روز</small></div>
+            <div><b>{(sellerSummary?.units_sold_30d||0).toLocaleString("fa-IR")}</b><small>تعداد کالای فروخته‌شده</small></div>
+          </div>
+          <div className="vendor-quickstats">
+            <span>کل کالاها: <b>{(sellerSummary?.products_total??products.length).toLocaleString("fa-IR")}</b></span>
+            <span>منتشرشده: <b>{(sellerSummary?.products_published??approvedCount).toLocaleString("fa-IR")}</b></span>
+            <span>در انتظار تأیید: <b>{(sellerSummary?.products_pending??products.filter(item=>item.review_status==="pending").length).toLocaleString("fa-IR")}</b></span>
+            <span className={(sellerSummary?.products_low_stock||0)>0?"warning":""}>کم‌موجود: <b>{(sellerSummary?.products_low_stock||0).toLocaleString("fa-IR")}</b></span>
+          </div>
+          <section className="vendor-orders">
+            <div className="vendor-section-title"><div><small>عملیات فروش</small><b>سفارش‌های فروشگاه من</b></div><button type="button" className="vendor-save" onClick={()=>void loadWorkspace()} disabled={storeLoading}><CheckCircle2 size={14}/> تازه‌سازی</button></div>
+            {sellerOrders.length===0?<div className="empty">هنوز سفارشی برای محصولات این فروشگاه ثبت نشده است.</div>:sellerOrders.map(order=><article className="vendor-order-card" key={order.order_item_id}>
+              <header><div><b>سفارش شماره {Number(order.order_number).toLocaleString("fa-IR")}</b><small>{new Date(order.order_created_at).toLocaleString("fa-IR")} · {order.recipient_name}</small></div><span className={"vendor-order-state state-"+order.seller_status}>{sellerOrderStatus[order.seller_status]||order.seller_status}</span></header>
+              <b className="vendor-order-product">{order.product_name} × {Number(order.quantity).toLocaleString("fa-IR")}</b>
+              <div className="vendor-order-values"><span>مبلغ کالا: <b>{toman(Number(order.line_total_toman))}</b></span><span>ارسال: <b>{toman(Number(order.shipping_toman))}</b></span></div>
+              <div className="vendor-order-destination"><b>گیرنده: {order.recipient_name}</b><a href={"tel:"+order.recipient_phone}>{order.recipient_phone}</a><span>{[order.shipping_province,order.shipping_city,order.shipping_address].filter(Boolean).join("، ")}</span>{order.customer_note&&<small>یادداشت مشتری: {order.customer_note}</small>}</div>
+              {order.tracking_number&&<div className="vendor-order-tracking">کد رهگیری: <b>{order.tracking_number}</b></div>}
+              <div className="vendor-order-actions">
+                {order.seller_status==="pending"&&<><button type="button" onClick={()=>void updateSellerOrder(order,"accepted")} disabled={busy}>تأیید سفارش</button><button type="button" className="danger" onClick={()=>void updateSellerOrder(order,"rejected")} disabled={busy}>رد سفارش</button></>}
+                {order.seller_status==="accepted"&&<button type="button" onClick={()=>void updateSellerOrder(order,"preparing")} disabled={busy}>شروع آماده‌سازی</button>}
+                {order.seller_status==="preparing"&&<button type="button" onClick={()=>void updateSellerOrder(order,"shipped")} disabled={busy}>ثبت ارسال و کد رهگیری</button>}
+                {order.seller_status==="shipped"&&<button type="button" onClick={()=>void updateSellerOrder(order,"delivered")} disabled={busy}>تأیید تحویل</button>}
+              </div>
+            </article>)}
+          </section>
           <form className="vendor-product-form" onSubmit={saveProduct}>
             <div className="vendor-section-title"><div><small>مدیریت کالا</small><b>{editingId?"ویرایش محصول":"افزودن محصول جدید"}</b></div>{editingId&&<button type="button" className="vendor-save" onClick={resetProduct}>انصراف</button>}</div>
             <div className="vendor-form-grid">
