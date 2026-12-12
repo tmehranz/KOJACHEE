@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
-const [app, modals, adminConsole, catalog, operations, adminData, anonGrants, productGrants, demoReadPolicy, mapExplorer, mapMigration, mapPublicPolicy] = await Promise.all([
+const [app, modals, adminConsole, catalog, operations, adminData, anonGrants, productGrants, demoReadPolicy, mapExplorer, mapMigration, mapPublicPolicy, storeCart] = await Promise.all([
   read("../src/App.tsx"),
   read("../src/components/PublicModals.tsx"),
   read("../src/components/AdminConsole.tsx"),
@@ -15,12 +15,14 @@ const [app, modals, adminConsole, catalog, operations, adminData, anonGrants, pr
   read("../supabase/migrations/20261208160000_exclude_demo_catalog_from_public_reads.sql"),
   read("../src/components/MapExplorer.tsx"),
   read("../supabase/migrations/20261208165336_create_kojachee_map_places.sql"),
-  read("../supabase/migrations/20261208170122_require_verified_map_places_for_public.sql")
+  read("../supabase/migrations/20261208170122_require_verified_map_places_for_public.sql"),
+  read("../src/lib/store-cart.ts")
 ]);
 
 test("checkout calculates shipping from each product and extra quantities", () => {
-  assert.match(app, /shippingFeeToman \?\? 0/);
-  assert.match(app, /shippingAdditionalUnitToman \?\? 0/);
+  assert.match(storeCart, /product\.shippingFeeToman/);
+  assert.match(storeCart, /product\.shippingAdditionalUnitToman/);
+  assert.match(storeCart, /summarizeStoreCart/);
   assert.match(app, /shippingTotal/);
   assert.match(app, /shipping_fee_toman/);
   assert.match(app, /shipping_additional_unit_toman/);

@@ -24,6 +24,7 @@ const ModuleModal = lazy(() => import("./components/PublicModals").then(module =
 import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, listPublishedContentPages, getPublishedContentPage, getUserTripPlannerState, saveUserTripPlannerState, listUserTripPlannerHistory, restoreUserTripPlannerHistory, type UserTripPlannerHistoryEntry, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
 import { buildMainAppTabUrl, isValidDateRange, isValidIsoDate, matchesSearch, normalizePackingTitle, resolveMainAppTab } from "./lib/app-utils";
 import { mergeUserTripPlannerState, normalizeUserTripPlannerState } from "./lib/planner-sync";
+import { normalizeStoreCart, summarizeStoreCart, updateStoreCartQuantity } from "./lib/store-cart";
 
 type Tab = "home" | "tourism" | "map" | "store" | "trips" | "content" | "management";
 import type { TripPlan, PackingItem } from "./components/TripPlannerPage";
@@ -263,6 +264,7 @@ export default function App() {
   const [selectedProduct, setSelectedProduct] = useState<number | null>(null);
   const [productQuery, setProductQuery] = useState("");
   const [productCategory, setProductCategory] = useState("همه");
+  const [storeInStockOnly, setStoreInStockOnly] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -534,6 +536,15 @@ export default function App() {
   useEffect(() => { persist("siteSettings", siteSettings); document.documentElement.style.setProperty("--green", siteSettings.heroTone || siteSettings.primaryColor); document.documentElement.style.setProperty("--gold", siteSettings.goldTone || siteSettings.accentColor); document.documentElement.style.setProperty("--cream", siteSettings.luxuryBackground || siteSettings.pageBackground); document.body.style.backgroundColor = siteSettings.luxuryBackground || siteSettings.pageBackground; document.title = publicPage ? (publicPage.seo_title || (publicPage.title + " | " + siteSettings.brandName)) : (siteSettings.seoTitle || defaultSiteSettings.seoTitle); const descriptionMeta = document.querySelector<HTMLMetaElement>('meta[name="description"]') ?? document.createElement("meta"); if (!descriptionMeta.isConnected) { descriptionMeta.name = "description"; document.head.appendChild(descriptionMeta); } descriptionMeta.content = publicPage ? (publicPage.seo_description || publicPage.summary || "") : (siteSettings.seoDescription || defaultSiteSettings.seoDescription); }, [siteSettings, publicPage]);
 
   useEffect(() => { persist("cart", cart); }, [cart]);
+  useEffect(() => {
+    if (!publicProductsLive) return;
+    setCart(current => normalizeStoreCart(current, publicProducts));
+  }, [publicProducts, publicProductsLive]);
+  useEffect(() => {
+    if (publicProductsLive && selectedProduct !== null && !publicProducts.some(product => product.id === selectedProduct)) {
+      setSelectedProduct(null);
+    }
+  }, [publicProducts, publicProductsLive, selectedProduct]);
   useEffect(() => { persist("saved", saved); }, [saved]);
   useEffect(() => { persist("tripPlans", trips); }, [trips]);
   useEffect(() => { persist("packingItems", packingItems); }, [packingItems]);
@@ -579,23 +590,21 @@ export default function App() {
       (tagFilter === "همه موضوع‌ها" || d.tag === tagFilter) &&
       (!regionFilter || d.region === regionFilter);
   }), [query, provinceFilter, tagFilter, regionFilter]);
-  const count = Object.values(cart).reduce((sum, quantity) => sum + quantity, 0);
-  const total = publicProducts.reduce((sum, product) => sum + product.price * (cart[product.id] || 0), 0);
-  const shippingTotal = publicProducts.reduce((sum, product) => {
-    const quantity = cart[product.id] || 0;
-    if (quantity <= 0) return sum;
-    return sum + (product.shippingFeeToman ?? 0) + Math.max(0, quantity - 1) * (product.shippingAdditionalUnitToman ?? 0);
-  }, 0);
+  const cartSummary = summarizeStoreCart(cart, publicProducts);
+  const count = cartSummary.count;
+  const total = cartSummary.subtotal;
+  const shippingTotal = cartSummary.shipping;
   const productCategories = ["همه", ...Array.from(new Set(publicProducts.map(product => product.category)))];
   const filteredProducts = useMemo(() => {
     const result = publicProducts.filter(product =>
       (productCategory === "همه" || product.category === productCategory) &&
-      matchesSearch(productQuery, [product.name, product.category, product.tag])
+      (!storeInStockOnly || (product.stockQuantity ?? 0) > 0) &&
+      matchesSearch(productQuery, [product.name, product.category, product.tag, product.brand, product.sku, product.barcode, product.description])
     );
     if (sortProducts === "price-low") return [...result].sort((a, b) => a.price - b.price);
     if (sortProducts === "price-high") return [...result].sort((a, b) => b.price - a.price);
     return result;
-  }, [productCategory, productQuery, sortProducts]);
+  }, [productCategory, productQuery, sortProducts, storeInStockOnly]);
 
   const navLabels: Record<string, string> = {
     home: siteSettings.navHomeLabel, tourism: siteSettings.navTourismLabel,
@@ -871,6 +880,7 @@ export default function App() {
         productQuery={productQuery} setProductQuery={setProductQuery}
         productCategory={productCategory} setProductCategory={setProductCategory}
         productCategories={productCategories}
+        storeInStockOnly={storeInStockOnly} setStoreInStockOnly={setStoreInStockOnly}
         sortProducts={sortProducts} setSortProducts={setSortProducts}
         filteredProducts={filteredProducts}
         cart={cart} setCart={setCart}
@@ -961,8 +971,8 @@ export default function App() {
       </div>
       <small>نسخه در حال توسعه · KOJACHEE</small></footer>
     {selectedDestination !== null && <Suspense fallback={<div className="modalback" role="status"><section className="empty">در حال آماده‌سازی…</section></div>}><DestinationModal destination={publicDestinations.find(d => d.id === selectedDestination)!} live={publicDestinationsLive} close={() => setSelectedDestination(null)} save={() => toggleSaved(selectedDestination)} saved={saved.includes(selectedDestination)} plan={() => addTrip(selectedDestination)}/></Suspense> }
-    {selectedProduct !== null && <Suspense fallback={<div className="modalback" role="status"><section className="empty">در حال آماده‌سازی…</section></div>}><ProductModal product={publicProducts.find(product => product.id === selectedProduct)!} live={publicProductsLive} available={(publicProducts.find(product => product.id === selectedProduct)?.stockQuantity ?? 0) > 0} close={() => setSelectedProduct(null)} add={() => { setCart(current => ({ ...current, [selectedProduct]: (current[selectedProduct] || 0) + 1 })); setSelectedProduct(null); setToast("محصول به سبد خرید اضافه شد."); }}/></Suspense>}
-    {cartOpen && <Suspense fallback={<div className="modalback" role="status"><section className="empty">در حال آماده‌سازی…</section></div>}><CartModal items={publicProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} live={publicProductsLive} shippingFee={shippingTotal} change={(id, delta) => setCart(current => ({ ...current, [id]: Math.min(publicProducts.find(product => product.id === id)?.stockQuantity ?? 0, 20, Math.max(0, (current[id] || 0) + delta)) }))} total={total} checkout={() => { setCartOpen(false); setCheckoutOpen(true); }} close={() => setCartOpen(false)} clear={() => { setCart({}); setCartOpen(false); setToast("سبد خرید پاک شد."); }}/></Suspense>}
+    {selectedProduct !== null && publicProducts.some(product => product.id === selectedProduct) && <Suspense fallback={<div className="modalback" role="status"><section className="empty">در حال آماده‌سازی…</section></div>}><ProductModal product={publicProducts.find(product => product.id === selectedProduct)!} live={publicProductsLive} available={(publicProducts.find(product => product.id === selectedProduct)?.stockQuantity ?? 0) > 0} canAdd={(cart[selectedProduct] || 0) < Math.min(publicProducts.find(product => product.id === selectedProduct)?.stockQuantity ?? 0, 20)} close={() => setSelectedProduct(null)} add={() => { const product = publicProducts.find(item => item.id === selectedProduct); if (!product || !publicProductsLive) return; setCart(current => updateStoreCartQuantity(current, product, 1)); setSelectedProduct(null); setToast("محصول به سبد خرید اضافه شد."); }}/></Suspense>}
+    {cartOpen && <Suspense fallback={<div className="modalback" role="status"><section className="empty">در حال آماده‌سازی…</section></div>}><CartModal items={publicProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} live={publicProductsLive} shippingFee={shippingTotal} change={(id, delta) => setCart(current => { const product = publicProducts.find(item => item.id === id); return product ? updateStoreCartQuantity(current, product, delta) : current; })} total={total} checkout={() => { setCartOpen(false); setCheckoutOpen(true); }} close={() => setCartOpen(false)} clear={() => { setCart({}); setCartOpen(false); setToast("سبد خرید پاک شد."); }}/></Suspense>}
     {checkoutOpen && <Suspense fallback={<div className="modalback" role="status"><section className="empty">در حال آماده‌سازی…</section></div>}><CheckoutModal items={publicProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} shippingFee={shippingTotal} close={() => setCheckoutOpen(false)} onSuccess={orderNumber => { setCheckoutOpen(false); setCart({}); setToast("سفارش شماره "+orderNumber+" با موفقیت ثبت شد."); }}/></Suspense>}
     {accountOpen && <CustomerAccountModal close={() => setAccountOpen(false)}/>}
     {selectedModule && <Suspense fallback={<div className="modalback" role="status"><section className="empty">در حال آماده‌سازی…</section></div>}><ModuleModal module={adminModules.find(item => item.name === selectedModule)!} close={() => setSelectedModule(null)}/></Suspense>}
