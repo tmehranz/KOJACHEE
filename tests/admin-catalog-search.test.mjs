@@ -11,9 +11,11 @@ test("admin product catalog supports search across product identity fields and s
   for (const field of ["item.name", "item.brand", "item.sku", "item.barcode", "item.categories?.name"]) {
     assert.ok(admin.includes(field), "product search is missing " + field);
   }
-  assert.ok(admin.includes("filteredProducts.map(item =>"));
+  assert.ok(admin.includes("visibleProducts.map(item =>"));
+  assert.ok(admin.includes("filteredProducts.slice(0, visibleProductCount)"));
+  assert.ok(admin.includes("نمایش ۵۰ محصول بیشتر"));
   assert.ok(admin.includes('item.status === productStatusFilter'));
-  assert.ok(admin.includes("نمایش {filteredProducts.length.toLocaleString"));
+  assert.ok(admin.includes("نمایش {visibleProducts.length.toLocaleString"));
 });
 
 test("admin destination catalog supports search, publication and source verification filters", () => {
@@ -23,7 +25,9 @@ test("admin destination catalog supports search, publication and source verifica
   for (const field of ["item.name", "item.province", "item.region", "...(item.tags || [])"]) {
     assert.ok(admin.includes(field), "destination search is missing " + field);
   }
-  assert.ok(admin.includes("filteredDestinations.map(item =>"));
+  assert.ok(admin.includes("visibleDestinations.map(item =>"));
+  assert.ok(admin.includes("filteredDestinations.slice(0, visibleDestinationCount)"));
+  assert.ok(admin.includes("نمایش ۵۰ مقصد بیشتر"));
   assert.ok(admin.includes("item.verification_status === destinationVerificationFilter"));
 });
 
