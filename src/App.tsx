@@ -5,7 +5,7 @@ import {
   ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Compass,
   Download, Heart, Map, MapPin, Menu, Minus, Mountain, Package, Plus, Search,
   ShieldCheck, ShoppingBag, SlidersHorizontal, Trash2, Users, Wifi, WifiOff,
-  X, Tent, Route, Upload, ChartNoAxesCombined, ClipboardList
+  X, Tent, Route, Upload, ChartNoAxesCombined, ClipboardList, Store
 } from "lucide-react";
 import { destinations, products, toman } from "./data";
 import { CustomerAccountModal } from "./components/CustomerAccountModal";
@@ -18,7 +18,7 @@ const TripPlannerPage = lazy(() => import("./components/TripPlannerPage").then(m
 const DestinationModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.DestinationModal })));
 const ProductModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.ProductModal })));
 const CartModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.CartModal })));
-const CheckoutModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.CheckoutModal })));
+const CheckoutModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.CheckoutModal })));\nconst VendorPortal = lazy(() => import("./components/VendorPortal"));
 
 const ModuleModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.ModuleModal })));
 import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, listPublishedContentPages, getPublishedContentPage, getUserTripPlannerState, saveUserTripPlannerState, listUserTripPlannerHistory, restoreUserTripPlannerHistory, type UserTripPlannerHistoryEntry, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
@@ -124,7 +124,7 @@ function mapServerProduct(row: PublishedProductRow) {
     id: stableCatalogId(row.id), name: row.name,
     category: row.categories?.name || "تجهیزات سفر",
     price: Math.max(0, Number(row.price_toman) || 0),
-    tag: "محصول کجاچی", image: row.gallery_urls?.[0] || "", description: row.description || "",
+    tag: row.seller_stores?.brand_name || "محصول کجاچی", image: row.product_media?.find(item=>item.is_primary&&item.media_type==="image")?.media_url || row.gallery_urls?.[0] || "", description: row.description || "",\n    media: (row.product_media||[]).map(item=>({id:item.id,mediaType:item.media_type,url:item.media_url,altText:item.alt_text||"",isPrimary:item.is_primary,sortOrder:item.sort_order})),\n    specifications: (row.product_specifications||[]).map(item=>({id:item.id,label:item.label,value:item.value,sortOrder:item.sort_order})),\n    seller: row.seller_stores ? {storeName:row.seller_stores.store_name,brandName:row.seller_stores.brand_name,logoUrl:row.seller_stores.logo_url,slug:row.seller_stores.slug} : null,
     brand: row.brand || "", sku: row.sku || "", barcode: row.barcode || "", unit: row.unit || "عدد",
     compareAtPrice: row.compare_at_price_toman === null ? null : Math.max(0, Number(row.compare_at_price_toman) || 0),
     lowStockThreshold: Math.max(0, Number(row.low_stock_threshold) || 0),
@@ -256,7 +256,7 @@ export default function App() {
   const [transportMode, setTransportMode] = useState<TripPlan["transportMode"]>("car");
   const [travelersCount, setTravelersCount] = useState("2");
   const [budgetToman, setBudgetToman] = useState("");
-  const [menu, setMenu] = useState(false);
+  const [menu, setMenu] = useState(false);\n  const [sellerPortalOpen, setSellerPortalOpen] = useState(false);
   const [announcementNow,setAnnouncementNow] = useState(Date.now());
   useEffect(()=>{const timer=window.setInterval(()=>setAnnouncementNow(Date.now()),30000);return()=>window.clearInterval(timer);},[]);
 
@@ -846,7 +846,7 @@ export default function App() {
       {!siteSettings.maintenanceMode && <button className="accountbtn" type="button" aria-haspopup="dialog" aria-expanded={accountOpen} aria-controls="kojachee-customer-account" onClick={() => { setMenu(false); setAccountOpen(true); }}><Users size={18}/>حساب من</button>}
       {!siteSettings.maintenanceMode && siteSettings.enableStore && publicProductsLive && publicProducts.some(product => (product.stockQuantity ?? 0) > 0) && <button className="cartbtn" onClick={() => { go("store"); setCartOpen(true); }} aria-label={"سبد خرید، " + count + " کالا"}><ShoppingBag size={19}/>{count > 0 && <i>{count}</i>}</button>}
     </header>
-    {menu && <div className="menupanel" role="menu">{visibleNav.map(item => <button key={item.id} role="menuitem" onClick={() => go(item.id)}><item.icon size={18}/>{item.label}</button>)}{ungroupedCustomNavLinks.map(link=><a key={link.id} role="menuitem" href={link.url} target={link.target==="same"?"_self":"_blank"} rel={link.target==="same"?undefined:"noopener noreferrer"}>{link.label}</a>)}{customNavGroups.map(group=><details className="custom-nav-group" key={group}><summary>{group}</summary><div>{activeCustomNavLinks.filter(link=>link.group?.trim()===group).map(link=><a key={link.id} role="menuitem" href={link.url} target={link.target==="same"?"_self":"_blank"} rel={link.target==="same"?undefined:"noopener noreferrer"}>{link.label}</a>)}</div></details>)}<button role="menuitem" onClick={() => go("management")}><ShieldCheck size={18}/>پنل مدیریت</button></div>}
+    {menu && <div className="menupanel" role="menu">{visibleNav.map(item => <button key={item.id} role="menuitem" onClick={() => go(item.id)}><item.icon size={18}/>{item.label}</button>)}{ungroupedCustomNavLinks.map(link=><a key={link.id} role="menuitem" href={link.url} target={link.target==="same"?"_self":"_blank"} rel={link.target==="same"?undefined:"noopener noreferrer"}>{link.label}</a>)}{customNavGroups.map(group=><details className="custom-nav-group" key={group}><summary>{group}</summary><div>{activeCustomNavLinks.filter(link=>link.group?.trim()===group).map(link=><a key={link.id} role="menuitem" href={link.url} target={link.target==="same"?"_self":"_blank"} rel={link.target==="same"?undefined:"noopener noreferrer"}>{link.label}</a>)}</div></details>)}<button role="menuitem" onClick={() => {setMenu(false);setSellerPortalOpen(true);}}><Store size={18}/>فروشگاه من</button><button role="menuitem" onClick={() => go("management")}><ShieldCheck size={18}/>پنل مدیریت</button></div>}
 
     <main key={tab} className={"page-stage page-stage-" + tab} style={{ viewTransitionName: "kojachee-page" }}>
       {siteSettings.maintenanceMode && tab !== "management" ? <section className="empty maintenance-screen" role="status"><Mountain/><b>کجاچی موقتاً در حال به‌روزرسانی است</b><span>{siteSettings.maintenanceMessage}</span><button className="primary" onClick={() => go("management")}>ورود مدیر <ShieldCheck size={16}/></button></section> : <>
@@ -974,7 +974,7 @@ export default function App() {
     {selectedProduct !== null && publicProducts.some(product => product.id === selectedProduct) && <Suspense fallback={<div className="modalback" role="status"><section className="empty">در حال آماده‌سازی…</section></div>}><ProductModal product={publicProducts.find(product => product.id === selectedProduct)!} live={publicProductsLive} available={(publicProducts.find(product => product.id === selectedProduct)?.stockQuantity ?? 0) > 0} canAdd={(cart[selectedProduct] || 0) < Math.min(publicProducts.find(product => product.id === selectedProduct)?.stockQuantity ?? 0, 20)} close={() => setSelectedProduct(null)} add={() => { const product = publicProducts.find(item => item.id === selectedProduct); if (!product || !publicProductsLive) return; setCart(current => updateStoreCartQuantity(current, product, 1)); setSelectedProduct(null); setToast("محصول به سبد خرید اضافه شد."); }}/></Suspense>}
     {cartOpen && <Suspense fallback={<div className="modalback" role="status"><section className="empty">در حال آماده‌سازی…</section></div>}><CartModal items={publicProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} live={publicProductsLive} shippingFee={shippingTotal} change={(id, delta) => setCart(current => { const product = publicProducts.find(item => item.id === id); return product ? updateStoreCartQuantity(current, product, delta) : current; })} total={total} checkout={() => { setCartOpen(false); setCheckoutOpen(true); }} close={() => setCartOpen(false)} clear={() => { setCart({}); setCartOpen(false); setToast("سبد خرید پاک شد."); }}/></Suspense>}
     {checkoutOpen && <Suspense fallback={<div className="modalback" role="status"><section className="empty">در حال آماده‌سازی…</section></div>}><CheckoutModal items={publicProducts.filter(product => (cart[product.id] || 0) > 0)} cart={cart} shippingFee={shippingTotal} close={() => setCheckoutOpen(false)} onSuccess={orderNumber => { setCheckoutOpen(false); setCart({}); setToast("سفارش شماره "+orderNumber+" با موفقیت ثبت شد."); }}/></Suspense>}
-    {accountOpen && <CustomerAccountModal close={() => setAccountOpen(false)}/>}
+    {accountOpen && <CustomerAccountModal close={() => setAccountOpen(false)}/>}\n    {sellerPortalOpen && <Suspense fallback={<div className="modalback" role="status"><section className="empty">در حال آماده‌سازی فروشگاه شما…</section></div>}><VendorPortal close={() => setSellerPortalOpen(false)}/></Suspense>}
     {selectedModule && <Suspense fallback={<div className="modalback" role="status"><section className="empty">در حال آماده‌سازی…</section></div>}><ModuleModal module={adminModules.find(item => item.name === selectedModule)!} close={() => setSelectedModule(null)}/></Suspense>}
     {toast && <div className="toast" role="status">{toast}</div>}
     {(!siteSettings.maintenanceMode || tab === "management") && <nav className="bottomnav" aria-label="ناوبری اصلی">{visibleNav.map(item => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => go(item.id)} aria-current={tab === item.id ? "page" : undefined}><item.icon size={20}/><span>{item.label}</span></button>)}</nav>}
