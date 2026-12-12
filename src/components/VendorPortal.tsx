@@ -137,7 +137,7 @@ export default function VendorPortal({close}:{close:()=>void}) {
   const addFiles=(selected:FileList|null)=>{
     if(!selected)return;
     const incoming=Array.from(selected);
-    if(files.length+incoming.length>8){setMessage("حداکثر ۸ عکس یا ویدئو برای هر محصول قابل ثبت است.");return;}
+    if(media.length+files.length+incoming.length>8){setMessage("حداکثر ۸ عکس یا ویدئو برای هر محصول قابل ثبت است.");return;}
     const valid=incoming.filter(file=>{
       const okImage=["image/jpeg","image/png","image/webp","image/avif"].includes(file.type);
       const okVideo=["video/mp4","video/webm","video/quicktime"].includes(file.type);
