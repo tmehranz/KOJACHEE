@@ -76,10 +76,13 @@ export default function VendorPortal({close}:{close:()=>void}) {
         setProducts((result.data||[]) as ProductRow[]);
         const [ordersResult,summaryResult,questionsResult]=await Promise.all([
           supabase.rpc("get_seller_orders"),
-          supabase.rpc("get_seller_dashboard_summary")
+          supabase.rpc("get_seller_dashboard_summary"),
+           supabase.from("product_questions").select("id,product_id,question,answer,created_at,products!inner(name,seller_store_id)").eq("status","approved").eq("products.seller_store_id",next.id).order("created_at",{ascending:false}).limit(100)
         ]);
         if(ordersResult.error)throw ordersResult.error;
         if(summaryResult.error)throw summaryResult.error;
+         if(questionsResult.error)throw questionsResult.error;
+         setSellerQuestions((questionsResult.data||[]) as unknown as SellerQuestion[]);
         setSellerOrders((ordersResult.data||[]) as SellerOrder[]);
         setSellerSummary((summaryResult.data||{}) as SellerSummary);
       }else {setProducts([]);setSellerOrders([]);setSellerSummary(null);setSellerQuestions([]);}
