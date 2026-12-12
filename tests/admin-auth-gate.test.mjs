@@ -4,9 +4,9 @@ import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../src/components/AdminAuthGate.tsx", import.meta.url), "utf8");
 
-test("admin gate does not re-enter role checking on a token refresh for the same user", () => {
+test("admin gate does not re-enter role checking on token refresh for the same user", () => {
   assert.match(source, /const identityChanged = currentUserId\.current !== nextUserId/);
-  assert.match(source, /identityChanged \|\| event === "SIGNED_IN" \|\| event === "SIGNED_OUT" \|\| event === "PASSWORD_RECOVERY"/);
+  assert.match(source, /identityChanged \|\| event === "SIGNED_OUT"/);
   assert.match(source, /event === "INITIAL_SESSION" && !sessionResolved/);
   assert.match(source, /Token refreshes keep the same user/);
 });
