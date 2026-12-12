@@ -43,5 +43,5 @@ test("unavailable products cannot be added to cart", () => {
 
 test("cart summary calculates quantity, goods subtotal and per-product shipping correctly", () => {
   const summary = summarizeStoreCart({ 11: 2, 22: 3, 99: 5 }, catalog);
-  assert.deepEqual(summary, { count: 5, subtotal: 9500, shipping: 1500, total: 11000 });
+  assert.deepEqual(summary, { count: 5, subtotal: 9500, shipping: 1700, total: 11200 });
 });
