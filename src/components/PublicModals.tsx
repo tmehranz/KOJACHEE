@@ -22,7 +22,7 @@ export function DestinationModal({ destination, live, close, save, saved, plan }
   </section></div>;
 }
 
-export function ProductModal({ product, live, available, close, add }: { product: typeof products[number]; live: boolean; available: boolean; close: () => void; add: () => void }) {
+export function ProductModal({ product, live, available, canAdd, close, add }: { product: typeof products[number]; live: boolean; available: boolean; canAdd: boolean; close: () => void; add: () => void }) {
   return <div className="modalback" role="presentation" onClick={close}><section className="productmodal" role="dialog" aria-modal="true" aria-label={"جزئیات " + product.name} onClick={event => event.stopPropagation()}>
     <button className="modalclose" onClick={close} aria-label="بستن"><X/></button>
     <div className="productmodal-visual">
@@ -34,7 +34,7 @@ export function ProductModal({ product, live, available, close, add }: { product
     <div className="productmodal-content"><span className="eyebrow">{product.category} · {live ? "اطلاعات منتشرشده" : "نمونه اولیه"}</span><h2>{product.name}</h2><p>{product.description?.trim() || (live ? "توضیحات تکمیلی این کالا هنوز ثبت نشده است؛ پیش از خرید مشخصات فنی را از فروشنده استعلام کن." : "این کالا و اطلاعات آن نمونه اولیه است و برای سفارش واقعی تأیید نشده است.")}</p>
       {(product.brand || product.sku || product.barcode || product.unit) && <div className="productmodal-identifiers">{product.brand && <span><small>برند</small><b>{product.brand}</b></span>}{product.sku && <span><small>کد کالا</small><b>{product.sku}</b></span>}{product.barcode && <span><small>بارکد</small><b>{product.barcode}</b></span>}{product.unit && <span><small>واحد فروش</small><b>{product.unit}</b></span>}</div>}
       {live && <div className="productmodal-meta"><div><small>وضعیت موجودی</small><b>{available ? "موجود" : "ناموجود"}</b></div><div><small>هزینه پایه ارسال</small><b>{toman(product.shippingFeeToman ?? 0)}</b></div><div><small>هر واحد اضافه</small><b>{toman(product.shippingAdditionalUnitToman ?? 0)}</b></div></div>}
-      <div className="productmodal-prices">{product.compareAtPrice && product.compareAtPrice > product.price && <del>{toman(product.compareAtPrice)}</del>}<strong className="product-price">{toman(product.price)}</strong></div><button className="primary" onClick={add} disabled={!live || !available}>{!live ? "نمونه · غیرقابل سفارش" : available ? "افزودن به سبد" : "ناموجود"} <ShoppingBag size={16}/></button><small className="notice">{!live ? "قیمت و تصویر این محصول نمونه‌اند و به معنی موجودی یا امکان ثبت سفارش واقعی نیستند." : available ? "ثبت سفارش به‌صورت پرداخت در محل انجام می‌شود؛ پرداخت آنلاین هنوز متصل نیست." : "موجودی این محصول در حال حاضر صفر است."}</small></div>
+      <div className="productmodal-prices">{product.compareAtPrice && product.compareAtPrice > product.price && <del>{toman(product.compareAtPrice)}</del>}<strong className="product-price">{toman(product.price)}</strong></div><button className="primary" onClick={add} disabled={!live || !available || !canAdd}>{!live ? "نمونه · غیرقابل سفارش" : !available ? "ناموجود" : canAdd ? "افزودن به سبد" : "سقف خرید تکمیل شده"} <ShoppingBag size={16}/></button><small className="notice">{!live ? "قیمت و تصویر این محصول نمونه‌اند و به معنی موجودی یا امکان ثبت سفارش واقعی نیستند." : available ? "ثبت سفارش به‌صورت پرداخت در محل انجام می‌شود؛ پرداخت آنلاین هنوز متصل نیست." : "موجودی این محصول در حال حاضر صفر است."}</small></div>
   </section></div>;
 }
 
@@ -62,7 +62,7 @@ export function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { 
   useEffect(() => {
     if (!supabase) { setMessage("اتصال حساب کاربری در دسترس نیست."); return; }
     let active = true;
-    supabase.auth.getSession().then(({data}) => { if (active) setSession(data.session); });
+    supabase.auth.getSession().then(({data}) => { if (active) setSession(data.session); }).catch(() => { if (active) setMessage("دریافت وضعیت حساب ناموفق بود؛ اتصال اینترنت را بررسی کن."); });
     const {data: listener} = supabase.auth.onAuthStateChange((_event, next) => { if (active) setSession(next); });
     return () => { active = false; listener.subscription.unsubscribe(); };
   }, []);
@@ -71,19 +71,24 @@ export function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { 
     if (!email.trim() || !password || (authMode === "signup" && password.length < 10)) { setMessage(authMode === "signup" ? "ایمیل معتبر و رمز عبور حداقل ۱۰ نویسه‌ای وارد کن." : "ایمیل و رمز عبور را وارد کن."); return; }
     if (authMode === "signup" && recipientName.trim().length < 2) { setMessage("برای ساخت حساب، نام تحویل‌گیرنده را وارد کن."); return; }
     setBusy(true); setMessage("");
-    const result = authMode === "signup"
-      ? await supabase.auth.signUp({email:email.trim(),password,options:{data:{display_name:recipientName.trim()}}})
-      : await supabase.auth.signInWithPassword({email:email.trim(),password});
-    setBusy(false);
-    if (result.error) { setMessage("ورود یا ساخت حساب ناموفق بود: "+result.error.message); return; }
-    if (authMode === "signup" && !result.data.session) {
-      setMessage("حساب ایجاد شد. ابتدا ایمیل را تأیید کن، سپس با همان اطلاعات وارد شو.");
-      setAuthMode("signin");
-      return;
+    try {
+      const result = authMode === "signup"
+        ? await supabase.auth.signUp({email:email.trim(),password,options:{data:{display_name:recipientName.trim()}}})
+        : await supabase.auth.signInWithPassword({email:email.trim(),password});
+      if (result.error) { setMessage("ورود یا ساخت حساب ناموفق بود: "+result.error.message); return; }
+      if (authMode === "signup" && !result.data.session) {
+        setMessage("حساب ایجاد شد. ابتدا ایمیل را تأیید کن، سپس با همان اطلاعات وارد شو.");
+        setAuthMode("signin");
+        return;
+      }
+      setSession(result.data.session);
+      setPassword("");
+      setMessage("حساب کاربری با موفقیت تأیید شد؛ اکنون سفارش را ثبت کن.");
+    } catch {
+      setMessage("ارتباط با سرویس حساب کاربری برقرار نشد. اتصال اینترنت را بررسی و دوباره تلاش کن.");
+    } finally {
+      setBusy(false);
     }
-    setSession(result.data.session);
-    setPassword("");
-    setMessage("حساب کاربری با موفقیت تأیید شد؛ اکنون سفارش را ثبت کن.");
   };
   const placeOrder = async (event: FormEvent) => {
     event.preventDefault();
@@ -94,15 +99,20 @@ export function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { 
     const orderItems = items.map(product => ({product_id:product.dbId,quantity:cart[product.id] || 0}));
     if (orderItems.some(item => !item.product_id || item.quantity < 1)) { setMessage("اطلاعات یکی از کالاها برای ثبت سفارش کامل نیست؛ سبد را تازه‌سازی کن."); return; }
     setBusy(true); setMessage("");
-    const {data,error} = await supabase.rpc("create_cod_order",{
-      p_items:orderItems,
-      p_shipping_address:{recipient_name:recipientName.trim(),phone:phone.trim(),address:address.trim()},
-      p_customer_note:note.trim() || null
-    });
-    setBusy(false);
-    if (error) { setMessage("ثبت سفارش انجام نشد: "+error.message); return; }
-    const first = Array.isArray(data) ? data[0] : data;
-    onSuccess(String(first?.order_number ?? "ثبت‌شده"));
+    try {
+      const {data,error} = await supabase.rpc("create_cod_order",{
+        p_items:orderItems,
+        p_shipping_address:{recipient_name:recipientName.trim(),phone:phone.trim(),address:address.trim()},
+        p_customer_note:note.trim() || null
+      });
+      if (error) { setMessage("ثبت سفارش انجام نشد: "+error.message); return; }
+      const first = Array.isArray(data) ? data[0] : data;
+      onSuccess(String(first?.order_number ?? "ثبت‌شده"));
+    } catch {
+      setMessage("ارتباط با سرور برقرار نشد و وضعیت سفارش مشخص نیست. پیش از تلاش دوباره، سفارش‌های حساب را بررسی کن.");
+    } finally {
+      setBusy(false);
+    }
   };
   const fee = shippingFee;
   const goodsTotal = items.reduce((sum,p)=>sum+p.price*(cart[p.id]||0),0);
