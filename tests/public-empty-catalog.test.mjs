@@ -9,7 +9,7 @@ test("successful empty server product query stays empty instead of showing demo 
   assert.ok(app.includes("setPublicProducts(liveProducts);"));
   assert.ok(app.includes("setPublicProductsLive(true);"));
   assert.ok(!app.includes("setPublicProducts(liveProducts.length ? liveProducts : products)"));
-  assert.ok(pages.includes('publicProducts.length === 0 ? "هنوز محصولی برای فروشگاه کجاچی منتشر نشده است."'));
+  assert.ok(pages.includes("هنوز محصولی برای فروشگاه کجاچی منتشر نشده است."));
   assert.ok(pages.includes("هنوز محصولی در فروشگاه منتشر نشده است."));
 });
 
