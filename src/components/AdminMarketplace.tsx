@@ -82,8 +82,7 @@ export default function AdminMarketplace(){
   if(product.name.trim().length<2||!Number.isSafeInteger(price)||price<0||!Number.isSafeInteger(stock)||stock<0||stock>10000000){setNotice("نام، قیمت یا موجودی محصول معتبر نیست.");return;}
   if(compare!==null&&(!Number.isSafeInteger(compare)||compare<price)){setNotice("قیمت قبل از تخفیف باید حداقل برابر قیمت فروش باشد.");return;}
   if(![shipping,additional].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=1000000000)){setNotice("هزینه ارسال معتبر نیست.");return;}
-  const specs=specText.split(/\r?
-/).map(line=>{const i=line.indexOf(":");return i>0?{label:line.slice(0,i).trim(),value:line.slice(i+1).trim()}:null;}).filter((row):row is {label:string;value:string}=>Boolean(row?.label&&row.value));
+  const specs=specText.split(/\r?\n/).map(line=>{const i=line.indexOf(":");return i>0?{label:line.slice(0,i).trim(),value:line.slice(i+1).trim()}:null;}).filter((row):row is {label:string;value:string}=>Boolean(row?.label&&row.value));
   if(specs.length>40||new Set(specs.map(row=>row.label)).size!==specs.length){setNotice("مشخصات فنی را با قالب «عنوان: مقدار» و بدون عنوان تکراری وارد کن.");return;}
   setBusy(true);setNotice("");
   try{
@@ -153,9 +152,7 @@ export default function AdminMarketplace(){
      <label className="admin-field"><span>وضعیت اولیه</span><select value={product.status} onChange={e=>setProduct(v=>({...v,status:e.target.value}))}><option value="draft">پیش‌نویس</option><option value="published">انتشار فوری</option></select></label>
     </div>
     <label className="admin-field"><span>توضیحات کامل محصول</span><textarea rows={4} value={product.description} onChange={e=>setProduct(v=>({...v,description:e.target.value}))}/></label>
-    <label className="admin-field"><span>مشخصات فنی (هر خط: عنوان: مقدار)</span><textarea rows={5} value={specText} onChange={e=>setSpecText(e.target.value)} placeholder={"وزن: ۱.۲ کیلوگرم
-جنس بدنه: آلومینیوم
-ظرفیت: دو نفر"}/></label>
+    <label className="admin-field"><span>مشخصات فنی (هر خط: عنوان: مقدار)</span><textarea rows={5} value={specText} onChange={e=>setSpecText(e.target.value)} placeholder={"وزن: ۱.۲ کیلوگرم\nجنس بدنه: آلومینیوم\nظرفیت: دو نفر"}/></label>
     <div className="admin-marketplace-media"><label className="admin-field"><span>افزودن چند عکس یا ویدئو</span><input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime" onChange={e=>addFiles(e.target.files)}/></label>
      <small>حداکثر ۸ فایل؛ عکس تا ۱۲ ویدئو تا ۵۰ مگابایت. یکی از موارد را به‌عنوان رسانه اصلی انتخاب کن.</small>
      <div>{files.map((file,index)=><button type="button" key={file.name+index} className={primaryIndex===index?"selected":""} onClick={()=>setPrimaryIndex(index)}>{file.type.startsWith("video/")?<Video size={18}/>:<ImagePlus size={18}/>}<span>{file.name}</span>{primaryIndex===index&&<b>رسانه اصلی</b>}</button>)}</div>
