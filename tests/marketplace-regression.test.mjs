@@ -168,6 +168,11 @@ test("discount coupons are server-validated, usage-limited and reflected in chec
   assert.match(couponMigration, /per_customer_limit/);
   assert.match(couponMigration, /for update/);
   assert.match(couponMigration, /discount_toman/);
+  const allocationMigration = await readFile(new URL("../supabase/migrations/20261212202000_allocate_coupon_discount_to_seller_lines.sql", import.meta.url), "utf8");
+  const shippingMigration = await readFile(new URL("../supabase/migrations/20261212201000_preserve_coupon_discount_when_shipping_changes.sql", import.meta.url), "utf8");
+  assert.match(allocationMigration, /discount_allocated_toman/);
+  assert.match(allocationMigration, /eligible\.line_total_toman-coalesce\(eligible\.discount_allocated_toman,0\)/);
+  assert.match(shippingMigration, /v_subtotal\+p_shipping_toman-v_discount/);
   assert.match(couponMigration, /revoke all on function public\.create_cod_order_with_coupon/);
   assert.match(checkout, /p_coupon_code:couponCode\.trim\(\)/);
   assert.match(checkout, /create_cod_order_with_coupon/);
