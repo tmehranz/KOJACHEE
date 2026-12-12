@@ -33,8 +33,7 @@ export function ProductModal({ product, live, available, canAdd, close, add }: {
     if(!live||!product.dbId||!supabase){setReviews([]);return;}
     let active=true;setReviewsLoading(true);
     void supabase.from("product_reviews").select("id,rating,title,body,created_at").eq("product_id",product.dbId).eq("status","approved").order("created_at",{ascending:false}).limit(30)
-      .then(({data,error})=>{if(active){if(error)setReviewMessage("دریافت نظرات ناموفق بود.");else setReviews((data||[]) as typeof reviews);setReviewsLoading(false);}},()=>{if(active)setReviewsLoading(false);})
-;
+      .then(({data,error})=>{if(active){if(error)setReviewMessage("دریافت نظرات ناموفق بود.");else setReviews((data||[]) as typeof reviews);setReviewsLoading(false);}},()=>{if(active)setReviewsLoading(false);});
     return()=>{active=false;};
   },[product.dbId,live]);
   const average=reviews.length?reviews.reduce((sum,item)=>sum+item.rating,0)/reviews.length:0;
@@ -51,7 +50,8 @@ export function ProductModal({ product, live, available, canAdd, close, add }: {
     }catch(error){setReviewMessage(error instanceof Error&&error.message.includes("duplicate")?"برای این محصول قبلاً نظر ثبت کرده‌ای.":"ثبت نظر ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}
     finally{setReviewBusy(false);}
   };
-  const selected=media[activeMedia];\n  const specifications=product.specifications||[];
+  const selected=media[activeMedia];
+  const specifications=product.specifications||[];
   return <div className="modalback" role="presentation" onClick={close}><section className="productmodal productmodal-marketplace" role="dialog" aria-modal="true" aria-label={"جزئیات "+product.name} onClick={event=>event.stopPropagation()}>
     <button className="modalclose" onClick={close} aria-label="بستن"><X/></button>
     <div className="productmodal-visual product-gallery-main">
