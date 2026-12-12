@@ -1,5 +1,5 @@
 import { useCallback,useEffect,useRef,useState,type FormEvent } from "react";
-import { BadgeCheck,Check,ImagePlus,PackagePlus,RefreshCw,ShieldCheck,Store,Star,Video,XCircle } from "lucide-react";
+import { Check,ImagePlus,PackagePlus,RefreshCw,Store,Star,Video,XCircle } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { toman } from "../data";
 
@@ -89,9 +89,9 @@ export default function AdminMarketplace(){
     const {error}=await supabase.from("product_media").insert({product_id:productId,media_type:file.type.startsWith("video/")?"video":"image",media_url:url,storage_path:path,alt_text:product.name.trim(),is_primary:index===primaryIndex,sort_order:index,uploaded_by:user.id});
     if(error)throw error;
    }
-   if(imageUrls.length){const primaryFile=files[primaryIndex];const primaryUrl=primaryFile?.type.startsWith("image/")?supabase.storage.from("kojachee-product-media").getPublicUrl("owner/"+user.id+"/"+productId+"/"+files[primaryIndex].name).data.publicUrl:null;void primaryUrl;
+   if(imageUrls.length){const primaryFile=files[primaryIndex];
     const primaryImageIndex=files.slice(0,primaryIndex).filter(file=>file.type.startsWith("image/")).length;
-    const ordered=files.filter(file=>file.type.startsWith("image/"));
+    
     const chosen=primaryFile?.type.startsWith("image/")?imageUrls[primaryImageIndex]:imageUrls[0];
     const {error}=await supabase.from("products").update({gallery_urls:chosen?[chosen,...imageUrls.filter(url=>url!==chosen)]:imageUrls}).eq("id",productId);if(error)throw error;
    }
