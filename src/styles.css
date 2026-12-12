@@ -5679,3 +5679,13 @@ body:before{opacity:.07!important;background-image:radial-gradient(rgba(138,112,
 .admin-operations-tabs button.active{border-color:#294b36;background:#294b36;color:#fffaf0;box-shadow:0 5px 13px rgba(34,68,46,.18)}
 .admin-operations-tabs button:focus-visible{outline:3px solid #c8a86a;outline-offset:2px}
 @media(max-width:700px){.admin-operations-tabs{top:68px;gap:6px;border-radius:11px}.admin-operations-tabs button{min-height:40px;padding:9px 12px;font-size:11px}}
+
+
+/* Keep long admin lists cheap to lay out and paint on mobile devices. */
+.admin-product-list>.admin-product-row,
+.admin-media-card,
+.admin-inventory-ledger-row,
+.admin-inventory-cost-row,
+.admin-purchase-order-card{content-visibility:auto;contain-intrinsic-size:auto 150px}
+.admin-media-card{contain-intrinsic-size:auto 220px}
+.admin-product-list{contain:layout style}
