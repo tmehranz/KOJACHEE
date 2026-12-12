@@ -74,7 +74,7 @@ export default function VendorPortal({close}:{close:()=>void}) {
         const result=await supabase.from("products").select("id,name,slug,category_label,description,price_toman,compare_at_price_toman,stock_quantity,status,review_status,sku,brand,unit,gallery_urls,shipping_fee_toman,shipping_additional_unit_toman").eq("seller_store_id",next.id).order("updated_at",{ascending:false});
         if(result.error)throw result.error;
         setProducts((result.data||[]) as ProductRow[]);
-        const [ordersResult,summaryResult]=await Promise.all([
+        const [ordersResult,summaryResult,questionsResult]=await Promise.all([
           supabase.rpc("get_seller_orders"),
           supabase.rpc("get_seller_dashboard_summary")
         ]);
@@ -326,7 +326,14 @@ export default function VendorPortal({close}:{close:()=>void}) {
             <span>در انتظار تأیید: <b>{(sellerSummary?.products_pending??products.filter(item=>item.review_status==="pending").length).toLocaleString("fa-IR")}</b></span>
             <span className={(sellerSummary?.products_low_stock||0)>0?"warning":""}>کم‌موجود: <b>{(sellerSummary?.products_low_stock||0).toLocaleString("fa-IR")}</b></span>
           </div>
-          <section className="vendor-orders">
+          <section className="vendor-questions">
+             <div className="vendor-section-title"><div><small>ارتباط با خریداران</small><b><MessageCircle size={16}/> پرسش‌های محصولات</b></div><span>{sellerQuestions.length.toLocaleString("fa-IR")}</span></div>
+             {sellerQuestions.length===0?<div className="empty">هنوز پرسشی برای محصولات این فروشگاه منتشر نشده است.</div>:sellerQuestions.map(question=><article className="vendor-question-card" key={question.id}>
+               <b>{question.products?.name||"محصول فروشگاه"}</b><p>{question.question}</p>
+               {question.answer?<div className="vendor-question-answered"><small>پاسخ ثبت‌شده</small><p>{question.answer}</p></div>:<><textarea rows={3} value={questionDrafts[question.id]||""} onChange={e=>setQuestionDrafts(current=>({...current,[question.id]:e.target.value}))} maxLength={2000} placeholder="پاسخ دقیق و کاربردی به خریدار…"/><button type="button" className="vendor-save" onClick={()=>void answerQuestion(question)} disabled={answeringQuestionId===question.id}>{answeringQuestionId===question.id?"در حال ثبت…":"ثبت پاسخ"}</button></>}
+             </article>)}
+           </section>
+           <section className="vendor-orders">
             <div className="vendor-section-title"><div><small>عملیات فروش</small><b>سفارش‌های فروشگاه من</b></div><button type="button" className="vendor-save" onClick={()=>void loadWorkspace()} disabled={storeLoading}><CheckCircle2 size={14}/> تازه‌سازی</button></div>
             {sellerOrders.length===0?<div className="empty">هنوز سفارشی برای محصولات این فروشگاه ثبت نشده است.</div>:sellerOrders.map(order=><article className="vendor-order-card" key={order.order_item_id}>
               <header><div><b>سفارش شماره {Number(order.order_number).toLocaleString("fa-IR")}</b><small>{new Date(order.order_created_at).toLocaleString("fa-IR")} · {order.recipient_name}</small></div><span className={"vendor-order-state state-"+order.seller_status}>{sellerOrderStatus[order.seller_status]||order.seller_status}</span></header>
