@@ -117,7 +117,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
    add("orders","سفارش‌ها",listOrders);
    add("transactions","تراکنش‌های مالی",listFinancialTransactions);
    add("expenses","هزینه‌ها",listExpenses);
-   add("inventoryCost","گزارش بهای خرید و ارزش تقریبی انبار",listInventoryCostReport);
+   add("inventoryCost","گزارش بهای خرید و ارزش تقریبی انبار",()=>listInventoryCostReport());
   }else if(tab==="suppliers")add("suppliers","تأمین‌کنندگان",listSuppliers);
   else if(tab==="customers")add("customers","مشتریان",listCustomers);
   else if(tab==="pages")add("pages","صفحات محتوا",listContentPages);
@@ -126,12 +126,12 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   else if(tab==="inventory"){
    add("inventory","کالاهای انبار",listInventoryProducts);
    add("reorder","گزارش سفارش مجدد",getInventoryReorderReport);
-   add("movements","دفتر گردش انبار",listInventoryMovements);
+   add("movements","دفتر گردش انبار",()=>listInventoryMovements());
   }else if(tab==="purchasing"){
    add("suppliers","تأمین‌کنندگان",listSuppliers);
    add("inventory","کالاهای انبار",listInventoryProducts);
    add("purchaseOrders","سفارش‌های خرید",listPurchaseOrders);
-   add("supplierBalances","مانده بدهی تأمین‌کنندگان",listSupplierPurchaseBalances);
+   add("supplierBalances","مانده بدهی تأمین‌کنندگان",()=>listSupplierPurchaseBalances());
    add("accounts","حساب‌های مالی",listFinancialAccounts);
   }else if(tab==="finance"){
    add("accounts","حساب‌های مالی",listFinancialAccounts);
@@ -162,8 +162,9 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   if("purchaseOrders" in values)setPurchaseOrders(values.purchaseOrders as PurchaseOrder[]);
   if("supplierBalances" in values)setSupplierPurchaseBalances(values.supplierBalances as SupplierPurchaseBalance[]);
   if("inventoryCost" in values)setInventoryCostRows(values.inventoryCost as InventoryCostRow[]);
-  setLoadFailures(failed);
-  setNotice(failed.length?("بارگذاری "+failed.length+" بخش ناموفق بود؛ داده خالی به معنی نبود رکورد نیست. بخش‌های ناموفق: "+failed.join("، ")+". اتصال و مجوزها را بررسی و دوباره بارگذاری کن."):"");
+  const failedSections=failed;
+  setLoadFailures(failedSections);
+  setNotice(failedSections.length?("بارگذاری "+failedSections.length+" بخش ناموفق بود؛ بخش‌های سالم همچنان در دسترس‌اند. داده خالی به معنی نبود رکورد نیست. بخش‌های ناموفق: "+failedSections.join("، ")+". اتصال و مجوزها را بررسی و دوباره بارگذاری کن."):"");
   setLoading(false);
  },[tab]);
  useEffect(()=>{void load();},[load]);
