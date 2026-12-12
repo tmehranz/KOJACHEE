@@ -75,7 +75,6 @@ export function StorePage(props: {
       ? "هنوز محصولی برای فروشگاه کجاچی منتشر نشده است."
       : hasStock ? intro + " ثبت سفارش به‌صورت پرداخت در محل." : intro + " محصولات منتشرشده فعلاً موجودی قابل سفارش ندارند.";
   const clearFilters = () => { setProductQuery(""); setProductCategory("همه"); setStoreInStockOnly(false); setSortProducts("recommended"); };
-  const categoryCount = Math.max(0, productCategories.length - 1);
   return <>
     <PageTitle eyebrow="تجهیزات راه و طبیعت" title="فروشگاه کجاچی" desc={description}/>
     <section className="store-hero" aria-label="معرفی فروشگاه تجهیزات سفر">
