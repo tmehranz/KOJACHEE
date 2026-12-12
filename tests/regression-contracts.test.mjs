@@ -31,7 +31,7 @@ test("checkout calculates shipping from each product and extra quantities", () =
 
 test("COD checkout sends the original database product UUID", () => {
   assert.match(modals, /product_id:product\.dbId/);
-  assert.match(modals, /supabase\.rpc\("create_cod_order"/);
+  assert.match(modals, /supabase\.rpc\("create_cod_order_with_coupon"/);
 });
 
 test("catalog media picker uses the database file_name column", () => {
