@@ -5,7 +5,7 @@ import { supabase } from "../lib/supabase";
 import { toman } from "../data";
 
 type StoreRow = { id:string; owner_user_id:string; store_name:string; brand_name:string; slug:string; description:string; logo_url:string|null; status:"pending"|"approved"|"rejected"|"suspended"; rejection_note:string|null };
-type ProductRow = { id:string; name:string; slug:string; description:string|null; price_toman:number; compare_at_price_toman:number|null; stock_quantity:number; status:string; review_status:string; sku:string|null; brand:string|null; unit:string; gallery_urls:string[]; shipping_fee_toman:number; shipping_additional_unit_toman:number };
+type ProductRow = { id:string; name:string; slug:string; category_label:string|null; description:string|null; price_toman:number; compare_at_price_toman:number|null; stock_quantity:number; status:string; review_status:string; sku:string|null; brand:string|null; unit:string; gallery_urls:string[]; shipping_fee_toman:number; shipping_additional_unit_toman:number };
 type MediaRow = { id:string; media_type:"image"|"video"; media_url:string; storage_path:string|null; alt_text:string; is_primary:boolean; sort_order:number };
 type SpecRow = { id:string; label:string; value:string; sort_order:number };
 const money = (value:string) => Number(value.trim());
@@ -62,7 +62,7 @@ export default function VendorPortal({close}:{close:()=>void}) {
       const next=(data||null) as StoreRow|null;setStore(next);
       if(next)setStoreForm({storeName:next.store_name,brandName:next.brand_name,description:next.description||"",logoUrl:next.logo_url||""});
       if(next?.status==="approved"){
-        const result=await supabase.from("products").select("id,name,slug,description,price_toman,compare_at_price_toman,stock_quantity,status,review_status,sku,brand,unit,gallery_urls,shipping_fee_toman,shipping_additional_unit_toman").eq("seller_store_id",next.id).order("updated_at",{ascending:false});
+        const result=await supabase.from("products").select("id,name,slug,category_label,description,price_toman,compare_at_price_toman,stock_quantity,status,review_status,sku,brand,unit,gallery_urls,shipping_fee_toman,shipping_additional_unit_toman").eq("seller_store_id",next.id).order("updated_at",{ascending:false});
         if(result.error)throw result.error;
         setProducts((result.data||[]) as ProductRow[]);
       }else setProducts([]);
@@ -119,7 +119,7 @@ export default function VendorPortal({close}:{close:()=>void}) {
   const editProduct=async(item:ProductRow)=>{
     if(!supabase)return;
     setEditingId(item.id);
-    setProduct({name:item.name,category:"تجهیزات سفر",price:String(item.price_toman),compareAt:item.compare_at_price_toman==null?"":String(item.compare_at_price_toman),stock:String(item.stock_quantity),sku:item.sku||"",brand:item.brand||"",unit:item.unit||"عدد",description:item.description||"",shipping:String(item.shipping_fee_toman||0),shippingAdditional:String(item.shipping_additional_unit_toman||0)});
+    setProduct({name:item.name,category:item.category_label||"تجهیزات سفر",price:String(item.price_toman),compareAt:item.compare_at_price_toman==null?"":String(item.compare_at_price_toman),stock:String(item.stock_quantity),sku:item.sku||"",brand:item.brand||"",unit:item.unit||"عدد",description:item.description||"",shipping:String(item.shipping_fee_toman||0),shippingAdditional:String(item.shipping_additional_unit_toman||0)});
     setMessage("");
     const [specResult,mediaResult]=await Promise.all([
       supabase.from("product_specifications").select("id,label,value,sort_order").eq("product_id",item.id).order("sort_order"),
@@ -168,7 +168,7 @@ export default function VendorPortal({close}:{close:()=>void}) {
         description:product.description.trim()||null,price_toman:price,compare_at_price_toman:compare,
         stock_quantity:stock,sku:product.sku.trim()||null,brand:product.brand.trim()||store.brand_name,
         unit:product.unit.trim()||"عدد",shipping_fee_toman:shipping,shipping_additional_unit_toman:shippingAdditional,
-        category_id:categoryResult.data.id,seller_store_id:store.id,is_demo:false,status:"draft",review_status:"pending"
+        category_id:null,category_label:product.category.trim(),seller_store_id:store.id,is_demo:false,status:"draft",review_status:"pending"
       };
       const saved=editingId
         ? await supabase.from("products").update(payload).eq("id",editingId).select("id").single()
