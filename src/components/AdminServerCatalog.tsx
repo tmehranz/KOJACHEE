@@ -111,6 +111,7 @@ export default function AdminServerCatalog() {
       .some(value => normalizedSearch(value || "").includes(productQuery));
     return matchesSearch && (productStatusFilter === "all" || item.status === productStatusFilter);
   });
+  const visibleProducts = filteredProducts.slice(0, visibleProductCount);
   const searchKey = (value: string) => value.normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[ۀة]/g,"ه").replace(/[\u064B-\u065F\u0670]/g,"").replace(/[\u200c\u200f]/g," ").replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/\s+/g," ").trim().toLocaleLowerCase("fa-IR");
   const unifiedQuery = searchKey(unifiedSearch);
   const unifiedResults = unifiedQuery.length < 2 ? [] : [
