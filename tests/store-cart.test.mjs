@@ -38,7 +38,7 @@ test("quantity updates remove zero lines and do not mutate the input", () => {
 
 test("unavailable products cannot be added to cart", () => {
   const unavailable = { id: 33, price: 500, stockQuantity: 0 };
-  assert.equal(updateStoreCartQuantity({}, unavailable, 1), {});
+  assert.deepEqual(updateStoreCartQuantity({}, unavailable, 1), {});
 });
 
 test("cart summary calculates quantity, goods subtotal and per-product shipping correctly", () => {
