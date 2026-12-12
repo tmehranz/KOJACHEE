@@ -207,7 +207,8 @@ export function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { 
       const {data,error} = await supabase.rpc("create_cod_order_with_coupon",{
         p_items:orderItems,
         p_shipping_address:{recipient_name:recipientName.trim(),phone:phone.trim(),address:address.trim()},
-        p_customer_note:note.trim() || null
+        p_customer_note:note.trim() || null,
+        p_coupon_code:couponCode.trim() || null
       });
       if (error) { setMessage("ثبت سفارش انجام نشد: "+error.message); return; }
       const first = Array.isArray(data) ? data[0] : data;
