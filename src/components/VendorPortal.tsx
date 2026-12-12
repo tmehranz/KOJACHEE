@@ -45,6 +45,9 @@ export default function VendorPortal({close}:{close:()=>void}) {
   const [primaryIndex,setPrimaryIndex]=useState(0);
   const [sellerOrders,setSellerOrders]=useState<SellerOrder[]>([]);
   const [sellerSummary,setSellerSummary]=useState<SellerSummary|null>(null);
+  const [sellerQuestions,setSellerQuestions]=useState<SellerQuestion[]>([]);
+  const [questionDrafts,setQuestionDrafts]=useState<Record<string,string>>({});
+  const [answeringQuestionId,setAnsweringQuestionId]=useState<string|null>(null);
   const fileRef=useRef<HTMLInputElement|null>(null);
 
   useEffect(()=>{
@@ -241,6 +244,21 @@ export default function VendorPortal({close}:{close:()=>void}) {
     try{const {error}=await supabase.from("products").delete().eq("id",id);if(error)throw error;setMessage("محصول حذف شد.");await loadWorkspace();}
     catch(error){setMessage("حذف محصول انجام نشد: "+errorText(error));}
     finally{setBusy(false);}
+  };
+
+  const answerQuestion=async(question:SellerQuestion)=>{
+    if(!supabase||answeringQuestionId)return;
+    const answer=(questionDrafts[question.id]||"").trim();
+    if(answer.length<2||answer.length>2000){setMessage("پاسخ باید بین ۲ تا ۲۰۰۰ نویسه باشد.");return;}
+    setAnsweringQuestionId(question.id);setMessage("");
+    try{
+      const {error}=await supabase.rpc("answer_product_question",{p_question_id:question.id,p_answer:answer});
+      if(error)throw error;
+      setSellerQuestions(current=>current.map(item=>item.id===question.id?{...item,answer}:item));
+      setQuestionDrafts(current=>({...current,[question.id]:""}));
+      setMessage("پاسخ شما با موفقیت منتشر شد.");
+    }catch(error){setMessage("ثبت پاسخ انجام نشد: "+errorText(error));}
+    finally{setAnsweringQuestionId(null);}
   };
 
   const updateSellerOrder=async(order:SellerOrder,nextStatus:"accepted"|"preparing"|"shipped"|"delivered"|"rejected")=>{
