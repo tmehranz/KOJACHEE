@@ -116,7 +116,7 @@ export type CodOrderInput = {
 
 export async function listPublishedProducts() {
   const { data, error } = await client().from("products")
-    .select("id,category_id,sku,name,slug,description,price_toman,stock_quantity,shipping_fee_toman,shipping_additional_unit_toman,compare_at_price_toman,status,is_demo,brand,barcode,unit,gallery_urls,published_at,review_status,product_media(id,media_type,media_url,alt_text,is_primary,sort_order),product_specifications(id,label,value,sort_order),seller_stores(store_name,brand_name,logo_url,slug),categories(name)")
+    .select("id,category_id,category_label,sku,name,slug,description,price_toman,stock_quantity,shipping_fee_toman,shipping_additional_unit_toman,compare_at_price_toman,status,is_demo,brand,barcode,unit,gallery_urls,published_at,review_status,product_media(id,media_type,media_url,alt_text,is_primary,sort_order),product_specifications(id,label,value,sort_order),seller_stores(store_name,brand_name,logo_url,slug),categories(name)")
     .eq("status", "published").eq("is_demo", false).order("name").abortSignal(AbortSignal.timeout(8000));
   if (error) throw error;
   return data ?? [];
