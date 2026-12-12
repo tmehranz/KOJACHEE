@@ -5647,3 +5647,5 @@ body:before{opacity:.07!important;background-image:radial-gradient(rgba(138,112,
 .vendor-returns>article p{margin:0;color:#6b6b5c;font-size:11px;line-height:1.9}
 .admin-return-panel{grid-column:1/-1}
 .admin-settlement-panel input{width:90px;min-height:38px;padding:8px;border:1px solid #ddcfb3;border-radius:9px;background:#fffaf0;color:#293d30;font:inherit}
+
+.admin-coupon-panel{grid-column:1/-1}
