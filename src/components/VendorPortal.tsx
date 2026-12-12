@@ -11,11 +11,11 @@ type SpecRow = { id:string; label:string; value:string; sort_order:number };
 const money = (value:string) => Number(value.trim());
 const slugFor = (value:string) => {
   const latin=value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,70);
-  if(latin.length>=2)return latin+"-"+Math.random().toString(36).slice(2,6);
+  if(latin.length>=2)return latin.slice(0,70);
   const encoded=Array.from(value.trim()).map(char=>(char.codePointAt(0)||0).toString(16)).join("-").slice(0,65);
-  return "fa-"+encoded+"-"+Math.random().toString(36).slice(2,6);
+  return "fa-"+encoded.slice(0,70);
 };
-const errorText=(error:unknown)=>error instanceof Error?error.message:"خطای نامشخص";
+const uniqueSlug=(value:string)=>slugFor(value)+"-"+Math.random().toString(36).slice(2,6);\nconst errorText=(error:unknown)=>error instanceof Error?error.message:"خطای نامشخص";
 const emptyProduct={name:"",category:"تجهیزات سفر",price:"0",compareAt:"",stock:"0",sku:"",brand:"",unit:"عدد",description:"",shipping:"0",shippingAdditional:"0"};
 const statusLabel:Record<string,string>={pending:"در انتظار بررسی",approved:"تأییدشده",rejected:"ردشده",suspended:"تعلیق‌شده"};
 
@@ -93,7 +93,7 @@ export default function VendorPortal({close}:{close:()=>void}) {
     try{
       const {data,error}=await supabase.from("seller_stores").insert({
         owner_user_id:session.user.id,store_name:storeForm.storeName.trim(),brand_name:storeForm.brandName.trim(),
-        slug:slugFor(storeForm.storeName),description:storeForm.description.trim(),logo_url:storeForm.logoUrl.trim()||null,status:"pending"
+        slug:uniqueSlug(storeForm.storeName),description:storeForm.description.trim(),logo_url:storeForm.logoUrl.trim()||null,status:"pending"
       }).select("*").single();
       if(error)throw error;
       setStore(data as StoreRow);setMessage("درخواست فروشگاه ثبت شد و برای فعال‌سازی به تأیید مالک کجاچی نیاز دارد.");
@@ -163,7 +163,7 @@ export default function VendorPortal({close}:{close:()=>void}) {
       const categoryResult=await supabase.from("categories").upsert({name:product.category.trim(),slug:categorySlug},{onConflict:"slug"}).select("id").single();
       if(categoryResult.error)throw categoryResult.error;
       const payload={
-        name:product.name.trim(),slug:editingId?products.find(row=>row.id===editingId)?.slug||slugFor(product.name):slugFor(product.name),
+        name:product.name.trim(),slug:editingId?products.find(row=>row.id===editingId)?.slug||slugFor(product.name):uniqueSlug(product.name),
         description:product.description.trim()||null,price_toman:price,compare_at_price_toman:compare,
         stock_quantity:stock,sku:product.sku.trim()||null,brand:product.brand.trim()||store.brand_name,
         unit:product.unit.trim()||"عدد",shipping_fee_toman:shipping,shipping_additional_unit_toman:shippingAdditional,
