@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
-import { listMediaAssets } from "../lib/adminData";
+import { listMediaAssets } from "../lib/adminData";\nimport AdminMarketplace from "./AdminMarketplace";
 
 type ProductRow = {
   id: string; name: string; slug: string; description: string | null;
