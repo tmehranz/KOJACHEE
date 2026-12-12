@@ -105,7 +105,7 @@ function normalizeSiteSettings(input: Partial<SiteSettings> = {}): SiteSettings 
 }
 
 type PublishedProductRow = {
-  id: string; name: string; description: string | null; price_toman: number | string;
+  id: string; name: string; category_label?: string|null; description: string | null; price_toman: number | string;
   stock_quantity: number; gallery_urls: string[] | null; shipping_fee_toman: number | string; shipping_additional_unit_toman: number | string;
   brand: string | null; sku: string | null; barcode: string | null; unit: string | null; compare_at_price_toman: number | string | null; low_stock_threshold: number;
   categories?: { name?: string } | null;
@@ -126,7 +126,7 @@ function stableCatalogId(uuid: string): number {
 function mapServerProduct(row: PublishedProductRow) {
   return {
     id: stableCatalogId(row.id), name: row.name,
-    category: row.categories?.name || "تجهیزات سفر",
+    category: row.categories?.name || row.category_label || "تجهیزات سفر",
     price: Math.max(0, Number(row.price_toman) || 0),
     tag: row.seller_stores?.brand_name || "محصول کجاچی", image: row.product_media?.find(item=>item.is_primary&&item.media_type==="image")?.media_url || row.gallery_urls?.[0] || "", description: row.description || "",
     media: (row.product_media||[]).map(item=>({id:item.id,mediaType:item.media_type,url:item.media_url,altText:item.alt_text||"",isPrimary:item.is_primary,sortOrder:item.sort_order})),
