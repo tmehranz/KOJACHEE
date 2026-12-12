@@ -9,12 +9,12 @@ const styles = await readFile(new URL("../src/styles.css", import.meta.url), "ut
 test("seller order rows are attributed to the owning seller at checkout", () => {
   assert.match(migration, /attach_seller_store_to_order_item/);
   assert.match(migration, /new\.seller_store_id/);
-  assert.match(migration, /seller_store_id\\s*=\\s*v_store_id/);
+  assert.match(migration, /seller_store_id\s*=\s*v_store_id/);
 });
 
 test("seller order reads are scoped to the authenticated approved store", () => {
-  assert.match(migration, /owner_user_id = auth\.uid\(\) and s\.status = 'approved'/);
-  assert.match(migration, /where oi\.seller_store_id = v_store_id/);
+  assert.match(migration, /owner_user_id\s*=\s*auth\.uid\(\) and s\.status\s*=\s*'approved'/);
+  assert.match(migration, /where oi\.seller_store_id\s*=\s*v_store_id/);
   assert.match(migration, /get_seller_orders\(\)/);
   assert.match(migration, /revoke all on function public\.get_seller_orders\(\) from public, anon/);
 });
