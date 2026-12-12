@@ -10,6 +10,9 @@ type Question={id:string;product_id:string;question:string;created_at:string;pro
 type Settlement={id:string;seller_store_id:string;gross_toman:number;commission_toman:number;net_toman:number;status:"pending"|"paid";created_at:string;payment_reference:string|null;seller_stores?:{store_name:string}|null};
 type ReturnRequest={id:string;order_item_id:string;reason:string;details:string;status:string;created_at:string;seller_note:string|null;refund_reference:string|null;seller_stores?:{store_name:string}|null;order_items?:{product_name_snapshot:string;quantity:number;line_total_toman:number}|null};
 type Coupon={id:string;code:string;discount_type:"percent"|"fixed";discount_value:number;min_subtotal_toman:number;max_discount_toman:number|null;usage_limit:number|null;per_customer_limit:number;is_active:boolean;starts_at:string;expires_at:string|null;created_at:string};
+function withTimeout<T>(task: PromiseLike<T>, milliseconds: number, label: string): Promise<T> {
+ return new Promise((resolve,reject)=>{const timer=window.setTimeout(()=>reject(new Error(label)),milliseconds);Promise.resolve(task).then(value=>{window.clearTimeout(timer);resolve(value);},error=>{window.clearTimeout(timer);reject(error);});});
+}
 const slugFor=(value:string)=>{const latin=value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(latin)return latin;return "fa-"+Array.from(value.trim()).map(c=>(c.codePointAt(0)||0).toString(16)).join("-").slice(0,170);};
 const empty={name:"",category:"تجهیزات سفر",price:"0",compareAt:"",stock:"0",brand:"کجاچی",sku:"",description:"",shipping:"0",shippingAdditional:"0",status:"draft"};
 export default function AdminMarketplace(){
@@ -30,17 +33,17 @@ export default function AdminMarketplace(){
   if(!supabase){setLoading(false);setNotice("اتصال پایگاه داده در دسترس نیست.");return;}
   setLoading(true);
   try{
-   const [s,p,r,q,c,b,rr,cp,cu]=await Promise.all([
-    supabase.from("seller_stores").select("id,store_name,brand_name,slug,description,status,created_at,owner_user_id").order("created_at",{ascending:false}).limit(200).abortSignal(AbortSignal.timeout(12000)),
+   const [s,p,r,q,c,b,rr,cp,cu]=await withTimeout(Promise.all([
+    supabase.from("seller_stores").select("id,store_name,brand_name,slug,description,status,created_at,owner_user_id").order("created_at",{ascending:false}).limit(200),
     supabase.from("products").select("id,name,brand,price_toman,status,review_status,seller_store_id,seller_stores(store_name,brand_name)").not("seller_store_id","is",null).order("created_at",{ascending:false}).limit(200),
-    supabase.from("product_reviews").select("id,product_id,rating,title,body,status,created_at,products(name)").eq("status","pending").order("created_at",{ascending:false}).limit(50).abortSignal(AbortSignal.timeout(12000)),
+    supabase.from("product_reviews").select("id,product_id,rating,title,body,status,created_at,products(name)").eq("status","pending").order("created_at",{ascending:false}).limit(50),
     supabase.from("product_questions").select("id,product_id,question,created_at,products(name)").eq("status","pending").order("created_at",{ascending:false}).limit(50),
-    supabase.from("marketplace_commission_settings").select("commission_bps").eq("id",true).single().abortSignal(AbortSignal.timeout(12000)),
-    supabase.from("seller_settlement_batches").select("id,seller_store_id,gross_toman,commission_toman,net_toman,status,created_at,payment_reference,seller_stores(store_name)").order("created_at",{ascending:false}).limit(100).abortSignal(AbortSignal.timeout(12000)),
+    supabase.from("marketplace_commission_settings").select("commission_bps").eq("id",true).single(),
+    supabase.from("seller_settlement_batches").select("id,seller_store_id,gross_toman,commission_toman,net_toman,status,created_at,payment_reference,seller_stores(store_name)").order("created_at",{ascending:false}).limit(100),
     supabase.from("order_item_return_requests").select("id,order_item_id,order_id,customer_id,seller_store_id,reason,details,status,created_at,seller_note,refund_reference,seller_stores(store_name),order_items(product_name_snapshot,quantity,line_total_toman)").order("created_at",{ascending:false}).limit(100),
     supabase.from("discount_coupons").select("id,code,discount_type,discount_value,min_subtotal_toman,max_discount_toman,usage_limit,per_customer_limit,is_active,starts_at,expires_at,created_at").order("created_at",{ascending:false}).limit(100),
-    supabase.from("discount_coupon_usages").select("coupon_id").limit(5000).abortSignal(AbortSignal.timeout(12000))
-   ]);
+    supabase.from("discount_coupon_usages").select("coupon_id").limit(5000)
+   ]),12000,"بارگذاری پنل بازارگاه بیش از ۱۲ ثانیه طول کشید.");
    if(s.error||p.error||r.error||q.error||c.error||b.error||rr.error||cp.error||cu.error)throw s.error||p.error||r.error||q.error||c.error||b.error||rr.error||cp.error||cu.error;
    setSellers((s.data||[]) as Seller[]);setPendingProducts((p.data||[]) as unknown as PendingProduct[]);setReviews((r.data||[]) as unknown as Review[]);setQuestions((q.data||[]) as unknown as Question[]);setCommissionBps(String(c.data.commission_bps));setSettlements((b.data||[]) as unknown as Settlement[]);setReturnRequests((rr.data||[]) as unknown as ReturnRequest[]);setCoupons((cp.data||[]) as Coupon[]);setCouponUsageCounts((cu.data||[]).reduce((acc:Record<string,number>,row:{coupon_id:string})=>{acc[row.coupon_id]=(acc[row.coupon_id]||0)+1;return acc;},{}));setNotice("");
   }catch(error){setNotice("دریافت اطلاعات بازارگاه ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}
