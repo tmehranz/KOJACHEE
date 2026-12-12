@@ -320,9 +320,10 @@ export default function App() {
     let active = true;
     const syncSession = async (session: Session | null) => {
       if (!session?.user?.id) {
-        if (active) { setPlannerCloudUserId(null);setPlannerCloudReady(true);setPlannerHistory([]);setPlannerHistoryLoading(false);setPlannerSyncNotice("ذخیره محلی فعال است؛ برای همگام‌سازی بین دستگاه‌ها وارد حساب کاربری شو."); }
+        if (active) { setFavoriteProductIds(readStore<number[]>("favoriteProductIds:guest", [])); setPlannerCloudUserId(null);setPlannerCloudReady(true);setPlannerHistory([]);setPlannerHistoryLoading(false);setPlannerSyncNotice("ذخیره محلی فعال است؛ برای همگام‌سازی بین دستگاه‌ها وارد حساب کاربری شو."); }
         return;
       }
+      setFavoriteProductIds(readStore<number[]>("favoriteProductIds:" + session.user.id, []));
       setPlannerCloudReady(false);setPlannerHistory([]);setPlannerHistoryLoading(true);setPlannerSyncNotice("در حال دریافت برنامه‌های سفر و چک‌لیست از فضای ابری…");
       try {
         const remote = await getUserTripPlannerState();
@@ -555,7 +556,7 @@ export default function App() {
     }
   }, [publicProducts, publicProductsLive, selectedProduct]);
   useEffect(() => { persist("saved", saved); }, [saved]);
-  useEffect(() => { persist("favoriteProductIds", favoriteProductIds); }, [favoriteProductIds]);
+  useEffect(() => { persist(plannerCloudUserId ? "favoriteProductIds:" + plannerCloudUserId : "favoriteProductIds:guest", favoriteProductIds); }, [favoriteProductIds, plannerCloudUserId]);
   useEffect(() => {
     if (!supabase || !plannerCloudUserId || !publicProductsLive) return;
     let active = true;
