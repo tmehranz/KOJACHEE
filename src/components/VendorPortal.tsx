@@ -1,0 +1,315 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { ArrowRight, BadgeCheck, Camera, CheckCircle2, CircleAlert, Film, ImagePlus, LogIn, LogOut, PackagePlus, Pencil, Plus, Save, ShieldCheck, Store, Trash2, Upload, Video, X } from "lucide-react";
+import { supabase } from "../lib/supabase";
+import { toman } from "../data";
+
+type StoreRow = { id:string; owner_user_id:string; store_name:string; brand_name:string; slug:string; description:string; logo_url:string|null; status:"pending"|"approved"|"rejected"|"suspended"; rejection_note:string|null };
+type ProductRow = { id:string; name:string; slug:string; description:string|null; price_toman:number; compare_at_price_toman:number|null; stock_quantity:number; status:string; review_status:string; sku:string|null; brand:string|null; unit:string; gallery_urls:string[]; shipping_fee_toman:number; shipping_additional_unit_toman:number };
+type MediaRow = { id:string; media_type:"image"|"video"; media_url:string; storage_path:string|null; alt_text:string; is_primary:boolean; sort_order:number };
+type SpecRow = { id:string; label:string; value:string; sort_order:number };
+const money = (value:string) => Number(value.trim());
+const slugFor = (value:string) => {
+  const latin=value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,70);
+  if(latin.length>=2)return latin+"-"+Math.random().toString(36).slice(2,6);
+  const encoded=Array.from(value.trim()).map(char=>(char.codePointAt(0)||0).toString(16)).join("-").slice(0,65);
+  return "fa-"+encoded+"-"+Math.random().toString(36).slice(2,6);
+};
+const errorText=(error:unknown)=>error instanceof Error?error.message:"خطای نامشخص";
+const emptyProduct={name:"",category:"تجهیزات سفر",price:"0",compareAt:"",stock:"0",sku:"",brand:"",unit:"عدد",description:"",shipping:"0",shippingAdditional:"0"};
+const statusLabel:Record<string,string>={pending:"در انتظار بررسی",approved:"تأییدشده",rejected:"ردشده",suspended:"تعلیق‌شده"};
+
+export default function VendorPortal({close}:{close:()=>void}) {
+  const [session,setSession]=useState<Session|null>(null);
+  const [authReady,setAuthReady]=useState(false);
+  const [authMode,setAuthMode]=useState<"signin"|"signup">("signin");
+  const [email,setEmail]=useState("");
+  const [password,setPassword]=useState("");
+  const [fullName,setFullName]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState("");
+  const [store,setStore]=useState<StoreRow|null>(null);
+  const [storeLoading,setStoreLoading]=useState(false);
+  const [storeForm,setStoreForm]=useState({storeName:"",brandName:"",description:"",logoUrl:""});
+  const [products,setProducts]=useState<ProductRow[]>([]);
+  const [editingId,setEditingId]=useState<string|null>(null);
+  const [product,setProduct]=useState(emptyProduct);
+  const [specText,setSpecText]=useState("");
+  const [media,setMedia]=useState<MediaRow[]>([]);
+  const [files,setFiles]=useState<File[]>([]);
+  const [primaryIndex,setPrimaryIndex]=useState(0);
+  const fileRef=useRef<HTMLInputElement|null>(null);
+
+  useEffect(()=>{
+    if(!supabase){setAuthReady(true);setMessage("اتصال پایگاه داده در دسترس نیست.");return;}
+    let active=true;
+    void supabase.auth.getSession().then(({data,error})=>{
+      if(!active)return;
+      if(error)setMessage(error.message);
+      setSession(data.session);setAuthReady(true);
+    }).catch(error=>{if(active){setMessage(errorText(error));setAuthReady(true);}});
+    const {data:listener}=supabase.auth.onAuthStateChange((_event,next)=>{if(active)setSession(next);});
+    return()=>{active=false;listener.subscription.unsubscribe();};
+  },[]);
+
+  const loadWorkspace=useCallback(async()=>{
+    if(!supabase||!session?.user.id)return;
+    setStoreLoading(true);setMessage("");
+    try{
+      const {data,error}=await supabase.from("seller_stores").select("*").eq("owner_user_id",session.user.id).maybeSingle();
+      if(error)throw error;
+      const next=(data||null) as StoreRow|null;setStore(next);
+      if(next)setStoreForm({storeName:next.store_name,brandName:next.brand_name,description:next.description||"",logoUrl:next.logo_url||""});
+      if(next?.status==="approved"){
+        const result=await supabase.from("products").select("id,name,slug,description,price_toman,compare_at_price_toman,stock_quantity,status,review_status,sku,brand,unit,gallery_urls,shipping_fee_toman,shipping_additional_unit_toman").eq("seller_store_id",next.id).order("updated_at",{ascending:false});
+        if(result.error)throw result.error;
+        setProducts((result.data||[]) as ProductRow[]);
+      }else setProducts([]);
+    }catch(error){setMessage("دریافت اطلاعات فروشگاه ناموفق بود: "+errorText(error));}
+    finally{setStoreLoading(false);}
+  },[session?.user.id]);
+
+  useEffect(()=>{void loadWorkspace();},[loadWorkspace]);
+
+  const authenticate=async(event:FormEvent)=>{
+    event.preventDefault();if(!supabase||busy)return;
+    if(authMode==="signup"&&fullName.trim().length<2){setMessage("نام و نام خانوادگی را وارد کن.");return;}
+    setBusy(true);setMessage("");
+    try{
+      const result=authMode==="signup"
+        ? await supabase.auth.signUp({email:email.trim(),password,options:{data:{display_name:fullName.trim()}}})
+        : await supabase.auth.signInWithPassword({email:email.trim(),password});
+      if(result.error)throw result.error;
+      if(authMode==="signup"&&!result.data.session){setMessage("حساب ساخته شد. ابتدا ایمیل را تأیید کن و سپس وارد شو.");setAuthMode("signin");return;}
+      setSession(result.data.session);setPassword("");setMessage("ورود موفق بود؛ در حال بارگذاری فضای فروشنده…");
+    }catch(error){setMessage("ورود یا ثبت‌نام ناموفق بود: "+errorText(error));}
+    finally{setBusy(false);}
+  };
+
+  const createStore=async(event:FormEvent)=>{
+    event.preventDefault();if(!supabase||!session?.user.id||busy)return;
+    if(storeForm.storeName.trim().length<2||storeForm.brandName.trim().length<2){setMessage("نام فروشگاه و نام برند باید حداقل دو نویسه باشند.");return;}
+    setBusy(true);setMessage("");
+    try{
+      const {data,error}=await supabase.from("seller_stores").insert({
+        owner_user_id:session.user.id,store_name:storeForm.storeName.trim(),brand_name:storeForm.brandName.trim(),
+        slug:slugFor(storeForm.storeName),description:storeForm.description.trim(),logo_url:storeForm.logoUrl.trim()||null,status:"pending"
+      }).select("*").single();
+      if(error)throw error;
+      setStore(data as StoreRow);setMessage("درخواست فروشگاه ثبت شد و برای فعال‌سازی به تأیید مالک کجاچی نیاز دارد.");
+    }catch(error){setMessage("ثبت درخواست فروشگاه ناموفق بود: "+errorText(error));}
+    finally{setBusy(false);}
+  };
+
+  const updateStore=async(event:FormEvent)=>{
+    event.preventDefault();if(!supabase||!store||busy)return;
+    setBusy(true);setMessage("");
+    try{
+      const {error}=await supabase.from("seller_stores").update({
+        store_name:storeForm.storeName.trim(),brand_name:storeForm.brandName.trim(),
+        description:storeForm.description.trim(),logo_url:storeForm.logoUrl.trim()||null
+      }).eq("id",store.id);
+      if(error)throw error;
+      setMessage("اطلاعات فروشگاه ذخیره شد.");await loadWorkspace();
+    }catch(error){setMessage("ذخیره اطلاعات فروشگاه ناموفق بود: "+errorText(error));}
+    finally{setBusy(false);}
+  };
+
+  const editProduct=async(item:ProductRow)=>{
+    if(!supabase)return;
+    setEditingId(item.id);
+    setProduct({name:item.name,category:"تجهیزات سفر",price:String(item.price_toman),compareAt:item.compare_at_price_toman==null?"":String(item.compare_at_price_toman),stock:String(item.stock_quantity),sku:item.sku||"",brand:item.brand||"",unit:item.unit||"عدد",description:item.description||"",shipping:String(item.shipping_fee_toman||0),shippingAdditional:String(item.shipping_additional_unit_toman||0)});
+    setMessage("");
+    const [specResult,mediaResult]=await Promise.all([
+      supabase.from("product_specifications").select("id,label,value,sort_order").eq("product_id",item.id).order("sort_order"),
+      supabase.from("product_media").select("id,media_type,media_url,storage_path,alt_text,is_primary,sort_order").eq("product_id",item.id).order("sort_order")
+    ]);
+    if(specResult.error||mediaResult.error){setMessage("بخشی از اطلاعات تکمیلی محصول دریافت نشد.");return;}
+    setSpecText((specResult.data||[]).map(row=>row.label+": "+row.value).join("\n"));
+    const rows=(mediaResult.data||[]) as MediaRow[];setMedia(rows);setFiles([]);
+    setPrimaryIndex(Math.max(0,rows.findIndex(row=>row.is_primary)));
+    window.scrollTo({top:0,behavior:"smooth"});
+  };
+
+  const resetProduct=()=>{setEditingId(null);setProduct(emptyProduct);setSpecText("");setMedia([]);setFiles([]);setPrimaryIndex(0);if(fileRef.current)fileRef.current.value="";};
+
+  const addFiles=(selected:FileList|null)=>{
+    if(!selected)return;
+    const incoming=Array.from(selected);
+    if(files.length+incoming.length>8){setMessage("حداکثر ۸ عکس یا ویدئو برای هر محصول قابل ثبت است.");return;}
+    const valid=incoming.filter(file=>{
+      const okImage=["image/jpeg","image/png","image/webp","image/avif"].includes(file.type);
+      const okVideo=["video/mp4","video/webm","video/quicktime"].includes(file.type);
+      if(!okImage&&!okVideo){setMessage("فرمت فایل پشتیبانی نمی‌شود: "+file.name);return false;}
+      if(file.size>(file.type.startsWith("video/")?50:12)*1024*1024){setMessage("حجم فایل بیش از حد مجاز است: "+file.name);return false;}
+      return true;
+    });
+    setFiles(current=>[...current,...valid]);
+    if(fileRef.current)fileRef.current.value="";
+  };
+
+  const saveProduct=async(event:FormEvent)=>{
+    event.preventDefault();if(!supabase||!store||store.status!=="approved"||busy)return;
+    const price=money(product.price),compare=product.compareAt.trim()?money(product.compareAt):null;
+    const stock=money(product.stock),shipping=money(product.shipping),shippingAdditional=money(product.shippingAdditional);
+    if(product.name.trim().length<2||!Number.isSafeInteger(price)||price<0||!Number.isSafeInteger(stock)||stock<0||stock>10000000){setMessage("نام، قیمت یا موجودی محصول معتبر نیست.");return;}
+    if(compare!==null&&(!Number.isSafeInteger(compare)||compare<price)){setMessage("قیمت قبل از تخفیف باید حداقل برابر قیمت فروش باشد.");return;}
+    if(![shipping,shippingAdditional].every(value=>Number.isSafeInteger(value)&&value>=0&&value<=1000000000)){setMessage("هزینه ارسال معتبر نیست.");return;}
+    const specs=specText.split(/\r?\n/).map(line=>{const index=line.indexOf(":");return index>0?{label:line.slice(0,index).trim(),value:line.slice(index+1).trim()}:null;}).filter((row):row is {label:string;value:string}=>Boolean(row?.label&&row.value));
+    if(specs.length>40||specs.some(row=>row.label.length>80||row.value.length>300)||new Set(specs.map(row=>row.label)).size!==specs.length){setMessage("مشخصات فنی نامعتبر است؛ هر خط را به شکل «عنوان: مقدار» وارد کن و عنوان‌ها تکراری نباشند.");return;}
+    setBusy(true);setMessage("");
+    try{
+      const categorySlug=slugFor(product.category.trim());
+      const categoryResult=await supabase.from("categories").upsert({name:product.category.trim(),slug:categorySlug},{onConflict:"slug"}).select("id").single();
+      if(categoryResult.error)throw categoryResult.error;
+      const payload={
+        name:product.name.trim(),slug:editingId?products.find(row=>row.id===editingId)?.slug||slugFor(product.name):slugFor(product.name),
+        description:product.description.trim()||null,price_toman:price,compare_at_price_toman:compare,
+        stock_quantity:stock,sku:product.sku.trim()||null,brand:product.brand.trim()||store.brand_name,
+        unit:product.unit.trim()||"عدد",shipping_fee_toman:shipping,shipping_additional_unit_toman:shippingAdditional,
+        category_id:categoryResult.data.id,seller_store_id:store.id,is_demo:false,status:"draft",review_status:"pending"
+      };
+      const saved=editingId
+        ? await supabase.from("products").update(payload).eq("id",editingId).select("id").single()
+        : await supabase.from("products").insert(payload).select("id").single();
+      if(saved.error)throw saved.error;
+      const productId=saved.data.id as string;
+
+      const {error:deleteSpecsError}=await supabase.from("product_specifications").delete().eq("product_id",productId);
+      if(deleteSpecsError)throw deleteSpecsError;
+      if(specs.length){
+        const {error}=await supabase.from("product_specifications").insert(specs.map((row,index)=>({...row,product_id:productId,sort_order:index})));
+        if(error)throw error;
+      }
+
+      const existingCount=media.length;
+      const mediaRows:MediaRow[]=[...media];
+      if(files.length){
+        await supabase.from("product_media").update({is_primary:false}).eq("product_id",productId);
+        for(let index=0;index<files.length;index++){
+          const file=files[index];
+          const safe=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-90)||"media";
+          const path=store.id+"/"+productId+"/"+crypto.randomUUID()+"-"+safe;
+          const upload=await supabase.storage.from("kojachee-product-media").upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});
+          if(upload.error)throw upload.error;
+          const {data:publicData}=supabase.storage.from("kojachee-product-media").getPublicUrl(path);
+          const {data:mediaData,error}=await supabase.from("product_media").insert({
+            product_id:productId,media_type:file.type.startsWith("video/")?"video":"image",
+            media_url:publicData.publicUrl,storage_path:path,alt_text:product.name.trim(),
+            is_primary:primaryIndex===existingCount+index,sort_order:existingCount+index,uploaded_by:session?.user.id
+          }).select("id,media_type,media_url,storage_path,alt_text,is_primary,sort_order").single();
+          if(error)throw error;
+          mediaRows.push(mediaData as MediaRow);
+        }
+      } else if(mediaRows.length){
+        await supabase.from("product_media").update({is_primary:false}).eq("product_id",productId);
+        const chosen=mediaRows[Math.min(primaryIndex,mediaRows.length-1)];
+        const {error}=await supabase.from("product_media").update({is_primary:true}).eq("id",chosen.id);
+        if(error)throw error;
+      }
+      const chosen=mediaRows[Math.min(primaryIndex,Math.max(0,mediaRows.length-1))];
+      const imageUrls=mediaRows.filter(row=>row.media_type==="image").map(row=>row.media_url);
+      const {error:galleryError}=await supabase.from("products").update({gallery_urls:imageUrls}).eq("id",productId);
+      if(galleryError)throw galleryError;
+      if(chosen?.media_type==="image"){
+        const {error}=await supabase.from("products").update({gallery_urls:[chosen.media_url,...imageUrls.filter(url=>url!==chosen.media_url)]}).eq("id",productId);
+        if(error)throw error;
+      }
+      setMessage("محصول ذخیره شد و برای انتشار در انتظار تأیید کجاچی است.");
+      resetProduct();await loadWorkspace();
+    }catch(error){setMessage("ذخیره محصول یا رسانه‌ها کامل نشد: "+errorText(error)+". اطلاعات محصول ممکن است ذخیره شده باشد؛ دوباره تلاش کن.");}
+    finally{setBusy(false);}
+  };
+
+  const removeProduct=async(id:string)=>{
+    if(!supabase||!window.confirm("این محصول برای همیشه حذف شود؟"))return;
+    setBusy(true);setMessage("");
+    try{const {error}=await supabase.from("products").delete().eq("id",id);if(error)throw error;setMessage("محصول حذف شد.");await loadWorkspace();}
+    catch(error){setMessage("حذف محصول انجام نشد: "+errorText(error));}
+    finally{setBusy(false);}
+  };
+
+  const approvedCount=useMemo(()=>products.filter(item=>item.review_status==="approved"&&item.status==="published").length,[products]);
+  const reviewLabel=(item:ProductRow)=>item.review_status==="approved"&&item.status==="published"?"منتشرشده":item.review_status==="rejected"?"نیازمند اصلاح":"در انتظار بررسی";
+
+  return <div className="modalback vendor-backdrop" role="presentation" onClick={close}>
+    <section className="vendor-portal" role="dialog" aria-modal="true" aria-labelledby="vendor-portal-title" onClick={event=>event.stopPropagation()}>
+      <header className="vendor-head"><div className="vendor-head-mark"><Store size={21}/></div><div><span className="eyebrow">بازارگاه کجاچی</span><h2 id="vendor-portal-title">فروشگاه من</h2></div><button className="modalclose" onClick={close} aria-label="بستن"><X/></button></header>
+      {!authReady||storeLoading?<div className="empty" role="status">در حال آماده‌سازی فضای فروشنده…</div>:!session?<form className="vendor-auth" onSubmit={authenticate}>
+        <div className="vendor-intro"><Store size={32}/><b>فروشنده کجاچی شو</b><p>با نام و برند خودت محصول عرضه کن؛ مدیریت فروشگاه و محصولاتت در فضای اختصاصی انجام می‌شود.</p></div>
+        <div className="auth-mode-tabs"><button type="button" className={authMode==="signin"?"active":""} onClick={()=>setAuthMode("signin")}>ورود فروشنده</button><button type="button" className={authMode==="signup"?"active":""} onClick={()=>setAuthMode("signup")}>ثبت‌نام</button></div>
+        {authMode==="signup"&&<label>نام و نام خانوادگی<input value={fullName} onChange={event=>setFullName(event.target.value)} minLength={2} maxLength={100} required/></label>}
+        <label>ایمیل<input type="email" autoComplete="email" value={email} onChange={event=>setEmail(event.target.value)} required/></label>
+        <label>رمز عبور<input type="password" autoComplete={authMode==="signup"?"new-password":"current-password"} minLength={authMode==="signup"?10:undefined} value={password} onChange={event=>setPassword(event.target.value)} required/></label>
+        <button className="primary" type="submit" disabled={busy}>{busy?"در حال بررسی…":authMode==="signup"?"ساخت حساب فروشنده":"ورود به فروشگاه من"} <LogIn size={16}/></button>
+        <small>ثبت‌نام فروشنده به‌معنی فعال‌شدن فوری فروش نیست؛ پس از ثبت اطلاعات فروشگاه، مالک کجاچی درخواست را بررسی می‌کند.</small>
+      </form>:!store?<form className="vendor-store-form" onSubmit={createStore}>
+        <div className="vendor-status pending"><CircleAlert size={18}/><span>برای شروع، مشخصات فروشگاهت را ثبت کن. فروشگاه پس از بررسی مالک کجاچی فعال می‌شود.</span></div>
+        <label>نام فروشگاه<input value={storeForm.storeName} onChange={e=>setStoreForm(v=>({...v,storeName:e.target.value}))} maxLength={100} required placeholder="مثلاً کمپ‌مارکت"/></label>
+        <label>نام برند قابل نمایش<input value={storeForm.brandName} onChange={e=>setStoreForm(v=>({...v,brandName:e.target.value}))} maxLength={80} required placeholder="نام برند شما"/></label>
+        <label>معرفی فروشگاه<textarea rows={3} value={storeForm.description} onChange={e=>setStoreForm(v=>({...v,description:e.target.value}))} maxLength={1200}/></label>
+        <label>نشانی لوگو (اختیاری)<input type="url" value={storeForm.logoUrl} onChange={e=>setStoreForm(v=>({...v,logoUrl:e.target.value}))} placeholder="https://..."/></label>
+        <button className="primary" type="submit" disabled={busy}>{busy?"در حال ثبت…":"ارسال درخواست فروشگاه"} <ArrowRight size={16}/></button>
+      </form>:<>
+        <div className="vendor-accountbar"><span>{session.user.email}</span><button type="button" onClick={()=>void supabase?.auth.signOut()}><LogOut size={15}/> خروج</button></div>
+        <div className={"vendor-status "+store.status}>
+          {store.status==="approved"?<BadgeCheck size={19}/>:store.status==="rejected"?<CircleAlert size={19}/>:<ShieldCheck size={19}/>}
+          <span><b>{statusLabel[store.status]||store.status}</b>{store.status==="approved"?" · دسترسی مدیریت محصولات فعال است":store.status==="pending"?" · تا تأیید مالک، امکان انتشار و فروش محصول وجود ندارد":store.rejection_note||"برای پیگیری با پشتیبانی کجاچی تماس بگیر."}</span>
+        </div>
+        <form className="vendor-store-profile" onSubmit={updateStore}>
+          <div className="vendor-section-title"><div><small>هویت فروشگاه</small><b>{store.brand_name}</b></div><button className="vendor-save" type="submit" disabled={busy}><Save size={14}/> ذخیره</button></div>
+          <div className="vendor-profile-grid"><label>نام فروشگاه<input value={storeForm.storeName} onChange={e=>setStoreForm(v=>({...v,storeName:e.target.value}))}/></label><label>نام برند<input value={storeForm.brandName} onChange={e=>setStoreForm(v=>({...v,brandName:e.target.value}))}/></label></div>
+          <label>توضیحات<textarea rows={2} value={storeForm.description} onChange={e=>setStoreForm(v=>({...v,description:e.target.value}))}/></label>
+          <label>لوگو (URL)<input type="url" value={storeForm.logoUrl} onChange={e=>setStoreForm(v=>({...v,logoUrl:e.target.value}))}/></label>
+        </form>
+        {store.status==="approved"?<>
+          <div className="vendor-metrics"><div><b>{products.length.toLocaleString("fa-IR")}</b><small>همه محصولات</small></div><div><b>{approvedCount.toLocaleString("fa-IR")}</b><small>منتشرشده</small></div><div><b>{products.filter(item=>item.review_status==="pending").length.toLocaleString("fa-IR")}</b><small>در انتظار بررسی</small></div></div>
+          <form className="vendor-product-form" onSubmit={saveProduct}>
+            <div className="vendor-section-title"><div><small>مدیریت کالا</small><b>{editingId?"ویرایش محصول":"افزودن محصول جدید"}</b></div>{editingId&&<button type="button" className="vendor-save" onClick={resetProduct}>انصراف</button>}</div>
+            <div className="vendor-form-grid">
+              <label>نام محصول<input value={product.name} onChange={e=>setProduct(v=>({...v,name:e.target.value}))} required maxLength={180}/></label>
+              <label>دسته‌بندی<input value={product.category} onChange={e=>setProduct(v=>({...v,category:e.target.value}))} required/></label>
+              <label>قیمت (تومان)<input type="number" min="0" step="1" value={product.price} onChange={e=>setProduct(v=>({...v,price:e.target.value}))} required/></label>
+              <label>قیمت قبل از تخفیف<input type="number" min="0" step="1" value={product.compareAt} onChange={e=>setProduct(v=>({...v,compareAt:e.target.value}))}/></label>
+              <label>موجودی<input type="number" min="0" max="10000000" step="1" value={product.stock} onChange={e=>setProduct(v=>({...v,stock:e.target.value}))}/></label>
+              <label>برند محصول<input value={product.brand} onChange={e=>setProduct(v=>({...v,brand:e.target.value}))}/></label>
+              <label>کد کالا / SKU<input value={product.sku} onChange={e=>setProduct(v=>({...v,sku:e.target.value}))}/></label>
+              <label>واحد فروش<input value={product.unit} onChange={e=>setProduct(v=>({...v,unit:e.target.value}))}/></label>
+              <label>هزینه پایه ارسال<input type="number" min="0" value={product.shipping} onChange={e=>setProduct(v=>({...v,shipping:e.target.value}))}/></label>
+              <label>هزینه هر واحد اضافه<input type="number" min="0" value={product.shippingAdditional} onChange={e=>setProduct(v=>({...v,shippingAdditional:e.target.value}))}/></label>
+            </div>
+            <label>توضیحات کامل محصول<textarea rows={4} value={product.description} onChange={e=>setProduct(v=>({...v,description:e.target.value}))} maxLength={8000} placeholder="کاربرد، مزایا، محتویات بسته و نکات مهم…"/></label>
+            <label>مشخصات فنی <small>هر مشخصه در یک خط و با قالب «عنوان: مقدار» ثبت شود.</small><textarea rows={5} value={specText} onChange={e=>setSpecText(e.target.value)} placeholder={"وزن: ۱.۲ کیلوگرم\nجنس بدنه: آلومینیوم\nظرفیت: دو نفر"}/></label>
+            <div className="vendor-media-editor">
+              <div className="vendor-section-title"><div><small>گالری رسانه</small><b>عکس و ویدئوی محصول</b></div><button type="button" className="vendor-save" onClick={()=>fileRef.current?.click()}><ImagePlus size={15}/> افزودن رسانه</button></div>
+              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime" multiple hidden onChange={e=>addFiles(e.target.files)}/>
+              <div className="vendor-media-grid">
+                {media.map((item,index)=><button type="button" key={item.id} className={"vendor-media-thumb "+(primaryIndex===index?"primary-media":"")} onClick={()=>setPrimaryIndex(index)} title="انتخاب به‌عنوان رسانه اصلی">
+                  {item.media_type==="video"?<><video src={item.media_url} muted playsInline/><Film size={16}/></>:<img src={item.media_url} alt={item.alt_text||product.name}/>}
+                  {primaryIndex===index&&<span>اصلی</span>}
+                </button>)}
+                {files.map((file,index)=><button type="button" key={file.name+index} className={"vendor-media-thumb "+(primaryIndex===media.length+index?"primary-media":"")} onClick={()=>setPrimaryIndex(media.length+index)}>
+                  {file.type.startsWith("video/")?<><Video size={28}/><small>{file.name}</small></>:<><ImagePlus size={28}/><small>{file.name}</small></>}
+                  {primaryIndex===media.length+index&&<span>اصلی</span>}
+                </button>)}
+                {!media.length&&!files.length&&<div className="vendor-media-empty"><Camera size={24}/>هنوز عکس یا ویدئویی اضافه نشده است.</div>}
+              </div>
+              <small>حداکثر ۸ فایل؛ تصویر تا ۱۲ مگابایت و ویدئو تا ۵۰ مگابایت. روی هر مورد بزن تا به‌عنوان رسانه اصلی انتخاب شود.</small>
+            </div>
+            <button className="primary vendor-submit" type="submit" disabled={busy}>{busy?"در حال ذخیره…":editingId?"ذخیره تغییرات و ارسال برای بررسی":"ثبت محصول و ارسال برای بررسی"} <PackagePlus size={17}/></button>
+            <p className="vendor-form-note">محصولات فروشندگان پس از هر ثبت یا ویرایش، به‌صورت پیش‌نویس به صف بررسی مالک کجاچی می‌روند و تا تأیید منتشر نمی‌شوند.</p>
+          </form>
+          <div className="vendor-product-list"><div className="vendor-section-title"><div><small>فهرست فروشگاه</small><b>محصولات من</b></div><button className="vendor-save" onClick={()=>void loadWorkspace()}><CheckCircle2 size={14}/> تازه‌سازی</button></div>
+            {products.length===0?<div className="empty">هنوز محصولی ثبت نکرده‌ای.</div>:products.map(item=><article className="vendor-product-row" key={item.id}>
+              <div><b>{item.name}</b><small>{toman(Number(item.price_toman))} · موجودی {Number(item.stock_quantity).toLocaleString("fa-IR")} · {reviewLabel(item)}</small></div>
+              <button type="button" onClick={()=>void editProduct(item)} aria-label="ویرایش محصول"><Pencil size={16}/></button>
+              <button type="button" className="danger" onClick={()=>void removeProduct(item.id)} aria-label="حذف محصول"><Trash2 size={16}/></button>
+            </article>)}
+          </div>
+        </>:null}
+      </>}
+      {message&&<p className="vendor-message" role="status">{message}</p>}
+      <footer className="vendor-footer"><span>کجاچی · فضای فروشندگان مستقل</span><button type="button" onClick={close}>بستن</button></footer>
+    </section>
+  </div>;
+}
