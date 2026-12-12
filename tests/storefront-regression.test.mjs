@@ -68,3 +68,10 @@ test("storefront uses one compact mobile hero and communicates live catalog stat
   assert.match(store, /<p>\{description\}<\/p>/);
   assert.match(store, /کاتالوگ سرور در دسترس است، اما هنوز کالایی برای فروش منتشر نشده است/);
 });
+
+
+test("mobile store hero stays compact and gives product discovery priority", () => {
+  assert.match(styles, /\.store-hero\{display:block;min-height:0;padding:14px 15px 15px/);
+  assert.match(styles, /\.store-hero-benefits span:nth-child\(3\)\{display:none\}/);
+  assert.match(styles, /\.store-hero-art\{position:absolute/);
+});
