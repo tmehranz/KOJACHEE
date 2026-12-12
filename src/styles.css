@@ -5583,3 +5583,14 @@ body:before{opacity:.07!important;background-image:radial-gradient(rgba(138,112,
 @media(max-width:600px){.seller-directory{padding:12px;border-radius:14px}.seller-storefront{align-items:flex-start;flex-wrap:wrap;padding:13px}.seller-storefront-brand{width:54px;height:54px;flex-basis:54px}.seller-storefront-copy h2{font-size:17px}.seller-storefront-close{width:100%}.seller-directory-chip{font-size:11px}}
 
 .seller-storefront-description{max-width:760px!important;margin:7px 0!important;color:#514735!important;font-size:12px!important;line-height:1.9!important}
+
+
+/* Customer product wishlist */
+.product-card-title-row{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
+.product-card-title-row h3{min-width:0;flex:1}
+.product-favorite-btn{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;margin-top:1px;border:1px solid #d9cdb7;border-radius:11px;background:#fffaf1;color:#8b7654;cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease,transform .18s ease}
+.product-favorite-btn:hover{transform:translateY(-1px);border-color:#b78a5a}
+.product-favorite-btn.active{border-color:#b96c68;background:#f9e9e5;color:#a33f4b}
+.product-favorite-btn:focus-visible,.store-stock-toggle:focus-visible{outline:2px solid #a9875a;outline-offset:3px}
+.store-filter-controls{flex-wrap:wrap}
+@media(max-width:600px){.product-favorite-btn{width:32px;height:32px;flex-basis:32px;border-radius:10px}.store-filter-controls{gap:8px}.store-stock-toggle{font-size:11px}}
