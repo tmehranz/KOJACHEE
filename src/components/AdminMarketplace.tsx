@@ -82,7 +82,7 @@ export default function AdminMarketplace(){
    const imageUrls:string[]=[];
    for(let index=0;index<files.length;index++){
     const file=files[index],safe=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-90)||"media";
-    const path="owner/"+user.id+"/"+productId+"/"+crypto.randomUUID()+"-"+safe;
+    const path=user.id+"/"+productId+"/"+crypto.randomUUID()+"-"+safe;
     const upload=await supabase.storage.from("kojachee-product-media").upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});if(upload.error)throw upload.error;
     const url=supabase.storage.from("kojachee-product-media").getPublicUrl(path).data.publicUrl;
     if(file.type.startsWith("image/"))imageUrls.push(url);
