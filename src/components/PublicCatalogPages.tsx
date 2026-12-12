@@ -72,20 +72,19 @@ export function StorePage(props: {
   const description = !publicProductsLive
     ? "در حال نمایش فهرست نمونه اولیه؛ قیمت‌ها و تصاویر نمایشی‌اند و قابل سفارش نیستند."
     : publicProducts.length === 0
-      ? "هنوز محصولی برای فروشگاه کجاچی منتشر نشده است."
+      ? "کاتالوگ سرور در دسترس است، اما هنوز کالایی برای فروش منتشر نشده است. پس از انتشار محصول و ثبت موجودی واقعی، خرید فعال می‌شود."
       : hasStock ? intro + " ثبت سفارش به‌صورت پرداخت در محل." : intro + " محصولات منتشرشده فعلاً موجودی قابل سفارش ندارند.";
   const clearFilters = () => { setProductQuery(""); setProductCategory("همه"); setStoreInStockOnly(false); setSortProducts("recommended"); };
   return <>
-    <PageTitle eyebrow="تجهیزات راه و طبیعت" title="فروشگاه کجاچی" desc={description}/>
     <section className="store-hero" aria-label="معرفی فروشگاه تجهیزات سفر">
       <div className="store-hero-copy">
-        <span className="store-hero-kicker"><Sparkles size={14}/> انتخاب هوشمندانه برای ماجراجویی</span>
+        <span className="store-hero-kicker"><Sparkles size={14}/> فروشگاه کجاچی · تجهیزات راه و طبیعت</span>
         <h2>برای هر مسیر، <em>آماده‌تر</em> حرکت کن.</h2>
-        <p>تجهیزات کمپینگ، سفر جاده‌ای و طبیعت‌گردی را پیدا کن؛ مشخصات و موجودی را ببین و با خیال روشن‌تر انتخاب کن.</p>
+        <p>{description}</p>
         <div className="store-hero-benefits">
-          <span><PackageCheck size={14}/> اطلاعات محصول شفاف</span>
-          <span><ShieldCheck size={14}/> موجودی قابل بررسی</span>
-          <span><Truck size={14}/> هزینه ارسال مشخص</span>
+          <span><PackageCheck size={14}/> جست‌وجو و فیلتر ساده</span>
+          <span><ShieldCheck size={14}/> جزئیات قابل بررسی</span>
+          <span><Truck size={14}/> خرید پس از ثبت موجودی</span>
         </div>
       </div>
       <div className="store-hero-art" aria-hidden="true"><div className="store-hero-glow"/><Tent size={86} strokeWidth={1.15}/><span>KOJACHEE<br/>OUTDOOR SHOP</span></div>
