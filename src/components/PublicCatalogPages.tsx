@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
-import { ArrowLeft, Heart, MapPin, Minus, Mountain, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowLeft, Heart, MapPin, Minus, Mountain, PackageCheck, Plus, Search, ShieldCheck, SlidersHorizontal, Sparkles, Tent, Truck, X } from "lucide-react";
+import { updateStoreCartQuantity } from "../lib/store-cart";
 import { destinations, products, toman } from "../data";
 
 type Destination = typeof destinations[number];
@@ -55,39 +56,94 @@ export function StorePage(props: {
   intro: string; publicProducts: Product[]; publicProductsLive: boolean; publicCatalogLoading: boolean;
   productQuery: string; setProductQuery: (value: string) => void;
   productCategory: string; setProductCategory: (value: string) => void; productCategories: string[];
+  storeInStockOnly: boolean; setStoreInStockOnly: (value: boolean) => void;
   sortProducts: string; setSortProducts: (value: string) => void; filteredProducts: Product[];
   cart: CartState; setCart: Dispatch<SetStateAction<CartState>>;
   setSelectedProduct: (id: number) => void; setToast: (value: string) => void;
   count: number; total: number; openCart: () => void;
 }) {
-  const { intro, publicProducts, publicProductsLive, publicCatalogLoading, productQuery, setProductQuery, productCategory, setProductCategory, productCategories, sortProducts, setSortProducts, filteredProducts, cart, setCart, setSelectedProduct, setToast, count, total, openCart } = props;
+  const {
+    intro, publicProducts, publicProductsLive, publicCatalogLoading,
+    productQuery, setProductQuery, productCategory, setProductCategory, productCategories,
+    storeInStockOnly, setStoreInStockOnly, sortProducts, setSortProducts, filteredProducts,
+    cart, setCart, setSelectedProduct, setToast, count, total, openCart
+  } = props;
   const hasStock = publicProducts.some(product => (product.stockQuantity ?? 0) > 0);
-  const description = !publicProductsLive ? "در حال نمایش فهرست نمونه اولیه؛ قیمت‌ها و تصاویر نمایشی‌اند و قابل سفارش نیستند." : publicProducts.length === 0 ? "هنوز محصولی برای فروشگاه کجاچی منتشر نشده است." : hasStock ? intro + " ثبت سفارش به‌صورت پرداخت در محل." : intro + " محصولات منتشرشده فعلاً موجودی قابل سفارش ندارند.";
+  const description = !publicProductsLive
+    ? "در حال نمایش فهرست نمونه اولیه؛ قیمت‌ها و تصاویر نمایشی‌اند و قابل سفارش نیستند."
+    : publicProducts.length === 0
+      ? "هنوز محصولی برای فروشگاه کجاچی منتشر نشده است."
+      : hasStock ? intro + " ثبت سفارش به‌صورت پرداخت در محل." : intro + " محصولات منتشرشده فعلاً موجودی قابل سفارش ندارند.";
+  const clearFilters = () => { setProductQuery(""); setProductCategory("همه"); setStoreInStockOnly(false); setSortProducts("recommended"); };
+  const categoryCount = Math.max(0, productCategories.length - 1);
   return <>
     <PageTitle eyebrow="تجهیزات راه و طبیعت" title="فروشگاه کجاچی" desc={description}/>
+    <section className="store-hero" aria-label="معرفی فروشگاه تجهیزات سفر">
+      <div className="store-hero-copy">
+        <span className="store-hero-kicker"><Sparkles size={14}/> انتخاب هوشمندانه برای ماجراجویی</span>
+        <h2>برای هر مسیر، <em>آماده‌تر</em> حرکت کن.</h2>
+        <p>تجهیزات کمپینگ، سفر جاده‌ای و طبیعت‌گردی را پیدا کن؛ مشخصات و موجودی را ببین و با خیال روشن‌تر انتخاب کن.</p>
+        <div className="store-hero-benefits">
+          <span><PackageCheck size={14}/> اطلاعات محصول شفاف</span>
+          <span><ShieldCheck size={14}/> موجودی قابل بررسی</span>
+          <span><Truck size={14}/> هزینه ارسال مشخص</span>
+        </div>
+      </div>
+      <div className="store-hero-art" aria-hidden="true"><div className="store-hero-glow"/><Tent size={86} strokeWidth={1.15}/><span>KOJACHEE<br/>OUTDOOR SHOP</span></div>
+    </section>
     {!publicProductsLive && <div className="demo-notice">این فهرست فقط برای نمایش طراحی است؛ هیچ قیمت یا کالایی تا زمان انتشار از پنل مدیریت قابل سفارش نیست.</div>}
     {publicProductsLive && publicProducts.length === 0 && <div className="demo-notice">هنوز محصولی در کاتالوگ سرور منتشر نشده است. پس از تأیید و انتشار محصول در پنل مدیریت، در این بخش نمایش داده می‌شود.</div>}
     {publicProductsLive && publicProducts.length > 0 && !hasStock && <div className="demo-notice">محصولات منتشرشده موجودی قابل سفارش ندارند. برای فعال‌کردن خرید، موجودی واقعی را از بخش «انبار» ثبت کن.</div>}
-    <section className="storetools"><div className="searchbox storesearch"><Search/><input aria-label="جست‌وجوی محصولات" placeholder="نام محصول یا دسته‌بندی..." value={productQuery} onChange={event => setProductQuery(event.target.value)}/>{productQuery && <button className="clearsearch" onClick={() => setProductQuery("")}>پاک‌کردن</button>}</div>
-      <div className="store-filter-row"><div className="categorychips" aria-label="فیلتر دسته‌بندی محصولات">{productCategories.map(category => <button key={category} className={productCategory === category ? "selected" : ""} onClick={() => setProductCategory(category)}>{category}</button>)}</div>
-        <label className="sort-select"><span>مرتب‌سازی</span><select value={sortProducts} onChange={event => setSortProducts(event.target.value)}><option value="recommended">پیشنهادی</option><option value="price-low">ارزان‌تر</option><option value="price-high">گران‌تر</option></select></label>
+    <section className="storetools" aria-label="جست‌وجو و فیلتر محصولات">
+      <div className="store-search-heading"><div><span className="eyebrow">کاتالوگ تجهیزات</span><b>چی لازم داری؟</b></div><small>{publicCatalogLoading ? "در حال همگام‌سازی…" : publicProductsLive ? "اطلاعات به‌روز کاتالوگ" : "حالت پیش‌نمایش"}</small></div>
+      <div className="searchbox storesearch"><Search aria-hidden="true"/><input aria-label="جست‌وجوی محصولات" autoComplete="off" placeholder="نام، برند، کد کالا یا مشخصات محصول..." value={productQuery} onChange={event => setProductQuery(event.target.value)}/>{productQuery && <button className="clearsearch" type="button" onClick={() => setProductQuery("")} aria-label="پاک‌کردن جست‌وجو"><X size={15}/></button>}</div>
+      <div className="store-filter-row">
+        <div className="categorychips" aria-label="فیلتر دسته‌بندی محصولات">{productCategories.map(category => <button type="button" key={category} className={productCategory === category ? "selected" : ""} aria-pressed={productCategory === category} onClick={() => setProductCategory(category)}>{category}</button>)}</div>
+        <div className="store-filter-controls">
+          <button type="button" className={"store-stock-toggle " + (storeInStockOnly ? "active" : "")} aria-pressed={storeInStockOnly} onClick={() => setStoreInStockOnly(!storeInStockOnly)}><PackageCheck size={15}/> فقط موجودها</button>
+          <label className="sort-select"><span>مرتب‌سازی</span><select aria-label="مرتب‌سازی محصولات" value={sortProducts} onChange={event => setSortProducts(event.target.value)}><option value="recommended">پیشنهادی</option><option value="price-low">ارزان‌تر</option><option value="price-high">گران‌تر</option></select></label>
+        </div>
       </div>
     </section>
-    <p className="result-count">{filteredProducts.length} محصول در فهرست {publicProductsLive ? "منتشرشده کجاچی" : "نمونه اولیه"}{publicCatalogLoading ? " · در حال همگام‌سازی…" : ""}</p>
-    <div className="productgrid">{filteredProducts.map(product => <article className="product" key={product.id}>
-      <button type="button" className="productvisual" onClick={() => setSelectedProduct(product.id)} aria-label={"مشاهده " + product.name}>
-        {product.image
-          ? <img className="product-card-image" src={product.image} alt={(publicProductsLive ? "تصویر " : "تصویر نمونه مشابه از ") + product.name} loading="lazy" decoding="async" onError={event => { event.currentTarget.style.display = "none"; event.currentTarget.parentElement?.classList.add("image-unavailable"); }}/>
-          : <span className="product-image-placeholder">تصویر محصول ثبت نشده</span>}
-        <span className="product-badge">{product.tag}</span>{!publicProductsLive && <small className="sample-badge">تصویر نمونه مشابه</small>}<span className="product-open">مشاهده محصول <ArrowLeft size={15}/></span>
-      </button>
-      <div className="productbody"><small>{product.category}</small><h3><button type="button" className="product-title" onClick={() => setSelectedProduct(product.id)}>{product.name}</button></h3><b>{toman(product.price)}</b>
-        <button type="button" className="product-detail-btn" onClick={() => setSelectedProduct(product.id)}>جزئیات محصول <ArrowLeft size={14}/></button>
-        <div className="qty">{publicProductsLive ? ((product.stockQuantity ?? 0) > 0 ? ((cart[product.id] || 0) > 0 ? <><button aria-label={"کاهش " + product.name} onClick={() => setCart(current => ({ ...current, [product.id]: Math.max(0, (current[product.id] || 0) - 1) }))}><Minus/></button><strong>{cart[product.id]}</strong><button aria-label={"افزایش " + product.name} disabled={(cart[product.id] || 0) >= Math.min(product.stockQuantity ?? 0, 20)} onClick={() => setCart(current => ({ ...current, [product.id]: Math.min(product.stockQuantity ?? 0, 20, (current[product.id] || 0) + 1) }))}><Plus/></button></> : <button className="addbtn" onClick={() => { setCart(current => ({ ...current, [product.id]: 1 })); setToast("محصول به سبد خرید اضافه شد."); }}>افزودن به سبد</button>) : <button className="addbtn" type="button" disabled title="موجودی این محصول صفر است">ناموجود</button>) : <button className="addbtn" type="button" disabled title="کاتالوگ واقعی هنوز منتشر نشده است">نمونه · غیرقابل سفارش</button>}</div>
-      </div>
-    </article>)}</div>
-    {filteredProducts.length === 0 && <div className="empty storeempty">{publicProductsLive && publicProducts.length === 0 ? "هنوز محصولی در فروشگاه منتشر نشده است. پس از انتشار محصول از پنل مدیریت، اینجا نمایش داده می‌شود." : "محصولی با این مشخصات پیدا نشد. عبارت جست‌وجو یا دسته‌بندی را تغییر بده."}</div>}
-    {count > 0 && publicProductsLive && <aside className="checkout"><div><b>سبد خرید</b><small>{count} کالا · {toman(total)}</small></div><button className="primary" onClick={openCart}>مرور سبد خرید</button></aside>}
+    <div className="store-results-bar"><p className="result-count">{filteredProducts.length} محصول{productCategory !== "همه" ? " در «" + productCategory + "»" : ""}{publicProductsLive ? " از کاتالوگ کجاچی" : " در پیش‌نمایش"}</p>{(productQuery || productCategory !== "همه" || storeInStockOnly || sortProducts !== "recommended") && <button type="button" className="store-clear-filters" onClick={clearFilters}>پاک‌کردن فیلترها <X size={13}/></button>}</div>
+    <div className="productgrid">{filteredProducts.map(product => {
+      const stock = Math.max(0, product.stockQuantity ?? 0);
+      const quantity = cart[product.id] || 0;
+      const maximum = Math.min(stock, 20);
+      const discount = product.compareAtPrice && product.compareAtPrice > product.price
+        ? Math.round((1 - product.price / product.compareAtPrice) * 100) : 0;
+      const lowStock = stock > 0 && stock <= Math.max(2, product.lowStockThreshold ?? 0);
+      return <article className="product" key={product.id}>
+        <button type="button" className="productvisual" onClick={() => setSelectedProduct(product.id)} aria-label={"مشاهده " + product.name}>
+          {product.image
+            ? <img className="product-card-image" src={product.image} alt={(publicProductsLive ? "تصویر " : "تصویر نمونه مشابه از ") + product.name} loading="lazy" decoding="async" onError={event => { event.currentTarget.style.display = "none"; event.currentTarget.parentElement?.classList.add("image-unavailable"); }}/>
+            : <span className="product-image-placeholder">تصویر محصول ثبت نشده</span>}
+          <span className="product-badge">{product.tag}</span>
+          {!publicProductsLive && <small className="sample-badge">تصویر نمونه مشابه</small>}
+          {discount > 0 && <span className="product-discount">{discount}٪ تخفیف</span>}
+          <span className="product-open">مشاهده محصول <ArrowLeft size={15}/></span>
+        </button>
+        <div className="productbody">
+          <div className="product-card-meta"><small>{product.category}</small>{publicProductsLive && <span className={"product-stock " + (stock === 0 ? "out" : lowStock ? "low" : "in")}>{stock === 0 ? "ناموجود" : lowStock ? "موجودی محدود" : "موجود"}</span>}</div>
+          <h3><button type="button" className="product-title" onClick={() => setSelectedProduct(product.id)}>{product.name}</button></h3>
+          <div className="product-price-row"><b>{toman(product.price)}</b>{discount > 0 && <del>{toman(product.compareAtPrice!)}</del>}</div>
+          {publicProductsLive && stock > 0 && stock <= Math.max(2, product.lowStockThreshold ?? 0) && <small className="product-stock-note">تنها {stock} عدد باقی مانده</small>}
+          <button type="button" className="product-detail-btn" onClick={() => setSelectedProduct(product.id)}>مشخصات و جزئیات <ArrowLeft size={14}/></button>
+          <div className="qty">
+            {publicProductsLive
+              ? stock > 0
+                ? quantity > 0
+                  ? <><button type="button" aria-label={"کاهش " + product.name} onClick={() => setCart(current => updateStoreCartQuantity(current, product, -1))}><Minus/></button><strong aria-live="polite">{quantity}</strong><button type="button" aria-label={"افزایش " + product.name} disabled={quantity >= maximum} onClick={() => setCart(current => updateStoreCartQuantity(current, product, 1))}><Plus/></button></>
+                  : <button type="button" className="addbtn" onClick={() => { setCart(current => updateStoreCartQuantity(current, product, 1)); setToast("محصول به سبد خرید اضافه شد."); }}>افزودن به سبد</button>
+                : <button className="addbtn" type="button" disabled title="موجودی این محصول صفر است">ناموجود</button>
+              : <button className="addbtn" type="button" disabled title="کاتالوگ واقعی هنوز منتشر نشده است">نمونه · غیرقابل سفارش</button>}
+          </div>
+          {publicProductsLive && quantity >= maximum && stock > 0 && <small className="product-add-limit">به سقف مجاز خرید این کالا رسیده‌ای.</small>}
+        </div>
+      </article>;
+    })}</div>
+    {filteredProducts.length === 0 && <div className="empty storeempty"><Search/><b>{publicProductsLive && publicProducts.length === 0 ? "هنوز محصولی در فروشگاه منتشر نشده است" : "محصولی با این مشخصات پیدا نشد"}</b><span>{publicProductsLive && publicProducts.length === 0 ? "پس از انتشار محصول و ثبت موجودی واقعی، کالاها در اینجا نمایش داده می‌شوند." : "عبارت جست‌وجو یا فیلترها را تغییر بده."}</span>{(productQuery || productCategory !== "همه" || storeInStockOnly || sortProducts !== "recommended") && <button type="button" className="textbtn" onClick={clearFilters}>نمایش همه محصولات</button>}</div>}
+    {count > 0 && publicProductsLive && <aside className="checkout" aria-label="خلاصه سبد خرید"><div><b>سبد خرید</b><small>{count} کالا · {toman(total)}</small></div><button className="primary" onClick={openCart}>مرور سبد خرید <ArrowLeft size={15}/></button></aside>}
     {!publicProductsLive
       ? <p className="notice">فهرست فعلی نمونه اولیه است؛ قیمت‌ها و تصاویر نمایشی‌اند و امکان ثبت سفارش ندارند. برای فعال‌سازی فروش، محصول واقعی را از «داده‌های سرور» منتشر و موجودی آن را در «انبار» ثبت کن.</p>
       : publicProducts.length === 0
