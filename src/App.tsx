@@ -263,7 +263,8 @@ export default function App() {
   const [transportMode, setTransportMode] = useState<TripPlan["transportMode"]>("car");
   const [travelersCount, setTravelersCount] = useState("2");
   const [budgetToman, setBudgetToman] = useState("");
-  const [menu, setMenu] = useState(false);\n  const [sellerPortalOpen, setSellerPortalOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [sellerPortalOpen, setSellerPortalOpen] = useState(false);
   const [announcementNow,setAnnouncementNow] = useState(Date.now());
   useEffect(()=>{const timer=window.setInterval(()=>setAnnouncementNow(Date.now()),30000);return()=>window.clearInterval(timer);},[]);
 
