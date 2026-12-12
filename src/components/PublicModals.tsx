@@ -31,6 +31,9 @@ export function ProductModal({ product, live, available, canAdd, close, add }: {
   const [questions,setQuestions]=useState<Array<{id:string;question:string;answer:string|null;created_at:string;answered_at:string|null}>>([]);
   const [questionText,setQuestionText]=useState("");
   const [questionBusy,setQuestionBusy]=useState(false),[questionMessage,setQuestionMessage]=useState(""),[questionsLoading,setQuestionsLoading]=useState(false);
+  const [priceAlert,setPriceAlert]=useState<{id:string;target_price_toman:number;is_active:boolean;triggered_at:string|null;triggered_price_toman:number|null}|null>(null);
+  const [targetPrice,setTargetPrice]=useState("");
+  const [priceAlertBusy,setPriceAlertBusy]=useState(false),[priceAlertMessage,setPriceAlertMessage]=useState("");
   useEffect(()=>{
     setActiveMedia(Math.max(0,media.findIndex(item=>item.isPrimary)));
     if(!live||!product.dbId||!supabase){setReviews([]);return;}
@@ -44,6 +47,18 @@ export function ProductModal({ product, live, available, canAdd, close, add }: {
     let active=true;setQuestionsLoading(true);
     void supabase.from("product_questions").select("id,question,answer,created_at,answered_at").eq("product_id",product.dbId).eq("status","approved").order("created_at",{ascending:false}).limit(30)
       .then(({data,error})=>{if(active){if(error)setQuestionMessage("دریافت پرسش‌ها ناموفق بود.");else setQuestions((data||[]) as typeof questions);setQuestionsLoading(false);}},()=>{if(active)setQuestionsLoading(false);});
+    return()=>{active=false;};
+  },[product.dbId,live]);
+  useEffect(()=>{
+    if(!live||!product.dbId||!supabase){setPriceAlert(null);return;}
+    let active=true;
+    void (async()=>{
+      const {data:userData,error:userError}=await supabase.auth.getUser();if(userError)throw userError;
+      if(!userData.user){if(active)setPriceAlert(null);return;}
+      const {data,error}=await supabase.from("user_product_price_alerts").select("id,target_price_toman,is_active,triggered_at,triggered_price_toman").eq("user_id",userData.user.id).eq("product_id",product.dbId).maybeSingle();
+      if(error)throw error;
+      if(active){setPriceAlert(data as typeof priceAlert);setTargetPrice(data?String(data.target_price_toman):"");}
+    })().catch(()=>{if(active)setPriceAlertMessage("دریافت وضعیت پیگیری قیمت ناموفق بود.");});
     return()=>{active=false;};
   },[product.dbId,live]);
   const average=reviews.length?reviews.reduce((sum,item)=>sum+item.rating,0)/reviews.length:0;
@@ -73,6 +88,27 @@ export function ProductModal({ product, live, available, canAdd, close, add }: {
     }catch(error){setQuestionMessage("ثبت پرسش ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}
     finally{setQuestionBusy(false);}
   };
+  const savePriceAlert=async(event:FormEvent)=>{
+    event.preventDefault();if(!supabase||!product.dbId||priceAlertBusy)return;
+    const target=Number(targetPrice);
+    if(!Number.isSafeInteger(target)||target<=0){setPriceAlertMessage("قیمت هدف باید یک عدد صحیح بزرگ‌تر از صفر باشد.");return;}
+    setPriceAlertBusy(true);setPriceAlertMessage("");
+    try{
+      const {data:userData,error:userError}=await supabase.auth.getUser();if(userError)throw userError;
+      if(!userData.user){setPriceAlertMessage("برای پیگیری قیمت ابتدا از بخش «حساب من» وارد شو.");return;}
+      const {data,error}=await supabase.from("user_product_price_alerts").upsert({user_id:userData.user.id,product_id:product.dbId,target_price_toman:target,is_active:true,triggered_at:null,triggered_price_toman:null},{onConflict:"user_id,product_id"}).select("id,target_price_toman,is_active,triggered_at,triggered_price_toman").single();
+      if(error)throw error;
+      setPriceAlert(data as typeof priceAlert);setPriceAlertMessage(data.triggered_at?"قیمت فعلی همین حالا به محدوده هدف رسیده است.":"پیگیری قیمت برای این کالا فعال شد.");
+    }catch(error){setPriceAlertMessage("ثبت پیگیری قیمت ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}
+    finally{setPriceAlertBusy(false);}
+  };
+  const removePriceAlert=async()=>{
+    if(!supabase||!priceAlert||priceAlertBusy)return;setPriceAlertBusy(true);setPriceAlertMessage("");
+    try{const {data:userData,error:userError}=await supabase.auth.getUser();if(userError)throw userError;if(!userData.user)throw new Error("برای ادامه وارد حساب کاربری شو.");
+      const {error}=await supabase.from("user_product_price_alerts").delete().eq("id",priceAlert.id).eq("user_id",userData.user.id);if(error)throw error;setPriceAlert(null);setTargetPrice("");setPriceAlertMessage("پیگیری قیمت حذف شد.");
+    }catch(error){setPriceAlertMessage("حذف پیگیری قیمت ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}
+    finally{setPriceAlertBusy(false);}
+  };
   const selected=media[activeMedia];
   const specifications=product.specifications||[];
   return <div className="modalback" role="presentation" onClick={close}><section className="productmodal productmodal-marketplace" role="dialog" aria-modal="true" aria-label={"جزئیات "+product.name} onClick={event=>event.stopPropagation()}>
@@ -96,6 +132,7 @@ export function ProductModal({ product, live, available, canAdd, close, add }: {
         {reviewsLoading?<small>در حال دریافت نظرات…</small>:reviews.length===0?<p className="product-reviews-empty">هنوز نظری برای این محصول منتشر نشده است. اولین نفری باش که تجربه‌اش را ثبت می‌کند.</p>:<div className="product-review-list">{reviews.map(item=><article key={item.id}><div className="product-review-line"><b>{item.title||"نظر کاربر"}</b><span className="review-stars">{Array.from({length:5},(_,i)=><Star key={i} size={12} fill={i<item.rating?"currentColor":"none"}/>)}</span></div><p>{item.body}</p><small>{new Date(item.created_at).toLocaleDateString("fa-IR")}</small></article>)}</div>}
         {live&&product.dbId&&<form className="product-review-form" onSubmit={submitReview}><b>تجربه‌ات را ثبت کن</b><label>امتیاز شما<div className="review-rating-picker">{[1,2,3,4,5].map(value=><button type="button" key={value} onClick={()=>setRating(value)} aria-label={value+" ستاره"} className={value<=rating?"selected":""}><Star size={21} fill={value<=rating?"currentColor":"none"}/></button>)}</div></label><label>عنوان نظر<input value={reviewTitle} onChange={e=>setReviewTitle(e.target.value)} maxLength={120} placeholder="خلاصه تجربه شما"/></label><label>متن نظر<textarea rows={3} value={reviewBody} onChange={e=>setReviewBody(e.target.value)} minLength={5} maxLength={2000} required placeholder="کیفیت، کاربرد و تجربه استفاده از محصول…"/></label><button className="secondary-action" type="submit" disabled={reviewBusy}>{reviewBusy?"در حال ثبت…":"ارسال نظر برای بررسی"}</button>{reviewMessage&&<small role="status">{reviewMessage}</small>}</form>}
       </section>
+      {live&&product.dbId&&<section className="product-price-alert"><div><b>پیگیری قیمت هدف</b><small>اگر قیمت ثبت‌شده محصول به قیمت هدف برسد، وضعیت هشدار در حساب شما ثبت می‌شود.</small></div>{priceAlert?.triggered_at&&<p className="price-alert-triggered">قیمت به هدف رسید · {toman(Number(priceAlert.triggered_price_toman||0))}</p>}<form onSubmit={savePriceAlert}><label>قیمت هدف (تومان)<input type="number" min="1" step="1" value={targetPrice} onChange={e=>setTargetPrice(e.target.value)} placeholder="مثلاً ۱۵۰۰۰۰۰" required/></label><button className="secondary-action" type="submit" disabled={priceAlertBusy}>{priceAlertBusy?"در حال ذخیره…":priceAlert?"به‌روزرسانی قیمت هدف":"فعال‌کردن پیگیری قیمت"}</button>{priceAlert&&<button type="button" className="price-alert-remove" onClick={()=>void removePriceAlert()} disabled={priceAlertBusy}>حذف پیگیری</button>}</form>{priceAlertMessage&&<small role="status">{priceAlertMessage}</small>}</section>}
       <section className="product-questions"><div className="product-reviews-heading"><h3><MessageCircle size={17}/> پرسش و پاسخ</h3><span>{questions.length.toLocaleString("fa-IR")} پرسش منتشرشده</span></div>
         {questionsLoading?<small>در حال دریافت پرسش‌ها…</small>:questions.length===0?<p className="product-reviews-empty">هنوز پرسشی برای این کالا منتشر نشده است.</p>:<div className="product-question-list">{questions.map(item=><article key={item.id}><div className="product-question-row"><b>پرسش خریدار</b><small>{new Date(item.created_at).toLocaleDateString("fa-IR")}</small></div><p>{item.question}</p>{item.answer&&<div className="product-question-answer"><b><Store size={14}/> پاسخ فروشنده</b><p>{item.answer}</p>{item.answered_at&&<small>{new Date(item.answered_at).toLocaleDateString("fa-IR")}</small>}</div>}</article>)}</div>}
         {live&&product.dbId&&<form className="product-question-form" onSubmit={submitQuestion}><b>سؤالت درباره این محصول چیه؟</b><textarea rows={3} value={questionText} onChange={e=>setQuestionText(e.target.value)} minLength={5} maxLength={1200} required placeholder="درباره جنس، ابعاد، سازگاری، نحوه استفاده یا ارسال بپرس…"/><button className="secondary-action" type="submit" disabled={questionBusy}>{questionBusy?"در حال ثبت…":"ارسال پرسش برای بررسی"}</button>{questionMessage&&<small role="status">{questionMessage}</small>}</form>}

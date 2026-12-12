@@ -101,3 +101,16 @@ test("product Q&A is moderated, publicly readable only after approval, and selle
   assert.match(adminSource, /moderateQuestion/);
   assert.match(adminSource, /admin-marketplace-questions/);
 });
+
+test("customer target-price alerts are owner-scoped and triggered by real product price drops", async () => {
+  const priceMigration = await readFile(new URL("../supabase/migrations/20261212173000_user_product_price_alerts.sql", import.meta.url), "utf8");
+  const modalSource = await readFile(new URL("../src/components/PublicModals.tsx", import.meta.url), "utf8");
+  assert.match(priceMigration, /user_product_price_alerts/);
+  assert.match(priceMigration, /enable row level security/);
+  assert.match(priceMigration, /\(select auth\.uid\(\)\)=user_id/);
+  assert.match(priceMigration, /new\.price_toman<old\.price_toman/);
+  assert.match(priceMigration, /target_price_toman>=new\.price_toman/);
+  assert.match(modalSource, /from\("user_product_price_alerts"\)/);
+  assert.match(modalSource, /savePriceAlert/);
+  assert.match(modalSource, /price-alert-triggered/);
+});
