@@ -132,7 +132,7 @@ export async function listPublishedDestinations() {
 
 export async function listContentPages() {
   const { data, error } = await client().from("content_pages")
-    .select("id,title,slug,summary,content,seo_title,seo_description,status,updated_at").order("updated_at", { ascending: false }).limit(200);
+    .select("id,title,slug,summary,content,seo_title,seo_description,status,updated_at").order("updated_at", { ascending: false }).limit(200).abortSignal(AbortSignal.timeout(12000));
   if (error) throw error;
   return data ?? [];
 }
@@ -182,7 +182,7 @@ export async function deleteContentPage(id: string) {
 
 export async function listMediaAssets() {
   const { data, error } = await client().from("media_assets")
-    .select("id,file_name,public_url,alt_text,caption,size_bytes,created_at").order("created_at", { ascending: false }).limit(200);
+    .select("id,file_name,public_url,alt_text,caption,size_bytes,created_at").order("created_at", { ascending: false }).limit(200).abortSignal(AbortSignal.timeout(12000));
   if (error) throw error;
   return data ?? [];
 }
@@ -237,7 +237,7 @@ export async function updateMediaAsset(id: string, input: { alt_text: string; ca
 
 export async function listCustomers() {
   const { data, error } = await client().from("customers")
-    .select("*").order("created_at", { ascending: false }).limit(500);
+    .select("*").order("created_at", { ascending: false }).limit(500).abortSignal(AbortSignal.timeout(12000));
   if (error) throw error;
   return data ?? [];
 }
@@ -254,7 +254,7 @@ export async function saveCustomer(input: {id?:string;full_name:string;phone?:st
 }
 
 export async function listPurchaseOrders() {
-  const {data,error}=await client().from("purchase_orders").select("*,suppliers(name),purchase_order_items(*,products(name,sku))").order("created_at",{ascending:false}).limit(200);
+  const {data,error}=await client().from("purchase_orders").select("*,suppliers(name),purchase_order_items(*,products(name,sku))").order("created_at",{ascending:false}).limit(200).abortSignal(AbortSignal.timeout(12000));
   if(error)throw error;return data??[];
 }
 
@@ -268,7 +268,7 @@ export type SupplierPurchaseBalance = {
 };
 
 export async function listSupplierPurchaseBalances(): Promise<SupplierPurchaseBalance[]> {
-  const {data,error}=await client().rpc("get_supplier_purchase_balances");
+  const {data,error}=await client().rpc("get_supplier_purchase_balances").abortSignal(AbortSignal.timeout(12000));
   if(error)throw error;
   return (data??[]) as SupplierPurchaseBalance[];
 }
@@ -286,7 +286,7 @@ export type InventoryCostReportRow = {
 };
 
 export async function listInventoryCostReport(): Promise<InventoryCostReportRow[]> {
-  const {data,error}=await client().rpc("get_inventory_cost_report");
+  const {data,error}=await client().rpc("get_inventory_cost_report").abortSignal(AbortSignal.timeout(12000));
   if(error)throw error;
   return (data??[]) as InventoryCostReportRow[];
 }
@@ -314,7 +314,7 @@ export async function receivePurchaseOrder(orderId:string,items:Array<{purchase_
 }
 
 export async function listFinancialAccounts() {
-  const {data,error}=await client().from("financial_accounts").select("*").order("created_at",{ascending:true});
+  const {data,error}=await client().from("financial_accounts").select("*").order("created_at",{ascending:true}).abortSignal(AbortSignal.timeout(12000));
   if(error)throw error;return data??[];
 }
 export async function saveFinancialAccount(input:{name:string;account_type:"cash"|"bank"|"wallet"|"other";opening_balance:number;currency?:string;is_active?:boolean}) {
@@ -322,7 +322,7 @@ export async function saveFinancialAccount(input:{name:string;account_type:"cash
   if(error)throw error;return data;
 }
 export async function listFinancialTransactions() {
-  const {data,error}=await client().from("financial_transactions").select("*,financial_accounts(name)").order("occurred_at",{ascending:false}).limit(300);
+  const {data,error}=await client().from("financial_transactions").select("*,financial_accounts(name)").order("occurred_at",{ascending:false}).limit(300).abortSignal(AbortSignal.timeout(12000));
   if(error)throw error;return data??[];
 }
 export async function createFinancialTransaction(input:{account_id:string;direction:"in"|"out";amount_toman:number;category:string;description?:string}) {
@@ -331,7 +331,7 @@ export async function createFinancialTransaction(input:{account_id:string;direct
   if(error)throw error;return data;
 }
 export async function listExpenses() {
-  const {data,error}=await client().from("expenses").select("*").order("expense_date",{ascending:false}).limit(300);
+  const {data,error}=await client().from("expenses").select("*").order("expense_date",{ascending:false}).limit(300).abortSignal(AbortSignal.timeout(12000));
   if(error)throw error;return data??[];
 }
 export async function recordOrderPayment(orderId:string,accountId:string) {
@@ -345,7 +345,7 @@ export async function recordExpense(input:{account_id:string;title:string;catego
 
 export async function listSuppliers() {
   const { data, error } = await client().from("suppliers")
-    .select("id,name,phone,email,website,address,verification_status,notes").order("name").limit(300);
+    .select("id,name,phone,email,website,address,verification_status,notes").order("name").limit(300).abortSignal(AbortSignal.timeout(12000));
   if (error) throw error;
   return data ?? [];
 }
@@ -371,7 +371,7 @@ export async function saveSupplier(input: SupplierInput) {
 
 export async function listOrders() {
   const { data, error } = await client().from("orders")
-    .select("*,order_items(*)").order("created_at", { ascending: false }).limit(200);
+    .select("*,order_items(*)").order("created_at", { ascending: false }).limit(200).abortSignal(AbortSignal.timeout(12000));
   if (error) throw error;
   return data ?? [];
 }
@@ -434,7 +434,7 @@ export async function createInventoryMovement(input: {
 }
 
 export async function getInventoryReorderReport() {
-  const { data, error } = await client().rpc("get_inventory_reorder_report");
+  const { data, error } = await client().rpc("get_inventory_reorder_report").abortSignal(AbortSignal.timeout(12000));
   if (error) throw error;
   return data ?? [];
 }
@@ -455,7 +455,7 @@ export async function getExpenseMonthlySummary() {
 export async function listInventoryMovements() {
   const { data, error } = await client().from("inventory_movements")
     .select("id,product_id,movement_type,quantity_delta,reference_type,reference_id,note,created_at,products(name,sku)")
-    .order("created_at", { ascending: false }).limit(200);
+    .order("created_at", { ascending: false }).limit(200).abortSignal(AbortSignal.timeout(12000));
   if (error) throw error;
   return data ?? [];
 }
@@ -463,7 +463,7 @@ export async function listInventoryMovements() {
 export async function listInventoryProducts() {
   const { data, error } = await client().from("products")
     .select("id,sku,name,stock_quantity,low_stock_threshold,status")
-    .eq("is_demo", false).neq("status", "archived").order("name").limit(500);
+    .eq("is_demo", false).neq("status", "archived").order("name").limit(500).abortSignal(AbortSignal.timeout(12000));
   if (error) throw error;
   return data ?? [];
 }
