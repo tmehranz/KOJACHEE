@@ -104,7 +104,7 @@ export function StorePage(props: {
         </div>
       </div>
     </section>
-    <div className="store-results-bar"><p className="result-count">{filteredProducts.length} محصول{productCategory !== "همه" ? " در «" + productCategory + "»" : ""}{publicProductsLive ? " از کاتالوگ کجاچی" : " در پیش‌نمایش"}</p>{(productQuery || productCategory !== "همه" || storeInStockOnly || sortProducts !== "recommended") && <button type="button" className="store-clear-filters" onClick={clearFilters}>پاک‌کردن فیلترها <X size={13}/></button>}</div>
+    <div className="store-results-bar"><p className="result-count">{filteredProducts.length} محصول{productCategory !== "همه" ? " در «" + productCategory + "»" : ""}{publicProductsLive ? " منتشرشده کجاچی" : " در پیش‌نمایش"}</p>{(productQuery || productCategory !== "همه" || storeInStockOnly || sortProducts !== "recommended") && <button type="button" className="store-clear-filters" onClick={clearFilters}>پاک‌کردن فیلترها <X size={13}/></button>}</div>
     <div className="productgrid">{filteredProducts.map(product => {
       const stock = Math.max(0, product.stockQuantity ?? 0);
       const quantity = cart[product.id] || 0;
