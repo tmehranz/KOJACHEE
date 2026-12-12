@@ -57,3 +57,15 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Verify published site and production assets
+        env:
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 10 --retry-delay 5 --retry-all-errors "$SITE_URL" -o /tmp/kojachee-index.html
+          grep -q '<title>کجاچی' /tmp/kojachee-index.html
+          ASSET_PATH="$(grep -oE '(src|href)="[^"]*/assets/[^"]+\.(js|css)"' /tmp/kojachee-index.html | head -n 1 | sed -E 's/^[^"]+="([^"]+)"$/\1/')"
+          test -n "$ASSET_PATH"
+          ASSET_URL="$(python -c 'from urllib.parse import urljoin; import sys; print(urljoin(sys.argv[1], sys.argv[2]))' "$SITE_URL" "$ASSET_PATH")"
+          curl --fail --silent --show-error --location --retry 5 --retry-delay 3 --retry-all-errors "$ASSET_URL" -o /dev/null
+          echo "Published KOJACHEE page and production asset are reachable."
