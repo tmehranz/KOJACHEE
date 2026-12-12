@@ -44,7 +44,7 @@ export default function AdminAuthGate({ children }: Props) {
       setSession(nextSession);
       // Token refreshes keep the same user and must not send an already-authorized
       // administrator back to "checking-role" without retriggering the role effect.
-      if (identityChanged || event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "PASSWORD_RECOVERY" || (event === "INITIAL_SESSION" && !sessionResolved)) {
+      if (identityChanged || event === "SIGNED_OUT" || (event === "INITIAL_SESSION" && !sessionResolved)) {
         setState(nextSession ? "checking-role" : "signed-out");
         setMessage("");
       }
