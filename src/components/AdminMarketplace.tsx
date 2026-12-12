@@ -25,7 +25,7 @@ export default function AdminMarketplace(){
     supabase.from("product_reviews").select("id,product_id,rating,title,body,status,created_at,products(name)").eq("status","pending").order("created_at",{ascending:false})
    ]);
    if(s.error||p.error||r.error)throw s.error||p.error||r.error;
-   setSellers((s.data||[]) as Seller[]);setPendingProducts((p.data||[]) as PendingProduct[]);setReviews((r.data||[]) as Review[]);setNotice("");
+   setSellers((s.data||[]) as Seller[]);setPendingProducts((p.data||[]) as unknown as PendingProduct[]);setReviews((r.data||[]) as unknown as Review[]);setNotice("");
   }catch(error){setNotice("دریافت اطلاعات بازارگاه ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}
   finally{setLoading(false);}
  },[]);
