@@ -72,7 +72,7 @@ export default function AdminMarketplace(){
    const user=(await supabase.auth.getUser()).data.user;if(!user)throw new Error("نشست مدیر معتبر نیست.");
    const category=await supabase.from("categories").upsert({name:product.category.trim(),slug:slugFor(product.category.trim())},{onConflict:"slug"}).select("id").single();if(category.error)throw category.error;
    const inserted=await supabase.from("products").insert({
-    name:product.name.trim(),slug:slugFor(product.name.trim()),description:product.description.trim()||null,price_toman:price,
+    name:product.name.trim(),slug:slugFor(product.name.trim())+"-"+Math.random().toString(36).slice(2,6),description:product.description.trim()||null,price_toman:price,
     compare_at_price_toman:compare,stock_quantity:stock,brand:product.brand.trim()||"کجاچی",sku:product.sku.trim()||null,
     shipping_fee_toman:shipping,shipping_additional_unit_toman:additional,category_id:category.data.id,
     status:product.status,review_status:"approved",seller_store_id:null,is_demo:false,published_at:product.status==="published"?new Date().toISOString():null
