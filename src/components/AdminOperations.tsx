@@ -107,43 +107,65 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  useEffect(()=>{const onPopState=()=>{const requested=new URLSearchParams(window.location.search).get("adminTab");const allowed=["overview","suppliers","customers","pages","media","orders","inventory","purchasing","finance","reports","settings"];if(requested&&allowed.includes(requested))setTab(requested as typeof tab);};window.addEventListener("popstate",onPopState);return()=>window.removeEventListener("popstate",onPopState);},[]);
  const load=useCallback(async()=>{
   setLoading(true);
-  const results=await Promise.allSettled([
-   listSuppliers(),listCustomers(),listContentPages(),listMediaAssets(),listOrders(),
-   listInventoryProducts(),getInventoryReorderReport(),listInventoryMovements(),listFinancialAccounts(),
-   listFinancialTransactions(),listExpenses(),listPurchaseOrders(),listSupplierPurchaseBalances(),listInventoryCostReport()
-  ]);
-  const [s,c,p,m,o,ip,rr,im,fa,ft,ex,po,spb,icr]=results;
-  const suppliersData=s.status==="fulfilled"?s.value as Supplier[]:[];
-  const customersData=c.status==="fulfilled"?c.value as Customer[]:[];
-  const pagesData=p.status==="fulfilled"?p.value as Page[]:[];
-  const mediaData=m.status==="fulfilled"?m.value as Media[]:[];
-  const ordersData=o.status==="fulfilled"?o.value as Order[]:[];
-  const inventoryData=ip.status==="fulfilled"?ip.value as InventoryProduct[]:[];
-  const reorderData=rr.status==="fulfilled"?rr.value as ReorderRow[]:[];
-  const movementData=im.status==="fulfilled"?im.value as InventoryMovement[]:[];
-  const accountsData=fa.status==="fulfilled"?fa.value as FinanceAccount[]:[];
-  const transactionsData=ft.status==="fulfilled"?ft.value as FinanceTransaction[]:[];
-  const expensesData=ex.status==="fulfilled"?ex.value as Expense[]:[];
-  const purchasesData=po.status==="fulfilled"?po.value as PurchaseOrder[]:[];
-  const supplierBalancesData=spb.status==="fulfilled"?spb.value as SupplierPurchaseBalance[]:[];
-  const inventoryCostData=icr.status==="fulfilled"?icr.value as InventoryCostRow[]:[];
-  setSuppliers(suppliersData);setCustomers(customersData);setPages(pagesData);setMedia(mediaData);
-  setOrders(ordersData);setOrderStatus(Object.fromEntries(ordersData.map(order=>[order.id,order.status])));setOrderShippingDraft(Object.fromEntries(ordersData.map(order=>[order.id,String(order.shipping_toman)])));
-  setInventoryProducts(inventoryData);setReorderRows(reorderData);setInventoryMovements(movementData);
-  setInventoryForm(v=>({...v,product_id:v.product_id||(inventoryData[0]?.id??"")}));
-  setFinancialAccounts(accountsData);setFinancialTransactions(transactionsData);setExpenses(expensesData);setPurchaseOrders(purchasesData);setSupplierPurchaseBalances(supplierBalancesData);setInventoryCostRows(inventoryCostData);
-  setPurchaseDraft(v=>({...v,supplier_id:v.supplier_id||(suppliersData[0]?.id??"")}));
-  setPurchaseLines(v=>v.map(line=>({...line,product_id:line.product_id||(inventoryData[0]?.id??"")})));
-  setPaymentAccountId(v=>v||(accountsData.find(a=>a.is_active)?.id??""));
-  setAccountDraft(v=>({...v,account_type:v.account_type||"bank"}));
-  setTransactionDraft(v=>({...v,account_id:v.account_id||(accountsData[0]?.id??"")}));
-  setExpenseDraft(v=>({...v,account_id:v.account_id||(accountsData[0]?.id??"")}));
-  const sectionNames=["تأمین‌کنندگان","مشتریان","صفحات محتوا","کتابخانه رسانه","سفارش‌ها","انبار","گزارش سفارش مجدد","دفتر گردش انبار","حساب‌های مالی","تراکنش‌های مالی","هزینه‌ها","خرید و تأمین","مانده بدهی تأمین‌کنندگان","گزارش بهای خرید و ارزش تقریبی انبار"];
-  const failedSections=results.map((result,index)=>result.status==="rejected"?sectionNames[index]:"").filter(Boolean);
-  setLoadFailures(failedSections);
-  setNotice(failedSections.length?("بارگذاری "+failedSections.length+" بخش از اطلاعات ناموفق بود؛ بخش‌های سالم همچنان در دسترس‌اند. بخش‌های ناموفق: "+failedSections.join("، ")+". داده خالی به معنی نبود رکورد نیست؛ اتصال و مجوزها را بررسی و دوباره بارگذاری کن."):"");
+  const requests:Array<{key:string;label:string;run:()=>Promise<unknown>} >=[];
+  const add=(key:string,label:string,run:()=>Promise<unknown>)=>requests.push({key,label,run});
+  // Fetch only the active workspace. Large operational tables are never downloaded just to open the admin panel.
+  if(tab==="overview"){
+   add("orders","سفارش‌ها",listOrders);
+   add("reorder","گزارش سفارش مجدد",getInventoryReorderReport);
+  }else if(tab==="reports"){
+   add("orders","سفارش‌ها",listOrders);
+   add("transactions","تراکنش‌های مالی",listFinancialTransactions);
+   add("expenses","هزینه‌ها",listExpenses);
+   add("inventoryCost","گزارش بهای خرید و ارزش تقریبی انبار",listInventoryCostReport);
+  }else if(tab==="suppliers")add("suppliers","تأمین‌کنندگان",listSuppliers);
+  else if(tab==="customers")add("customers","مشتریان",listCustomers);
+  else if(tab==="pages")add("pages","صفحات محتوا",listContentPages);
+  else if(tab==="media")add("media","کتابخانه رسانه",listMediaAssets);
+  else if(tab==="orders")add("orders","سفارش‌ها",listOrders);
+  else if(tab==="inventory"){
+   add("inventory","کالاهای انبار",listInventoryProducts);
+   add("reorder","گزارش سفارش مجدد",getInventoryReorderReport);
+   add("movements","دفتر گردش انبار",listInventoryMovements);
+  }else if(tab==="purchasing"){
+   add("suppliers","تأمین‌کنندگان",listSuppliers);
+   add("inventory","کالاهای انبار",listInventoryProducts);
+   add("purchaseOrders","سفارش‌های خرید",listPurchaseOrders);
+   add("supplierBalances","مانده بدهی تأمین‌کنندگان",listSupplierPurchaseBalances);
+   add("accounts","حساب‌های مالی",listFinancialAccounts);
+  }else if(tab==="finance"){
+   add("accounts","حساب‌های مالی",listFinancialAccounts);
+   add("transactions","تراکنش‌های مالی",listFinancialTransactions);
+   add("expenses","هزینه‌ها",listExpenses);
+   add("supplierBalances","مانده بدهی تأمین‌کنندگان",listSupplierPurchaseBalances);
+  }
+  if(!requests.length){setLoadFailures([]);setLoading(false);return;}
+  const results=await Promise.allSettled(requests.map(item=>item.run()));
+  const values:Record<string,unknown>={};
+  const failed:string[]=[];
+  results.forEach((result,index)=>{
+   const item=requests[index];
+   if(result.status==="fulfilled")values[item.key]=result.value;
+   else failed.push(item.label);
+  });
+  if("suppliers" in values){const data=values.suppliers as Supplier[];setSuppliers(data);setPurchaseDraft(v=>({...v,supplier_id:v.supplier_id||(data[0]?.id??"")}));}
+  if("customers" in values)setCustomers(values.customers as Customer[]);
+  if("pages" in values)setPages(values.pages as Page[]);
+  if("media" in values)setMedia(values.media as Media[]);
+  if("orders" in values){const data=values.orders as Order[];setOrders(data);setOrderStatus(Object.fromEntries(data.map(order=>[order.id,order.status])));setOrderShippingDraft(Object.fromEntries(data.map(order=>[order.id,String(order.shipping_toman)])));}
+  if("inventory" in values){const data=values.inventory as InventoryProduct[];setInventoryProducts(data);setInventoryForm(v=>({...v,product_id:v.product_id||(data[0]?.id??"")}));setPurchaseLines(v=>v.map(line=>({...line,product_id:line.product_id||(data[0]?.id??"")})));}
+  if("reorder" in values)setReorderRows(values.reorder as ReorderRow[]);
+  if("movements" in values)setInventoryMovements(values.movements as InventoryMovement[]);
+  if("accounts" in values){const data=values.accounts as FinanceAccount[];setFinancialAccounts(data);setPaymentAccountId(v=>v||(data.find(a=>a.is_active)?.id??""));setTransactionDraft(v=>({...v,account_id:v.account_id||(data[0]?.id??"")}));setExpenseDraft(v=>({...v,account_id:v.account_id||(data[0]?.id??"")}));}
+  if("transactions" in values)setFinancialTransactions(values.transactions as FinanceTransaction[]);
+  if("expenses" in values)setExpenses(values.expenses as Expense[]);
+  if("purchaseOrders" in values)setPurchaseOrders(values.purchaseOrders as PurchaseOrder[]);
+  if("supplierBalances" in values)setSupplierPurchaseBalances(values.supplierBalances as SupplierPurchaseBalance[]);
+  if("inventoryCost" in values)setInventoryCostRows(values.inventoryCost as InventoryCostRow[]);
+  setLoadFailures(failed);
+  setNotice(failed.length?("بارگذاری "+failed.length+" بخش ناموفق بود؛ داده خالی به معنی نبود رکورد نیست. بخش‌های ناموفق: "+failed.join("، ")+". اتصال و مجوزها را بررسی و دوباره بارگذاری کن."):"");
   setLoading(false);
- },[]);
+ },[tab]);
  useEffect(()=>{void load();},[load]);
  useEffect(()=>{setSettingsDraft(settings);},[settings]);
  const reorderHomeSection=(from:HomeSectionKey,to:HomeSectionKey)=>{const items=[...settingsDraft.homeSectionOrder];const source=items.indexOf(from),target=items.indexOf(to);if(source<0||target<0||source===target)return;const [moved]=items.splice(source,1);items.splice(target,0,moved);updateSetting("homeSectionOrder",items);};
