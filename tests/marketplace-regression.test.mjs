@@ -145,6 +145,8 @@ test("customer returns are authenticated, order-owner scoped, and progress throu
   assert.match(returnsPatch, /v_item\.seller_store_id is not null/);
   assert.match(customer, /request_order_item_return/);
   assert.match(customer, /درخواست مرجوعی/);
+  assert.match(customer, /کد رهگیری مرسوله/);
+  assert.match(customer, /paymentLabels/);
   assert.match(owner, /admin_update_return_request/);
   assert.match(owner, /admin-return-panel/);
   assert.match(owner, /updateReturn\(item,"approved"\)/);
