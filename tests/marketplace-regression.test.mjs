@@ -114,3 +114,20 @@ test("customer target-price alerts are owner-scoped and triggered by real produc
   assert.match(modalSource, /savePriceAlert/);
   assert.match(modalSource, /price-alert-triggered/);
 });
+
+test("seller commissions are immutable per-order-item, eligibility-gated, and visible to owners and admins", async () => {
+  const settlementMigration = await readFile(new URL("../supabase/migrations/20261212190000_seller_commission_and_settlement_ledger.sql", import.meta.url), "utf8");
+  assert.match(settlementMigration, /order_item_id uuid not null unique/);
+  assert.match(settlementMigration, /oi\.seller_status='delivered'/);
+  assert.match(settlementMigration, /o\.status='delivered'/);
+  assert.match(settlementMigration, /o\.payment_status='paid'/);
+  assert.match(settlementMigration, /snapshot_order_item_seller/);
+  assert.match(settlementMigration, /public\.can_manage_orders\(\)/);
+  assert.match(settlementMigration, /revoke all on function public\.admin_create_seller_settlement/);
+  assert.match(owner, /admin_create_seller_settlement/);
+  assert.match(owner, /admin_mark_seller_settlement_paid/);
+  assert.match(owner, /admin_set_marketplace_commission/);
+  assert.match(owner, /settlements\.map/);
+  assert.match(seller, /seller_settlement_batches/);
+  assert.match(seller, /تسویه‌حساب‌های من/);
+});
