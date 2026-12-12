@@ -5649,3 +5649,24 @@ body:before{opacity:.07!important;background-image:radial-gradient(rgba(138,112,
 .admin-settlement-panel input{width:90px;min-height:38px;padding:8px;border:1px solid #ddcfb3;border-radius:9px;background:#fffaf0;color:#293d30;font:inherit}
 
 .admin-coupon-panel{grid-column:1/-1}
+
+
+/* Marketplace operations dashboard */
+.admin-marketplace-dashboard{display:grid;gap:12px;padding:14px;border:1px solid #d8c49c;border-radius:15px;background:linear-gradient(145deg,#fffdf8,#f4eddf);box-shadow:0 8px 24px rgba(67,52,29,.06)}
+.admin-marketplace-dashboard-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.admin-marketplace-dashboard-title>div{display:grid;gap:4px}
+.admin-marketplace-dashboard-title b{color:#304735;font-size:13px}
+.admin-marketplace-dashboard-title small{color:#82745d;font-size:9px}
+.admin-marketplace-dashboard-title>span{padding:7px 10px;border-radius:30px;background:#e9e4d7;color:#6e644e;font-size:9px;font-weight:800;white-space:nowrap}
+.admin-marketplace-dashboard-title>span.has-work{background:#f8e9d8;color:#925d2d}
+.admin-marketplace-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.admin-marketplace-kpis a{display:grid;gap:5px;min-width:0;padding:12px;border:1px solid #e7dcc6;border-radius:11px;background:#fffefa;text-decoration:none;transition:transform .18s,border-color .18s}
+.admin-marketplace-kpis a:hover{transform:translateY(-2px);border-color:#bda574}
+.admin-marketplace-kpis b{color:#385640;font-size:21px;line-height:1.2}
+.admin-marketplace-kpis small{color:#82765f;font-size:9px}
+.admin-marketplace-shortcuts{display:flex;flex-wrap:wrap;gap:7px}
+.admin-marketplace-shortcuts a{padding:7px 10px;border:1px solid #d9c9a9;border-radius:30px;background:#f8f2e5;color:#5a513f;text-decoration:none;font-size:9px;font-weight:800}
+.admin-marketplace-shortcuts a:hover{background:#eae0ca;color:#304735}
+.admin-marketplace-onboarding{margin:0;padding:10px 12px;border-right:3px solid #b99352;border-radius:8px;background:#f7f0e2;color:#756348;font-size:10px;line-height:1.9}
+.admin-marketplace [id^="marketplace-"]{scroll-margin-top:100px}
+@media(max-width:700px){.admin-marketplace-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-marketplace-dashboard-title{align-items:flex-start;flex-direction:column}.admin-marketplace-dashboard-title>span{white-space:normal}}
