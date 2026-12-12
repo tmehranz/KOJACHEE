@@ -66,3 +66,19 @@ test("public catalog exposes approved seller directory and individual storefront
   assert.match(await readFile(new URL("../src/App.tsx", import.meta.url), "utf8"), /description:row\.seller_stores\.description/);
   assert.match(await readFile(new URL("../src/lib/adminData.ts", import.meta.url), "utf8"), /seller_stores\(store_name,brand_name,logo_url,slug,description\)/);
 });
+
+test("product favorites persist locally and synchronize to the authenticated account", async () => {
+  const publicPages = await readFile(new URL("../src/components/PublicCatalogPages.tsx", import.meta.url), "utf8");
+  const favoritesMigration = await readFile(new URL("../supabase/migrations/20261212163000_user_product_favorites_cloud_sync.sql", import.meta.url), "utf8");
+  assert.match(app, /favoriteProductIds/);
+  assert.match(app, /toggleFavoriteProduct/);
+  assert.match(app, /from\("user_product_favorites"\)/);
+  assert.match(app, /product_id: product\.dbId/);
+  assert.match(publicPages, /product-favorite-btn/);
+  assert.match(publicPages, /علاقه‌مندی‌ها/);
+  assert.match(favoritesMigration, /references auth\.users\(id\) on delete cascade/);
+  assert.match(favoritesMigration, /references public\.products\(id\) on delete cascade/);
+  assert.match(favoritesMigration, /enable row level security/);
+  assert.match(favoritesMigration, /\(select auth\.uid\(\)\) = user_id/);
+  assert.match(favoritesMigration, /revoke all on public\.user_product_favorites from anon, public/);
+});
