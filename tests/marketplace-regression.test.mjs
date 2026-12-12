@@ -131,3 +131,22 @@ test("seller commissions are immutable per-order-item, eligibility-gated, and vi
   assert.match(seller, /seller_settlement_batches/);
   assert.match(seller, /تسویه‌حساب‌های من/);
 });
+
+test("customer returns are authenticated, order-owner scoped, and progress through seller and admin states", async () => {
+  const returnsMigration = await readFile(new URL("../supabase/migrations/20261212193000_customer_returns_and_seller_complaints.sql", import.meta.url), "utf8");
+  const returnsPatch = await readFile(new URL("../supabase/migrations/20261212194000_allow_returns_for_platform_owned_products.sql", import.meta.url), "utf8");
+  const customer = await readFile(new URL("../src/components/CustomerAccountModal.tsx", import.meta.url), "utf8");
+  assert.match(returnsMigration, /order_item_id uuid not null unique/);
+  assert.match(returnsMigration, /v_order\.user_id is distinct from auth\.uid\(\)/);
+  assert.match(returnsMigration, /v_order\.status<>'delivered'/);
+  assert.match(returnsMigration, /p_status not in \('approved','rejected','received'\)/);
+  assert.match(returnsMigration, /v_request\.status<>'received'/);
+  assert.match(returnsMigration, /revoke all on function public\.request_order_item_return/);
+  assert.match(returnsPatch, /v_item\.seller_store_id is not null/);
+  assert.match(customer, /request_order_item_return/);
+  assert.match(customer, /درخواست مرجوعی/);
+  assert.match(owner, /admin_update_return_request/);
+  assert.match(owner, /admin-return-panel/);
+  assert.match(seller, /seller_update_return_request/);
+  assert.match(seller, /vendor-returns/);
+});
