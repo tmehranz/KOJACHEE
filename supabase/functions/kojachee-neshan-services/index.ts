@@ -184,7 +184,7 @@ Deno.serve(async (req: Request) => {
       const routingType = requestBody.routingType === "ArriveAt" ? "ArriveAt" : "DepartAt";
       const dateTime = String(requestBody.dateTime || "");
       const parsedTime = new Date(dateTime);
-      if (!start || !end || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/.test(dateTime) || !Number.isFinite(parsedTime.getTime()) || parsedTime.getTime() < Date.now() - 60000 || parsedTime.getTime() > Date.now() + 7 * 86400000) {
+      if (!start || !end || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(dateTime) || !Number.isFinite(parsedTime.getTime()) || parsedTime.getTime() < Date.now() - 60000 || parsedTime.getTime() > Date.now() + 7 * 86400000) {
         return json({ error: "Invalid route coordinates or schedule. Predictive routing accepts the current time through seven days ahead." }, 400, origin);
       }
       neshanUrl = new URL("https://api.neshan.org/v1/direction/historical");
