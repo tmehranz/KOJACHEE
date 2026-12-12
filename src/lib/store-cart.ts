@@ -15,9 +15,8 @@ function safeQuantity(value: unknown): number {
 
 /** Keep only products in the latest published catalog and clamp to sellable stock. */
 export function normalizeStoreCart(cart: unknown, products: readonly StoreCartProduct[]): StoreCart {
-  const source = cart && typeof cart === "object" && !Array.isArray(cart)
-    ? cart as Record<string, unknown>
-    : {};
+  const validCartObject = Boolean(cart && typeof cart === "object" && !Array.isArray(cart));
+  const source = validCartObject ? cart as Record<string, unknown> : {};
   const next: StoreCart = {};
   for (const product of products) {
     if (!Number.isSafeInteger(product.id)) continue;
@@ -28,7 +27,7 @@ export function normalizeStoreCart(cart: unknown, products: readonly StoreCartPr
   }
   const oldKeys = Object.keys(source);
   const nextKeys = Object.keys(next);
-  if (oldKeys.length === nextKeys.length && nextKeys.every(key => source[key] === next[Number(key)])) {
+  if (validCartObject && oldKeys.length === nextKeys.length && nextKeys.every(key => source[key] === next[Number(key)])) {
     return cart as StoreCart;
   }
   return next;
