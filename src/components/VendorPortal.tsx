@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { ArrowRight, BadgeCheck, Camera, CheckCircle2, CircleAlert, Film, ImagePlus, LogIn, LogOut, PackagePlus, Pencil, Save, ShieldCheck, Store, Trash2, Video, X } from "lucide-react";
+import { ArrowRight, BadgeCheck, Camera, CheckCircle2, CircleAlert, Film, ImagePlus, LogIn, LogOut, PackagePlus, Pencil, Save, ShieldCheck, Store, Trash2, Video, X, MessageCircle } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { toman } from "../data";
 
@@ -10,6 +10,7 @@ type MediaRow = { id:string; media_type:"image"|"video"; media_url:string; stora
 type SpecRow = { id:string; label:string; value:string; sort_order:number };
 type SellerOrder = {order_item_id:string;order_id:string;order_number:number;order_created_at:string;order_status:string;payment_status:string;payment_method:string|null;recipient_name:string;recipient_phone:string;shipping_address:string;shipping_city:string;shipping_province:string;customer_note:string|null;product_id:string|null;product_name:string;sku:string|null;quantity:number;unit_price_toman:number;line_total_toman:number;shipping_toman:number;seller_status:string;tracking_number:string|null;seller_note:string|null;seller_updated_at:string|null};
 type SellerSummary = {products_total:number;products_published:number;products_pending:number;products_low_stock:number;orders_total_30d:number;orders_open:number;units_sold_30d:number;gross_sales_30d_toman:number};
+type SellerQuestion = {id:string;product_id:string;question:string;answer:string|null;created_at:string;products?:{name:string;seller_store_id:string}|null};
 const sellerOrderStatus:Record<string,string>={pending:"جدید",accepted:"تأییدشده",preparing:"در حال آماده‌سازی",shipped:"ارسال‌شده",delivered:"تحویل‌شده",rejected:"ردشده"};
 const money = (value:string) => Number(value.trim());
 const slugFor = (value:string) => {
@@ -78,7 +79,7 @@ export default function VendorPortal({close}:{close:()=>void}) {
         if(summaryResult.error)throw summaryResult.error;
         setSellerOrders((ordersResult.data||[]) as SellerOrder[]);
         setSellerSummary((summaryResult.data||{}) as SellerSummary);
-      }else {setProducts([]);setSellerOrders([]);setSellerSummary(null);}
+      }else {setProducts([]);setSellerOrders([]);setSellerSummary(null);setSellerQuestions([]);}
     }catch(error){setMessage("دریافت اطلاعات فروشگاه ناموفق بود: "+errorText(error));}
     finally{setStoreLoading(false);}
   },[session?.user.id]);
