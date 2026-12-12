@@ -1,10 +1,10 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
-import { ArrowLeft, Heart, MapPin, Minus, Mountain, PackageCheck, Plus, Scale, Search, ShieldCheck, SlidersHorizontal, Sparkles, Tent, Truck, X } from "lucide-react";
+import { ArrowLeft, Heart, MapPin, Minus, Mountain, PackageCheck, Plus, Scale, Search, ShieldCheck, SlidersHorizontal, Sparkles, Store, Tent, Truck, X } from "lucide-react";
 import { updateStoreCartQuantity } from "../lib/store-cart";
 import { destinations, products, toman } from "../data";
 
 type Destination = typeof destinations[number];
-type Product = typeof products[number];
+type Product = Omit<typeof products[number], "seller"> & { seller?: { storeName:string; brandName:string; logoUrl?:string|null; slug:string; description?:string } | null };
 type CartState = Record<number, number>;
 
 function PageTitle({ eyebrow, title, desc }: { eyebrow: string; title: string; desc: string }) {
@@ -69,7 +69,11 @@ export function StorePage(props: {
     cart, setCart, setSelectedProduct, setToast, count, total, openCart
   } = props;
   const [compareIds, setCompareIds] = useState<number[]>([]);
-  const comparisonProducts = publicProducts.filter(product => compareIds.includes(product.id));
+  const [selectedStoreSlug, setSelectedStoreSlug] = useState<string | null>(null);
+  const stores = Array.from(new Map(publicProducts.filter(product => product.seller?.slug).map(product => [product.seller!.slug, product.seller!])).entries()).map(([slug, store]) => ({ ...store, productCount: publicProducts.filter(product => product.seller?.slug === slug).length }));
+  const selectedStore = stores.find(store => store.slug === selectedStoreSlug) || null;
+  const visibleProducts = selectedStoreSlug ? filteredProducts.filter(product => product.seller?.slug === selectedStoreSlug) : filteredProducts;
+  const comparisonProducts = visibleProducts.filter(product => compareIds.includes(product.id));
   const specificationLabels = Array.from(new Set(comparisonProducts.flatMap(product => (product.specifications ?? []).map(spec => spec.label)))).sort((a, b) => a.localeCompare(b, "fa"));
   const toggleComparison = (product: Product) => {
     if (compareIds.includes(product.id)) {
@@ -129,8 +133,20 @@ export function StorePage(props: {
         </div>
       </div>
     </section>
-    <div className="store-results-bar"><p className="result-count">{filteredProducts.length} محصول{productCategory !== "همه" ? " در «" + productCategory + "»" : ""}{publicProductsLive ? " منتشرشده کجاچی" : " در پیش‌نمایش"}</p>{(productQuery || productCategory !== "همه" || storeInStockOnly || sortProducts !== "recommended") && <button type="button" className="store-clear-filters" onClick={clearFilters}>پاک‌کردن فیلترها <X size={13}/></button>}</div>
-    <div className="productgrid">{filteredProducts.map(product => {
+    {stores.length > 0 && <section className="seller-directory" aria-label="فروشگاه‌های فروشندگان">
+      <div className="seller-directory-heading"><div><span className="eyebrow">بازارگاه کجاچی</span><h3>فروشگاه‌های همکار</h3></div><span>{stores.length.toLocaleString("fa-IR")} فروشگاه</span></div>
+      <div className="seller-directory-list">
+        <button type="button" className={"seller-directory-chip " + (!selectedStoreSlug ? "active" : "")} onClick={() => setSelectedStoreSlug(null)}>همه فروشگاه‌ها</button>
+        {stores.map(store => <button type="button" key={store.slug} className={"seller-directory-chip " + (selectedStoreSlug === store.slug ? "active" : "")} onClick={() => setSelectedStoreSlug(store.slug)}>{store.logoUrl ? <img src={store.logoUrl} alt="" loading="lazy"/> : <span className="seller-directory-avatar">{store.brandName.slice(0,1)}</span>}<span>{store.storeName}</span><small>{store.productCount.toLocaleString("fa-IR")} کالا</small></button>)}
+      </div>
+    </section>}
+    {selectedStore && <section className="seller-storefront" aria-label={"فروشگاه " + selectedStore.storeName}>
+      <div className="seller-storefront-brand">{selectedStore.logoUrl ? <img src={selectedStore.logoUrl} alt={"لوگوی " + selectedStore.storeName}/> : <span>{selectedStore.brandName.slice(0,1)}</span>}</div>
+      <div className="seller-storefront-copy"><span className="eyebrow">فروشگاه همکار کجاچی</span><h2>{selectedStore.storeName}</h2><p>{selectedStore.brandName} · {selectedStore.productCount.toLocaleString("fa-IR")} محصول منتشرشده</p>{selectedStore.description && <p className="seller-storefront-description">{selectedStore.description}</p>}<small><ShieldCheck size={14}/> فروشگاه تأییدشده توسط کجاچی</small></div>
+      <button type="button" className="seller-storefront-close" onClick={() => setSelectedStoreSlug(null)}><X size={15}/> مشاهده همه فروشگاه‌ها</button>
+    </section>}
+    <div className="store-results-bar"><p className="result-count">{visibleProducts.length} محصول{selectedStore ? " از فروشگاه «" + selectedStore.storeName + "»" : productCategory !== "همه" ? " در «" + productCategory + "»" : ""}{publicProductsLive ? " منتشرشده کجاچی" : " در پیش‌نمایش"}</p>{(productQuery || productCategory !== "همه" || storeInStockOnly || sortProducts !== "recommended") && <button type="button" className="store-clear-filters" onClick={clearFilters}>پاک‌کردن فیلترها <X size={13}/></button>}</div>
+    <div className="productgrid">{visibleProducts.map(product => {
       const stock = Math.max(0, product.stockQuantity ?? 0);
       const quantity = cart[product.id] || 0;
       const maximum = Math.min(stock, 20);
@@ -150,6 +166,7 @@ export function StorePage(props: {
         <div className="productbody">
           <div className="product-card-meta"><small>{product.category}</small>{publicProductsLive && <span className={"product-stock " + (stock === 0 ? "out" : lowStock ? "low" : "in")}>{stock === 0 ? "ناموجود" : lowStock ? "موجودی محدود" : "موجود"}</span>}</div>
           <h3><button type="button" className="product-title" onClick={() => setSelectedProduct(product.id)}>{product.name}</button></h3>
+          {product.seller && <button type="button" className="product-seller-link" onClick={() => {setSelectedStoreSlug(product.seller!.slug);setCompareIds([]);}} aria-label={"مشاهده فروشگاه " + product.seller.storeName}><Store size={13}/>{product.seller.storeName}<ArrowLeft size={12}/></button>}
           <div className="product-price-row"><b>{toman(product.price)}</b>{discount > 0 && <del>{toman(product.compareAtPrice!)}</del>}</div>
           {publicProductsLive && stock > 0 && stock <= Math.max(2, product.lowStockThreshold ?? 0) && <small className="product-stock-note">تنها {stock} عدد باقی مانده</small>}
           <button type="button" className="product-detail-btn" onClick={() => setSelectedProduct(product.id)}>مشخصات و جزئیات <ArrowLeft size={14}/></button>
@@ -178,7 +195,7 @@ export function StorePage(props: {
           </tbody>
         </table></div>}
     </section>}
-    {filteredProducts.length === 0 && <div className="empty storeempty"><Search/><b>{publicProductsLive && publicProducts.length === 0 ? "هنوز محصولی در فروشگاه منتشر نشده است" : "محصولی با این مشخصات پیدا نشد"}</b><span>{publicProductsLive && publicProducts.length === 0 ? "پس از انتشار محصول و ثبت موجودی واقعی، کالاها در اینجا نمایش داده می‌شوند." : "عبارت جست‌وجو یا فیلترها را تغییر بده."}</span>{(productQuery || productCategory !== "همه" || storeInStockOnly || sortProducts !== "recommended") && <button type="button" className="textbtn" onClick={clearFilters}>نمایش همه محصولات</button>}</div>}
+    {visibleProducts.length === 0 && <div className="empty storeempty"><Search/><b>{publicProductsLive && publicProducts.length === 0 ? "هنوز محصولی در فروشگاه منتشر نشده است" : "محصولی با این مشخصات پیدا نشد"}</b><span>{publicProductsLive && publicProducts.length === 0 ? "پس از انتشار محصول و ثبت موجودی واقعی، کالاها در اینجا نمایش داده می‌شوند." : "عبارت جست‌وجو یا فیلترها را تغییر بده."}</span>{(productQuery || productCategory !== "همه" || storeInStockOnly || sortProducts !== "recommended") && <button type="button" className="textbtn" onClick={clearFilters}>نمایش همه محصولات</button>}</div>}
     {count > 0 && publicProductsLive && <aside className="checkout" aria-label="خلاصه سبد خرید"><div><b>سبد خرید</b><small>{count} کالا · {toman(total)}</small></div><button className="primary" onClick={openCart}>مرور سبد خرید <ArrowLeft size={15}/></button></aside>}
     {!publicProductsLive
       ? <p className="notice">فهرست فعلی نمونه اولیه است؛ قیمت‌ها و تصاویر نمایشی‌اند و امکان ثبت سفارش ندارند. برای فعال‌سازی فروش، محصول واقعی را از «داده‌های سرور» منتشر و موجودی آن را در «انبار» ثبت کن.</p>

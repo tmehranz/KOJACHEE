@@ -53,3 +53,16 @@ test("owner can approve sellers and products and moderate customer reviews", () 
   assert.match(owner, /status==="approved"/);
   assert.match(owner, /review_status:"approved"/);
 });
+
+test("public catalog exposes approved seller directory and individual storefront filtering", async () => {
+  const publicPages = await readFile(new URL("../src/components/PublicCatalogPages.tsx", import.meta.url), "utf8");
+  assert.match(publicPages, /seller-directory/);
+  assert.match(publicPages, /seller-storefront/);
+  assert.match(publicPages, /selectedStoreSlug/);
+  assert.match(publicPages, /product-seller-link/);
+  assert.match(publicPages, /visibleProducts\.map\(product/);
+  assert.match(publicPages, /فروشگاه تأییدشده توسط کجاچی/);
+  assert.match(publicPages, /seller-storefront-description/);
+  assert.match(await readFile(new URL("../src/App.tsx", import.meta.url), "utf8"), /description:row\.seller_stores\.description/);
+  assert.match(await readFile(new URL("../src/lib/adminData.ts", import.meta.url), "utf8"), /seller_stores\(store_name,brand_name,logo_url,slug,description\)/);
+});
