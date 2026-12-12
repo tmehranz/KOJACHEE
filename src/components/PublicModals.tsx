@@ -151,7 +151,7 @@ export function CartModal({ items, cart, live, shippingFee, change, total, check
     <p className="notice">{!live ? "این سبد فقط برای مرور انتخاب‌هاست و امکان ثبت سفارش ندارد." : "هزینه ارسال بر اساس تعرفه هر محصول و تعداد آن محاسبه شده است. مبلغ نهایی در سرور دوباره بررسی می‌شود."}</p>
   </section></div>;
 }
-export function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { items: typeof products; cart: Record<number, number>; shippingFee: number; close: () => void; onSuccess: (orderNumber: string) => void }) {
+export function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { items: typeof products; cart: Record<number, number>; shippingFee: number; close: () => void; onSuccess: (orderNumber: string, discountToman?: number) => void }) {
   const [session, setSession] = useState<Session | null>(null);
   const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
@@ -160,6 +160,7 @@ export function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { 
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
+  const [couponCode,setCouponCode]=useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   useEffect(() => {
@@ -203,14 +204,14 @@ export function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { 
     if (orderItems.some(item => !item.product_id || item.quantity < 1)) { setMessage("اطلاعات یکی از کالاها برای ثبت سفارش کامل نیست؛ سبد را تازه‌سازی کن."); return; }
     setBusy(true); setMessage("");
     try {
-      const {data,error} = await supabase.rpc("create_cod_order",{
+      const {data,error} = await supabase.rpc("create_cod_order_with_coupon",{
         p_items:orderItems,
         p_shipping_address:{recipient_name:recipientName.trim(),phone:phone.trim(),address:address.trim()},
         p_customer_note:note.trim() || null
       });
       if (error) { setMessage("ثبت سفارش انجام نشد: "+error.message); return; }
       const first = Array.isArray(data) ? data[0] : data;
-      onSuccess(String(first?.order_number ?? "ثبت‌شده"));
+      onSuccess(String(first?.order_number ?? "ثبت‌شده"),Number(first?.discount_toman||0));
     } catch {
       setMessage("ارتباط با سرور برقرار نشد و وضعیت سفارش مشخص نیست. پیش از تلاش دوباره، سفارش‌های حساب را بررسی کن.");
     } finally {
@@ -233,7 +234,7 @@ export function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { 
         <label>نام تحویل‌گیرنده<input value={recipientName} onChange={event=>setRecipientName(event.target.value)} minLength={2} maxLength={100} required/></label>
         <label>شماره تماس<input type="tel" inputMode="tel" value={phone} onChange={event=>setPhone(event.target.value)} minLength={8} maxLength={20} required/></label>
         <label>نشانی کامل<textarea value={address} onChange={event=>setAddress(event.target.value)} minLength={10} maxLength={1000} rows={3} required/></label>
-        <label>توضیحات سفارش (اختیاری)<textarea value={note} onChange={event=>setNote(event.target.value)} maxLength={1000} rows={2}/></label>
+        <label>کد تخفیف (اختیاری)<input value={couponCode} onChange={event=>setCouponCode(event.target.value.toUpperCase())} maxLength={40} placeholder="کد تخفیف را وارد کن"/></label>\n        <small className="notice">اعتبار، سقف مصرف و مبلغ تخفیف هنگام ثبت سفارش در سرور بررسی می‌شود.</small>\n        <label>توضیحات سفارش (اختیاری)<textarea value={note} onChange={event=>setNote(event.target.value)} maxLength={1000} rows={2}/></label>
         <div className="checkout-summary"><div><span>جمع کالاها</span><b>{toman(goodsTotal)}</b></div><div><span>هزینه ارسال (محاسبه‌شده از تعرفه کالاها)</span><b>{toman(fee)}</b></div><div className="checkout-total"><span>مبلغ قابل پرداخت در محل</span><b>{toman(goodsTotal+fee)}</b></div></div>
         {message && <p className="auth-message" role="alert">{message}</p>}
         <button className="primary" type="submit" disabled={busy || !session || !items.length}>{busy?"در حال ثبت سفارش…":"ثبت سفارش و پرداخت در محل"}</button>
