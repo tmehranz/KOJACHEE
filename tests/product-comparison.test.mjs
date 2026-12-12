@@ -22,7 +22,7 @@ test("comparison includes price, seller, stock, shipping and product specificati
     assert.ok(page.includes(label), "missing comparison row: " + label);
   }
   assert.match(page, /specificationLabels\.map/);
-  assert.match(page, /spec\.value/);
+  assert.match(page, /specifications\?\.find\(spec => spec\.label === label\)\?\.value/);
 });
 
 test("comparison table remains horizontally scrollable and responsive", () => {
