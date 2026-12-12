@@ -6,14 +6,14 @@ import { toman } from "../data";
 type Seller={id:string;store_name:string;brand_name:string;slug:string;description:string;status:string;created_at:string;owner_user_id:string};
 type PendingProduct={id:string;name:string;brand:string|null;price_toman:number;status:string;review_status:string;seller_store_id:string|null;seller_stores?:{store_name:string;brand_name:string}|null};
 type Review={id:string;product_id:string;rating:number;title:string;body:string;status:string;created_at:string;products?:{name:string}|null};
-type Question={id:string;product_id:string;question:string;created_at:string;products?:{name:string}|null};
+type Question={id:string;product_id:string;question:string;created_at:string;products?:{name:string}|null};\ntype Settlement={id:string;seller_store_id:string;gross_toman:number;commission_toman:number;net_toman:number;status:"pending"|"paid";created_at:string;payment_reference:string|null;seller_stores?:{store_name:string}|null};
 const slugFor=(value:string)=>{const latin=value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(latin)return latin;return "fa-"+Array.from(value.trim()).map(c=>(c.codePointAt(0)||0).toString(16)).join("-").slice(0,170);};
 const empty={name:"",category:"تجهیزات سفر",price:"0",compareAt:"",stock:"0",brand:"کجاچی",sku:"",description:"",shipping:"0",shippingAdditional:"0",status:"draft"};
 export default function AdminMarketplace(){
  const [sellers,setSellers]=useState<Seller[]>([]);
  const [pendingProducts,setPendingProducts]=useState<PendingProduct[]>([]);
  const [reviews,setReviews]=useState<Review[]>([]);
- const [questions,setQuestions]=useState<Question[]>([]);
+ const [questions,setQuestions]=useState<Question[]>([]);\n const [settlements,setSettlements]=useState<Settlement[]>([]);\n const [commissionBps,setCommissionBps]=useState("1000");
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
  const [product,setProduct]=useState(empty),[specText,setSpecText]=useState(""),[files,setFiles]=useState<File[]>([]),[primaryIndex,setPrimaryIndex]=useState(0);
  const fileRef=useRef<HTMLInputElement|null>(null);
@@ -21,7 +21,7 @@ export default function AdminMarketplace(){
   if(!supabase){setLoading(false);setNotice("اتصال پایگاه داده در دسترس نیست.");return;}
   setLoading(true);
   try{
-   const [s,p,r,q]=await Promise.all([
+   const [s,p,r,q,c,b]=await Promise.all([
     supabase.from("seller_stores").select("id,store_name,brand_name,slug,description,status,created_at,owner_user_id").order("created_at",{ascending:false}),
     supabase.from("products").select("id,name,brand,price_toman,status,review_status,seller_store_id,seller_stores(store_name,brand_name)").not("seller_store_id","is",null).order("created_at",{ascending:false}),
     supabase.from("product_reviews").select("id,product_id,rating,title,body,status,created_at,products(name)").eq("status","pending").order("created_at",{ascending:false}),
@@ -57,7 +57,7 @@ export default function AdminMarketplace(){
   catch(error){setNotice("بررسی پرسش ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}
   finally{setBusy(false);}
  };
- const addFiles=(list:FileList|null)=>{
+ const saveCommission=async()=>{if(!supabase||busy)return;const value=Number(commissionBps);if(!Number.isInteger(value)||value<0||value>5000){setNotice("کارمزد باید بین صفر تا ۵۰ درصد باشد.");return;}setBusy(true);try{const {error}=await supabase.rpc("admin_set_marketplace_commission",{p_commission_bps:value});if(error)throw error;setNotice("نرخ کارمزد جدید ذخیره شد؛ فقط بر تسویه‌های آتی اعمال می‌شود.");await load();}catch(error){setNotice("ذخیره کارمزد ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}finally{setBusy(false);}};\n const createSettlement=async(storeId:string)=>{if(!supabase||busy)return;setBusy(true);try{const {error}=await supabase.rpc("admin_create_seller_settlement",{p_seller_store_id:storeId});if(error)throw error;setNotice("صورت‌حساب فروشنده ساخته شد. مبلغ خالص در انتظار ثبت پرداخت است.");await load();}catch(error){setNotice("ساخت صورت‌حساب ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}finally{setBusy(false);}};\n const markSettlementPaid=async(id:string)=>{if(!supabase||busy)return;const reference=window.prompt("شناسه/شماره پیگیری پرداخت واقعی را وارد کن:");if(!reference||reference.trim().length<3)return;const note=window.prompt("یادداشت پرداخت (اختیاری):")||"";setBusy(true);try{const {error}=await supabase.rpc("admin_mark_seller_settlement_paid",{p_batch_id:id,p_payment_reference:reference.trim(),p_payment_note:note});if(error)throw error;setNotice("پرداخت با شناسه پیگیری ثبت شد؛ این عملیات انتقال وجه انجام نمی‌دهد.");await load();}catch(error){setNotice("ثبت پرداخت ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}finally{setBusy(false);}};\n const addFiles=(list:FileList|null)=>{
   if(!list)return;const next=Array.from(list);
   if(files.length+next.length>8){setNotice("حداکثر ۸ عکس یا ویدئو مجاز است.");return;}
   const accepted=next.filter(file=>{
@@ -111,7 +111,7 @@ export default function AdminMarketplace(){
  return <section className="admin-marketplace">
   <div className="admin-marketplace-head"><div><h3><Store size={18}/> مدیریت بازارگاه چندفروشندگی</h3><p>مدیریت فروشگاه‌های مستقل، تأیید محصولات و نظرات کاربران؛ محصولات اصلی کجاچی نیز از همین بخش با گالری و مشخصات کامل ثبت می‌شوند.</p></div><button className="admin-secondary" type="button" onClick={()=>void load()} disabled={loading||busy}><RefreshCw size={14}/> بازخوانی</button></div>
   {notice&&<p className="admin-marketplace-notice" role="status">{notice}</p>}
-  <div className="admin-marketplace-columns">
+  <section className="admin-marketplace-panel admin-settlement-panel"><h4>کارمزد و تسویه فروشندگان</h4><div className="admin-marketplace-row"><div><b>کارمزد پلتفرم (درصد)</b><small>مقدار فعلی: {(Number(commissionBps)/100).toLocaleString("fa-IR")}٪ · فقط روی تسویه‌های جدید</small></div><input aria-label="درصد کارمزد" type="number" min="0" max="50" step="0.5" value={String(Number(commissionBps)/100)} onChange={e=>setCommissionBps(String(Math.round(Number(e.target.value)*100)))}/><button type="button" onClick={()=>void saveCommission()} disabled={busy}>ذخیره نرخ</button></div><p>برای هر فروشگاه تأییدشده، صورت‌حساب فقط از اقلام تحویل‌شده و سفارش‌های پرداخت‌شده ساخته می‌شود؛ هر قلم سفارش فقط یک‌بار وارد تسویه خواهد شد.</p>{sellers.filter(s=>s.status==="approved").map(s=><article className="admin-marketplace-row" key={s.id}><div><b>{s.store_name}</b><small>{s.brand_name}</small></div><button type="button" onClick={()=>void createSettlement(s.id)} disabled={busy}>ایجاد صورت‌حساب جدید</button></article>)}<h4>سوابق تسویه</h4>{settlements.length===0?<p>هنوز صورت‌حسابی ثبت نشده است.</p>:settlements.map(item=><article className="admin-marketplace-row" key={item.id}><div><b>{item.seller_stores?.store_name||"فروشگاه"} · {toman(Number(item.net_toman))}</b><small>فروش: {toman(Number(item.gross_toman))} · کارمزد: {toman(Number(item.commission_toman))} · {new Date(item.created_at).toLocaleDateString("fa-IR")} · {item.status==="paid"?"پرداخت ثبت‌شده":"در انتظار پرداخت"}</small>{item.payment_reference&&<small>پیگیری: {item.payment_reference}</small>}</div>{item.status==="pending"&&<button type="button" onClick={()=>void markSettlementPaid(item.id)} disabled={busy}>ثبت پرداخت انجام‌شده</button>}</article>)}</section>\n  <div className="admin-marketplace-columns">
    <section className="admin-marketplace-panel"><h4>درخواست فروشندگان <span>{sellers.filter(s=>s.status==="pending").length.toLocaleString("fa-IR")}</span></h4>
     {sellers.length===0?<p>درخواستی ثبت نشده است.</p>:sellers.map(s=><article className="admin-marketplace-row" key={s.id}><div><b>{s.store_name}</b><small>{s.brand_name} · {new Date(s.created_at).toLocaleDateString("fa-IR")} · {s.status}</small></div>
       {s.status==="pending"&&<><button type="button" onClick={()=>void updateSeller(s.id,"approved")} disabled={busy} aria-label="تأیید فروشنده"><Check size={16}/></button><button type="button" className="danger" onClick={()=>void updateSeller(s.id,"rejected")} disabled={busy} aria-label="رد فروشنده"><XCircle size={16}/></button></>}
