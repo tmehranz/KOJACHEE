@@ -15,7 +15,8 @@ const slugFor = (value:string) => {
   const encoded=Array.from(value.trim()).map(char=>(char.codePointAt(0)||0).toString(16)).join("-").slice(0,65);
   return "fa-"+encoded.slice(0,70);
 };
-const uniqueSlug=(value:string)=>slugFor(value)+"-"+Math.random().toString(36).slice(2,6);\nconst errorText=(error:unknown)=>error instanceof Error?error.message:"خطای نامشخص";
+const uniqueSlug=(value:string)=>slugFor(value)+"-"+Math.random().toString(36).slice(2,6);
+const errorText=(error:unknown)=>error instanceof Error?error.message:"خطای نامشخص";
 const emptyProduct={name:"",category:"تجهیزات سفر",price:"0",compareAt:"",stock:"0",sku:"",brand:"",unit:"عدد",description:"",shipping:"0",shippingAdditional:"0"};
 const statusLabel:Record<string,string>={pending:"در انتظار بررسی",approved:"تأییدشده",rejected:"ردشده",suspended:"تعلیق‌شده"};
 
