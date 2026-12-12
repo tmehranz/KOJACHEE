@@ -190,7 +190,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  const outgoingTotal=financialTransactions.filter(item=>item.direction==="out").reduce((sum,item)=>sum+Number(item.amount_toman||0),0);
  const expenseTotal=expenses.reduce((sum,item)=>sum+Number(item.amount_toman||0),0);
  const money=(amount:number)=>Math.round(amount).toLocaleString("fa-IR")+" تومان";
- const statusLabels:Record<string,string>={pending:"در انتظار",confirmed:"تأییدشده",processing:"در حال آماده‌سازی",shipped:"ارسال‌شده",delivered:"تحویل‌شده",cancelled:"لغوشده"};
+ const statusLabels:Record<string,string>={pending:"در انتظار",confirmed:"تأییدشده",processing:"در حال آماده‌سازی",shipped:"ارسال‌شده",delivered:"تحویل‌شده",cancelled:"لغوشده",refunded:"مرجوع‌شده"};
  const allowedNextStatuses:Record<string,string[]>={pending:["confirmed"],confirmed:["processing"],processing:["shipped"],shipped:["delivered"],delivered:[],cancelled:[],refunded:[]};
  const updateSocialLink=(id:string,patch:Partial<{platform:string;label:string;url:string;enabled:boolean}>)=>updateSetting("customSocialLinks",(settingsDraft.customSocialLinks||[]).map(link=>link.id===id?{...link,...patch}:link));
  const addSocialLink=()=>updateSetting("customSocialLinks",[...(settingsDraft.customSocialLinks||[]),{id:"social-"+Date.now(),platform:"instagram",label:"اینستاگرام",url:"https://",enabled:true}]);
