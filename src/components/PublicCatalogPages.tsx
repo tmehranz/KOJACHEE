@@ -4,7 +4,7 @@ import { updateStoreCartQuantity } from "../lib/store-cart";
 import { destinations, products, toman } from "../data";
 
 type Destination = typeof destinations[number];
-type Product = typeof products[number];
+type Product = Omit<typeof products[number], "seller"> & { seller?: { storeName:string; brandName:string; logoUrl?:string|null; slug:string; description?:string } | null };
 type CartState = Record<number, number>;
 
 function PageTitle({ eyebrow, title, desc }: { eyebrow: string; title: string; desc: string }) {
@@ -70,7 +70,7 @@ export function StorePage(props: {
   } = props;
   const [compareIds, setCompareIds] = useState<number[]>([]);
   const [selectedStoreSlug, setSelectedStoreSlug] = useState<string | null>(null);
-  const stores = Array.from(new Map(publicProducts.filter(product => product.seller?.slug).map(product => [product.seller!.slug, product.seller!])).entries()).map(([slug, store]) => ({ slug, ...store, productCount: publicProducts.filter(product => product.seller?.slug === slug).length }));
+  const stores = Array.from(new Map(publicProducts.filter(product => product.seller?.slug).map(product => [product.seller!.slug, product.seller!])).entries()).map(([slug, store]) => ({ ...store, productCount: publicProducts.filter(product => product.seller?.slug === slug).length }));
   const selectedStore = stores.find(store => store.slug === selectedStoreSlug) || null;
   const visibleProducts = selectedStoreSlug ? filteredProducts.filter(product => product.seller?.slug === selectedStoreSlug) : filteredProducts;
   const comparisonProducts = visibleProducts.filter(product => compareIds.includes(product.id));
