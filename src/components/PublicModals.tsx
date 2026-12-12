@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { ArrowLeft, CalendarDays, Heart, Minus, Mountain, Package, Plus, Route, ShoppingBag, ShieldCheck, Trash2, X, Star, Store, Film, MessageCircle } from "lucide-react";
 import { destinations, products, toman } from "../data";
@@ -152,6 +152,11 @@ export function CartModal({ items, cart, live, shippingFee, change, total, check
   </section></div>;
 }
 export function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { items: typeof products; cart: Record<number, number>; shippingFee: number; close: () => void; onSuccess: (orderNumber: string, discountToman?: number) => void }) {
+  const checkoutRequestKey = useRef<string | null>(null);
+  if (!checkoutRequestKey.current) {
+    if (typeof crypto.randomUUID === "function") checkoutRequestKey.current = crypto.randomUUID();
+    else { const bytes = crypto.getRandomValues(new Uint8Array(16)); bytes[6] = (bytes[6] & 15) | 64; bytes[8] = (bytes[8] & 63) | 128; checkoutRequestKey.current = [...bytes].map((value,index) => ([4,6,8,10].includes(index) ? "-" : "") + value.toString(16).padStart(2,"0")).join(""); }
+  }
   const [session, setSession] = useState<Session | null>(null);
   const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
@@ -208,7 +213,8 @@ export function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { 
         p_items:orderItems,
         p_shipping_address:{recipient_name:recipientName.trim(),phone:phone.trim(),address:address.trim()},
         p_customer_note:note.trim() || null,
-        p_coupon_code:couponCode.trim() || null
+        p_coupon_code:couponCode.trim() || null,
+        p_idempotency_key:checkoutRequestKey.current
       });
       if (error) { setMessage("ثبت سفارش انجام نشد: "+error.message); return; }
       const first = Array.isArray(data) ? data[0] : data;
