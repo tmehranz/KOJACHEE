@@ -589,7 +589,7 @@ export default function App() {
       (provinceFilter === "همه استان‌ها" || d.province === provinceFilter) &&
       (tagFilter === "همه موضوع‌ها" || d.tag === tagFilter) &&
       (!regionFilter || d.region === regionFilter);
-  }), [query, provinceFilter, tagFilter, regionFilter]);
+  }), [publicDestinations, query, provinceFilter, tagFilter, regionFilter]);
   const cartSummary = summarizeStoreCart(cart, publicProducts);
   const count = cartSummary.count;
   const total = cartSummary.subtotal;
@@ -604,7 +604,7 @@ export default function App() {
     if (sortProducts === "price-low") return [...result].sort((a, b) => a.price - b.price);
     if (sortProducts === "price-high") return [...result].sort((a, b) => b.price - a.price);
     return result;
-  }, [productCategory, productQuery, sortProducts, storeInStockOnly]);
+  }, [publicProducts, productCategory, productQuery, sortProducts, storeInStockOnly]);
 
   const navLabels: Record<string, string> = {
     home: siteSettings.navHomeLabel, tourism: siteSettings.navTourismLabel,

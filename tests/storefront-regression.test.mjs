@@ -53,3 +53,11 @@ test("store visual system is mobile responsive and respects reduced-motion prefe
   assert.match(styles, /@media\(max-width:620px\)[\s\S]*?\.productgrid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(styles, /@media\(prefers-reduced-motion:reduce\)[\s\S]*?\.store-hero:before/);
 });
+
+
+test("store and tourism memoized listings refresh when the server catalog changes", () => {
+  assert.ok(app.includes("useMemo(() => publicDestinations.filter(d =>"));
+  assert.ok(app.includes("}), [publicDestinations, query, provinceFilter, tagFilter, regionFilter]);"));
+  assert.ok(app.includes("publicProducts.filter(product =>"));
+  assert.ok(app.includes("}, [publicProducts, productCategory, productQuery, sortProducts, storeInStockOnly]);"));
+});
