@@ -33,8 +33,8 @@ export function ProductModal({ product, live, available, canAdd, close, add }: {
     if(!live||!product.dbId||!supabase){setReviews([]);return;}
     let active=true;setReviewsLoading(true);
     void supabase.from("product_reviews").select("id,rating,title,body,created_at").eq("product_id",product.dbId).eq("status","approved").order("created_at",{ascending:false}).limit(30)
-      .then(({data,error})=>{if(active){if(error)setReviewMessage("دریافت نظرات ناموفق بود.");else setReviews((data||[]) as typeof reviews);}})
-      .finally(()=>{if(active)setReviewsLoading(false);});
+      .then(({data,error})=>{if(active){if(error)setReviewMessage("دریافت نظرات ناموفق بود.");else setReviews((data||[]) as typeof reviews);setReviewsLoading(false);}},()=>{if(active)setReviewsLoading(false);})
+;
     return()=>{active=false;};
   },[product.dbId,live]);
   const average=reviews.length?reviews.reduce((sum,item)=>sum+item.rating,0)/reviews.length:0;
