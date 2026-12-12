@@ -34,7 +34,7 @@ export default function AdminMarketplace(){
     supabase.from("seller_stores").select("id,store_name,brand_name,slug,description,status,created_at,owner_user_id").order("created_at",{ascending:false}).limit(200),
     supabase.from("products").select("id,name,brand,price_toman,status,review_status,seller_store_id,seller_stores(store_name,brand_name)").not("seller_store_id","is",null).order("created_at",{ascending:false}).limit(200),
     supabase.from("product_reviews").select("id,product_id,rating,title,body,status,created_at,products(name)").eq("status","pending").order("created_at",{ascending:false}).limit(50),
-    supabase.from("product_questions").select("id,product_id,question,created_at,products(name)").eq("status","pending").order("created_at",{ascending:false}),
+    supabase.from("product_questions").select("id,product_id,question,created_at,products(name)").eq("status","pending").order("created_at",{ascending:false}).limit(50),
     supabase.from("marketplace_commission_settings").select("commission_bps").eq("id",true).single(),
     supabase.from("seller_settlement_batches").select("id,seller_store_id,gross_toman,commission_toman,net_toman,status,created_at,payment_reference,seller_stores(store_name)").order("created_at",{ascending:false}).limit(100),
     supabase.from("order_item_return_requests").select("id,order_item_id,order_id,customer_id,seller_store_id,reason,details,status,created_at,seller_note,refund_reference,seller_stores(store_name),order_items(product_name_snapshot,quantity,line_total_toman)").order("created_at",{ascending:false}).limit(100),
