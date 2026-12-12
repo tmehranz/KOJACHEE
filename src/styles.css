@@ -5336,3 +5336,26 @@ body:before{opacity:.07!important;background-image:radial-gradient(rgba(138,112,
   .store-hero:before,.store-hero-art svg,.product{animation:none!important}
   .store-hero-art svg,.productvisual img,.product-detail-btn svg{transition:none!important}
 }
+
+
+/* Mobile store hero: prioritize product discovery over oversized editorial space. */
+@media(max-width:620px){
+  .store-hero{display:block;min-height:0;padding:14px 15px 15px;border-radius:17px}
+  .store-hero-copy{max-width:100%;padding-left:0}
+  .store-hero-kicker{font-size:8px}
+  .store-hero-copy h2{margin:6px 0 4px;font-size:18px;line-height:1.45}
+  .store-hero-copy p{max-width:100%;padding-left:0;font-size:9px;line-height:1.75}
+  .store-hero-benefits{gap:5px;margin-top:8px;max-width:calc(100% - 58px)}
+  .store-hero-benefits span{padding:4px 6px;font-size:7px}
+  .store-hero-benefits span:nth-child(3){display:none}
+  .store-hero-art{position:absolute;left:5px;bottom:5px;width:64px;min-height:64px;opacity:.52}
+  .store-hero-art:before{width:58px;height:58px;box-shadow:0 0 0 7px rgba(231,202,145,.045)}
+  .store-hero-art svg{width:38px;height:38px}
+  .store-hero-art span{display:none}
+}
+@media(max-width:360px){
+  .store-hero{padding:12px 12px 13px}
+  .store-hero-copy h2{font-size:17px}
+  .store-hero-copy p{font-size:8px}
+  .store-hero-benefits{max-width:calc(100% - 48px)}
+}
