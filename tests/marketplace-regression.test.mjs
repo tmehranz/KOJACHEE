@@ -89,8 +89,8 @@ test("product Q&A is moderated, publicly readable only after approval, and selle
   const sellerSource = await readFile(new URL("../src/components/VendorPortal.tsx", import.meta.url), "utf8");
   const adminSource = await readFile(new URL("../src/components/AdminMarketplace.tsx", import.meta.url), "utf8");
   assert.match(questionsMigration, /product questions public approved read/);
-  assert.match(questionsMigration, /status\\s*=\\s*'approved'/);
-  assert.match(questionsMigration, /status\\s*=\\s*'pending'/);
+  assert.match(questionsMigration, /status\s*=\s*'approved'/);
+  assert.match(questionsMigration, /status\s*=\s*'pending'/);
   assert.match(questionsMigration, /private\.is_store_owner\(v_store_id\)/);
   assert.match(questionsMigration, /revoke all on function public\.answer_product_question/);
   assert.match(modalSource, /from\("product_questions"\)/);
