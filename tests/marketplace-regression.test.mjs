@@ -147,6 +147,10 @@ test("customer returns are authenticated, order-owner scoped, and progress throu
   assert.match(customer, /درخواست مرجوعی/);
   assert.match(owner, /admin_update_return_request/);
   assert.match(owner, /admin-return-panel/);
+  assert.match(owner, /updateReturn\(item,"approved"\)/);
+  assert.match(owner, /updateReturn\(item,"received"\)/);
+  const adminTransitions = await readFile(new URL("../supabase/migrations/20261212195000_admin_return_case_transitions.sql", import.meta.url), "utf8");
+  assert.match(adminTransitions, /v_request\.status/);
   assert.match(seller, /seller_update_return_request/);
   assert.match(seller, /vendor-returns/);
 });
