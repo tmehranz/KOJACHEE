@@ -2,12 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [operations, catalog, marketplace, worker, data] = await Promise.all([
+const [operations, catalog, marketplace, worker, data, styles] = await Promise.all([
   readFile(new URL("../src/components/AdminOperations.tsx", import.meta.url), "utf8"),
   readFile(new URL("../src/components/AdminServerCatalog.tsx", import.meta.url), "utf8"),
   readFile(new URL("../src/components/AdminMarketplace.tsx", import.meta.url), "utf8"),
   readFile(new URL("../public/sw.js", import.meta.url), "utf8"),
-  readFile(new URL("../src/lib/adminData.ts", import.meta.url), "utf8")
+  readFile(new URL("../src/lib/adminData.ts", import.meta.url), "utf8"),
+  readFile(new URL("../src/styles.css", import.meta.url), "utf8")
 ]);
 
 test("admin operations fetches only the active workspace instead of all 14 datasets", () => {
@@ -38,4 +39,9 @@ test("repeat visits serve cached public images without waiting on the network", 
   const branch = worker.slice(worker.indexOf("if (isPublicImage)"), worker.indexOf("// Cache only the map renderer"));
   assert.match(branch, /if \(cached\) return cached/);
   assert.doesNotMatch(branch, /event\.waitUntil/);
+});
+
+test("offscreen admin rows use content visibility to reduce mobile paint and layout work", () => {
+  assert.match(styles, /content-visibility:auto/);
+  assert.match(styles, /contain-intrinsic-size:auto 150px/);
 });
