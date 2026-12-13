@@ -937,7 +937,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         map.addControl(new lib.ScaleControl({maxWidth:120,unit:"metric"}),"bottom-left");
         map.on("load",()=>{
           if(cancelled)return;
-          mapLoaded=true;if(mapLoadTimeout!==undefined)window.clearTimeout(mapLoadTimeout);
+          mapLoaded=true;if(mapLoadTimeout!==undefined)window.clearTimeout(mapLoadTimeout);setMapError("");
           map.addSource("kojachee-route",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
           map.addLayer({id:"kojachee-route-line",type:"line",source:"kojachee-route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":mapSettings.routeColor,"line-width":5,"line-opacity":0.92}});
           map.dragPan?.enable?.();map.scrollZoom?.enable?.();map.doubleClickZoom?.enable?.();map.touchZoomRotate?.enable?.();map.keyboard?.enable?.();
