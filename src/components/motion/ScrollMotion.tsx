@@ -7,11 +7,15 @@ type ScrollMotionProps = {
 };
 
 const revealSelector = [
-  ".destination", ".product", ".feature-card", ".region-card", ".sectionhead",
-  ".pagetitle", ".packing-group", ".trip-card", ".planner-home-card",
-  ".admin-overview-card", ".admin-module-card", ".stat", ".tripform-advanced",
+  ".destgrid > .destination", ".productgrid > .product", ".feature-card", ".region-card", ".sectionhead",
+  ".pagetitle", ".packing-group", ".trip-card", ".trip-route-stop", ".planner-home-card",
+  ".admin-overview > .admin-overview-card", ".admin-module-card", ".stat", ".tripform-advanced",
   ".packing-panel", ".backup-tools", ".home-shop-banner", ".home-planner",
-  ".home-travel-products", ".home-resume-trip"
+  ".home-travel-products", ".home-resume-trip", ".product-compare-panel", ".seller-storefront",
+  ".vendor-metrics > *", ".vendor-quickstats > *", ".vendor-question-card",
+  ".vendor-settlements article", ".vendor-returns article", ".admin-product-list > article",
+  ".kojachee-map-search-results article", ".kojachee-map-layer-grid > button",
+  ".kojachee-map-provenance", ".product-review-list article", ".product-question-list article"
 ].join(",");
 
 export function ScrollMotion({ enabled, speed = 1, pageKey }: ScrollMotionProps) {
