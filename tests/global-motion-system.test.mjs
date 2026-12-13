@@ -89,3 +89,24 @@ test("map route geometry is progressively revealed and safely cancelled", async 
   assert.ok(map.includes('document.documentElement.dataset.motion==="off"'));
   assert.ok(map.includes("visible.push(["));
 });
+
+test("branded Lottie feedback assets are valid and wired to real trip planner states", async () => {
+  const [success, empty, attention] = await Promise.all([
+    read("../src/assets/kojachee-success.json"),
+    read("../src/assets/kojachee-empty.json"),
+    read("../src/assets/kojachee-attention.json")
+  ]);
+  for (const raw of [success, empty, attention]) {
+    const asset = JSON.parse(raw);
+    assert.ok(asset.fr > 0 && asset.op > asset.ip);
+    assert.ok(asset.w > 0 && asset.h > 0);
+    assert.ok(Array.isArray(asset.layers) && asset.layers.length > 0);
+  }
+  const feedback = await read("../src/components/motion/MotionFeedback.tsx");
+  const planner = await read("../src/components/TripPlannerPage.tsx");
+  assert.match(feedback, /kojachee-success\.json/);
+  assert.match(feedback, /kojachee-empty\.json/);
+  assert.match(feedback, /kojachee-attention\.json/);
+  assert.match(planner, /MotionFeedback variant="success"/);
+  assert.match(planner, /MotionFeedback variant="empty"/);
+});
