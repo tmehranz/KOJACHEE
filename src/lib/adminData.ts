@@ -6,7 +6,7 @@ export type NavItemKey = "home" | "tourism" | "map" | "store" | "trips";
 
 export type VisualDevice = "desktop" | "tablet" | "mobile";
 export type VisualStylePatch = { color?: string; backgroundColor?: string; imagePosition?: string; objectFit?: string; fontFamily?: string; fontSize?: string; fontWeight?: string; lineHeight?: string; letterSpacing?: string; textAlign?: string; width?: string; height?: string; minWidth?: string; maxWidth?: string; minHeight?: string; maxHeight?: string; padding?: string; margin?: string; borderRadius?: string; borderWidth?: string; borderStyle?: string; borderColor?: string; opacity?: string; boxShadow?: string; textDecoration?: string; hidden?: boolean };
-export type VisualElementOverride = VisualStylePatch & { text?: string; textNodeIndex?: number; imageUrl?: string; responsive?: Partial<Record<VisualDevice, VisualStylePatch>> };
+export type VisualElementOverride = VisualStylePatch & { text?: string; textNodeIndex?: number; imageUrl?: string; linkUrl?: string; responsive?: Partial<Record<VisualDevice, VisualStylePatch>> };
 export type VisualBrandPalette = { id: string; name: string; colors: string[]; createdAt: string };
 export type VisualCustomFont = { id: string; family: string; format: "woff2" | "woff" | "ttf" | "otf"; dataUrl: string; createdAt: string };
 export type VisualContentBlock = { id: string; after: string; type?: "text" | "image" | "button" | "card" | "cover" | "badge" | "divider"; text: string; title?: string; description?: string; imageAlt?: string; buttonLabel?: string; href?: string; color?: string; backgroundColor?: string; imageUrl?: string; imagePosition?: string; hidden?: boolean; fontFamily?: string; fontSize?: string; fontWeight?: string; padding?: string; borderRadius?: string };
