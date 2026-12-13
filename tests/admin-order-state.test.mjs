@@ -26,6 +26,10 @@ test("order status audit history is recorded server-side for inserts, transition
   assert.match(migration, /after insert on public\.orders/);
   assert.match(migration, /after update of status on public\.orders/);
   assert.match(migration, /enable row level security/i);
+  assert.match(migration, /create or replace function private\.record_order_status_history/);
+  assert.match(migration, /set search_path = ''/);
+  assert.match(migration, /Authenticated actor required/);
+  assert.doesNotMatch(migration, /function public\.record_order_status_history/);
   assert.match(migration, /public\.can_manage_orders\(\)/);
   assert.match(helper, /from\("order_status_history"\)/);
   assert.match(operations, /تاریخچه وضعیت/);
