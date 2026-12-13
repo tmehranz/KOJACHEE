@@ -82,10 +82,10 @@ test("dedicated motion coverage spans map, tourism, store, trip planning, admin 
 
 test("map route geometry is progressively revealed and safely cancelled", async () => {
   const map = await read("../src/components/MapExplorer.tsx");
-  assert.match(map, /Reveal the calculated route progressively/);
-  assert.match(map, /requestAnimationFrame\(draw\)/);
-  assert.match(map, /cancelAnimationFrame\(frame\)/);
-  assert.match(map, /prefers-reduced-motion:\\s*reduce/);
-  assert.match(map, /documentElement\.dataset\.motion===\"off\"/);
-  assert.match(map, /visible\.push\(\[/);
+  assert.ok(map.includes("Reveal the calculated route progressively"));
+  assert.ok(map.includes("requestAnimationFrame(draw)"));
+  assert.ok(map.includes("cancelAnimationFrame(frame)"));
+  assert.ok(map.includes("prefers-reduced-motion: reduce"));
+  assert.ok(map.includes('document.documentElement.dataset.motion==="off"'));
+  assert.ok(map.includes("visible.push(["));
 });
