@@ -45,6 +45,9 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   const [previewDevice, setPreviewDevice] = useState<"desktop"|"tablet"|"mobile">("desktop");
   const [mediaSearch, setMediaSearch] = useState("");
   const visualFrame = useRef<HTMLIFrameElement>(null);
+  const [visualInteractionMode,setVisualInteractionMode] = useState(false);
+  const visualInteractionModeRef = useRef(false);
+  const toggleVisualInteractionMode = () => { const next=!visualInteractionModeRef.current;visualInteractionModeRef.current=next;setVisualInteractionMode(next); };
   const [visualSelection, setVisualSelection] = useState<{selector:string;tag:string;text:string;textNodeIndex:number;color:string;backgroundColor:string;imageUrl:string;imagePosition:string;fontFamily:string;fontSize:string;fontWeight:string;lineHeight:string;letterSpacing:string;textAlign:string;width:string;maxWidth:string;minHeight:string;padding:string;margin:string;borderRadius:string;borderWidth:string;borderColor:string;opacity:string;boxShadow:string;textDecoration:string} | null>(null);
   const [newBlockText, setNewBlockText] = useState("");
   const [newBlockTitle, setNewBlockTitle] = useState("");
@@ -248,13 +251,14 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     style.textContent = "body{cursor:crosshair!important}.page-stage *{cursor:crosshair!important}.page-stage *:hover,#root>header.top *:hover,#root>footer *:hover{outline:2px dashed #a9875a!important;outline-offset:2px}.page-stage [data-kojachee-custom-block]{outline:2px solid #285b43!important}[data-kojachee-selected]{outline:3px solid #d59b35!important;outline-offset:3px;position:relative;z-index:2}";
     doc.head.appendChild(style);
     doc.addEventListener("click", event => {
+      if(visualInteractionModeRef.current)return;
       const target = event.target instanceof Element ? event.target : (event.target as Node | null)?.parentElement;
       if(!target||target.closest("svg,script,style,link,meta,input,textarea,select,option,video,audio"))return;
       const range=doc.caretRangeFromPoint?.(event.clientX,event.clientY);
       const clickedTextNode=range?.startContainer?.nodeType===Node.TEXT_NODE?range.startContainer:null;
       const textElement=clickedTextNode?.parentElement;
       const textIsInStage=Boolean(textElement&&(doc.querySelector(".page-stage")?.contains(textElement)||textElement.closest("header.top,footer")));
-      const element = (textIsInStage?textElement:target.closest(".page-stage *, #root > header.top, #root > header.top *, #root > footer, #root > footer *")) as Element|null; if (!element) return;
+      const element = (textIsInStage?textElement:target.closest("#root *")) as Element|null; if (!element) return;
       event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
       const selector = makeVisualSelector(element);
       const directTextNodes=Array.from(element.childNodes).filter(node=>node.nodeType===Node.TEXT_NODE);
