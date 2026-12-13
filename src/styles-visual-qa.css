@@ -71,3 +71,20 @@ html[data-motion-tier="lite"] .app .modalback { backdrop-filter: none !important
 @media (prefers-reduced-motion: reduce) {
   .app .modalback { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 }
+
+/* Preserve the intended premium dark-card palette in the trip launcher. */
+.app .planner-home-menu .planner-home-card { color: #fff5df !important; border-color: rgba(238,213,160,.62) !important; }
+.app .planner-home-menu .planner-home-card:nth-child(10n+1) { background: linear-gradient(145deg,#176044,#0c3329) !important; }
+.app .planner-home-menu .planner-home-card:nth-child(10n+2) { background: linear-gradient(145deg,#087d80,#06434b) !important; }
+.app .planner-home-menu .planner-home-card:nth-child(10n+3) { background: linear-gradient(145deg,#982d52,#501c39) !important; }
+.app .planner-home-menu .planner-home-card:nth-child(10n+4) { background: linear-gradient(145deg,#3b4b58,#1b2832) !important; }
+.app .planner-home-menu .planner-home-card:nth-child(10n+5) { background: linear-gradient(145deg,#08735f,#063c38) !important; }
+.app .planner-home-menu .planner-home-card:nth-child(10n+6) { background: linear-gradient(145deg,#a76660,#633d40) !important; }
+.app .planner-home-menu .planner-home-card:nth-child(10n+7) { background: linear-gradient(145deg,#a77b32,#62451f) !important; }
+.app .planner-home-menu .planner-home-card:nth-child(10n+8) { background: linear-gradient(145deg,#3e5e91,#202e58) !important; }
+.app .planner-home-menu .planner-home-card:nth-child(10n+9) { background: linear-gradient(145deg,#647b3d,#344b29) !important; }
+.app .planner-home-menu .planner-home-card:nth-child(10n+10) { background: linear-gradient(145deg,#765d48,#3d302a) !important; }
+.app .planner-home-menu .planner-home-card-copy b { color: #fff1cf !important; text-shadow: 0 2px 8px rgba(0,0,0,.32); }
+.app .planner-home-menu .planner-home-card-copy small { color: rgba(255,245,222,.9) !important; }
+.app .planner-home-menu .planner-home-card-count { color: #ffedc5 !important; background: rgba(8,25,21,.48) !important; border-color: rgba(255,232,181,.48) !important; }
+.app .planner-home-menu .planner-home-card-icon { color: #ffe8b1 !important; background: linear-gradient(145deg,rgba(255,255,255,.25),rgba(255,255,255,.07)) !important; border-color: rgba(255,239,195,.58) !important; }
