@@ -12,8 +12,8 @@
 .pagetitle-index { color: rgba(255,255,255,.62) !important; }
 
 /* Keep long public grids inexpensive to paint without changing their layout. */
-.destgrid > .destination,
-.productgrid > .product { content-visibility: auto; contain-intrinsic-size: auto 440px; }
+.destgrid > .destination { content-visibility: auto; contain-intrinsic-size: auto 360px; }
+.productgrid > .product { content-visibility: auto; contain-intrinsic-size: auto 320px; }
 .destphoto img,
 .productvisual img,
 .product-gallery-main img { display: block; max-width: 100%; }
