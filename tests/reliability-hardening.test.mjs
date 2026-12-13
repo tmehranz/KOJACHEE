@@ -481,7 +481,7 @@ test("visual editor exposes element-level typography, dimensions, spacing and in
   const admin = await read("../src/components/AdminConsole.tsx");
   const app = await read("../src/App.tsx");
   const data = await read("../src/lib/adminData.ts");
-  for (const token of ["textNodeIndex", "fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "textAlign", "borderRadius", "boxShadow", "maxWidth", "padding", "margin", "opacity"]) assert.ok(data.includes(token), `missing visual property ${token}`);
+  for (const token of ["textNodeIndex", "fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "textAlign", "width", "height", "minWidth", "maxWidth", "minHeight", "maxHeight", "objectFit", "borderRadius", "boxShadow", "padding", "margin", "opacity"]) assert.ok(data.includes(token), `missing visual property ${token}`);
   for (const label of ["فونت و تایپوگرافی", "اندازه، فاصله و کادر", "حالت تعامل با سایت", "پاک‌کردن فقط همین متن", "کاور تصویری", "برچسب / نشان", "طیف کامل پس‌زمینه و سطح"]) assert.ok(admin.includes(label), `missing visual editor control ${label}`);
   assert.match(admin, /caretRangeFromPoint/);
   assert.match(admin, /visualInteractionModeRef\.current/);
