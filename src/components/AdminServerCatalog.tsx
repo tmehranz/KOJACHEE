@@ -178,7 +178,10 @@ export default function AdminServerCatalog() {
       if (!Number.isSafeInteger(threshold) || threshold < 0 || threshold > 100000) { setNotice("آستانه موجودی باید عدد صحیح بین صفر تا ۱۰۰٬۰۰۰ باشد."); return; }
       patch.low_stock_threshold = threshold;
     }
-    if (bulkStatus) patch.status = bulkStatus;
+    if (bulkStatus) {
+      patch.status = bulkStatus;
+      patch.published_at = bulkStatus === "published" ? new Date().toISOString() : null;
+    }
     if (!Object.keys(patch).length && !specs.length) { setNotice("حداقل یک مشخصه برای به‌روزرسانی وارد کن."); return; }
     if (!window.confirm("اطلاعات " + selected.length.toLocaleString("fa-IR") + " محصول به‌روزرسانی شود؟ مشخصات فنی واردشده با مشخصات هم‌نام جایگزین می‌شوند و سایر موارد حفظ می‌شوند.")) return;
     setSaving(true); setNotice("");
