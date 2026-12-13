@@ -7,6 +7,11 @@ type ScrollMotionProps = {
 };
 
 const revealSelector = [
+  ".hero-copy", ".hero-image", ".hero-photo-caption", ".hero-photo-index", ".site-announcement",
+  ".home-search", ".home-discovery", ".home-product-links > button", ".feature-strip > .feature-card",
+  ".home-shop-photo", ".home-shop-content", ".home-planner > *", ".home-resume-trip > *",
+  ".store-hero-copy", ".store-hero-art", ".store-hero-benefits > *", ".destination-filters > *",
+  ".destination-search", ".result-count", ".store-toolbar > *", ".store-filters > *",
   ".destgrid > .destination", ".productgrid > .product", ".feature-card", ".region-card", ".sectionhead",
   ".pagetitle", ".packing-group", ".trip-card", ".trip-route-stop", ".planner-home-card",
   ".admin-overview > .admin-overview-card", ".admin-module-card", ".stat", ".tripform-advanced",
@@ -36,19 +41,25 @@ export function ScrollMotion({ enabled, speed = 1, pageKey }: ScrollMotionProps)
       const targets = Array.from(root.querySelectorAll<HTMLElement>(revealSelector));
       if (!targets.length) return;
 
+      // Avoid animating the same node twice when a broad card selector and a
+      // page-specific selector both match it. Preserve DOM order for rhythm.
+      const uniqueTargets = [...new Set(targets)];
+
       const context = gsap.context(() => {
-        targets.forEach((element, index) => {
+        uniqueTargets.forEach((element, index) => {
           element.dataset.kojacheeGsapReveal = "true";
+          const isHeroVisual = element.matches(".hero-image, .store-hero-art, .home-shop-photo");
           gsap.fromTo(element,
-            { autoAlpha: 0, y: 22, scale: 0.99, filter: "blur(2px)" },
+            { autoAlpha: 0, y: isHeroVisual ? 16 : 20, x: isHeroVisual ? 8 : 0, scale: isHeroVisual ? 0.985 : 0.99, filter: "blur(2px)" },
             {
               autoAlpha: 1,
               y: 0,
+              x: 0,
               scale: 1,
               filter: "blur(0px)",
-              duration,
-              delay: (index % 6) * 0.035,
-              ease: "power2.out",
+              duration: isHeroVisual ? duration * 1.18 : duration,
+              delay: Math.min(index % 7, 6) * 0.045,
+              ease: isHeroVisual ? "power3.out" : "power2.out",
               clearProps: "filter",
               scrollTrigger: { trigger: element, start: "top 88%", once: true }
             }
