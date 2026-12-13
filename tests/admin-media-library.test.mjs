@@ -28,3 +28,14 @@ test("admin media library supports searching metadata and responsive asset previ
   assert.match(data, /حداکثر ۳۰۰ نویسه/);
   assert.match(data, /حداکثر ۱۰۰۰ نویسه/);
 });
+
+test("bulk product media assignment preserves existing galleries and limits writes to explicitly selected products", async () => {
+  const admin = await read("../src/components/AdminServerCatalog.tsx");
+  assert.match(admin, /selectedProductIds/);
+  assert.match(admin, /gallery\.includes\(url\)/);
+  assert.match(admin, /gallery_urls:\[\.\.\.gallery,url\]/);
+  assert.match(admin, /window\.confirm\(/);
+  assert.match(admin, /در هر عملیات حداکثر ۵۰ محصول/);
+  assert.match(admin, /محصولات ناموفق همچنان انتخاب شده‌اند/);
+  assert.match(admin, /افزودن تصویر به محصولات منتخب/);
+});
