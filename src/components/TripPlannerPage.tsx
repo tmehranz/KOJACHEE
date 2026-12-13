@@ -286,7 +286,13 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
     updateTrip({ ...trip, expenses: [...expenses, expense] });
     setExpenseTitle(""); setExpenseAmount(""); setExpenseNote(""); setExpenseVendor(""); setExpenseReference(""); setExpenseDate(localDate()); setExpensePaymentMethod("cash"); setExpensePayer(""); setExcludedMemberIds([]); setExpenseDescription("shared"); setExpenseSplitMode("equal");
   };
-  const updateExpense = (id: string, patch: Partial<TripExpense>) => updateTrip({ ...trip, expenses: expenses.map(item => item.id === id ? { ...item, ...patch, updatedAt: new Date().toISOString() } : item) });
+  const updateExpense = (id: string, patch: Partial<TripExpense>) => {
+    if ((trip.settlementPayments || []).length > 0) {
+      window.alert("برای حفظ صحت سوابق تسویه، تا زمانی که همه تسویه‌های ثبت‌شده لغو نشده‌اند، ویرایش هزینه‌ها مجاز نیست.");
+      return;
+    }
+    updateTrip({ ...trip, expenses: expenses.map(item => item.id === id ? { ...item, ...patch, updatedAt: new Date().toISOString() } : item) });
+  };
   const addMember = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const name = memberName.trim();
@@ -320,7 +326,13 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
     if ((trip.settlementPayments || []).some(item => item.id === payment.id)) return;
     updateTrip({ ...trip, settlementPayments: [...(trip.settlementPayments || []), payment] });
   };
-  const removeExpense = (id: string) => updateTrip({ ...trip, expenses: expenses.filter(item => item.id !== id) });
+  const removeExpense = (id: string) => {
+    if ((trip.settlementPayments || []).length > 0) {
+      window.alert("برای جلوگیری از تغییر مانده‌های مالی پس از تسویه، ابتدا همه تسویه‌های ثبت‌شده را از بخش سوابق پرداخت لغو کنید.");
+      return;
+    }
+    updateTrip({ ...trip, expenses: expenses.filter(item => item.id !== id) });
+  };
   const toggleActivity = (id: string) => updateTrip({ ...trip, activities: activities.map(item => item.id === id ? { ...item, done: !item.done, updatedAt: new Date().toISOString() } : item) });
   const updateActivity = (id: string, patch: Partial<TripActivity>) => updateTrip({ ...trip, activities: activities.map(item => item.id === id ? { ...item, ...patch, updatedAt: new Date().toISOString() } : item) });
   const removeActivity = (id: string) => updateTrip({ ...trip, activities: activities.filter(item => item.id !== id) });
