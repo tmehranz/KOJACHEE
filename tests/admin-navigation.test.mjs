@@ -12,7 +12,7 @@ const map = await readFile(new URL("../src/components/MapExplorer.tsx", import.m
 test("every primary admin tab has a matching rendered section", () => {
   const tabsBlock = admin.match(/const tabs = \[([\s\S]*?)\];/)?.[1] || "";
   const ids = [...tabsBlock.matchAll(/\["([A-Za-z]+)",\s*"[^"]+"\]/g)].map(match => match[1]);
-  assert.deepEqual(ids, ["overview","visual","brand","appearance","design","motion","home","server","data","map","operations","seo","backup"]);
+  assert.deepEqual(ids, ["overview","visual","brand","appearance","design","motion","home","server","ideas","sellers","data","map","operations","seo","backup"]);
   for (const id of ids) assert.ok(admin.includes('section === "' + id + '"'), "missing admin section: " + id);
   const navigated = [...admin.matchAll(/setSection\("([a-z]+)"\)/g)].map(match => match[1]);
   for (const id of navigated) assert.ok(ids.includes(id), "admin shortcut points to an unregistered tab: " + id);
@@ -120,7 +120,9 @@ test("saving an admin section merges only that section into the latest central s
 test("admin data bank includes seller directory, ideas workspace and extensible groups", async () => {
   const dataBank = await readFile(new URL("../src/components/AdminDataBank.tsx", import.meta.url), "utf8");
   const settings = await readFile(new URL("../src/lib/adminData.ts", import.meta.url), "utf8");
-  assert.ok(admin.includes('["data", "بانک اطلاعات"]'));
+  assert.ok(admin.includes('["data", "سایر بانک‌های اطلاعات"]'));
+  assert.ok(admin.includes('section === "ideas"'));
+  assert.ok(admin.includes('section === "sellers"'));
   assert.ok(admin.includes('section === "data"'));
   assert.ok(admin.includes('data: ["dataBankCategories","dataBankEntries"]'));
   assert.ok(dataBank.includes('supabase.from("seller_stores")'));
