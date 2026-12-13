@@ -2,7 +2,7 @@ import { Suspense, lazy, type ReactNode } from "react";
 
 const LottieAsset = lazy(() => import("./LottieAsset"));
 const DotLottieAsset = lazy(() => import("./DotLottieAsset"));
-const RiveAsset = lazy(() => import("./RiveAsset"));
+const RiveAsset = lazy(() => import("./RiveAsset").then(module => ({ default: module.RiveAsset })));
 
 type AnimatedAssetProps = {
   kind: "lottie" | "dotlottie" | "rive";

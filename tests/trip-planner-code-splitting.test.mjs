@@ -7,7 +7,7 @@ const planner = await readFile(new URL("../src/components/TripPlannerPage.tsx", 
 
 test("personal trip planner is lazy-loaded and retains trip and packing workflows", () => {
   assert.ok(app.includes('const TripPlannerPage = lazy(() => import("./components/TripPlannerPage")'));
-  assert.ok(app.includes("<Suspense fallback={<section className=\"auth-gate\" role=\"status\">در حال بارگذاری برنامه‌ریز سفر"));
+  assert.ok(app.includes("<Suspense fallback={<MotionLoading label=\"در حال بارگذاری برنامه‌ریز سفر"));
   for (const marker of ["export type TripPlan", "export type PackingItem", "addPackingItem", "togglePackingItem", "createTrip", "changeTripStatus", "exportBackup", "importBackup", "savedContent"]) {
     assert.ok(planner.includes(marker), "missing trip planner contract: " + marker);
   }
