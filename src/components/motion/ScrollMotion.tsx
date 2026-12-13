@@ -22,11 +22,14 @@ export function ScrollMotion({ enabled, speed = 1, pageKey }: ScrollMotionProps)
   useEffect(() => {
     const root = document.querySelector<HTMLElement>(".page-stage");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!root || !enabled || reduced) return;
+    const motionTier = document.documentElement.dataset.motionTier || "full";
+    if (!root || !enabled || reduced || motionTier === "lite") return;
 
     let cancelled = false;
     let revert: (() => void) | undefined;
-    const duration = Math.min(0.9, Math.max(0.25, 0.68 * Math.min(1.6, Math.max(0.5, speed))));
+    const duration = motionTier === "balanced"
+      ? Math.min(0.46, Math.max(0.28, 0.38 * Math.min(1.2, Math.max(0.7, speed))))
+      : Math.min(0.9, Math.max(0.25, 0.68 * Math.min(1.6, Math.max(0.5, speed))));
 
     void Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(([gsapModule, triggerModule]) => {
       if (cancelled) return;
@@ -40,16 +43,17 @@ export function ScrollMotion({ enabled, speed = 1, pageKey }: ScrollMotionProps)
         targets.forEach((element, index) => {
           element.dataset.kojacheeGsapReveal = "true";
           gsap.fromTo(element,
-            { autoAlpha: 0, y: 22, scale: 0.99, filter: "blur(2px)" },
+            motionTier === "balanced"
+              ? { autoAlpha: 0, y: 12 }
+              : { autoAlpha: 0, y: 22, scale: 0.99, filter: "blur(2px)" },
             {
               autoAlpha: 1,
               y: 0,
-              scale: 1,
-              filter: "blur(0px)",
+              ...(motionTier === "balanced" ? {} : { scale: 1, filter: "blur(0px)" }),
               duration,
-              delay: (index % 6) * 0.035,
+              delay: (index % (motionTier === "balanced" ? 4 : 6)) * (motionTier === "balanced" ? 0.02 : 0.035),
               ease: "power2.out",
-              clearProps: "filter",
+              clearProps: motionTier === "balanced" ? "transform" : "filter,transform",
               scrollTrigger: { trigger: element, start: "top 88%", once: true }
             }
           );

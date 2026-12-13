@@ -1,0 +1,50 @@
+/* Visual QA pass: semantic contrast for dark editorial headers. The general
+   theme text token is intentionally dark on cream surfaces, so it must not
+   be reused for white-on-forest hero and page-title content. */
+.hero-copy h1,
+.hero-copy p { color: inherit !important; text-shadow: 0 2px 18px rgba(0,0,0,.24); }
+.hero-copy .eyebrow { color: #f0d99b !important; text-shadow: 0 2px 14px rgba(0,0,0,.28); }
+.pagetitle h1 { color: #fffaf0 !important; text-shadow: 0 5px 25px rgba(0,0,0,.24); }
+.pagetitle p { color: rgba(250,247,237,.9) !important; }
+.pagetitle .eyebrow { color: #f1d5a4 !important; }
+.pagetitle-index { color: rgba(255,255,255,.62) !important; }
+
+/* Keep long public grids inexpensive to paint without changing their layout. */
+.destgrid > .destination,
+.productgrid > .product { content-visibility: auto; contain-intrinsic-size: auto 440px; }
+.destphoto img,
+.productvisual img,
+.product-gallery-main img { display: block; max-width: 100%; }
+
+/* Adaptive visual budget: balanced touch devices keep short transform/fade
+   motion; constrained devices skip scroll choreography and costly effects. */
+html[data-motion-tier="balanced"] .page-stage,
+html[data-motion-tier="balanced"] .hero { animation-name: kojachee-visual-fade !important; animation-duration: .28s !important; filter: none !important; }
+html[data-motion-tier="balanced"] .motion-reveal { filter: none !important; will-change: auto !important; transition-duration: .32s !important; }
+html[data-motion-tier="lite"] .page-stage,
+html[data-motion-tier="lite"] .hero,
+html[data-motion-tier="lite"] .hero-copy > *,
+html[data-motion-tier="lite"] .motion-reveal { animation: none !important; opacity: 1 !important; transform: none !important; filter: none !important; transition: none !important; will-change: auto !important; }
+html[data-motion-tier="lite"] .top,
+html[data-motion-tier="lite"] .bottomnav,
+html[data-motion-tier="lite"] .modalback,
+html[data-motion-tier="lite"] .global-search-backdrop,
+html[data-motion-tier="lite"] .admin-operations-tabs { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html[data-motion-tier="lite"] .destination,
+html[data-motion-tier="lite"] .product,
+html[data-motion-tier="lite"] .feature-card,
+html[data-motion-tier="lite"] .region-card,
+html[data-motion-tier="lite"] .admin-overview-card { box-shadow: 0 6px 16px rgba(30,48,36,.08) !important; }
+html[data-motion-tier="lite"] .feature-card > svg,
+html[data-motion-tier="lite"] .cartbtn i,
+html[data-motion-tier="lite"] .admin-motion-demo i,
+html[data-motion-tier="lite"] .trip-donut,
+html[data-motion-tier="lite"] .trip-cost-legend > div { animation: none !important; }
+@keyframes kojachee-visual-fade { from { opacity: .7; } to { opacity: 1; } }
+@media (max-width: 700px) {
+  .hero-copy { text-wrap: pretty; }
+  .hero-copy h1 { max-width: 100%; line-height: 1.42; }
+  .pagetitle { min-height: 230px; }
+  .pagetitle h1 { line-height: 1.42; }
+  .bottomnav { box-shadow: 0 8px 22px rgba(20,48,31,.14); }
+}
