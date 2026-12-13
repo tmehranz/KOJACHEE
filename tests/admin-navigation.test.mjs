@@ -134,7 +134,7 @@ test("admin data bank includes seller directory, ideas workspace and extensible 
 
 test("data bank CSV export neutralizes spreadsheet formulas and safely releases download URLs", async () => {
   const dataBank = await readFile(new URL("../src/components/AdminDataBank.tsx", import.meta.url), "utf8");
-  assert.ok(dataBank.includes('const safe=/^[\\\\s]*[=+@-]/.test(value)'));
+  assert.ok(dataBank.includes('const safe=/^\\s*[=+@-]/.test(value)'));
   assert.ok(dataBank.includes("window.setTimeout(()=>URL.revokeObjectURL(url),1000)"));
 });
 
