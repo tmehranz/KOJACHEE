@@ -135,7 +135,7 @@ function normalizeSiteSettings(input: Partial<SiteSettings> = {}): SiteSettings 
 }
 
 type PublishedProductRow = {
-  id: string; name: string; category_label?: string|null; description: string | null; price_toman: number | string;
+  id: string; name: string; category_label?: string|null; description: string | null; is_demo?: boolean; price_toman: number | string;
   stock_quantity: number; gallery_urls: string[] | null; shipping_fee_toman: number | string; shipping_additional_unit_toman: number | string;
   brand: string | null; sku: string | null; barcode: string | null; unit: string | null; compare_at_price_toman: number | string | null; low_stock_threshold: number;
   categories?: { name?: string } | null;
@@ -155,7 +155,7 @@ function stableCatalogId(uuid: string): number {
 }
 function mapServerProduct(row: PublishedProductRow) {
   return {
-    id: stableCatalogId(row.id), name: row.name,
+    id: stableCatalogId(row.id), name: row.name, isDemo: Boolean(row.is_demo),
     category: row.categories?.name || row.category_label || "تجهیزات سفر",
     price: Math.max(0, Number(row.price_toman) || 0),
     tag: row.seller_stores?.brand_name || "محصول کجاچی", image: row.product_media?.find(item=>item.is_primary&&item.media_type==="image")?.media_url || row.gallery_urls?.[0] || "", description: row.description || "",
@@ -165,7 +165,7 @@ function mapServerProduct(row: PublishedProductRow) {
     brand: row.brand || "", sku: row.sku || "", barcode: row.barcode || "", unit: row.unit || "عدد",
     compareAtPrice: row.compare_at_price_toman === null ? null : Math.max(0, Number(row.compare_at_price_toman) || 0),
     lowStockThreshold: Math.max(0, Number(row.low_stock_threshold) || 0),
-    dbId: row.id, stockQuantity: Math.max(0, Number(row.stock_quantity) || 0),
+    dbId: row.id, stockQuantity: row.is_demo ? 0 : Math.max(0, Number(row.stock_quantity) || 0),
     shippingFeeToman: Math.max(0, Number(row.shipping_fee_toman) || 0),
     shippingAdditionalUnitToman: Math.max(0, Number(row.shipping_additional_unit_toman) || 0)
   };
@@ -319,7 +319,7 @@ export default function App() {
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(() => normalizeSiteSettings(readStore<Partial<SiteSettings>>("siteSettings", {})));
   const [catalogProducts, setCatalogProducts] = useState<typeof products>(() => readStore("adminProducts", products));
   const [catalogDestinations, setCatalogDestinations] = useState<typeof destinations>(() => readStore("adminDestinations", destinations));
-  const [publicProducts, setPublicProducts] = useState<Array<(typeof products)[number] & { dbId?: string }>>(() => readStore("publicCatalogProducts", products));
+  const [publicProducts, setPublicProducts] = useState<Array<(typeof products)[number] & { dbId?: string; isDemo?: boolean }>>(() => readStore("publicCatalogProducts", products));
   const [favoriteProductIds, setFavoriteProductIds] = useState<number[]>(() => readStore("favoriteProductIds", []));
   const [publicDestinations, setPublicDestinations] = useState<typeof destinations>(() => readStore("publicCatalogDestinations", destinations));
   const [publicPages, setPublicPages] = useState<Array<{title:string;slug:string}>>(() => readStore("publicCatalogPages", []));
