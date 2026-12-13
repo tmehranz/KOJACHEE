@@ -11,8 +11,8 @@ const map = await readFile(new URL("../src/components/MapExplorer.tsx", import.m
 
 test("every primary admin tab has a matching rendered section", () => {
   const tabsBlock = admin.match(/const tabs = \[([\s\S]*?)\];/)?.[1] || "";
-  const ids = [...tabsBlock.matchAll(/\["([a-z]+)",\s*"[^"]+"\]/g)].map(match => match[1]);
-  assert.deepEqual(ids, ["overview","visual","brand","appearance","design","motion","home","server","dataBank","map","operations","seo","backup"]);
+  const ids = [...tabsBlock.matchAll(/\["([A-Za-z]+)",\s*"[^"]+"\]/g)].map(match => match[1]);
+  assert.deepEqual(ids, ["overview","visual","brand","appearance","design","motion","home","server","data","map","operations","seo","backup"]);
   for (const id of ids) assert.ok(admin.includes('section === "' + id + '"'), "missing admin section: " + id);
   const navigated = [...admin.matchAll(/setSection\("([a-z]+)"\)/g)].map(match => match[1]);
   for (const id of navigated) assert.ok(ids.includes(id), "admin shortcut points to an unregistered tab: " + id);
@@ -125,6 +125,9 @@ test("admin data bank is a registered section with extensible categories and cen
   assert.ok(dataBank.includes('supabase.from("seller_stores")'));
   assert.ok(dataBank.includes("افزودن گروه"));
   assert.ok(dataBank.includes("افزودن اطلاعات"));
+  assert.ok(dataBank.includes('categoryId==="ideas"'));
+  assert.ok(dataBank.includes("ثبت ایده جدید"));
+  assert.ok(dataBank.includes("توضیحات و جزئیات ایده"));
   assert.ok(dataBank.includes("onChange(categories,next)"));
   assert.ok(settings.includes("dataBankCategories?: DataBankCategory[]"));
   assert.ok(settings.includes("dataBankEntries?: DataBankEntry[]"));
