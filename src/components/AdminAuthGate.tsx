@@ -36,6 +36,8 @@ export default function AdminAuthGate({ children }: Props) {
     }, 10000);
 
     // Subscribe before reading the persisted session so INITIAL_SESSION cannot be missed.
+    // Token refreshes keep the same user and must not send an already-authorized
+    // administrator back to checking-role without retriggering the role effect.
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!alive) return;
       const nextUserId = nextSession?.user.id ?? null;
