@@ -119,9 +119,9 @@ test("saving an admin section merges only that section into the latest central s
 test("admin data bank is a registered section with extensible categories and centrally persisted records", async () => {
   const dataBank = await readFile(new URL("../src/components/AdminDataBank.tsx", import.meta.url), "utf8");
   const settings = await readFile(new URL("../src/lib/adminData.ts", import.meta.url), "utf8");
-  assert.ok(admin.includes('["dataBank", "بانک اطلاعات"]'));
-  assert.ok(admin.includes('section === "dataBank"'));
-  assert.ok(admin.includes('dataBank: ["dataBankCategories","dataBankEntries"]'));
+  assert.ok(admin.includes('["data", "بانک اطلاعات"]'));
+  assert.ok(admin.includes('section === "data"'));
+  assert.ok(admin.includes('data: ["dataBankCategories","dataBankEntries"]'));
   assert.ok(dataBank.includes('supabase.from("seller_stores")'));
   assert.ok(dataBank.includes("افزودن گروه"));
   assert.ok(dataBank.includes("افزودن اطلاعات"));

@@ -19,7 +19,7 @@ const SETTINGS_GROUPS: Record<string, string[]> = {
   home: ["heroEyebrow","heroTitle","heroDescription","heroButton","heroButtonTarget","heroImageUrl","homeSearchPlaceholder","homeSearchButton","homeDestinationsEyebrow","homeDestinationsTitle","homeDestinationsButton","homeFeature1Title","homeFeature1Description","homeFeature2Title","homeFeature2Description","homeFeature3Title","homeFeature3Description","homeShopEyebrow","homeShopTitle","homeShopDescription","homeShopButton","homePlannerEyebrow","homePlannerTitle","homePlannerDescription","homePlannerButton","tourismIntro","mapIntro","storeIntro","homeSectionOrder","showHomeHero","showHomeSearch","showHomeDestinations","showHomeFeatures","showHomeStore","showHomePlanner"],
   seo: ["seoTitle","seoDescription"],
   operations: ["footerText","announcement","contactPhone","whatsapp","supportEmail","instagramUrl","maintenanceMode","maintenanceMessage","enableStore","enableTourism","enableMap","enableTrips","navHomeLabel","navTourismLabel","navMapLabel","navStoreLabel","navTripsLabel","navOrder"]
-  ,dataBank: ["dataBankCategories","dataBankEntries"]
+  ,data: ["dataBankCategories","dataBankEntries"]
 };
 function pickSettings(settings: SiteSettings, keys: string[]) {
   return Object.fromEntries(keys.filter(key => key in settings).map(key => [key, settings[key as keyof SiteSettings]]));
