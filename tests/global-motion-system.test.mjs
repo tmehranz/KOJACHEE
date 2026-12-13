@@ -58,3 +58,24 @@ test("motion components provide static fallbacks and clean up scroll animations"
   assert.match(admin, /\.riv/);
   assert.match(assets, /dotlottie/);
 });
+
+test("dedicated motion coverage spans map, tourism, store, trip planning, admin and seller surfaces", async () => {
+  const styles = await read("../src/styles-motion.css");
+  const entry = await read("../src/main.tsx");
+  const scroll = await read("../src/components/motion/ScrollMotion.tsx");
+
+  assert.match(entry, /styles-motion\.css/);
+  for (const selector of [
+    ".destgrid > .destination", ".productgrid > .product", ".trip-route-stop",
+    ".vendor-metrics > *", ".vendor-quickstats > *", ".admin-product-list > article",
+    ".kojachee-map-search-results article", ".kojachee-map-layer-grid > button"
+  ]) assert.ok(scroll.includes(selector), `missing GSAP reveal target: ${selector}`);
+  for (const selector of [
+    ".maplibregl-marker", ".kojachee-report-marker", ".product-gallery-main",
+    ".cartline", ".vendor-portal", ".global-search-dialog"
+  ]) assert.ok(styles.includes(selector), `missing dedicated motion style: ${selector}`);
+  assert.match(styles, /prefers-reduced-motion:\s*reduce/);
+  assert.match(styles, /data-motion-hover="off"/);
+  assert.match(styles, /data-motion-buttons="off"/);
+  assert.match(styles, /data-motion-modals="off"/);
+});
