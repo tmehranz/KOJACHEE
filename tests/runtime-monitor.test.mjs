@@ -7,7 +7,7 @@ test("browser runtime monitor captures uncaught errors, rejected promises, netwo
   read("../src/lib/runtime-monitor.ts"),read("../src/main.tsx"),read("../src/components/AdminOperations.tsx"),read("../src/components/RuntimeErrorMonitor.tsx")
  ]);
  for(const token of ['"error"','"unhandledrejection"','"online"','"offline"','"largest-contentful-paint"','"layout-shift"','MAX_ISSUES = 100','localStorage']) assert.ok(monitor.includes(token),"missing monitor behavior: "+token);
- assert.match(monitor,/Bearer \\[redacted\\]/);
+ assert.match(monitor,/Bearer \[redacted\]/);
  assert.match(main,/startRuntimeMonitor\(\)/);
  assert.match(admin,/tab==="runtime"/);
  assert.match(viewer,/گزارش‌های این بخش فعلاً به‌صورت محلی/);
