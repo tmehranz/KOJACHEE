@@ -283,3 +283,31 @@ html[data-motion-modals="on"] .toast {
   .destphoto img,
   .product-card-image { will-change: auto; }
 }
+
+/* Finance and planning micro-interactions. */
+.trip-budget-progress > span,
+.trip-checklist-progress i { transition: width 560ms var(--kojachee-motion-ease), background-color 240ms ease; will-change: width; }
+.trip-donut { animation: kojachee-donut-in 720ms var(--kojachee-motion-ease) both; transform-origin: center; }
+.trip-donut > div { animation: kojachee-donut-core-in 520ms 120ms var(--kojachee-motion-ease) both; }
+.trip-cost-legend > div { animation: kojachee-row-in 360ms var(--kojachee-motion-ease) both; }
+.trip-cost-legend > div:nth-child(2) { animation-delay: 45ms; }
+.trip-cost-legend > div:nth-child(3) { animation-delay: 90ms; }
+.trip-cost-legend > div:nth-child(4) { animation-delay: 135ms; }
+.trip-cost-legend > div:nth-child(5) { animation-delay: 180ms; }
+.trip-expense-row, .trip-agenda-item, .trip-checklist-item { transition: transform 240ms var(--kojachee-motion-ease), box-shadow 240ms ease, border-color 200ms ease; }
+.trip-expense-row:focus-within, .trip-agenda-item:focus-within, .trip-checklist-item:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary, #39765b) 35%, transparent); }
+.kojachee-motion-feedback { display:flex; align-items:center; justify-content:center; gap:12px; min-height:76px; padding:12px 16px; border:1px solid color-mix(in srgb,var(--primary,#39765b) 16%,transparent); border-radius:16px; background:color-mix(in srgb,var(--primary,#39765b) 5%,transparent); text-align:start; }
+.kojachee-motion-feedback .kojachee-lottie-asset { flex:0 0 64px; width:64px; height:64px; }
+.kojachee-motion-feedback .kojachee-lottie-asset canvas, .kojachee-motion-feedback .kojachee-lottie-asset svg { width:100%; height:100%; }
+.kojachee-motion-feedback > div:last-child { display:grid; gap:4px; }
+.kojachee-motion-feedback > div:last-child b { font-size:.9rem; }
+.kojachee-motion-feedback > div:last-child small { color:var(--muted,#718078); line-height:1.7; }
+.kojachee-motion-feedback-fallback { display:grid; width:64px; height:64px; place-items:center; border-radius:50%; background:color-mix(in srgb,var(--primary,#39765b) 14%,transparent); color:var(--primary,#39765b); font-size:1.8rem; animation:kojachee-select-pop 520ms var(--kojachee-motion-ease) both; }
+.kojachee-motion-feedback-success { border-color:color-mix(in srgb,#39865d 30%,transparent); }
+.kojachee-motion-feedback-attention { border-color:color-mix(in srgb,#c87943 30%,transparent); }
+@keyframes kojachee-donut-in { from { opacity:.35; transform:rotate(-24deg) scale(.86); } to { opacity:1; transform:rotate(0) scale(1); } }
+@keyframes kojachee-donut-core-in { from { opacity:0; transform:scale(.88); } to { opacity:1; transform:scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .trip-donut, .trip-donut > div, .trip-cost-legend > div, .kojachee-motion-feedback-fallback { animation:none !important; }
+  .trip-budget-progress > span, .trip-checklist-progress i { transition:none !important; }
+}
