@@ -97,6 +97,7 @@ function applyVisualOverrides(root: HTMLElement, page: string, overrides: SiteSe
     try { const element=root.querySelector(selector) as HTMLElement|null; if(!element)continue;
       if(patch.responsive){const token=Array.from(selector).reduce((hash,char)=>((hash*31)+char.charCodeAt(0))>>>0,7).toString(36);element.dataset.kojacheeResponsive=token;const declarations=(values:NonNullable<typeof patch.responsive.desktop>)=>Object.entries(values).filter(([key,value])=>key!=="hidden"&&value!==undefined).map(([key,value])=>key.replace(/[A-Z]/g,letter=>"-"+letter.toLowerCase())+":"+String(value)).concat(values.hidden?["display:none"]:[]).join(";");const mobile=patch.responsive.mobile?declarations(patch.responsive.mobile):"";const tablet=patch.responsive.tablet?declarations(patch.responsive.tablet):"";const desktop=patch.responsive.desktop?declarations(patch.responsive.desktop):"";if(mobile)responsiveRules.push('@media(max-width:640px){[data-kojachee-responsive="'+token+'"]{'+mobile+'}}');if(tablet)responsiveRules.push('@media(min-width:641px) and (max-width:1024px){[data-kojachee-responsive="'+token+'"]{'+tablet+'}}');if(desktop)responsiveRules.push('@media(min-width:1025px){[data-kojachee-responsive="'+token+'"]{'+desktop+'}}');}
       if(patch.hidden)element.style.display="none";
+      for(const deviceStyles of Object.values(patch.responsive||{}))if(deviceStyles?.fontFamily)ensureVisualFont(root.ownerDocument,deviceStyles.fontFamily);
       if(patch.color)element.style.color=patch.color;
       if(patch.backgroundColor)element.style.backgroundColor=patch.backgroundColor;
       if(patch.imageUrl!==undefined){const safeImage=safeVisualImageSource(patch.imageUrl);if(element.tagName.toLowerCase()==="img"){if(safeImage)(element as HTMLImageElement).src=safeImage;else element.removeAttribute("src");}else element.style.backgroundImage=safeImage?"url("+JSON.stringify(safeImage)+")":"none";}
@@ -108,7 +109,7 @@ function applyVisualOverrides(root: HTMLElement, page: string, overrides: SiteSe
       for(const [property,value] of Object.entries(styleValues))if(value!==undefined)element.style.setProperty(property.replace(/[A-Z]/g,letter=>"-"+letter.toLowerCase()),value);
     } catch { /* Ignore stale selectors after a page redesign. */ }
   }
-  const responsiveStyleId="kojachee-responsive-overrides-"+page.replace(/[^a-zA-Z0-9_-]/g,"-");let responsiveStyle=root.ownerDocument.getElementById(responsiveStyleId) as HTMLStyleElement|null;if(!responsiveStyle){responsiveStyle=root.ownerDocument.createElement("style");responsiveStyle.id=responsiveStyleId;root.ownerDocument.head.appendChild(responsiveStyle);}responsiveStyle.textContent=responsiveRules.join("\n");
+  const responsiveStyleId="kojachee-responsive-overrides-"+page.replace(/[^a-zA-Z0-9_-]/g,"-");let responsiveStyle=root.ownerDocument.getElementById(responsiveStyleId) as HTMLStyleElement|null;if(!responsiveStyle){responsiveStyle=root.ownerDocument.createElement("style");responsiveStyle.id=responsiveStyleId;root.ownerDocument.head.appendChild(responsiveStyle);}responsiveStyle.textContent=responsiveRules.join("\n").replace(/([a-z-]+:[^;}]+)(?=[;}])/g,"$1!important");
   const insertionCursors = new globalThis.Map<string, Element>();
   for(const block of pageData.blocks||[]){
     if(block.hidden)continue;
