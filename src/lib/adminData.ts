@@ -19,7 +19,7 @@ export type SiteSettings = {
   visualPageSeo?: Record<string, { title: string; description: string; imageUrl?: string }>;
   visualPageTemplates?: VisualPageTemplate[];
   customFooterLinks?: { id: string; label: string; url: string; enabled: boolean; target?: "same" | "new" }[];
-  customNavLinks?: { id: string; label: string; url: string; enabled: boolean; target?: "same" | "new"; group?: string }[];
+  customNavLinks?: { id: string; label: string; url: string; enabled: boolean; target?: "same" | "new"; group?: string; parentId?: string }[];
   announcementEnabled?: boolean;
   announcementLink?: string;
   announcementLinkLabel?: string;
@@ -65,6 +65,22 @@ export function validatePublicSiteSettings(settings: SiteSettings): void {
   const nav = ["home", "tourism", "map", "store", "trips"]; const sections = ["hero", "search", "destinations", "features", "store", "planner"];
   if (!Array.isArray(settings.navOrder) || settings.navOrder.length !== nav.length || new Set(settings.navOrder).size !== nav.length || !nav.every(key => settings.navOrder.includes(key as NavItemKey))) throw new Error("ترتیب منوی اصلی ناقص یا تکراری است.");
   if (!Array.isArray(settings.homeSectionOrder) || settings.homeSectionOrder.length !== sections.length || new Set(settings.homeSectionOrder).size !== sections.length || !sections.every(key => settings.homeSectionOrder.includes(key as HomeSectionKey))) throw new Error("ترتیب بخش‌های صفحه اصلی ناقص یا تکراری است.");
+  if (settings.customNavLinks !== undefined) {
+    if (!Array.isArray(settings.customNavLinks) || settings.customNavLinks.length > 40) throw new Error("تعداد پیوندهای منو باید حداکثر ۴۰ مورد باشد.");
+    const ids = new Set<string>();
+    for (const link of settings.customNavLinks) {
+      if (!link.id?.trim() || ids.has(link.id) || !link.label?.trim() || link.label.length > 48 || !link.url?.trim() || link.url.length > 500) throw new Error("یکی از پیوندهای منو شناسه، عنوان یا نشانی معتبر ندارد.");
+      ids.add(link.id);
+      let url: URL; try { url = new URL(link.url); } catch { throw new Error("نشانی یکی از پیوندهای منو معتبر نیست."); }
+      if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("پیوندهای منو فقط می‌توانند از HTTP یا HTTPS استفاده کنند.");
+      if (link.group && link.group.length > 32) throw new Error("نام گروه منو نباید بیشتر از ۳۲ نویسه باشد.");
+    }
+    for (const link of settings.customNavLinks) if (link.parentId) {
+      const parent = settings.customNavLinks.find(candidate => candidate.id === link.parentId);
+      if (!parent || parent.id === link.id || parent.parentId) throw new Error("زیرمنو باید به یک پیوند اصلی معتبر متصل باشد و فقط یک سطح تو‌در‌تو مجاز است.");
+      if (link.group?.trim()) throw new Error("پیوند زیرمنو نمی‌تواند هم‌زمان عضو گروه مستقل باشد.");
+    }
+  }
 }
 export async function getPublicSiteSettings(): Promise<Partial<SiteSettings> | null> {
   const { data, error } = await client().from("site_settings").select("settings").eq("id", "global").abortSignal(AbortSignal.timeout(8000)).maybeSingle();
