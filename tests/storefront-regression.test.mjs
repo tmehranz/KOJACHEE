@@ -32,7 +32,7 @@ test("product card and detail modal both respect stock and per-line quantity cap
   assert.match(store, /updateStoreCartQuantity\(current, product, 1\)/);
   assert.match(store, /quantity >= maximum/);
   assert.match(modals, /canAdd: boolean/);
-  assert.match(modals, /disabled=\{!live \|\| !available \|\| !canAdd\}/);
+  assert.match(modals, /disabled=\{(?:Boolean\(product\.isDemo\) \|\| )?!live \|\| !available \|\| !canAdd\}/);
 });
 
 test("checkout auth and order submission always release busy state after thrown network errors", () => {
