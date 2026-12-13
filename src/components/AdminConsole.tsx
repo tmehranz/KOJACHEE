@@ -260,7 +260,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
       const clickedTextNode=range?.startContainer?.nodeType===Node.TEXT_NODE?range.startContainer as ChildNode:null;
       const textElement=clickedTextNode?.parentElement;
       const textIsInStage=Boolean(textElement&&(doc.querySelector(".page-stage")?.contains(textElement)||textElement.closest("header.top,footer")));
-      const element = (textIsInStage?textElement:target.closest("#root *")) as Element|null; if (!element) return;
+      const element = (textIsInStage?textElement:target.closest("#root *, #root > header.top *, #root > footer *")) as Element|null; if (!element) return;
       event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
       const selector = makeVisualSelector(element);
       const directTextNodes=Array.from(element.childNodes).filter(node=>node.nodeType===Node.TEXT_NODE);
