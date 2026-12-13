@@ -240,19 +240,27 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     }
     return (insidePage?".page-stage > ":"#root > ")+parts.join(" > ");
   };
-  const readDirectText = (element: Element) => Array.from(element.childNodes).filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent || "").join("").trim();
+  const readDirectText = (element: Element, textNodeIndex = 0) => (Array.from(element.childNodes).filter(node => node.nodeType === Node.TEXT_NODE)[textNodeIndex]?.textContent || "").trim();
   const onVisualFrameLoad = () => {
     const frame = visualFrame.current; const doc = frame?.contentDocument; if (!doc) return;
     setVisualFrameReady(true);
     const style = doc.createElement("style"); style.dataset.kojacheeEditor = "true";
-    style.textContent = "body{cursor:crosshair!important}.page-stage *{cursor:crosshair!important}.page-stage *:hover{outline:2px dashed #a9875a!important;outline-offset:2px}.page-stage [data-kojachee-custom-block]{outline:2px solid #285b43!important}";
+    style.textContent = "body{cursor:crosshair!important}.page-stage *{cursor:crosshair!important}.page-stage *:hover,#root>header.top *:hover,#root>footer *:hover{outline:2px dashed #a9875a!important;outline-offset:2px}.page-stage [data-kojachee-custom-block]{outline:2px solid #285b43!important}[data-kojachee-selected]{outline:3px solid #d59b35!important;outline-offset:3px;position:relative;z-index:2}";
     doc.head.appendChild(style);
     doc.addEventListener("click", event => {
       const target = event.target instanceof Element ? event.target : (event.target as Node | null)?.parentElement;
-      const element = target?.closest(".page-stage *, #root > header.top, #root > header.top *, #root > footer, #root > footer *"); if (!element || element.closest("[data-kojachee-custom-block]")) return;
+      if(!target||target.closest("svg,script,style,link,meta,input,textarea,select,option,video,audio"))return;
+      const range=doc.caretRangeFromPoint?.(event.clientX,event.clientY);
+      const clickedTextNode=range?.startContainer?.nodeType===Node.TEXT_NODE?range.startContainer:null;
+      const textElement=clickedTextNode?.parentElement;
+      const textIsInStage=Boolean(textElement&&(doc.querySelector(".page-stage")?.contains(textElement)||textElement.closest("header.top,footer")));
+      const element = (textIsInStage?textElement:target.closest(".page-stage *, #root > header.top, #root > header.top *, #root > footer, #root > footer *")) as Element|null; if (!element) return;
       event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
       const selector = makeVisualSelector(element);
-      setVisualSelection({ selector, tag:element.tagName.toLowerCase(), text:readDirectText(element), color:getComputedStyle(element).color, backgroundColor:getComputedStyle(element).backgroundColor, imageUrl:element instanceof HTMLImageElement ? element.src : "", imagePosition:element instanceof HTMLImageElement ? getComputedStyle(element).objectPosition : getComputedStyle(element).backgroundPosition });
+      const directTextNodes=Array.from(element.childNodes).filter(node=>node.nodeType===Node.TEXT_NODE);
+      const textNodeIndex=clickedTextNode&&clickedTextNode.parentElement===element?Math.max(0,directTextNodes.indexOf(clickedTextNode)):0;
+      const computed=doc.defaultView?.getComputedStyle(element);
+      setVisualSelection({ selector, tag:element.tagName.toLowerCase(), text:readDirectText(element,textNodeIndex), textNodeIndex, color:computed?.color||"", backgroundColor:computed?.backgroundColor||"", imageUrl:element instanceof HTMLImageElement ? element.src : "", imagePosition:element instanceof HTMLImageElement ? computed?.objectPosition||"center" : computed?.backgroundPosition||"center",fontFamily:(computed?.fontFamily||"").split(",")[0].replace(/[\"']/g,""),fontSize:computed?.fontSize||"16px",fontWeight:computed?.fontWeight||"400",lineHeight:computed?.lineHeight||"normal",letterSpacing:computed?.letterSpacing||"normal",textAlign:computed?.textAlign||"right",width:computed?.width||"auto",maxWidth:computed?.maxWidth||"none",minHeight:computed?.minHeight||"0px",padding:computed?.padding||"0px",margin:computed?.margin||"0px",borderRadius:computed?.borderRadius||"0px",borderWidth:computed?.borderWidth||"0px",borderColor:computed?.borderColor||"transparent",opacity:computed?.opacity||"1",boxShadow:computed?.boxShadow||"none",textDecoration:computed?.textDecorationLine||"none"});
       doc.querySelectorAll("[data-kojachee-selected]").forEach(node=>node.removeAttribute("data-kojachee-selected"));
       element.setAttribute("data-kojachee-selected","true");
     }, true);
@@ -261,11 +269,14 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     if (!visualSelection) return;
     const frameElement = visualFrame.current?.contentDocument?.querySelector(visualSelection.selector) as HTMLElement | null;
     if (frameElement) {
-      if (patch.text !== undefined) { const textNode=Array.from(frameElement.childNodes).find(node=>node.nodeType===Node.TEXT_NODE); if(textNode) textNode.textContent=patch.text; else frameElement.insertBefore(frameElement.ownerDocument.createTextNode(patch.text),frameElement.firstChild); }
+      if (patch.text !== undefined) { const textNodes=Array.from(frameElement.childNodes).filter(node=>node.nodeType===Node.TEXT_NODE);const index=Number.isInteger(patch.textNodeIndex)?Math.max(0,patch.textNodeIndex as number):visualSelection.textNodeIndex;const textNode=textNodes[index];if(textNode)textNode.textContent=patch.text;else frameElement.insertBefore(frameElement.ownerDocument.createTextNode(patch.text),frameElement.firstChild); }
       if (patch.color) frameElement.style.color=patch.color;
       if (patch.backgroundColor) frameElement.style.backgroundColor=patch.backgroundColor;
       if (patch.imageUrl) { if(frameElement instanceof HTMLImageElement) frameElement.src=patch.imageUrl; else frameElement.style.backgroundImage="url("+JSON.stringify(patch.imageUrl)+")"; }
       if(patch.imagePosition){if(frameElement instanceof HTMLImageElement)frameElement.style.objectPosition=patch.imagePosition;else frameElement.style.backgroundPosition=patch.imagePosition;}
+      if(patch.fontFamily){const fontKey=patch.fontFamily.toLowerCase().replace(/[^a-z0-9]+/g,"-");const fontQueries:Record<string,string>={"vazirmatn":"Vazirmatn:wght@300;400;500;600;700;800;900","estedad":"Estedad:wght@300;400;500;600;700;800;900","noto-sans-arabic":"Noto+Sans+Arabic:wght@300;400;500;600;700;800;900","ibm-plex-sans-arabic":"IBM+Plex+Sans+Arabic:wght@300;400;500;600;700","lalezar":"Lalezar","markazi-text":"Markazi+Text:wght@400;500;600;700"};if(fontQueries[fontKey]&&!frameElement.ownerDocument.head.querySelector('[data-kojachee-font="'+fontKey+'"]')){const link=frameElement.ownerDocument.createElement("link");link.rel="stylesheet";link.dataset.kojacheeFont=fontKey;link.href="https://fonts.googleapis.com/css2?family="+fontQueries[fontKey]+"&display=swap";frameElement.ownerDocument.head.appendChild(link);}frameElement.style.fontFamily='"'+patch.fontFamily+'",Tahoma,sans-serif';}
+      const styleValues:Record<string,string|undefined>={fontSize:patch.fontSize,fontWeight:patch.fontWeight,lineHeight:patch.lineHeight,letterSpacing:patch.letterSpacing,textAlign:patch.textAlign,width:patch.width,maxWidth:patch.maxWidth,minHeight:patch.minHeight,padding:patch.padding,margin:patch.margin,borderRadius:patch.borderRadius,borderWidth:patch.borderWidth,borderColor:patch.borderColor,opacity:patch.opacity,boxShadow:patch.boxShadow,textDecoration:patch.textDecoration};
+      for(const [property,value] of Object.entries(styleValues))if(value!==undefined)frameElement.style.setProperty(property.replace(/[A-Z]/g,letter=>"-"+letter.toLowerCase()),value);
       if (patch.hidden !== undefined) frameElement.style.display=patch.hidden?"none":"";
     }
     const current=getPageOverrides();
