@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { parseBulkProductSpecifications, settleInBatches } from "../src/lib/bulk-product-specs.ts";
 
 test("bulk specifications parse Persian labels, preserve input order and trim values", () => {
@@ -36,4 +37,12 @@ test("bulk update worker respects concurrency and preserves result order", async
   assert.deepEqual(results[0], { status: "fulfilled", value: 0 });
   assert.equal(results[4].status, "rejected");
   assert.deepEqual(results[9], { status: "fulfilled", value: 18 });
+});
+
+test("admin bulk editor persists sort order and limits concurrent Supabase writes", async () => {
+  const admin = await readFile(new URL("../src/components/AdminServerCatalog.tsx", import.meta.url), "utf8");
+  assert.match(admin, /parseBulkProductSpecifications\(bulkSpecifications\)/);
+  assert.match(admin, /specs\.map\(spec => \(\{ product_id: item\.id, \.\.\.spec \}\)\)/);
+  assert.match(admin, /settleInBatches\(selected,[\s\S]*?, 5\)/);
+  assert.match(admin, /AbortSignal\.timeout\(15000\)/);
 });
