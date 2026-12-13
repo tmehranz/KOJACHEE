@@ -1022,7 +1022,6 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         map.addSource("kojachee-route",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
         map.addLayer({id:"kojachee-route-line",type:"line",source:"kojachee-route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":mapSettings.routeColor,"line-width":5,"line-opacity":0.92}});
       }
-      const source=map.getSource("kojachee-route");
     });
   },[activeMapStyle,mapStyleUrl,mapReady,routeCoordinates,mapSettings.routeColor,mapPalette]);
 
