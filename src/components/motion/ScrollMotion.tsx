@@ -18,7 +18,7 @@ export function ScrollMotion({ enabled, speed = 1, pageKey }: ScrollMotionProps)
   useEffect(() => {
     const root = document.querySelector<HTMLElement>(".page-stage");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!root || !enabled || reduced || !("IntersectionObserver" in window)) return;
+    if (!root || !enabled || reduced) return;
 
     let cancelled = false;
     let revert: (() => void) | undefined;

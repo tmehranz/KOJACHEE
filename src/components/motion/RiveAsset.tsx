@@ -1,5 +1,7 @@
 import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
 
+const riveLayout = new Layout({ fit: Fit.Contain, alignment: Alignment.Center });
+
 type RiveAssetProps = {
   src: string;
   stateMachine?: string;
@@ -11,7 +13,7 @@ export function RiveAsset({ src, stateMachine, label = "انیمیشن تعام�
     src,
     autoplay: true,
     stateMachines: stateMachine,
-    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center })
+    layout: riveLayout
   });
   return <div className="kojachee-rive-asset" role="img" aria-label={label}><RiveComponent/></div>;
 }
