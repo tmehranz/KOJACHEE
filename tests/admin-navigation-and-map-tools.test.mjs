@@ -35,6 +35,17 @@ test("admin distinguishes failed data requests from truly empty datasets", () =>
   assert.match(operations, /admin-load-warning/);
 });
 
+
+test("custom navigation supports one-level nested links on desktop and mobile menus", async () => {
+  const data = await readFile(new URL("../src/lib/adminData.ts", import.meta.url), "utf8");
+  const operations = await readFile(new URL("../src/components/AdminOperations.tsx", import.meta.url), "utf8");
+  assert.match(data, /parentId\?: string/);
+  assert.match(operations, /زیرمنوی کدام پیوند اصلی/);
+  assert.match(app, /customNavChildren/);
+  assert.match(app, /custom-nav-parent/);
+  assert.match(app, /custom-nav-subgroup/);
+});
+
 test("map offers route swapping, clearing, GPX export and share actions", () => {
   assert.match(map, /const swapRoute=/);
   assert.match(map, /const clearRoute=/);
