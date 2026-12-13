@@ -79,3 +79,13 @@ test("dedicated motion coverage spans map, tourism, store, trip planning, admin 
   assert.match(styles, /data-motion-buttons="off"/);
   assert.match(styles, /data-motion-modals="off"/);
 });
+
+test("map route geometry is progressively revealed and safely cancelled", async () => {
+  const map = await read("../src/components/MapExplorer.tsx");
+  assert.ok(map.includes("Reveal the calculated route progressively"));
+  assert.ok(map.includes("requestAnimationFrame(draw)"));
+  assert.ok(map.includes("cancelAnimationFrame(frame)"));
+  assert.ok(map.includes("prefers-reduced-motion: reduce"));
+  assert.ok(map.includes('document.documentElement.dataset.motion==="off"'));
+  assert.ok(map.includes("visible.push(["));
+});
