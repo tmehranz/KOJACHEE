@@ -277,6 +277,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   };
   const updateVisualElement = (patch: VisualElementOverride) => {
     if (!visualSelection) return;
+    if(patch.imageUrl!==undefined&&patch.imageUrl.trim()&&!isSafeVisualImage(patch.imageUrl.trim())){setNotice("نشانی تصویر باید با http یا https شروع شود و به تصویر معتبر اشاره کند.");return;}
     const frameElement = visualFrame.current?.contentDocument?.querySelector(visualSelection.selector) as HTMLElement | null;
     if (frameElement) {
       if (patch.text !== undefined) { const textNodes=Array.from(frameElement.childNodes).filter(node=>node.nodeType===Node.TEXT_NODE);const index=Number.isInteger(patch.textNodeIndex)?Math.max(0,patch.textNodeIndex as number):visualSelection.textNodeIndex;const textNode=textNodes[index];if(textNode)textNode.textContent=patch.text;else frameElement.insertBefore(frameElement.ownerDocument.createTextNode(patch.text),frameElement.firstChild); }
