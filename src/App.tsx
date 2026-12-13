@@ -25,6 +25,7 @@ const ModuleModal = lazy(() => import("./components/PublicModals").then(module =
 import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations, listPublishedContentPages, getPublishedContentPage, getUserTripPlannerState, saveUserTripPlannerState, listUserTripPlannerHistory, restoreUserTripPlannerHistory, type UserTripPlannerHistoryEntry, type HomeSectionKey, type NavItemKey, type SiteSettings } from "./lib/adminData";
 import { buildMainAppTabUrl, isValidDateRange, isValidIsoDate, matchesSearch, normalizePackingTitle, resolveMainAppTab } from "./lib/app-utils";
 import { mergeUserTripPlannerState, normalizeUserTripPlannerState } from "./lib/planner-sync";
+import { recommendDestinations, recordDestinationView } from "./lib/home-recommendations";
 import { normalizeStoreCart, summarizeStoreCart, updateStoreCartQuantity } from "./lib/store-cart";
 
 type Tab = "home" | "tourism" | "map" | "store" | "trips" | "content" | "management";
@@ -269,6 +270,7 @@ export default function App() {
   useEffect(()=>{const timer=window.setInterval(()=>setAnnouncementNow(Date.now()),30000);return()=>window.clearInterval(timer);},[]);
 
   const [selectedDestination, setSelectedDestination] = useState<number | null>(null);
+  useEffect(() => { if (selectedDestination !== null) recordDestinationView(selectedDestination); }, [selectedDestination]);
   const [selectedProduct, setSelectedProduct] = useState<number | null>(null);
   const [productQuery, setProductQuery] = useState("");
   const [productCategory, setProductCategory] = useState("همه");
@@ -865,6 +867,7 @@ export default function App() {
     input.click();
   };
 
+  const homeRecommendations = recommendDestinations(publicDestinations, saved, readStore<number[]>("recentDestinationViews", []));
   const announcementStart=siteSettings.announcementStartAt?Date.parse(siteSettings.announcementStartAt):null;
   const announcementEnd=siteSettings.announcementEndAt?Date.parse(siteSettings.announcementEndAt):null;
   const announcementActive=Boolean(siteSettings.announcement?.trim())&&siteSettings.announcementEnabled!==false&&(announcementStart===null||announcementNow>=announcementStart)&&(announcementEnd===null||announcementNow<=announcementEnd);
@@ -875,6 +878,12 @@ export default function App() {
       {!publicDestinationsLive && <div className="demo-notice">مقصدهای این بخش نمونهٔ نمایشی هستند؛ پس از انتشار مقصدهای واقعی در پنل مدیریت، اطلاعات اصلی جایگزین می‌شوند.</div>}
       <div className="sectionhead"><div><span className="eyebrow">{siteSettings.homeDestinationsEyebrow}</span><h2>{siteSettings.homeDestinationsTitle}</h2></div><button className="textbtn" onClick={() => go(siteSettings.homeDestinationsButtonTarget)}>{siteSettings.homeDestinationsButton} <ArrowLeft size={16}/></button></div>
       <DestinationGrid items={(publicDestinations.some(item => item.featured) ? publicDestinations.filter(item => item.featured) : publicDestinations).slice(0, 3)} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
+      {homeRecommendations.length > 0 && <section className="home-discovery" aria-labelledby="home-discovery-title">
+        <div className="sectionhead"><div><span className="eyebrow">بر پایه علاقه‌مندی‌ها و بازدیدهای تو</span><h2 id="home-discovery-title">پیشنهادهای اختصاصی کجاچی</h2></div></div>
+        <DestinationGrid items={homeRecommendations.slice(0, 3)} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/>
+      </section>}
+      {trips.length > 0 && <section className="home-resume-trip"><div><span className="eyebrow">ادامه از آخرین برنامه</span><h3>{trips[0].title || "برنامه سفر ذخیره‌شده"}</h3><p>{publicDestinations.find(destination => destination.id === trips[0].destinationId)?.name || "برنامه‌ریزی سفر را ادامه بده"}</p></div><button className="primary" onClick={() => go("trips")}>ادامه برنامه سفر <ArrowLeft size={16}/></button></section>}
+      {siteSettings.enableStore && publicProducts.length > 0 && <section className="home-travel-products"><div className="sectionhead"><div><span className="eyebrow">همراه مسیرهای پیش رو</span><h2>تجهیزات پیشنهادی سفر</h2></div><button className="textbtn" onClick={() => go("store")}>مشاهده فروشگاه <ArrowLeft size={15}/></button></div><div className="home-product-links">{publicProducts.filter(item => (item.stockQuantity ?? 0) > 0).slice(0, 4).map(item => <button key={item.id} onClick={() => setSelectedProduct(item.id)}><span>{item.name}</span><b>{toman(item.price)}</b></button>)}</div></section>}
     </> : null,
     features: siteSettings.showHomeFeatures ? <section className="feature-strip" aria-label="دسترسی سریع"><button type="button" className="feature-card" onClick={() => { setQuery(""); setRegionFilter(""); setProvinceFilter("همه استان‌ها"); setTagFilter("همه موضوع‌ها"); go("tourism"); }} aria-label={siteSettings.homeFeature1Title + "؛ مشاهده مقصدهای گردشگری"}><Mountain/><b>{siteSettings.homeFeature1Title}</b><small>{siteSettings.homeFeature1Description}</small><span className="feature-card-action">مشاهده مقصدها <ArrowLeft size={14}/></span></button>{siteSettings.enableMap && <button type="button" className="feature-card" onClick={() => go("map")} aria-label={siteSettings.homeFeature2Title + "؛ باز کردن نقشه ایران"}><Map/><b>{siteSettings.homeFeature2Title}</b><small>{siteSettings.homeFeature2Description}</small><span className="feature-card-action">باز کردن نقشه <ArrowLeft size={14}/></span></button>}{siteSettings.enableStore && <button type="button" className="feature-card" onClick={() => go("store")} aria-label={siteSettings.homeFeature3Title + "؛ مشاهده تجهیزات سفر"}><Tent/><b>{siteSettings.homeFeature3Title}</b><small>{siteSettings.homeFeature3Description}</small><span className="feature-card-action">مشاهده تجهیزات <ArrowLeft size={14}/></span></button>}</section> : null,
     store: siteSettings.showHomeStore && siteSettings.enableStore ? <section className="home-shop-banner"><div className="home-shop-photo" role="img" aria-label="تجهیزات کمپینگ در طبیعت">{siteSettings.homeShopImageUrl&&<img src={siteSettings.homeShopImageUrl} alt="تجهیزات کمپینگ در طبیعت" loading="lazy" decoding="async"/>}</div><div className="home-shop-content"><span className="eyebrow">{siteSettings.homeShopEyebrow}</span><h2>{siteSettings.homeShopTitle}</h2><p>{siteSettings.homeShopDescription}</p><button className="secondary-action" onClick={() => go(siteSettings.homeShopButtonTarget)}>{siteSettings.homeShopButton} <ArrowLeft size={16}/></button></div></section> : null,
