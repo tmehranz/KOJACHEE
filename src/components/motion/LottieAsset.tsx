@@ -1,15 +1,13 @@
 import { Lottie } from "lottie-react";
 
 type LottieAssetProps = {
-  src?: string;
-  animationData?: object;
+  src: string;
   label?: string;
   loop?: boolean;
 };
 
-export default function LottieAsset({ src, animationData, label = "انیمیشن کجاچی", loop = true }: LottieAssetProps) {
-  if (!animationData) return <div className="kojachee-lottie-fallback" role="img" aria-label={label}><span/></div>;
+export default function LottieAsset({ src, label = "انیمیشن کجاچی", loop = true }: LottieAssetProps) {
   return <div className="kojachee-lottie-asset" role="img" aria-label={label}>
-    <Lottie animationData={animationData} loop={loop} autoplay/>
+    <Lottie src={src} loop={loop} autoplay/>
   </div>;
 }
