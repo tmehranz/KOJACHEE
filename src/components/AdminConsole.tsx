@@ -45,8 +45,11 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   const [previewDevice, setPreviewDevice] = useState<"desktop"|"tablet"|"mobile">("desktop");
   const [mediaSearch, setMediaSearch] = useState("");
   const visualFrame = useRef<HTMLIFrameElement>(null);
-  const [visualSelection, setVisualSelection] = useState<{selector:string;tag:string;text:string;color:string;backgroundColor:string;imageUrl:string;imagePosition:string} | null>(null);
+  const [visualSelection, setVisualSelection] = useState<{selector:string;tag:string;text:string;textNodeIndex:number;color:string;backgroundColor:string;imageUrl:string;imagePosition:string;fontFamily:string;fontSize:string;fontWeight:string;lineHeight:string;letterSpacing:string;textAlign:string;width:string;maxWidth:string;minHeight:string;padding:string;margin:string;borderRadius:string;borderWidth:string;borderColor:string;opacity:string;boxShadow:string;textDecoration:string} | null>(null);
   const [newBlockText, setNewBlockText] = useState("");
+  const [newBlockTitle, setNewBlockTitle] = useState("");
+  const [newBlockImageUrl, setNewBlockImageUrl] = useState("");
+  const [newBlockHref, setNewBlockHref] = useState("/tourism");
   const [newBlockType, setNewBlockType] = useState<VisualContentBlock["type"]>("text");
   const [visualFrameReady, setVisualFrameReady] = useState(false);
   const [history, setHistory] = useState<Record<string, AdminHistory>>(() => readStore("adminSettingsHistory", {}));
