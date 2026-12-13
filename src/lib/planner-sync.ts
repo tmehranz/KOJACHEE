@@ -174,18 +174,28 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
       return expense ? [expense] : [];
     }) : [];
     const rawMembers = Array.isArray(item.members) ? item.members.slice(0, 500) : [];
+    const seenMemberIds = new Set<string>();
     const members: TripMember[] = rawMembers.flatMap((entry, index) => {
       if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
       const member = entry as Record<string, unknown>;
       const name = safeText(member.name, 80);
       if (!name) return [];
+      const memberId = safeText(member.id, 120) || "member-" + index;
+      if (seenMemberIds.has(memberId)) return [];
+      seenMemberIds.add(memberId);
       const gender = member.gender === "female" || member.gender === "male" ? member.gender : "unspecified";
       const ageGroup = member.ageGroup === "child" ? "child" : "adult";
       const memberCreatedAt = safeTimestamp(member.createdAt);
-      return [{ id: safeText(member.id, 120) || "member-" + index, name, gender, ageGroup, createdAt: memberCreatedAt, updatedAt: safeTimestamp(member.updatedAt) === new Date(0).toISOString() ? memberCreatedAt : safeTimestamp(member.updatedAt) }];
+      return [{ id: memberId, name, gender, ageGroup, createdAt: memberCreatedAt, updatedAt: safeTimestamp(member.updatedAt) === new Date(0).toISOString() ? memberCreatedAt : safeTimestamp(member.updatedAt) }];
     });
     const normalizedMembers: TripMember[] = members.length ? members : Array.from({ length: Math.min(travelersCount, 500) }, (_, index) => ({
       id: id + "-member-" + (index + 1), name: "هم‌سفر " + (index + 1), gender: "unspecified" as const, ageGroup: "adult" as const, createdAt, updatedAt: createdAt
+    }));
+    const validMemberIds = new Set(normalizedMembers.map(member => member.id));
+    const normalizedExpenses = expenses.map(expense => ({
+      ...expense,
+      paidByMemberId: validMemberIds.has(expense.paidByMemberId) ? expense.paidByMemberId : "",
+      excludedMemberIds: expense.excludedMemberIds.filter(memberId => validMemberIds.has(memberId))
     }));
     const checklist = Array.isArray(item.checklist) ? item.checklist.slice(0, 300).flatMap((entry, index) => {
       const checklistItem = normalizeChecklistItem(entry, index);
@@ -203,7 +213,7 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
     return [{
       id, title, destinationId, startDate, endDate, notes: safeText(item.notes, 2000),
       status: item.status === "completed" ? "completed" : "planning", createdAt, updatedAt: safeTimestamp(item.updatedAt) === new Date(0).toISOString() ? createdAt : safeTimestamp(item.updatedAt),
-      tripType, transportMode, travelersCount: normalizedMembers.length, members: normalizedMembers, budgetToman, activities, expenses, checklist, tasks, stays, settlementPayments
+      tripType, transportMode, travelersCount: normalizedMembers.length, members: normalizedMembers, budgetToman, activities, expenses: normalizedExpenses, checklist, tasks, stays, settlementPayments
     }];
   }) : [];
   const packingItems = Array.isArray(input.packingItems) ? input.packingItems.slice(0, 500).flatMap((raw): PlannerPackingItem[] => {
