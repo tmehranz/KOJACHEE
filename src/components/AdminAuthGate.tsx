@@ -22,6 +22,7 @@ export default function AdminAuthGate({ children }: Props) {
   const [busy, setBusy] = useState(false);
   const [recovering, setRecovering] = useState(false);
   const [newPassword, setNewPassword] = useState("");
+  const [roleCheckAttempt, setRoleCheckAttempt] = useState(0);
 
   useEffect(() => {
     if (!supabase) { setState("signed-out"); return; }
@@ -35,6 +36,8 @@ export default function AdminAuthGate({ children }: Props) {
     }, 10000);
 
     // Subscribe before reading the persisted session so INITIAL_SESSION cannot be missed.
+    // Token refreshes keep the same user and must not send an already-authorized
+    // administrator back to checking-role without retriggering the role effect.
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!alive) return;
       const nextUserId = nextSession?.user.id ?? null;
@@ -42,8 +45,6 @@ export default function AdminAuthGate({ children }: Props) {
       currentUserId.current = nextUserId;
       if (event === "PASSWORD_RECOVERY") setRecovering(true);
       setSession(nextSession);
-      // Token refreshes keep the same user and must not send an already-authorized
-      // administrator back to "checking-role" without retriggering the role effect.
       if (identityChanged || event === "SIGNED_OUT" || (event === "INITIAL_SESSION" && !sessionResolved)) {
         setState(nextSession ? "checking-role" : "signed-out");
         setMessage("");
@@ -80,6 +81,7 @@ export default function AdminAuthGate({ children }: Props) {
     if (!supabase || !session?.user) return;
     let alive = true;
     setState("checking-role");
+    setMessage("");
     void (async () => {
       try {
         const { data, error } = await withTimeout(
@@ -107,7 +109,14 @@ export default function AdminAuthGate({ children }: Props) {
       }
     })();
     return () => { alive = false; };
-  }, [session?.user.id]);
+  }, [session?.user.id, roleCheckAttempt]);
+
+  const retryRoleCheck = () => {
+    if (busy || !session?.user) return;
+    setMessage("");
+    setState("checking-role");
+    setRoleCheckAttempt(attempt => attempt + 1);
+  };
 
   const signIn = async (event: FormEvent) => {
     event.preventDefault();
@@ -207,6 +216,7 @@ export default function AdminAuthGate({ children }: Props) {
   if (state === "denied") return <section className="auth-gate">
     <h2>دسترسی مدیر تأیید نشد</h2>
     <p>{message || "این حساب مجوز ورود به پنل مدیریت را ندارد."}</p>
+    {session && <button className="secondary-action" type="button" onClick={retryRoleCheck} disabled={busy}>تلاش مجدد بررسی دسترسی</button>}
     <button className="secondary-action" onClick={signOut} disabled={busy}>خروج از حساب</button>
   </section>;
 
