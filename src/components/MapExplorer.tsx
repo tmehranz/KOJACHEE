@@ -1022,10 +1022,49 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         map.addSource("kojachee-route",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
         map.addLayer({id:"kojachee-route-line",type:"line",source:"kojachee-route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":mapSettings.routeColor,"line-width":5,"line-opacity":0.92}});
       }
-      const source=map.getSource("kojachee-route");
-      if(source&&routeCoordinates.length>1)source.setData({type:"FeatureCollection",features:[{type:"Feature",properties:{},geometry:{type:"LineString",coordinates:routeCoordinates}}]});
     });
   },[activeMapStyle,mapStyleUrl,mapReady,routeCoordinates,mapSettings.routeColor,mapPalette]);
+
+  // Reveal the calculated route progressively on the map canvas. The map root
+  // itself is never transformed, so pan/zoom and fixed controls remain native.
+  useEffect(()=>{
+    const map=mapRef.current;if(!map||!mapReady)return;
+    let cancelled=false;let frame:number|undefined;
+    const applyRoute=()=>{
+      if(cancelled)return;
+      const source=map.getSource("kojachee-route");
+      if(!source)return;
+      const coordinates=routeCoordinates;
+      const empty={type:"FeatureCollection",features:[]};
+      if(coordinates.length<2){source.setData(empty);return;}
+      const full={type:"FeatureCollection",features:[{type:"Feature",properties:{},geometry:{type:"LineString",coordinates}}]};
+      const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches||document.documentElement.dataset.motion==="off";
+      if(reduced){source.setData(full);return;}
+      const started=performance.now();
+      const duration=Math.min(1450,Math.max(620,coordinates.length*12));
+      const draw=(now:number)=>{
+        if(cancelled)return;
+        const progress=Math.min(1,Math.max(0,(now-started)/duration));
+        const segment=progress*(coordinates.length-1);
+        const completed=Math.floor(segment);
+        const visible=coordinates.slice(0,completed+1);
+        if(progress<1&&completed<coordinates.length-1){
+          const fraction=segment-completed;
+          const from=coordinates[completed],to=coordinates[completed+1];
+          visible.push([
+            from[0]+(to[0]-from[0])*fraction,
+            from[1]+(to[1]-from[1])*fraction
+          ]);
+        }
+        if(visible.length<2)visible.push(coordinates[1]);
+        source.setData({type:"FeatureCollection",features:[{type:"Feature",properties:{},geometry:{type:"LineString",coordinates:visible}}]});
+        if(progress<1)frame=window.requestAnimationFrame(draw);
+      };
+      frame=window.requestAnimationFrame(draw);
+    };
+    if(map.isStyleLoaded?.())applyRoute();else map.once("style.load",applyRoute);
+    return()=>{cancelled=true;if(frame!==undefined)window.cancelAnimationFrame(frame);map.off("style.load",applyRoute);};
+  },[routeCoordinates,mapReady,activeMapStyle]);
 
   useEffect(()=>{
     const map=mapRef.current;if(!map||!mapReady)return;
