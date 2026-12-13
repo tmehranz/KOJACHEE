@@ -246,3 +246,17 @@ test("settlement recording revalidates the live suggestion and deduplicates rapi
   assert.ok(handler.includes("Math.floor(nowMs / 2000)"));
   assert.ok(handler.includes("item.id === payment.id"));
 });
+
+
+test("removing a traveler with financial or task references is blocked to preserve trip history", () => {
+  const start = planner.indexOf("const removeMember =");
+  const end = planner.indexOf("const recordSettlementPayment", start);
+  const handler = planner.slice(start, end);
+  assert.ok(handler.includes("hasFinancialHistory"));
+  assert.ok(handler.includes("hasAssignedTasks"));
+  assert.ok(handler.includes("window.alert"));
+  assert.ok(handler.includes("return;"));
+  assert.ok(handler.includes("members: nextMembers"));
+  assert.ok(!handler.includes("settlementPayments: (trip.settlementPayments || []).filter"));
+  assert.ok(!handler.includes("paidByMemberId: expense.paidByMemberId === id ?"));
+});
