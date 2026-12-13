@@ -13,7 +13,7 @@
 
 /* Keep long public grids inexpensive to paint without changing their layout. */
 .destgrid > .destination { content-visibility: auto; contain-intrinsic-size: auto 360px; }
-.productgrid > .product { content-visibility: auto; contain-intrinsic-size: auto 320px; }
+.productgrid > .product { content-visibility: auto; contain-intrinsic-size: auto 390px; }
 .destphoto img,
 .productvisual img,
 .product-gallery-main img { display: block; max-width: 100%; }
@@ -53,3 +53,21 @@ html[data-motion-tier="lite"] .trip-cost-legend > div { animation: none !importa
 .kojachee-map-error { flex-direction: column; max-width: 100%; line-height: 1.9; }
 .kojachee-map-retry { min-height: 42px; padding: 9px 18px; border: 1px solid #9b654d; border-radius: 11px; background: #fffaf1; color: #75412f; font: inherit; font-weight: 800; cursor: pointer; }
 .kojachee-map-retry:focus-visible { outline: 3px solid #c8a86a; outline-offset: 3px; }
+
+/* Touch targets and readable product actions: avoid tiny controls on phones. */
+@media (max-width: 700px) {
+  .product-detail-btn { min-height: 40px; padding: 8px 10px; font-size: 10px; }
+  .productbody .addbtn { min-height: 42px; font-size: 10px; }
+  .storetools .categorychips button,
+  .destination-filters button,
+  .store-filter-row button,
+  .admin-operations-tabs button { min-height: 40px; }
+  .productbody .qty button:not(.addbtn) { width: 36px; height: 36px; }
+}
+
+/* Modals stay premium without paying for oversized blur on every device. */
+.app .modalback { backdrop-filter: blur(8px) saturate(108%) !important; -webkit-backdrop-filter: blur(8px) saturate(108%) !important; }
+html[data-motion-tier="lite"] .app .modalback,
+@media (prefers-reduced-motion: reduce) {
+  .app .modalback { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+}
