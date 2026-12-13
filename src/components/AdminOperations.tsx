@@ -7,12 +7,13 @@ const AdminProcurementAlerts = lazy(() => import("./AdminProcurementAlerts"));
 const AdminPurchaseOrderTimeline = lazy(() => import("./AdminPurchaseOrderTimeline"));
 const AdminSectionFallback = () => <p className="admin-save-note" role="status">در حال بارگذاری این بخش مدیریتی…</p>;
 import { markPurchaseOrderSent } from "../lib/adminProcurement";
-import { listSuppliers, saveSupplier, listCustomers, saveCustomer, listContentPages, saveContentPage, listMediaAssets, updateMediaAsset, uploadMediaAsset, listOrders, listOrderStatusHistory, updateOrderStatus, updateOrderShipping, cancelPendingOrder, listInventoryProducts, listInventoryMovements, createInventoryMovement, getInventoryReorderReport, listFinancialAccounts, saveFinancialAccount, listFinancialTransactions, listExpenses, createFinancialTransaction, recordExpense, recordOrderPayment, listPurchaseOrders, listSupplierPurchaseBalances, recordSupplierPayment, listInventoryCostReport, createPurchaseOrder, receivePurchaseOrder, savePublicSiteSettings, type HomeSectionKey, type NavItemKey, type SiteSettings } from "../lib/adminData";
+import { listAdminAuditLogs, listSuppliers, saveSupplier, listCustomers, saveCustomer, listContentPages, saveContentPage, listMediaAssets, updateMediaAsset, uploadMediaAsset, listOrders, listOrderStatusHistory, updateOrderStatus, updateOrderShipping, cancelPendingOrder, listInventoryProducts, listInventoryMovements, createInventoryMovement, getInventoryReorderReport, listFinancialAccounts, saveFinancialAccount, listFinancialTransactions, listExpenses, createFinancialTransaction, recordExpense, recordOrderPayment, listPurchaseOrders, listSupplierPurchaseBalances, recordSupplierPayment, listInventoryCostReport, createPurchaseOrder, receivePurchaseOrder, savePublicSiteSettings, type HomeSectionKey, type NavItemKey, type SiteSettings } from "../lib/adminData";
 
 type Supplier = { id:string; name:string; phone:string|null; email:string|null; website:string|null; address:string|null; verification_status:"unverified"|"contacted"|"verified"|"rejected"; notes:string|null };
 type Customer = {id:string;profile_id:string|null;full_name:string;phone:string|null;email:string|null;notes:string|null;created_at:string};
 type Page = { id:string; title:string; slug:string; summary:string|null; content:unknown; seo_title:string|null; seo_description:string|null; status:"draft"|"published"|"archived"; updated_at:string };
 type Media = { id:string; file_name:string; public_url:string|null; alt_text:string|null; caption:string|null; size_bytes:number|null; created_at:string };
+type AdminAuditLog = {id:number;actor_id:string|null;action:string;entity_type:string;entity_id:string|null;metadata:Record<string,unknown>;created_at:string};
 type Order = { id:string; order_number:number; status:string; payment_status:string; payment_method:string|null; subtotal_toman:number; shipping_toman:number; total_toman:number; discount_toman?:number; coupon_code?:string|null; shipping_address:Record<string,unknown>|null; customer_note:string|null; created_at:string; order_items:Array<{id:string;product_name_snapshot:string;quantity:number;unit_price_toman:number;line_total_toman:number;shipping_toman:number}> };
 type InventoryProduct={id:string;sku:string|null;name:string;stock_quantity:number;low_stock_threshold:number;status:string};
 type InventoryMovement={id:string;product_id:string;movement_type:string;quantity_delta:number;reference_type:string|null;reference_id:string|null;note:string|null;created_at:string;products:{name:string;sku:string|null}[]};
@@ -55,7 +56,7 @@ function moveOrderedItem<T extends string>(items:T[],item:T,direction:number):T[
 }
 const slug=(value:string)=>{const s=value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");return s||"fa-"+Array.from(value.trim()).map(c=>(c.codePointAt(0)||0).toString(16)).join("-").slice(0,160)};
 export default function AdminOperations({settings,onSettingsChange}:{settings:SiteSettings;onSettingsChange:(value:SiteSettings)=>void}){
- const [tab,setTab]=useState<"overview"|"suppliers"|"customers"|"pages"|"media"|"orders"|"inventory"|"purchasing"|"finance"|"reports"|"settings">(()=>{const allowed=["overview","suppliers","customers","pages","media","orders","inventory","purchasing","finance","reports","settings"];const requested=new URLSearchParams(window.location.search).get("adminTab");const stored=(()=>{try{return localStorage.getItem("kojachee:adminOperationsTab")||"";}catch{return "";}})();return allowed.includes(requested||"")?requested as any:allowed.includes(stored)?stored as any:"overview";});
+ const [tab,setTab]=useState<"overview"|"suppliers"|"customers"|"pages"|"media"|"orders"|"inventory"|"purchasing"|"finance"|"reports"|"audit"|"settings">(()=>{const allowed=["overview","suppliers","customers","pages","media","orders","inventory","purchasing","finance","reports","audit","settings"];const requested=new URLSearchParams(window.location.search).get("adminTab");const stored=(()=>{try{return localStorage.getItem("kojachee:adminOperationsTab")||"";}catch{return "";}})();return allowed.includes(requested||"")?requested as any:allowed.includes(stored)?stored as any:"overview";});
  const [settingsDraft,setSettingsDraft]=useState<SiteSettings>(settings);
  const [draggingHomeSection,setDraggingHomeSection]=useState<HomeSectionKey|null>(null);
  const [suppliers,setSuppliers]=useState<Supplier[]>([]);
@@ -69,6 +70,12 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  const [mediaAltDraft,setMediaAltDraft]=useState("");
  const [mediaCaptionDraft,setMediaCaptionDraft]=useState("");
  const [orders,setOrders]=useState<Order[]>([]);
+ const [auditLogs,setAuditLogs]=useState<AdminAuditLog[]>([]);
+ const [auditSearch,setAuditSearch]=useState("");
+ const [auditAction,setAuditAction]=useState("all");
+ const [auditEntity,setAuditEntity]=useState("all");
+ const [auditFromDate,setAuditFromDate]=useState("");
+ const [auditToDate,setAuditToDate]=useState("");
  const [inventoryProducts,setInventoryProducts]=useState<InventoryProduct[]>([]);
  const [inventoryMovements,setInventoryMovements]=useState<InventoryMovement[]>([]);
  const [inventoryMovementSearch,setInventoryMovementSearch]=useState("");
@@ -106,7 +113,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  const [notice,setNotice]=useState("");
  const [loadFailures,setLoadFailures]=useState<string[]>([]);
  useEffect(()=>{try{localStorage.setItem("kojachee:adminOperationsTab",tab);}catch{/* Keep active tab for this session. */}const url=new URL(window.location.href);url.searchParams.set("tab","management");url.searchParams.set("adminTab",tab);window.history.replaceState({...((window.history.state||{}) as object),tab:"management",adminTab:tab},"",url.pathname+url.search+url.hash);},[tab]);
- useEffect(()=>{const onPopState=()=>{const requested=new URLSearchParams(window.location.search).get("adminTab");const allowed=["overview","suppliers","customers","pages","media","orders","inventory","purchasing","finance","reports","settings"];if(requested&&allowed.includes(requested))setTab(requested as typeof tab);};window.addEventListener("popstate",onPopState);return()=>window.removeEventListener("popstate",onPopState);},[]);
+ useEffect(()=>{const onPopState=()=>{const requested=new URLSearchParams(window.location.search).get("adminTab");const allowed=["overview","suppliers","customers","pages","media","orders","inventory","purchasing","finance","reports","audit","settings"];if(requested&&allowed.includes(requested))setTab(requested as typeof tab);};window.addEventListener("popstate",onPopState);return()=>window.removeEventListener("popstate",onPopState);},[]);
  const loadedTabs=useRef(new Set<string>());
  const loadSequence=useRef(0);
  const load=useCallback(async(force=false)=>{
@@ -129,6 +136,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   else if(tab==="pages")add("pages","صفحات محتوا",listContentPages);
   else if(tab==="media")add("media","کتابخانه رسانه",listMediaAssets);
   else if(tab==="orders")add("orders","سفارش‌ها",listOrders);
+  else if(tab==="audit")add("audit","گزارش رخدادهای مدیریتی",listAdminAuditLogs);
   else if(tab==="inventory"){
    add("inventory","کالاهای انبار",listInventoryProducts);
    add("reorder","گزارش سفارش مجدد",getInventoryReorderReport);
@@ -160,6 +168,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   if("pages" in values)setPages(values.pages as Page[]);
   if("media" in values)setMedia(values.media as Media[]);
   if("orders" in values){const data=values.orders as Order[];setOrders(data);setOrderStatus(Object.fromEntries(data.map(order=>[order.id,order.status])));setOrderShippingDraft(Object.fromEntries(data.map(order=>[order.id,String(order.shipping_toman)])));}
+  if("audit" in values)setAuditLogs(values.audit as AdminAuditLog[]);
   if("inventory" in values){const data=values.inventory as InventoryProduct[];setInventoryProducts(data);setInventoryForm(v=>({...v,product_id:v.product_id||(data[0]?.id??"")}));setPurchaseLines(v=>v.map(line=>({...line,product_id:line.product_id||(data[0]?.id??"")})));}
   if("reorder" in values)setReorderRows(values.reorder as ReorderRow[]);
   if("movements" in values)setInventoryMovements(values.movements as InventoryMovement[]);
@@ -183,6 +192,15 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  const inventoryMovementQuery=inventoryMovementSearch.trim().toLocaleLowerCase("fa-IR");
  const filteredInventoryMovements=inventoryMovements.filter(item=>[item.products?.[0]?.name||"",item.products?.[0]?.sku||"",item.movement_type,item.note||"",item.reference_type||"",item.reference_id||""].some(value=>value.toLocaleLowerCase("fa-IR").includes(inventoryMovementQuery)));
  const movementLabels:Record<string,string>={opening:"موجودی اولیه",purchase_receipt:"رسید خرید",return:"مرجوعی",sale:"خروج بابت فروش",damage:"ضایعات",adjustment:"اصلاح موجودی"};
+ const filteredAuditLogs=auditLogs.filter(item=>{
+  const haystack=[item.action,item.entity_type,item.entity_id||"",item.actor_id||"",JSON.stringify(item.metadata||{})].join(" ").toLocaleLowerCase("fa-IR");
+  const matchesSearch=haystack.includes(auditSearch.trim().toLocaleLowerCase("fa-IR"));
+  const matchesAction=auditAction==="all"||item.action===auditAction;
+  const matchesEntity=auditEntity==="all"||item.entity_type===auditEntity;
+  const day=item.created_at.slice(0,10);
+  return matchesSearch&&matchesAction&&matchesEntity&&(!auditFromDate||day>=auditFromDate)&&(!auditToDate||day<=auditToDate);
+ });
+ const auditEntityOptions=Array.from(new Set(auditLogs.map(item=>item.entity_type))).sort();
  const filteredMedia=media.filter(item=>[item.file_name,item.alt_text||"",item.caption||""].some(value=>value.toLocaleLowerCase("fa-IR").includes(mediaSearch.trim().toLocaleLowerCase("fa-IR"))));
  const activeOrders=orders.filter(order=>order.status!=="cancelled");
  const orderValue=activeOrders.reduce((sum,order)=>sum+Number(order.total_toman||0),0);
@@ -259,7 +277,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  const editPage=(item:Page)=>{const content=Array.isArray(item.content)?item.content as Array<{type?:string;text?:string;url?:string;alt?:string}>:[];const allowed:PageBlockType[]=["heading","paragraph","quote","image","button","list"];const blocks=content.map(x=>({type:allowed.includes(x.type as PageBlockType)?x.type as PageBlockType:"paragraph",text:x.text||"",url:x.url||"",alt:x.alt||""}));setPageId(item.id);setPage({title:item.title,slug:item.slug,summary:item.summary||"",seo_title:item.seo_title||"",seo_description:item.seo_description||"",status:item.status});setPageBlocks(blocks.length?blocks:[{...emptyPageBlock}]);setTab("pages");};
  return <section className="admin-catalog">
   <div className="admin-catalog-head"><div><h3>مدیریت عملیات و محتوا</h3><p>مشتریان، تأمین‌کنندگان، صفحه‌ساز، رسانه، سفارش‌ها، انبار، خرید و تأمین، مالی و تنظیمات مرکزی در یک پنل.</p></div><button className="admin-secondary" type="button" onClick={()=>void load(true)} disabled={loading||busy}>بازخوانی</button></div>{loadFailures.length>0&&<div className="admin-load-warning" role="alert"><b>برخی داده‌ها دریافت نشدند</b><span>{loadFailures.join(" · ")}</span><button type="button" className="admin-secondary" onClick={()=>void load()} disabled={loading||busy}>تلاش مجدد</button></div>}
-  <div className="admin-tabs admin-operations-tabs" role="group" aria-label="بخش‌های پنل مدیریت"><button type="button" className={tab==="overview"?"active":""} aria-pressed={tab==="overview"} onClick={()=>setTab("overview")}>نمای کلی</button><button type="button" className={tab==="reports"?"active":""} aria-pressed={tab==="reports"} onClick={()=>setTab("reports")}>گزارش‌ها</button><button type="button" className={tab==="suppliers"?"active":""} aria-pressed={tab==="suppliers"} onClick={()=>setTab("suppliers")}>تأمین‌کنندگان ({suppliers.length})</button><button type="button" className={tab==="customers"?"active":""} aria-pressed={tab==="customers"} onClick={()=>setTab("customers")}>مشتریان ({customers.length})</button><button type="button" className={tab==="pages"?"active":""} aria-pressed={tab==="pages"} onClick={()=>setTab("pages")}>صفحات محتوا ({pages.length})</button><button type="button" className={tab==="media"?"active":""} aria-pressed={tab==="media"} onClick={()=>setTab("media")}>کتابخانه رسانه ({media.length})</button><button type="button" className={tab==="orders"?"active":""} aria-pressed={tab==="orders"} onClick={()=>setTab("orders")}>سفارش‌ها ({orders.length})</button><button type="button" className={tab==="inventory"?"active":""} aria-pressed={tab==="inventory"} onClick={()=>setTab("inventory")}>انبار ({inventoryProducts.length})</button><button type="button" className={tab==="purchasing"?"active":""} aria-pressed={tab==="purchasing"} onClick={()=>setTab("purchasing")}>خرید و تأمین ({purchaseOrders.length})</button><button type="button" className={tab==="finance"?"active":""} aria-pressed={tab==="finance"} onClick={()=>setTab("finance")}>مالی ({financialTransactions.length})</button><button type="button" className={tab==="settings"?"active":""} aria-pressed={tab==="settings"} onClick={()=>setTab("settings")}>تنظیمات اپ</button></div>
+  <div className="admin-tabs admin-operations-tabs" role="group" aria-label="بخش‌های پنل مدیریت"><button type="button" className={tab==="overview"?"active":""} aria-pressed={tab==="overview"} onClick={()=>setTab("overview")}>نمای کلی</button><button type="button" className={tab==="reports"?"active":""} aria-pressed={tab==="reports"} onClick={()=>setTab("reports")}>گزارش‌ها</button><button type="button" className={tab==="suppliers"?"active":""} aria-pressed={tab==="suppliers"} onClick={()=>setTab("suppliers")}>تأمین‌کنندگان ({suppliers.length})</button><button type="button" className={tab==="customers"?"active":""} aria-pressed={tab==="customers"} onClick={()=>setTab("customers")}>مشتریان ({customers.length})</button><button type="button" className={tab==="pages"?"active":""} aria-pressed={tab==="pages"} onClick={()=>setTab("pages")}>صفحات محتوا ({pages.length})</button><button type="button" className={tab==="media"?"active":""} aria-pressed={tab==="media"} onClick={()=>setTab("media")}>کتابخانه رسانه ({media.length})</button><button type="button" className={tab==="orders"?"active":""} aria-pressed={tab==="orders"} onClick={()=>setTab("orders")}>سفارش‌ها ({orders.length})</button><button type="button" className={tab==="inventory"?"active":""} aria-pressed={tab==="inventory"} onClick={()=>setTab("inventory")}>انبار ({inventoryProducts.length})</button><button type="button" className={tab==="purchasing"?"active":""} aria-pressed={tab==="purchasing"} onClick={()=>setTab("purchasing")}>خرید و تأمین ({purchaseOrders.length})</button><button type="button" className={tab==="finance"?"active":""} aria-pressed={tab==="finance"} onClick={()=>setTab("finance")}>مالی ({financialTransactions.length})</button><button type="button" className={tab==="audit"?"active":""} aria-pressed={tab==="audit"} onClick={()=>setTab("audit")}>رخدادها ({auditLogs.length})</button><button type="button" className={tab==="settings"?"active":""} aria-pressed={tab==="settings"} onClick={()=>setTab("settings")}>تنظیمات اپ</button></div>
   {tab==="overview"&&<section className="admin-insights">
    <div className="admin-insights-heading"><div><span className="eyebrow">مرکز فرمان کجاچی</span><h3>نمای کلی کسب‌وکار</h3><p>شاخص‌ها از اطلاعات موجود در پنل استخراج شده‌اند؛ با افزودن داده واقعی، این داشبورد به‌روز می‌شود.</p></div><button className="admin-secondary" type="button" onClick={()=>void load()} disabled={loading||busy}>به‌روزرسانی داده‌ها</button></div>
    <div className="admin-metric-grid">
@@ -272,6 +290,20 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
     <div className="admin-insights-panel"><h4>نیازمند پیگیری</h4>{pendingCount===0&&reorderRows.length===0?<p className="admin-save-note">در داده‌های فعلی موردی برای پیگیری فوری ثبت نشده است.</p>:<div className="admin-alert-list">{orders.filter(order=>["pending","confirmed","processing"].includes(order.status)).slice(0,5).map(order=><div key={order.id}><b>سفارش #{order.order_number}</b><small>{statusLabels[order.status]||order.status} · {money(Number(order.total_toman))}</small><button type="button" className="admin-secondary" onClick={()=>setTab("orders")}>مشاهده</button></div>)}{reorderRows.slice(0,5).map(item=><div key={item.product_id}><b>{item.product_name}</b><small>موجودی: {item.stock_quantity.toLocaleString("fa-IR")} · پیشنهاد تأمین: {item.suggested_reorder_quantity.toLocaleString("fa-IR")}</small><button type="button" className="admin-secondary" onClick={()=>setTab("inventory")}>انبار</button></div>)}</div>}</div>
     <div className="admin-insights-panel"><h4>دسترسی سریع</h4><div className="admin-quick-actions"><button type="button" onClick={()=>setTab("orders")}>مدیریت سفارش‌ها</button><button type="button" onClick={()=>setTab("inventory")}>کنترل انبار</button><button type="button" onClick={()=>setTab("purchasing")}>ثبت خرید از تأمین‌کننده</button><button type="button" onClick={()=>setTab("finance")}>دفتر مالی</button><button type="button" onClick={()=>setTab("customers")}>مدیریت مشتریان</button><button type="button" onClick={()=>setTab("settings")}>تنظیمات و ظاهر اپ</button></div></div>
    </div>
+  </section>}
+  {tab==="audit"&&<section className="admin-audit-center">
+   <div className="admin-insights-heading"><div><span className="eyebrow">ردیابی عملیات</span><h3>گزارش رخدادهای مدیریتی</h3><p>آخرین ۲۰۰ رخداد ثبت‌شده در عملیات سفارش، محصول، مقصد، خرید، تأمین‌کننده، رسانه، محتوا و مالی. مشاهده فقط برای مدیران مجاز است.</p></div><button className="admin-secondary" type="button" onClick={()=>void load(true)} disabled={loading||busy}>به‌روزرسانی</button></div>
+   <div className="admin-audit-filters">
+    <label className="admin-field"><span>جست‌وجو</span><input type="search" value={auditSearch} onChange={event=>setAuditSearch(event.target.value)} placeholder="شناسه، نوع رخداد، موجودیت یا شناسه کاربر…"/></label>
+    <label className="admin-field"><span>عملیات</span><select value={auditAction} onChange={event=>setAuditAction(event.target.value)}><option value="all">همه عملیات</option><option value="insert">ایجاد</option><option value="update">ویرایش</option><option value="delete">حذف</option></select></label>
+    <label className="admin-field"><span>بخش</span><select value={auditEntity} onChange={event=>setAuditEntity(event.target.value)}><option value="all">همه بخش‌ها</option>{auditEntityOptions.map(entity=><option key={entity} value={entity}>{entity}</option>)}</select></label>
+    <label className="admin-field"><span>از تاریخ</span><input type="date" value={auditFromDate} onChange={event=>setAuditFromDate(event.target.value)}/></label>
+    <label className="admin-field"><span>تا تاریخ</span><input type="date" value={auditToDate} onChange={event=>setAuditToDate(event.target.value)}/></label>
+    <span className="admin-audit-count">{filteredAuditLogs.length.toLocaleString("fa-IR")} از {auditLogs.length.toLocaleString("fa-IR")} رخداد</span>
+   </div>
+   <div className="admin-product-list">{filteredAuditLogs.length?filteredAuditLogs.map(item=><article className="admin-audit-row" key={item.id}>
+    <div><b>{({insert:"ایجاد",update:"ویرایش",delete:"حذف"} as Record<string,string>)[item.action]||item.action} · {item.entity_type}</b><small>شناسه رکورد: {item.entity_id||"ثبت نشده"} · کاربر: {item.actor_id?item.actor_id.slice(0,8)+"…":"عملیات سیستمی"}</small><small>{new Date(item.created_at).toLocaleString("fa-IR")}</small>{Object.keys(item.metadata||{}).length>0&&<small>جزئیات: {JSON.stringify(item.metadata)}</small>}</div>
+   </article>):<p className="admin-save-note">{auditLogs.length?"با فیلترهای فعلی رخدادی پیدا نشد.":"هنوز رخداد مدیریتی در پایگاه داده ثبت نشده است؛ داده نمونه نمایش داده نمی‌شود."}</p>}</div>
   </section>}
   {tab==="reports"&&<section className="admin-insights">
    <div className="admin-insights-heading"><div><span className="eyebrow">تحلیل عملکرد</span><h3>گزارش‌های مدیریتی</h3><p>گزارش‌ها بر اساس حداکثر ۲۰۰ سفارش، ۳۰۰ تراکنش و ۳۰۰ هزینه اخیرِ بارگذاری‌شده محاسبه می‌شوند؛ حسابداری رسمی یا گزارش مالیاتی نیستند.</p></div></div>
