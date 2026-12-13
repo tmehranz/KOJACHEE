@@ -1,0 +1,52 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+
+test("global motion system integrates all four animation engines without blocking the app entry", async () => {
+  const pkg = JSON.parse(await read("../package.json"));
+  const app = await read("../src/App.tsx");
+  const main = await read("../src/main.tsx");
+  const gsap = await read("../src/components/motion/ScrollMotion.tsx");
+  const ui = await read("../src/components/motion/MotionShell.tsx");
+  const assets = await read("../src/components/motion/AnimatedAsset.tsx");
+
+  assert.ok(pkg.dependencies.gsap, "GSAP must be installed");
+  assert.ok(pkg.dependencies.motion, "Motion for React must be installed");
+  assert.ok(pkg.dependencies["@lottiefiles/dotlottie-react"], "DotLottie React must be installed");
+  assert.ok(pkg.dependencies["@rive-app/react-canvas"], "Rive React runtime must be installed");
+  assert.match(gsap, /ScrollTrigger/);
+  assert.match(gsap, /gsap\.context/);
+  assert.match(ui, /AnimatePresence/);
+  assert.match(ui, /MotionConfig/);
+  assert.match(assets, /@lottiefiles\/dotlottie-react/);
+  assert.match(assets, /@rive-app\/react-canvas/);
+  assert.match(app, /MotionShell/);
+  assert.match(app, /ScrollMotion/);
+  assert.match(main, /from "\.\/components\/motion/);
+});
+
+test("global motion honors the admin controls and reduced-motion preference", async () => {
+  const app = await read("../src/App.tsx");
+  const shell = await read("../src/components/motion/MotionShell.tsx");
+  const scroll = await read("../src/components/motion/ScrollMotion.tsx");
+  const admin = await read("../src/components/AdminConsole.tsx");
+
+  for (const setting of ["motionEnabled", "motionPage", "motionScroll", "motionHover", "motionButtons", "motionModals", "motionSpeed"]) {
+    assert.ok(app.includes(setting) || shell.includes(setting) || scroll.includes(setting), `missing motion setting: ${setting}`);
+  }
+  assert.match(shell, /prefers-reduced-motion/);
+  assert.match(scroll, /prefers-reduced-motion/);
+  assert.match(admin, /فعال‌سازی کلی موشن‌گرافی/);
+});
+
+test("motion components provide static fallbacks and clean up scroll animations", async () => {
+  const scroll = await read("../src/components/motion/ScrollMotion.tsx");
+  const assets = await read("../src/components/motion/AnimatedAsset.tsx");
+
+  assert.match(scroll, /revert|clearProps|context\.revert/);
+  assert.match(assets, /fallback|aria-hidden/);
+  assert.match(assets, /\.riv/);
+  assert.match(assets, /\.json|\.lottie/);
+});
