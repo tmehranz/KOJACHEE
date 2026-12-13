@@ -38,7 +38,7 @@ function readStore<T>(key: string, fallback: T): T {
 }
 
 export default function AdminConsole({ settings, onChange, products: catalog, onProductsChange, destinations: destinationCatalog, onDestinationsChange, defaultSettings, contentPages = [] }: { settings: SiteSettings; onChange: (value: SiteSettings) => void; products: typeof products; onProductsChange: (value: typeof products) => void; destinations: typeof destinations; onDestinationsChange: (value: typeof destinations) => void; defaultSettings: SiteSettings; contentPages?: Array<{title:string;slug:string}> }) {
-  const [section, setSection] = useState(() => { const requested = new URLSearchParams(window.location.search).get("adminSection"); const allowed = ["overview","visual","brand","appearance","design","motion","home","server","data","map","operations","seo","backup"]; const stored = readStore<string>("adminSection","overview"); return allowed.includes(requested || "") ? requested! : allowed.includes(stored) ? stored : "overview"; });
+  const [section, setSection] = useState(() => { const requested = new URLSearchParams(window.location.search).get("adminSection"); const allowed = ["overview","visual","brand","appearance","design","motion","home","server","ideas","sellers","data","map","operations","seo","backup"]; const stored = readStore<string>("adminSection","overview"); return allowed.includes(requested || "") ? requested! : allowed.includes(stored) ? stored : "overview"; });
   const [notice, setNotice] = useState("");
   const [visualPage, setVisualPage] = useState("home");
   const [visualContentSlug,setVisualContentSlug] = useState(()=>new URLSearchParams(window.location.search).get("page")||contentPages[0]?.slug||"");
@@ -126,7 +126,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   useEffect(() => {
     const onAdminPopState = () => {
       const requested = new URLSearchParams(window.location.search).get("adminSection");
-      const allowed = ["overview","visual","brand","appearance","design","motion","home","server","data","map","operations","seo","backup"];
+      const allowed = ["overview","visual","brand","appearance","design","motion","home","server","ideas","sellers","data","map","operations","seo","backup"];
       if (requested && allowed.includes(requested)) setSection(requested);
     };
     window.addEventListener("popstate", onAdminPopState);
@@ -148,7 +148,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   };
   const tabs = [
     ["overview", "نمای کلی"], ["visual", "ویرایش بصری صفحات"], ["brand", "هویت برند"], ["appearance", "رنگ و ظاهر"], ["design", "طراحی اجزا"], ["motion", "موشن‌گرافی"], ["home", "صفحه اصلی"],
-    ["server", "محصولات و مقصدها"], ["data", "بانک اطلاعات"], ["map", "نقشه و مکان‌ها"], ["operations", "عملیات و محتوا"], ["seo", "سئو و اطلاعات"], ["backup", "پشتیبان‌گیری"]
+    ["server", "محصولات و مقصدها"], ["ideas", "ایده‌ها"], ["sellers", "فروشندگان"], ["data", "سایر بانک‌های اطلاعات"], ["map", "نقشه و مکان‌ها"], ["operations", "عملیات و محتوا"], ["seo", "سئو و اطلاعات"], ["backup", "پشتیبان‌گیری"]
   ];
   const navigateSection = (next: string) => {
     if (next === section) return;
@@ -640,7 +640,9 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
       <p className="admin-save-note">توجه: تغییرات کاتالوگ فعلاً فقط در حافظه محلی همین مرورگر ذخیره می‌شود؛ قیمت‌ها و تصاویر باید پیش از فروش واقعی تأیید شوند.</p>
     </div>}
     {section === "server" && <Suspense fallback={<p className="admin-save-note">در حال بارگذاری مدیریت کاتالوگ…</p>}><AdminServerCatalog/></Suspense>}
-    {section === "data" && <><Suspense fallback={<p className="admin-save-note">در حال بارگذاری بانک اطلاعات…</p>}><AdminResearchBank/></Suspense><Suspense fallback={<p className="admin-save-note">در حال بارگذاری دفترچه اطلاعات…</p>}><AdminDataBank categories={[{id:"sellers",name:"فروشگاه‌های بازارگاه",createdAt:""},{id:"ideas",name:"یادداشت‌های ایده",createdAt:""},...(settings.dataBankCategories || []).filter(category=>category.id!=="sellers"&&category.id!=="ideas")]} entries={settings.dataBankEntries || []} onChange={(dataBankCategories,dataBankEntries)=>onChange({...settings,dataBankCategories,dataBankEntries})}/></Suspense></>}
+    {section === "ideas" && <><Suspense fallback={<p className="admin-save-note">در حال بارگذاری بانک ایده‌ها…</p>}><AdminResearchBank initialTab="ideas"/></Suspense><Suspense fallback={<p className="admin-save-note">در حال بارگذاری یادداشت‌های ایده…</p>}><AdminDataBank mode="ideas" categories={[{id:"ideas",name:"یادداشت‌های ایده",createdAt:""}]} entries={settings.dataBankEntries || []} onChange={(dataBankCategories,dataBankEntries)=>onChange({...settings,dataBankCategories,dataBankEntries})}/></Suspense></>}
+    {section === "sellers" && <><Suspense fallback={<p className="admin-save-note">در حال بارگذاری مدیریت فروشندگان…</p>}><AdminResearchBank initialTab="suppliers"/></Suspense><Suspense fallback={<p className="admin-save-note">در حال بارگذاری فروشگاه‌های عضو…</p>}><AdminDataBank mode="sellers" categories={[{id:"sellers",name:"فروشگاه‌های بازارگاه",createdAt:""}]} entries={settings.dataBankEntries || []} onChange={(dataBankCategories,dataBankEntries)=>onChange({...settings,dataBankCategories,dataBankEntries})}/></Suspense></>}
+    {section === "data" && <Suspense fallback={<p className="admin-save-note">در حال بارگذاری سایر بانک‌های اطلاعات…</p>}><AdminDataBank mode="custom" categories={(settings.dataBankCategories || []).filter(category=>category.id!=="sellers"&&category.id!=="ideas")} entries={(settings.dataBankEntries || []).filter(entry=>entry.categoryId!=="sellers"&&entry.categoryId!=="ideas")} onChange={(dataBankCategories,dataBankEntries)=>onChange({...settings,dataBankCategories:[...(settings.dataBankCategories||[]).filter(category=>category.id==="sellers"||category.id==="ideas"),...dataBankCategories],dataBankEntries:[...(settings.dataBankEntries||[]).filter(entry=>entry.categoryId==="sellers"||entry.categoryId==="ideas"),...dataBankEntries]})}/></Suspense> }
     {section === "map" && <Suspense fallback={<p className="admin-save-note">در حال بارگذاری ابزار نقشه…</p>}><MapExplorer adminMode/></Suspense>}
     {section === "operations" && <Suspense fallback={<p className="admin-save-note">در حال بارگذاری عملیات و محتوا…</p>}><AdminOperations settings={settings} onSettingsChange={onChange}/></Suspense>}
     {section === "brand" && <div className="admin-form-grid">{field("نام برند", "brandName")}{field("شعار کوتاه زیر نام", "tagline")}{field("آدرس لوگو (URL)", "logoUrl", false, "می‌توانی لینک مستقیم تصویر را وارد کنی یا فایل لوگو را بارگذاری کنی.")}<div className="admin-field"><span>بارگذاری فایل لوگو</span><button className="admin-secondary" onClick={uploadLogo}>انتخاب تصویر لوگو</button><small>PNG، JPG، WebP یا SVG؛ حداکثر ۹۰۰ کیلوبایت. فایل در مرورگر ذخیره می‌شود.</small></div>{settings.logoUrl && <div className="admin-logo-preview"><img src={settings.logoUrl} alt="پیش‌نمایش لوگو"/><button className="admin-secondary" onClick={() => update("logoUrl", "")}>حذف لوگو و بازگشت به نشان متنی</button></div>}</div>}

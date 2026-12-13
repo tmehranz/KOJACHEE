@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+
+test("admin ideas and sellers have dedicated top-level management sections", () => {
+  const consoleSource = read("../src/components/AdminConsole.tsx");
+  assert.match(consoleSource, /\["ideas",\s*"ایده‌ها"\]/);
+  assert.match(consoleSource, /\["sellers",\s*"فروشندگان"\]/);
+  assert.match(consoleSource, /section === "ideas"/);
+  assert.match(consoleSource, /section === "sellers"/);
+  assert.match(consoleSource, /AdminResearchBank initialTab="ideas"/);
+  assert.match(consoleSource, /AdminResearchBank initialTab="suppliers"/);
+  assert.match(consoleSource, /section === "data".*AdminDataBank mode="custom"/s);
+});
+
+test("demo products are fetched for display but remain non-purchasable", () => {
+  const adminData = read("../src/lib/adminData.ts");
+  const app = read("../src/App.tsx");
+  const store = read("../src/components/PublicCatalogPages.tsx");
+  const modal = read("../src/components/PublicModals.tsx");
+  const query = adminData.slice(adminData.indexOf("export async function listPublishedProducts"), adminData.indexOf("export async function listPublishedDestinations"));
+  assert.match(query, /\.eq\("status", "published"\)/);
+  assert.doesNotMatch(query, /\.eq\("is_demo", false\)/);
+  assert.match(app, /isDemo: Boolean\(row\.is_demo\)/);
+  assert.match(app, /stockQuantity: row\.is_demo \? 0/);
+  assert.match(store, /آزمایشی · غیرقابل سفارش/);
+  assert.match(store, /product\.isDemo\s*\?/);
+  assert.match(modal, /Boolean\(product\.isDemo\)/);
+  assert.match(modal, /!product\.isDemo/);
+});
