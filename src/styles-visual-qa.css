@@ -3,6 +3,8 @@
    be reused for white-on-forest hero and page-title content. */
 .hero-copy h1,
 .hero-copy p { color: inherit !important; text-shadow: 0 2px 18px rgba(0,0,0,.24); }
+.app .hero-copy h1,
+.app .hero-copy p { color: var(--hero-foreground, #fffaf1) !important; }
 .hero-copy .eyebrow { color: #f0d99b !important; text-shadow: 0 2px 14px rgba(0,0,0,.28); }
 .pagetitle h1 { color: #fffaf0 !important; text-shadow: 0 5px 25px rgba(0,0,0,.24); }
 .pagetitle p { color: rgba(250,247,237,.9) !important; }
