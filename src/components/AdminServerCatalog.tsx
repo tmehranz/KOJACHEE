@@ -119,6 +119,7 @@ export default function AdminServerCatalog() {
   const clearProductSelection=()=>setSelectedProductIds([]);
   const attachMediaToSelectedProducts=async()=>{
     if(!supabase||saving)return;
+    const db=supabase;
     const url=bulkMediaUrl.trim();
     const selected=products.filter(item=>selectedProductIds.includes(item.id));
     if(!selected.length){setNotice("ابتدا حداقل یک محصول را انتخاب کن.");return;}
@@ -129,7 +130,7 @@ export default function AdminServerCatalog() {
     const results=await Promise.allSettled(selected.map(async item=>{
       const gallery=Array.isArray(item.gallery_urls)?item.gallery_urls:[];
       if(gallery.includes(url))return "skipped" as const;
-      const {data,error}=await supabase.from("products").update({gallery_urls:[...gallery,url]}).eq("id",item.id).select("id").single();
+      const {data,error}=await db.from("products").update({gallery_urls:[...gallery,url]}).eq("id",item.id).select("id").single();
       if(error)throw error;
       if(!data?.id)throw new Error("مجوز یا رکورد محصول در دسترس نیست: "+item.name);
       return "updated" as const;
