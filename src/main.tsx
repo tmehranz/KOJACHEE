@@ -1,4 +1,5 @@
-import React from "react"; import { createRoot } from "react-dom/client"; import App from "./App"; import "./styles.css"; import "./styles-accessibility.css";
+import React from "react"; import { createRoot } from "react-dom/client"; import App from "./App"; import { startRuntimeMonitor } from "./lib/runtime-monitor"; import "./styles.css"; import "./styles-accessibility.css";
+startRuntimeMonitor();
 createRoot(document.getElementById("root")!).render(<React.StrictMode><App/></React.StrictMode>);
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
