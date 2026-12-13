@@ -386,7 +386,7 @@ test("custom image blocks support accessible alternative text", async () => {
   const data = await read("../src/lib/adminData.ts");
   assert.match(admin, /متن جایگزین تصویر/);
   assert.match(admin, /imageAlt:e\.target\.value/);
-  assert.match(app, /img\.alt=block\.imageAlt\|\|block\.text/);
+  assert.match(app, /img\.alt=block\.imageAlt\|\|block\.title\|\|block\.text/);
   assert.match(data, /imageAlt\?: string/);
 });
 
