@@ -603,3 +603,10 @@ export async function restoreUserTripPlannerHistory(version: number): Promise<Us
   if (result?.saved !== true) throw new Error("اطلاعات در دستگاه دیگری تغییر کرده است؛ فهرست نسخه‌ها را تازه کن و دوباره تلاش کن.");
   return normalizeUserTripPlannerState(result.current_state);
 }
+
+export type AdminAuditLog = { id:number; actor_id:string|null; action:string; entity_type:string; entity_id:string|null; metadata:Record<string,unknown>; created_at:string };
+export async function listAdminAuditLogs():Promise<AdminAuditLog[]> {
+  const {data,error}=await client().from("audit_logs").select("id,actor_id,action,entity_type,entity_id,metadata,created_at").order("created_at",{ascending:false}).limit(200).abortSignal(AbortSignal.timeout(12000));
+  if(error)throw error;
+  return (data??[]) as AdminAuditLog[];
+}
