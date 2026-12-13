@@ -283,15 +283,19 @@ test("planner normalization removes duplicate participant IDs and sanitizes expe
     ],
     expenses: [
       { id: "valid", category: "خوراک", amountToman: 900, paid: true, paidByMemberId: "member-a", excludedMemberIds: ["member-b", "missing", "member-b"], createdAt: "2026-12-10T09:00:00Z" },
+      { id: "valid", category: "خوراک تکراری", amountToman: 5000, paid: true, paidByMemberId: "member-b", excludedMemberIds: [], createdAt: "2026-12-10T09:05:00Z" },
       { id: "orphan-payer", category: "سوخت", amountToman: 600, paid: true, paidByMemberId: "missing", excludedMemberIds: ["member-a"], createdAt: "2026-12-10T09:10:00Z" }
     ]
   }]});
   const trip = state.trips[0];
   assert.deepEqual(trip.members.map(member => member.id), ["member-a", "member-b"]);
   assert.equal(trip.travelersCount, 2);
+  assert.equal(trip.expenses.length, 2);
+  assert.equal(trip.expenses[0].amountToman, 900);
   assert.equal(trip.expenses[0].paidByMemberId, "member-a");
   assert.deepEqual(trip.expenses[0].excludedMemberIds, ["member-b"]);
   assert.equal(trip.expenses[1].paidByMemberId, "");
+  assert.equal(trip.expenses[1].paid, false);
   assert.deepEqual(trip.expenses[1].excludedMemberIds, ["member-a"]);
   const balances = calculateTripMemberBalances(trip.members, trip.expenses);
   assert.equal(balances.find(member => member.id === "member-a")?.paid, 900);
