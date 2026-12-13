@@ -301,8 +301,9 @@ test("visual editor supports page-specific SEO and social metadata", async () =>
 test("visual editor can select shared header navigation and footer elements", async () => {
   const admin = await read("../src/components/AdminConsole.tsx");
   const app = await read("../src/App.tsx");
-  assert.match(admin, /#root > header\.top \*/);
-  assert.match(admin, /#root > footer \*/);
+  assert.match(admin, /target\.closest\("#root \*, #root > header\.top \*, #root > footer \*"\)/);
+  assert.match(admin, /caretRangeFromPoint/);
+  assert.match(admin, /caretPositionFromPoint/);
   assert.match(admin, /insidePage\?"\.page-stage > ":"#root > "/);
   assert.match(app, /querySelector<HTMLElement>\("#root"\)/);
   assert.match(app, /applyVisualOverrides\(root,tab,overrides\)/);
@@ -386,7 +387,7 @@ test("custom image blocks support accessible alternative text", async () => {
   const data = await read("../src/lib/adminData.ts");
   assert.match(admin, /متن جایگزین تصویر/);
   assert.match(admin, /imageAlt:e\.target\.value/);
-  assert.match(app, /img\.alt=block\.imageAlt\|\|block\.text/);
+  assert.match(app, /img\.alt=block\.imageAlt\|\|block\.title\|\|block\.text/);
   assert.match(data, /imageAlt\?: string/);
 });
 
@@ -462,7 +463,7 @@ test("visual editor supports image, button and card content blocks", async () =>
   assert.match(app, /block\.type==="image"/);
   assert.match(app, /block\.type==="button"/);
   assert.match(app, /block\.type==="card"/);
-  assert.match(data, /type\?: "text" \| "image" \| "button" \| "card"/);
+  assert.match(data, /type\?: "text" \| "image" \| "button" \| "card" \| "cover" \| "badge" \| "divider"/);
 });
 
 test("visual page editor persists element-level content and styling overrides", async () => {
@@ -470,9 +471,26 @@ test("visual page editor persists element-level content and styling overrides", 
   const app = await read("../src/App.tsx");
   const data = await read("../src/lib/adminData.ts");
   assert.match(admin, /ویرایشگر زنده و بصری کجاچی/);
-  assert.match(admin, /کتابخانه ۱۰۰۰ طیف رنگی/);
+  assert.match(admin, /طیف کامل رنگ نوشته/);
   assert.match(admin, /بارگذاری تصویر از دستگاه/);
-  assert.match(admin, /افزودن زیر بخش انتخاب‌شده/);
+  assert.match(admin, /افزودن جزء به محل انتخاب‌شده/);
   assert.match(app, /applyVisualOverrides/);
   assert.match(data, /visualPageOverrides\?: VisualPageOverrides/);
+});
+
+test("visual editor exposes element-level typography, dimensions, spacing and interaction mode", async () => {
+  const admin = await read("../src/components/AdminConsole.tsx");
+  const app = await read("../src/App.tsx");
+  const data = await read("../src/lib/adminData.ts");
+  for (const token of ["textNodeIndex", "fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "textAlign", "width", "height", "minWidth", "maxWidth", "minHeight", "maxHeight", "objectFit", "borderRadius", "boxShadow", "padding", "margin", "opacity"]) assert.ok(data.includes(token), `missing visual property ${token}`);
+  for (const label of ["فونت و تایپوگرافی", "اندازه، فاصله و کادر", "حالت تعامل با سایت", "پاک‌کردن فقط همین متن", "کاور تصویری", "برچسب / نشان", "طیف کامل پس‌زمینه و سطح"]) assert.ok(admin.includes(label), `missing visual editor control ${label}`);
+  assert.match(admin, /caretRangeFromPoint/);
+  assert.match(admin, /visualInteractionModeRef\.current/);
+  assert.match(admin, /eventNode\?\.nodeType===Node\.ELEMENT_NODE/);
+  assert.match(admin, /contentPages\.length/);
+  assert.match(admin, /src=\{visualPreviewUrl\}/);
+  assert.match(admin, /frameElement\.tagName\.toLowerCase\(\)===\"img\"/);
+  assert.match(admin, /frameElement\.removeAttribute\(\"src\"\)/);
+  assert.match(app, /ensureVisualFont/);
+  assert.match(app, /block\.type==="cover"/);
 });

@@ -70,6 +70,22 @@ const defaultSiteSettings: SiteSettings = {
 };
 
 
+const VISUAL_GOOGLE_FONTS: Record<string,string> = {
+  "Vazirmatn":"Vazirmatn:wght@300;400;500;600;700;800;900",
+  "Estedad":"Estedad:wght@300;400;500;600;700;800;900",
+  "Noto Sans Arabic":"Noto+Sans+Arabic:wght@300;400;500;600;700;800;900",
+  "IBM Plex Sans Arabic":"IBM+Plex+Sans+Arabic:wght@300;400;500;600;700",
+  "Lalezar":"Lalezar",
+  "Markazi Text":"Markazi+Text:wght@400;500;600;700"
+};
+function ensureVisualFont(doc: Document, family?: string) {
+  if (!family || !VISUAL_GOOGLE_FONTS[family]) return;
+  const key = family.toLowerCase().replace(/[^a-z0-9]+/g,"-");
+  if (doc.head.querySelector('[data-kojachee-font="'+key+'"]')) return;
+  const link=doc.createElement("link");link.rel="stylesheet";link.dataset.kojacheeFont=key;
+  link.href="https://fonts.googleapis.com/css2?family="+VISUAL_GOOGLE_FONTS[family]+"&display=swap";
+  doc.head.appendChild(link);
+}
 function applyVisualOverrides(root: HTMLElement, page: string, overrides: SiteSettings["visualPageOverrides"]) {
   const pageData=overrides?.[page]; if(!pageData)return;
   for(const [selector,patch] of Object.entries(pageData.elements||{})){
@@ -77,19 +93,24 @@ function applyVisualOverrides(root: HTMLElement, page: string, overrides: SiteSe
       if(patch.hidden)element.style.display="none";
       if(patch.color)element.style.color=patch.color;
       if(patch.backgroundColor)element.style.backgroundColor=patch.backgroundColor;
-      if(patch.imageUrl){if(element instanceof HTMLImageElement)element.src=patch.imageUrl;else element.style.backgroundImage="url("+JSON.stringify(patch.imageUrl)+")";}
-      if(patch.imagePosition){if(element instanceof HTMLImageElement)element.style.objectPosition=patch.imagePosition;else element.style.backgroundPosition=patch.imagePosition;}
-      if(patch.text!==undefined){const node=Array.from(element.childNodes).find(item=>item.nodeType===Node.TEXT_NODE);if(node)node.textContent=patch.text;else element.insertBefore(document.createTextNode(patch.text),element.firstChild);}
+      if(patch.imageUrl!==undefined){const safeImage=safeVisualImageSource(patch.imageUrl);if(element.tagName.toLowerCase()==="img"){if(safeImage)(element as HTMLImageElement).src=safeImage;else element.removeAttribute("src");}else element.style.backgroundImage=safeImage?"url("+JSON.stringify(safeImage)+")":"none";}
+      if(patch.imagePosition){if(element.tagName.toLowerCase()==="img")(element as HTMLImageElement).style.objectPosition=patch.imagePosition;else element.style.backgroundPosition=patch.imagePosition;}
+      if(patch.text!==undefined){const nodes=Array.from(element.childNodes).filter(item=>item.nodeType===Node.TEXT_NODE);const index=Number.isInteger(patch.textNodeIndex)?Math.max(0,patch.textNodeIndex as number):0;const node=nodes[index];if(node)node.textContent=patch.text;else element.insertBefore(document.createTextNode(patch.text),element.firstChild);}
+      if(patch.fontFamily){ensureVisualFont(root.ownerDocument,patch.fontFamily);element.style.fontFamily='"'+patch.fontFamily+'",Tahoma,sans-serif';}
+      const styleValues:Record<string,string|undefined>={fontSize:patch.fontSize,fontWeight:patch.fontWeight,lineHeight:patch.lineHeight,letterSpacing:patch.letterSpacing,textAlign:patch.textAlign,width:patch.width,height:patch.height,minWidth:patch.minWidth,maxWidth:patch.maxWidth,minHeight:patch.minHeight,maxHeight:patch.maxHeight,padding:patch.padding,margin:patch.margin,borderRadius:patch.borderRadius,borderWidth:patch.borderWidth,borderStyle:patch.borderStyle,borderColor:patch.borderColor,opacity:patch.opacity,boxShadow:patch.boxShadow,textDecoration:patch.textDecoration,objectFit:patch.objectFit};
+      for(const [property,value] of Object.entries(styleValues))if(value!==undefined)element.style.setProperty(property.replace(/[A-Z]/g,letter=>"-"+letter.toLowerCase()),value);
     } catch { /* Ignore stale selectors after a page redesign. */ }
   }
   const insertionCursors = new globalThis.Map<string, Element>();
   for(const block of pageData.blocks||[]){
     if(block.hidden)continue;
     if(root.querySelector('[data-kojachee-custom-block="'+block.id+'"]'))continue;
-    try{const anchor=insertionCursors.get(block.after)||root.querySelector(block.after);if(!anchor?.parentElement)continue;const section=document.createElement("section");section.dataset.kojacheeCustomBlock=block.id;section.style.cssText="padding:18px;margin:12px 0;border-radius:16px;line-height:2;color:"+(block.color||"#293b31")+";background:"+(block.backgroundColor||"#fffaf1");
-      if(block.type==="image"&&block.imageUrl){const img=document.createElement("img");img.src=safeVisualImageSource(block.imageUrl)||"";img.alt=block.imageAlt||block.text;img.loading="lazy";img.style.cssText="display:block;width:100%;max-height:360px;object-fit:cover;border-radius:12px";img.style.objectPosition=block.imagePosition||"center";section.append(img);}
+    try{const anchor=insertionCursors.get(block.after)||root.querySelector(block.after);if(!anchor?.parentElement)continue;const section=document.createElement("section");section.dataset.kojacheeCustomBlock=block.id;section.style.cssText="padding:"+(block.padding||"18px")+";margin:12px 0;border-radius:"+(block.borderRadius||"16px")+";line-height:2;color:"+(block.color||"#293b31")+";background:"+(block.backgroundColor||"#fffaf1");if(block.fontFamily){ensureVisualFont(root.ownerDocument,block.fontFamily);section.style.fontFamily='"'+block.fontFamily+'",Tahoma,sans-serif';}if(block.fontSize)section.style.fontSize=block.fontSize;if(block.fontWeight)section.style.fontWeight=block.fontWeight;
+      if((block.type==="image"||block.type==="cover")&&block.imageUrl){const img=document.createElement("img");img.src=safeVisualImageSource(block.imageUrl)||"";img.alt=block.imageAlt||block.title||block.text;img.loading="lazy";img.style.cssText=block.type==="cover"?"display:block;width:100%;height:clamp(220px,38vw,460px);object-fit:cover;border-radius:inherit":"display:block;width:100%;max-height:360px;object-fit:cover;border-radius:12px";img.style.objectPosition=block.imagePosition||"center";section.append(img);if(block.type==="cover"&&(block.title||block.text)){const caption=document.createElement("div");caption.style.cssText="padding:12px 16px;font-weight:800";caption.textContent=block.title||block.text;section.append(caption);}}
       else if(block.type==="button"){const link=document.createElement("a");link.textContent=block.buttonLabel||block.text;link.href=safePageUrl(block.href)||"#";link.style.cssText="display:inline-flex;padding:10px 18px;border-radius:999px;background:#285b43;color:#fffaf1;text-decoration:none";section.append(link);}
-      else {if(block.type==="card"&&block.imageUrl){const img=document.createElement("img");img.src=safeVisualImageSource(block.imageUrl)||"";img.alt=block.imageAlt||block.title||block.text;img.loading="lazy";img.style.cssText="display:block;width:100%;max-height:260px;object-fit:cover;border-radius:12px;margin-bottom:12px";img.style.objectPosition=block.imagePosition||"center";section.append(img);}if(block.title){const heading=document.createElement("h3");heading.textContent=block.title;section.append(heading);}const body=document.createElement("p");body.textContent=block.type==="image"?block.text:(block.description||block.text);section.append(body);}
+      else if(block.type==="divider"){section.style.cssText="padding:0;margin:18px 0;background:transparent";const line=document.createElement("hr");line.style.cssText="border:0;border-top:1px solid "+(block.backgroundColor||"#dfe5dc");section.append(line);}
+      else if(block.type==="badge"){section.style.cssText+=";display:inline-flex;width:max-content;padding:5px 12px;border-radius:999px;font-weight:800";section.textContent=block.text||block.title||"نشان جدید";}
+      else {if(block.type==="card"&&block.imageUrl){const img=document.createElement("img");img.src=safeVisualImageSource(block.imageUrl)||"";img.alt=block.imageAlt||block.title||block.text;img.loading="lazy";img.style.cssText="display:block;width:100%;max-height:260px;object-fit:cover;border-radius:12px;margin-bottom:12px";img.style.objectPosition=block.imagePosition||"center";section.append(img);}if(block.title){const heading=document.createElement("h3");heading.textContent=block.title;section.append(heading);}const bodyText=block.description||block.text;if(bodyText){const body=document.createElement("p");body.textContent=bodyText;section.append(body);}}
       anchor.insertAdjacentElement("afterend",section);insertionCursors.set(block.after,section);}catch{/* Ignore obsolete anchors. */}
   }
 }
@@ -982,7 +1003,7 @@ export default function App() {
 
       {tab === "management" && <>
         <PageTitle eyebrow="فضای مدیر سایت" title="مرکز مدیریت کجاچی" desc="مدیریت تنظیمات مرکزی، داده‌های سرور و عملیات روزانه اپلیکیشن از یک پنل واحد."/>
-        <Suspense fallback={<MotionLoading label="در حال بارگذاری پنل مدیریت…"/>}><AdminAuthGate><Suspense fallback={<MotionLoading label="در حال آماده‌سازی مرکز مدیریت کجاچی…"/>}><AdminConsole settings={siteSettings} onChange={setSiteSettings} products={catalogProducts} onProductsChange={setCatalogProducts} destinations={catalogDestinations} onDestinationsChange={setCatalogDestinations} defaultSettings={defaultSiteSettings}/></Suspense></AdminAuthGate></Suspense>
+        <Suspense fallback={<MotionLoading label="در حال بارگذاری پنل مدیریت…"/>}><AdminAuthGate><Suspense fallback={<MotionLoading label="در حال آماده‌سازی مرکز مدیریت کجاچی…"/>}><AdminConsole settings={siteSettings} onChange={setSiteSettings} products={catalogProducts} onProductsChange={setCatalogProducts} destinations={catalogDestinations} onDestinationsChange={setCatalogDestinations} defaultSettings={defaultSiteSettings} contentPages={publicPages}/></Suspense></AdminAuthGate></Suspense>
       </>}
       </>}
       <ScrollMotion enabled={siteSettings.motionEnabled !== false && siteSettings.motionScroll !== false} speed={siteSettings.motionSpeed ?? 1} pageKey={tab}/>
