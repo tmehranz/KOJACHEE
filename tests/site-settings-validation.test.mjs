@@ -18,6 +18,15 @@ test("global settings validation protects colors, links, contact data and layout
   assert.match(adminData, /ترتیب بخش‌های صفحه اصلی ناقص یا تکراری است/);
 });
 
+
+test("custom navigation validates unique ids, safe URLs and one-level parent-child relationships", () => {
+  const fn = adminData.slice(adminData.indexOf("export function validatePublicSiteSettings"), adminData.indexOf("export async function getPublicSiteSettings"));
+  assert.match(fn, /customNavLinks/);
+  assert.match(fn, /زیرمنو باید به یک پیوند اصلی معتبر/);
+  assert.match(fn, /فقط یک سطح تو‌در‌تو مجاز است/);
+  assert.match(fn, /پیوندهای منو فقط می‌توانند از HTTP یا HTTPS استفاده کنند/);
+});
+
 test("admin settings still provide save and discard controls", () => {
   assert.match(adminUi, /ذخیره و انتشار تنظیمات مرکزی اپ|تنظیمات ذخیره شده‌اند/);
   assert.match(adminUi, /بازگردانی تغییرات ذخیره‌نشده/);
