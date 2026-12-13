@@ -193,7 +193,7 @@ export async function downloadOfflineTilePack(options: {
     throw fatalWorker.reason;
   }
   if (progress.failed > 0) {
-    await Promise.all(newlyCachedUrls.map(url => cache.delete(url)));
+    await rollbackNewlyCachedTiles(cache, newlyCachedUrls, storage);
     throw new Error(`دانلود بسته کامل نشد؛ ${progress.failed} کاشی ناموفق بود. بسته ناقص ذخیره نشد؛ دوباره تلاش کن.`);
   }
   if (progress.bytes === 0 && progress.cached === 0) throw new Error("دانلود کاشی‌های نقشه انجام نشد؛ اتصال اینترنت یا دسترسی سرویس نقشه را بررسی کن.");
