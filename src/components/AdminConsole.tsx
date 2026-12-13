@@ -121,7 +121,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   useEffect(() => {
     const onAdminPopState = () => {
       const requested = new URLSearchParams(window.location.search).get("adminSection");
-      const allowed = ["overview","visual","brand","appearance","design","motion","home","server","data","map","operations","seo","backup"];
+      const allowed = ["overview","visual","brand","appearance","design","motion","home","server","ideas","sellers","data","map","operations","seo","backup"];
       if (requested && allowed.includes(requested)) setSection(requested);
     };
     window.addEventListener("popstate", onAdminPopState);
