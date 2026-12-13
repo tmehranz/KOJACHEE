@@ -10,8 +10,12 @@ export type VisualBlockPreset = { id: string; name: string; block: Omit<VisualCo
 export type VisualPageOverrides = Record<string, { elements: Record<string, VisualElementOverride>; blocks: VisualContentBlock[] }>;
 export type VisualPageRevision = { id: string; publishedAt: string; overrides: VisualPageOverrides[string]; restoredFrom?: string };
 export type VisualPageTemplate = { id: string; name: string; sourcePage: string; createdAt: string; overrides: VisualPageOverrides[string] };
+export type DataBankCategory = { id: string; name: string; createdAt: string };
+export type DataBankEntry = { id: string; categoryId: string; title: string; organization?: string; phone?: string; email?: string; website?: string; city?: string; address?: string; notes?: string; tags?: string[]; status?: string; createdAt: string; updatedAt: string };
 
 export type SiteSettings = {
+  dataBankCategories?: DataBankCategory[];
+  dataBankEntries?: DataBankEntry[];
   visualPageOverrides?: VisualPageOverrides;
   visualBlockPresets?: VisualBlockPreset[];
   visualPagePublishedAt?: Record<string, string>;
