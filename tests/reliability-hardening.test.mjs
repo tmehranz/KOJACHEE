@@ -303,6 +303,7 @@ test("visual editor can select shared header navigation and footer elements", as
   const app = await read("../src/App.tsx");
   assert.match(admin, /target\.closest\("#root \*, #root > header\.top \*, #root > footer \*"\)/);
   assert.match(admin, /caretRangeFromPoint/);
+  assert.match(admin, /caretPositionFromPoint/);
   assert.match(admin, /insidePage\?"\.page-stage > ":"#root > "/);
   assert.match(app, /querySelector<HTMLElement>\("#root"\)/);
   assert.match(app, /applyVisualOverrides\(root,tab,overrides\)/);
