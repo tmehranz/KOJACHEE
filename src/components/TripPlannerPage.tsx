@@ -297,11 +297,15 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   };
   const updateMember = (id: string, patch: Partial<TripPlan["members"][number]>) => updateTrip({ ...trip, members: members.map(member => member.id === id ? { ...member, ...patch, updatedAt: new Date().toISOString() } : member) });
   const removeMember = (id: string) => {
+    const hasFinancialHistory = expenses.some(expense => expense.paidByMemberId === id || expense.excludedMemberIds.includes(id))
+      || (trip.settlementPayments || []).some(payment => payment.fromMemberId === id || payment.toMemberId === id);
+    const hasAssignedTasks = (trip.tasks || []).some(task => task.assignedMemberId === id);
+    if (hasFinancialHistory || hasAssignedTasks) {
+      window.alert("این هم‌سفر در سوابق هزینه، تسویه یا وظایف سفر استفاده شده است. برای جلوگیری از حذف تاریخچه و به‌هم‌ریختن محاسبات، ابتدا ارجاعات او را از بخش مربوط اصلاح کنید؛ سپس حذف امکان‌پذیر است.");
+      return;
+    }
     const nextMembers = members.filter(member => member.id !== id);
-    updateTrip({ ...trip, members: nextMembers, travelersCount: nextMembers.length,
-      expenses: expenses.map(expense => ({ ...expense, excludedMemberIds: expense.excludedMemberIds.filter(memberId => memberId !== id), paidByMemberId: expense.paidByMemberId === id ? "" : expense.paidByMemberId })),
-      settlementPayments: (trip.settlementPayments || []).filter(payment => payment.fromMemberId !== id && payment.toMemberId !== id)
-    });
+    updateTrip({ ...trip, members: nextMembers, travelersCount: nextMembers.length });
   };
   const recordSettlementPayment = (fromMemberId: string, toMemberId: string, amountToman: number) => {
     if (!fromMemberId || !toMemberId || fromMemberId === toMemberId || !Number.isSafeInteger(amountToman) || amountToman <= 0) return;
