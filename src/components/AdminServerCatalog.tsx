@@ -73,6 +73,12 @@ export default function AdminServerCatalog() {
   const [visibleProductCount, setVisibleProductCount] = useState(50);
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
   const [bulkMediaUrl, setBulkMediaUrl] = useState("");
+  const [bulkBrand, setBulkBrand] = useState("");
+  const [bulkUnit, setBulkUnit] = useState("");
+  const [bulkLowStock, setBulkLowStock] = useState("");
+  const [bulkStatus, setBulkStatus] = useState("");
+  const [bulkSpecifications, setBulkSpecifications] = useState("");
+
   const [visibleDestinationCount, setVisibleDestinationCount] = useState(50);
   const [productStatusFilter, setProductStatusFilter] = useState("all");
   const [destinationSearch, setDestinationSearch] = useState("");
@@ -142,6 +148,54 @@ export default function AdminServerCatalog() {
     setSelectedProductIds(failedIds);
     await load();
     setNotice(updated.toLocaleString("fa-IR")+" محصول به‌روزرسانی شد؛ "+skipped.toLocaleString("fa-IR")+" مورد از قبل تصویر داشت و "+failed.toLocaleString("fa-IR")+" مورد ناموفق بود. "+(failed?"محصولات ناموفق همچنان انتخاب شده‌اند.":""));
+    setSaving(false);
+  };
+
+
+  const updateSelectedProductMetadata = async () => {
+    if (!supabase || saving) return;
+    const selected = products.filter(item => selectedProductIds.includes(item.id));
+    if (!selected.length) { setNotice("ابتدا حداقل یک محصول را انتخاب کن."); return; }
+    if (selected.length > 50) { setNotice("در هر عملیات حداکثر ۵۰ محصول قابل پردازش است."); return; }
+    const rawSpecLines = bulkSpecifications.split(/\r?\n/).filter(line => line.trim());
+    const specs = rawSpecLines.map(line => {
+      const separator = line.indexOf(":");
+      return separator < 1 ? null : { label: line.slice(0, separator).trim(), value: line.slice(separator + 1).trim() };
+    }).filter((item): item is { label: string; value: string } => Boolean(item && item.label && item.value));
+    if (specs.length !== rawSpecLines.length) { setNotice("قالب مشخصات فنی صحیح نیست. هر خط را به شکل «عنوان: مقدار» وارد کن."); return; }
+    if (specs.some(item => item.label.length > 80 || item.value.length > 300) || new Set(specs.map(item => item.label.toLocaleLowerCase("fa-IR"))).size !== specs.length) {
+      setNotice("عنوان مشخصه حداکثر ۸۰ و مقدار حداکثر ۳۰۰ نویسه است؛ عنوان تکراری مجاز نیست."); return;
+    }
+    const patch: Record<string, unknown> = {};
+    if (bulkBrand.trim()) patch.brand = bulkBrand.trim().slice(0, 100);
+    if (bulkUnit.trim()) patch.unit = bulkUnit.trim().slice(0, 30);
+    if (bulkLowStock.trim()) {
+      const threshold = Number(bulkLowStock);
+      if (!Number.isSafeInteger(threshold) || threshold < 0 || threshold > 100000) { setNotice("آستانه موجودی باید عدد صحیح بین صفر تا ۱۰۰٬۰۰۰ باشد."); return; }
+      patch.low_stock_threshold = threshold;
+    }
+    if (bulkStatus) patch.status = bulkStatus;
+    if (!Object.keys(patch).length && !specs.length) { setNotice("حداقل یک مشخصه برای به‌روزرسانی وارد کن."); return; }
+    if (!window.confirm("اطلاعات " + selected.length.toLocaleString("fa-IR") + " محصول به‌روزرسانی شود؟ مشخصات فنی واردشده با مشخصات هم‌نام جایگزین می‌شوند و سایر موارد حفظ می‌شوند.")) return;
+    setSaving(true); setNotice("");
+    const db = supabase;
+    const results = await Promise.allSettled(selected.map(async item => {
+      if (Object.keys(patch).length) {
+        const { data, error } = await db.from("products").update(patch).eq("id", item.id).select("id").single();
+        if (error) throw error;
+        if (!data?.id) throw new Error("به‌روزرسانی محصول مجاز نبود: " + item.name);
+      }
+      if (specs.length) {
+        const rows = specs.map(spec => ({ product_id: item.id, label: spec.label, value: spec.value }));
+        const { error } = await db.from("product_specifications").upsert(rows, { onConflict: "product_id,label" });
+        if (error) throw error;
+      }
+    }));
+    const failedIds = selected.filter((item, index) => results[index].status === "rejected").map(item => item.id);
+    const succeeded = results.length - failedIds.length;
+    setSelectedProductIds(failedIds);
+    await load();
+    setNotice(succeeded.toLocaleString("fa-IR") + " محصول با موفقیت به‌روزرسانی شد؛ " + failedIds.length.toLocaleString("fa-IR") + " مورد ناموفق بود." + (failedIds.length ? " موارد ناموفق همچنان انتخاب شده‌اند." : ""));
     setSaving(false);
   };
 
@@ -452,6 +506,17 @@ export default function AdminServerCatalog() {
         <div><b>مدیریت گروهی تصاویر</b><small>محصول‌ها را انتخاب کن و یک تصویر از کتابخانه به گالری همه آن‌ها اضافه کن؛ تصاویر قبلی حذف نمی‌شوند.</small></div>
         <label className="admin-field"><span>تصویر موردنظر</span><select value={bulkMediaUrl} onChange={event=>setBulkMediaUrl(event.target.value)}><option value="">انتخاب تصویر از کتابخانه…</option>{mediaAssets.map(asset=><option key={asset.id} value={asset.public_url}>{asset.file_name}</option>)}</select></label>
         <div className="admin-bulk-media-actions"><span>{selectedProductIds.length.toLocaleString("fa-IR")} محصول انتخاب شده</span><button type="button" className="admin-secondary" onClick={selectVisibleProducts} disabled={!visibleProducts.length}>انتخاب نتایج قابل‌مشاهده</button><button type="button" className="admin-secondary" onClick={clearProductSelection} disabled={!selectedProductIds.length}>لغو انتخاب</button><button type="button" className="admin-action" onClick={()=>void attachMediaToSelectedProducts()} disabled={saving||!selectedProductIds.length||!bulkMediaUrl}>افزودن تصویر به محصولات منتخب</button></div>
+      </section>
+      <section className="admin-bulk-media-tools" aria-label="ویرایش گروهی مشخصات محصولات">
+        <div><b>ویرایش گروهی مشخصات و اطلاعات فنی</b><small>فقط فیلدهای پرشده تغییر می‌کنند. مشخصات فنی با قالب «عنوان: مقدار» در هر خط به محصولات منتخب اضافه می‌شوند.</small></div>
+        <div className="admin-product-form">
+          <label className="admin-field"><span>برند (خالی = بدون تغییر)</span><input value={bulkBrand} onChange={event=>setBulkBrand(event.target.value)} maxLength={100} placeholder="مثلاً Naturehike"/></label>
+          <label className="admin-field"><span>واحد فروش (خالی = بدون تغییر)</span><input value={bulkUnit} onChange={event=>setBulkUnit(event.target.value)} maxLength={30} placeholder="عدد، بسته، متر…"/></label>
+          <label className="admin-field"><span>آستانه هشدار موجودی (خالی = بدون تغییر)</span><input type="number" min="0" max="100000" step="1" value={bulkLowStock} onChange={event=>setBulkLowStock(event.target.value)} placeholder="مثلاً ۵"/></label>
+          <label className="admin-field"><span>وضعیت محصول</span><select value={bulkStatus} onChange={event=>setBulkStatus(event.target.value)}><option value="">بدون تغییر</option><option value="draft">پیش‌نویس</option><option value="published">انتشار</option></select></label>
+          <label className="admin-field"><span>مشخصات فنی مشترک</span><textarea rows={3} value={bulkSpecifications} onChange={event=>setBulkSpecifications(event.target.value)} placeholder={"جنس بدنه: آلومینیوم\nظرفیت: ۴ نفر\nوزن: ۲.۵ کیلوگرم"}/></label>
+        </div>
+        <div className="admin-bulk-media-actions"><span>اعمال روی {selectedProductIds.length.toLocaleString("fa-IR")} محصول منتخب</span><button type="button" className="admin-action" onClick={()=>void updateSelectedProductMetadata()} disabled={saving||!selectedProductIds.length}>ذخیره گروهی مشخصات</button></div>
       </section>
       <div className="admin-product-list">{visibleProducts.map(item => <article className="admin-product-row" key={item.id}><label className="admin-product-select"><input type="checkbox" checked={selectedProductIds.includes(item.id)} onChange={event=>toggleProductSelection(item.id,event.target.checked)}/><span className="sr-only">انتخاب {item.name}</span></label>{item.gallery_urls?.[0] && <img src={item.gallery_urls[0]} alt="" loading="lazy" decoding="async"/>}<div><b>{item.name}</b><small>{item.brand || "بدون برند"} · {item.sku || "بدون SKU"} · {new Intl.NumberFormat("fa-IR").format(Number(item.price_toman))} تومان · {item.status} · ارسال پایه: {new Intl.NumberFormat("fa-IR").format(item.shipping_fee_toman ?? 0)} تومان · هر عدد اضافه: {new Intl.NumberFormat("fa-IR").format(item.shipping_additional_unit_toman ?? 0)} تومان · {item.is_demo ? "نمونه" : "داده سرور"}</small></div><button className="admin-secondary" type="button" onClick={() => {setProductId(item.id);setProduct({name:item.name,category:item.categories?.name || "تجهیزات سفر",price:String(item.price_toman),compareAtPrice:item.compare_at_price_toman===null?"":String(item.compare_at_price_toman),shippingFee:String(item.shipping_fee_toman ?? 0),shippingAdditionalUnitFee:String(item.shipping_additional_unit_toman ?? 0),sku:item.sku || "",brand:item.brand || "",barcode:item.barcode || "",unit:item.unit || "عدد",lowStockThreshold:String(item.low_stock_threshold ?? 5),description:item.description || "",image:item.gallery_urls?.[0] || "",status:item.status});}}>ویرایش</button><button className="admin-secondary danger" type="button" onClick={() => void archive("products",item.id)}>بایگانی</button></article>)}{filteredProducts.length===0 && <p className="admin-catalog-empty" role="status">{products.length===0 ? "هنوز محصولی ثبت نشده است." : "محصولی با این جست‌وجو و فیلتر پیدا نشد."}</p>}</div>{visibleProducts.length<filteredProducts.length&&<button type="button" className="admin-secondary" onClick={()=>setVisibleProductCount(value=>value+50)}>نمایش ۵۰ محصول بیشتر</button>}
     </>}
