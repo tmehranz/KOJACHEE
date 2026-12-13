@@ -76,6 +76,11 @@ test("dedicated motion coverage spans map, tourism, store, trip planning, admin 
     ".maplibregl-marker", ".kojachee-report-marker", ".product-gallery-main",
     ".cartline", ".vendor-portal", ".global-search-dialog"
   ]) assert.ok(styles.includes(selector), `missing dedicated motion style: ${selector}`);
+  for (const selector of [
+    ".destinationmodal > img", ".destination-facts > div", ".product-gallery-thumbs button:hover img",
+    ".qty button:not(:disabled):active", ".checkout-start:not(:disabled):hover", ".trip-agenda-day",
+    ".planner-inline-editor", ".admin-tabs button.active::after", ".vendor-order-card:focus-within"
+  ]) assert.ok(styles.includes(selector), `missing advanced motion interaction: ${selector}`);
   assert.match(styles, /\.desktop-nav > button::after/);
   assert.match(styles, /\.searchbox:focus-within/);
   assert.match(styles, /prefers-reduced-motion:\s*reduce/);
