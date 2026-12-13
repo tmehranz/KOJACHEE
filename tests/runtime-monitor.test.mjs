@@ -10,7 +10,7 @@ test("browser runtime monitor captures uncaught errors, rejected promises, netwo
  assert.match(monitor,/Bearer \[redacted\]/);
  assert.match(main,/startRuntimeMonitor\(\)/);
  assert.match(admin,/tab==="runtime"/);
- assert.match(viewer,/گزارش‌های این بخش فعلاً به‌صورت محلی/);
+ assert.match(viewer,/گزارش‌های محلی روی همین مرورگر ذخیره می‌شوند/);
  assert.match(viewer,/خروجی JSON/);
  assert.match(viewer,/گزارش‌های مرکزی کاربران واردشده/);
  assert.match(viewer,/client_error_reports/);
