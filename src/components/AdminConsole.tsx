@@ -472,7 +472,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     if(!getPageSeo().description.trim())issues.push({level:"warning",message:"توضیحات متای این صفحه ثبت نشده است."});
     return issues;
   })();
-  const colorSwatches = Array.from({length:1000},(_,index)=>{const h=Math.floor(index/100)*36;const s=25+(Math.floor((index%100)/10))*7;const l=18+(index%10)*7;return "hsl("+h+" "+Math.min(s,88)+"% "+Math.min(l,82)+"%)";});
+  const colorSwatches = [...Array.from({length:1152},(_,index)=>{const hue=Math.floor(index/48)*15;const saturation=[20,35,50,65,80,95][Math.floor((index%48)/8)];const lightness=[15,25,35,45,55,65,75,85][index%8];return "hsl("+hue+" "+saturation+"% "+lightness+"%)";}),...Array.from({length:12},(_,index)=>"hsl(0 0% "+(index*9)+"%)")];
 
   const exportSettings = () => {
     const blob = new Blob([JSON.stringify({ format: "kojachee-admin-backup", version: 2, exportedAt: new Date().toISOString(), settings, products: catalog, destinations: destinationCatalog }, null, 2)], { type: "application/json" });
