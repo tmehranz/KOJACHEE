@@ -399,6 +399,14 @@ export async function getMyOrders() {
   return data ?? [];
 }
 
+export type OrderStatusHistoryRow = { id:string; from_status:string|null; to_status:string; changed_by:string|null; changed_at:string };
+export async function listOrderStatusHistory(orderId:string):Promise<OrderStatusHistoryRow[]> {
+  if(!orderId.trim())throw new Error("شناسه سفارش معتبر نیست.");
+  const {data,error}=await client().from("order_status_history").select("id,from_status,to_status,changed_by,changed_at").eq("order_id",orderId).order("changed_at",{ascending:false}).limit(30).abortSignal(AbortSignal.timeout(8000));
+  if(error)throw error;
+  return (data??[]) as OrderStatusHistoryRow[];
+}
+
 export async function updateOrderStatus(id: string, status: "confirmed" | "processing" | "shipped" | "delivered") {
   const { data, error } = await client().from("orders")
     .update({ status, updated_at: new Date().toISOString() }).eq("id", id).select("*").single();
