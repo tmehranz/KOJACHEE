@@ -14,7 +14,8 @@
     "validate:catalog": "node --experimental-strip-types scripts/validate-catalog.mjs",
     "validate:supabase": "node scripts/validate-supabase-migrations.mjs",
     "test": "node --test tests/*.test.mjs",
-    "test:motion": "node --test tests/global-motion-system.test.mjs"
+    "test:motion": "node --test tests/global-motion-system.test.mjs",
+    "test:diagnostic": "node --test --test-reporter=dot tests/*.test.mjs"
   },
   "dependencies": {
     "@lottiefiles/dotlottie-react": "^0.22.3",
