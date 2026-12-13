@@ -164,7 +164,7 @@ export function StorePage(props: {
             : <span className="product-image-placeholder">تصویر محصول ثبت نشده</span>}
           <span className="product-badge">{product.tag}</span>
           {product.isDemo && <small className="sample-badge" aria-label="محصول آزمایشی و غیرقابل سفارش">آزمایشی · غیرقابل سفارش</small>}
-          {!publicProductsLive && <small className="sample-badge">تصویر نمونه مشابه</small>}
+          {!publicProductsLive && !product.isDemo && <small className="sample-badge">تصویر نمونه مشابه</small>}
           {discount > 0 && <span className="product-discount">{discount}٪ تخفیف</span>}
           <span className="product-open">مشاهده محصول <ArrowLeft size={15}/></span>
         </button>
@@ -172,7 +172,7 @@ export function StorePage(props: {
           <div className="product-card-meta"><small>{product.category}</small>{product.isDemo ? <span className="product-stock out">آزمایشی</span> : publicProductsLive && <span className={"product-stock " + (stock === 0 ? "out" : lowStock ? "low" : "in")}>{stock === 0 ? "ناموجود" : lowStock ? "موجودی محدود" : "موجود"}</span>}</div>
           <div className="product-card-title-row"><h3><button type="button" className="product-title" onClick={() => setSelectedProduct(product.id)}>{product.name}</button></h3><button type="button" className={"product-favorite-btn " + (favoriteProductIds.includes(product.id) ? "active" : "")} onClick={() => toggleFavoriteProduct(product.id)} aria-label={favoriteProductIds.includes(product.id) ? "حذف " + product.name + " از علاقه‌مندی‌ها" : "افزودن " + product.name + " به علاقه‌مندی‌ها"} aria-pressed={favoriteProductIds.includes(product.id)}><Heart size={17} fill={favoriteProductIds.includes(product.id) ? "currentColor" : "none"}/></button></div>
           {product.seller && <button type="button" className="product-seller-link" onClick={() => {setSelectedStoreSlug(product.seller!.slug);setCompareIds([]);}} aria-label={"مشاهده فروشگاه " + product.seller.storeName}><Store size={13}/>{product.seller.storeName}<ArrowLeft size={12}/></button>}
-          <div className="product-price-row"><b>{toman(product.price)}</b>{discount > 0 && <del>{toman(product.compareAtPrice!)}</del>}</div>
+          <div className="product-price-row"><b>{toman(product.price)}</b>{product.isDemo&&<small>قیمت آزمایشی</small>}{discount > 0 && <del>{toman(product.compareAtPrice!)}</del>}</div>
           {publicProductsLive && stock > 0 && stock <= Math.max(2, product.lowStockThreshold ?? 0) && <small className="product-stock-note">تنها {stock} عدد باقی مانده</small>}
           <button type="button" className="product-detail-btn" onClick={() => setSelectedProduct(product.id)}>مشخصات و جزئیات <ArrowLeft size={14}/></button>
           <button type="button" className={"product-compare-btn " + (compareIds.includes(product.id) ? "selected" : "")} aria-pressed={compareIds.includes(product.id)} onClick={() => toggleComparison(product)}><Scale size={14}/>{compareIds.includes(product.id) ? "حذف از مقایسه" : "مقایسه کالا"}</button>
