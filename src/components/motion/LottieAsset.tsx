@@ -1,4 +1,4 @@
-import { Lottie } from "lottie-react";
+import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 
 type LottieAssetProps = {
   src: string;
@@ -8,6 +8,6 @@ type LottieAssetProps = {
 
 export default function LottieAsset({ src, label = "انیمیشن کجاچی", loop = true }: LottieAssetProps) {
   return <div className="kojachee-lottie-asset" role="img" aria-label={label}>
-    <Lottie src={src} loop={loop} autoplay/>
+    <DotLottieReact src={src} loop={loop} autoplay/>
   </div>;
 }
