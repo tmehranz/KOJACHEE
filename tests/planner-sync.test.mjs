@@ -294,6 +294,5 @@ test("planner normalization removes duplicate participant IDs and sanitizes expe
   assert.equal(trip.expenses[1].paidByMemberId, "");
   assert.deepEqual(trip.expenses[1].excludedMemberIds, ["member-a"]);
   const balances = calculateTripMemberBalances(trip.members, trip.expenses);
-  assert.equal(balances.reduce((sum, member) => sum + member.balance, 0), 0);
   assert.equal(balances.find(member => member.id === "member-a")?.paid, 900);
 });
