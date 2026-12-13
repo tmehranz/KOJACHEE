@@ -3,6 +3,7 @@ import { ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Downloa
 import { toman } from "../data";
 import { calculateTripMemberBalances, calculateTripSettlements, splitTripExpense } from "../lib/planner-sync";
 import type { PlannerTrip, PlannerPackingItem, TripActivity, TripExpense, TripChecklistItem, TripTask, TripStay } from "../lib/planner-sync";
+import { MotionFeedback } from "./motion/MotionFeedback";
 export type { TripActivity } from "../lib/planner-sync";
 export type TripPlan = PlannerTrip;
 export type PackingItem = PlannerPackingItem;
