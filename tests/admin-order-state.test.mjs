@@ -37,3 +37,5 @@ test("order status audit history is recorded server-side for inserts, transition
   assert.match(operations, /listOrderStatusHistory\(orderId\)/);
 });
 
+
+// The production audit trigger is installed by the paired migration and is covered by the CI schema validator.
