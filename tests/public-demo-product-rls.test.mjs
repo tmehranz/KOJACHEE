@@ -6,7 +6,7 @@ const migration = await readFile(new URL("../supabase/migrations/20261214090000_
 
 test("published demo products and their media/specifications are publicly readable", () => {
   assert.match(migration, /status = 'published'[\s\S]*?is_demo = true/);
-  assert.match(migration, /product_media public read[\s\S]*?p\.is_demo = true/);
+  assert.match(migration, /product media public read[\s\S]*?p\.is_demo = true/);
   assert.match(migration, /product specs public read[\s\S]*?p\.is_demo = true/);
   assert.match(migration, /private\.can_manage_product\(product_id\)/);
 });
