@@ -33,3 +33,11 @@ test("map loading cannot remain indefinitely blank and exposes a retry action", 
   assert.match(map, /className="kojachee-map-retry"/);
   assert.match(styles, /\.kojachee-map-retry:focus-visible/);
 });
+
+test("mobile visual controls remain touch-friendly and modal blur is capped", async () => {
+  const styles = await read("../src/styles-visual-qa.css");
+  assert.match(styles, /\.product-detail-btn\s*\{\s*min-height:\s*40px/);
+  assert.match(styles, /\.admin-operations-tabs button\s*\{\s*min-height:\s*40px/);
+  assert.match(styles, /\.app \.modalback\s*\{\s*backdrop-filter:\s*blur\(8px\)/);
+  assert.match(styles, /data-motion-tier="lite"[^\n]*backdrop-filter:\s*none/);
+});
