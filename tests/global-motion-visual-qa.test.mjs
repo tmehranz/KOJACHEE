@@ -24,3 +24,12 @@ test("adaptive motion tiers reduce expensive effects on touch and constrained de
   assert.match(styles, /data-motion-tier="balanced"[\s\S]*?filter:\s*none/);
   assert.match(styles, /content-visibility:\s*auto/);
 });
+
+test("map loading cannot remain indefinitely blank and exposes a retry action", async () => {
+  const map = await read("../src/components/MapExplorer.tsx");
+  const styles = await read("../src/styles-visual-qa.css");
+  assert.match(map, /mapLoadTimeout=window\.setTimeout/);
+  assert.match(map, /setMapRetryCount\(count=>count\+1\)/);
+  assert.match(map, /className="kojachee-map-retry"/);
+  assert.match(styles, /\.kojachee-map-retry:focus-visible/);
+});
