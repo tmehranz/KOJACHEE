@@ -192,11 +192,18 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
       id: id + "-member-" + (index + 1), name: "هم‌سفر " + (index + 1), gender: "unspecified" as const, ageGroup: "adult" as const, createdAt, updatedAt: createdAt
     }));
     const validMemberIds = new Set(normalizedMembers.map(member => member.id));
-    const normalizedExpenses = expenses.map(expense => ({
-      ...expense,
-      paidByMemberId: validMemberIds.has(expense.paidByMemberId) ? expense.paidByMemberId : "",
-      excludedMemberIds: expense.excludedMemberIds.filter(memberId => validMemberIds.has(memberId))
-    }));
+    const seenExpenseIds = new Set<string>();
+    const normalizedExpenses = expenses.flatMap(expense => {
+      if (seenExpenseIds.has(expense.id)) return [];
+      seenExpenseIds.add(expense.id);
+      const paidByMemberId = validMemberIds.has(expense.paidByMemberId) ? expense.paidByMemberId : "";
+      return [{
+        ...expense,
+        paidByMemberId,
+        paid: expense.paid && Boolean(paidByMemberId),
+        excludedMemberIds: expense.excludedMemberIds.filter(memberId => validMemberIds.has(memberId))
+      }];
+    });
     const checklist = Array.isArray(item.checklist) ? item.checklist.slice(0, 300).flatMap((entry, index) => {
       const checklistItem = normalizeChecklistItem(entry, index);
       return checklistItem && !/^(nature|road|camping|cultural|urban)-starter-\\d+$/.test(checklistItem.id) ? [checklistItem] : [];
