@@ -387,7 +387,7 @@ export default function VendorPortal({close}:{close:()=>void}) {
               <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime" multiple hidden onChange={e=>addFiles(e.target.files)}/>
               <div className="vendor-media-grid">
                 {media.map((item,index)=><button type="button" key={item.id} className={"vendor-media-thumb "+(primaryIndex===index?"primary-media":"")} onClick={()=>setPrimaryIndex(index)} title="انتخاب به‌عنوان رسانه اصلی">
-                  {item.media_type==="video"?<><video src={item.media_url} muted playsInline/><Film size={16}/></>:<img src={item.media_url} alt={item.alt_text||product.name}/>}
+                  {item.media_type==="video"?<><video src={item.media_url} muted playsInline preload="metadata"/><Film size={16}/></>:<img src={item.media_url} alt={item.alt_text||product.name} loading="lazy" decoding="async"/>}
                   {primaryIndex===index&&<span>اصلی</span>}
                 </button>)}
                 {files.map((file,index)=><button type="button" key={file.name+index} className={"vendor-media-thumb "+(primaryIndex===media.length+index?"primary-media":"")} onClick={()=>setPrimaryIndex(media.length+index)}>

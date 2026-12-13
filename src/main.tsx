@@ -1,5 +1,22 @@
-import React from "react"; import { createRoot } from "react-dom/client"; import App from "./App"; import { startRuntimeMonitor } from "./lib/runtime-monitor"; import "./styles.css"; import "./styles-accessibility.css"; import "./styles-motion.css";
+import React from "react"; import { createRoot } from "react-dom/client"; import App from "./App"; import { startRuntimeMonitor } from "./lib/runtime-monitor"; import "./styles.css"; import "./styles-accessibility.css"; import "./styles-motion.css"; import "./styles-visual-qa.css";
 startRuntimeMonitor();
+
+// Select a conservative motion profile before React mounts. This keeps the
+// visual system polished while avoiding blur filters and stacked animations
+// on memory- or CPU-constrained phones.
+const updateMotionTier = () => {
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const memory = nav.deviceMemory ?? 8;
+  const cores = navigator.hardwareConcurrency || 8;
+  const compact = window.matchMedia("(max-width: 700px)").matches;
+  const touch = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+  document.documentElement.dataset.motionTier = memory <= 4 || cores <= 4
+    ? "lite"
+    : compact || touch ? "balanced" : "full";
+};
+updateMotionTier();
+window.addEventListener("resize", updateMotionTier, { passive: true });
+
 createRoot(document.getElementById("root")!).render(<React.StrictMode><App/></React.StrictMode>);
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
