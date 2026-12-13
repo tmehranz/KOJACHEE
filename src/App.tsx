@@ -1003,7 +1003,7 @@ export default function App() {
 
       {tab === "management" && <>
         <PageTitle eyebrow="فضای مدیر سایت" title="مرکز مدیریت کجاچی" desc="مدیریت تنظیمات مرکزی، داده‌های سرور و عملیات روزانه اپلیکیشن از یک پنل واحد."/>
-        <Suspense fallback={<MotionLoading label="در حال بارگذاری پنل مدیریت…"/>}><AdminAuthGate><Suspense fallback={<MotionLoading label="در حال آماده‌سازی مرکز مدیریت کجاچی…"/>}><AdminConsole settings={siteSettings} onChange={setSiteSettings} products={catalogProducts} onProductsChange={setCatalogProducts} destinations={catalogDestinations} onDestinationsChange={setCatalogDestinations} defaultSettings={defaultSiteSettings}/></Suspense></AdminAuthGate></Suspense>
+        <Suspense fallback={<MotionLoading label="در حال بارگذاری پنل مدیریت…"/>}><AdminAuthGate><Suspense fallback={<MotionLoading label="در حال آماده‌سازی مرکز مدیریت کجاچی…"/>}><AdminConsole settings={siteSettings} onChange={setSiteSettings} products={catalogProducts} onProductsChange={setCatalogProducts} destinations={catalogDestinations} onDestinationsChange={setCatalogDestinations} defaultSettings={defaultSiteSettings} contentPages={publicPages}/></Suspense></AdminAuthGate></Suspense>
       </>}
       </>}
       <ScrollMotion enabled={siteSettings.motionEnabled !== false && siteSettings.motionScroll !== false} speed={siteSettings.motionSpeed ?? 1} pageKey={tab}/>
