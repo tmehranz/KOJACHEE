@@ -37,10 +37,11 @@ function readStore<T>(key: string, fallback: T): T {
   }
 }
 
-export default function AdminConsole({ settings, onChange, products: catalog, onProductsChange, destinations: destinationCatalog, onDestinationsChange, defaultSettings }: { settings: SiteSettings; onChange: (value: SiteSettings) => void; products: typeof products; onProductsChange: (value: typeof products) => void; destinations: typeof destinations; onDestinationsChange: (value: typeof destinations) => void; defaultSettings: SiteSettings }) {
+export default function AdminConsole({ settings, onChange, products: catalog, onProductsChange, destinations: destinationCatalog, onDestinationsChange, defaultSettings, contentPages = [] }: { settings: SiteSettings; onChange: (value: SiteSettings) => void; products: typeof products; onProductsChange: (value: typeof products) => void; destinations: typeof destinations; onDestinationsChange: (value: typeof destinations) => void; defaultSettings: SiteSettings; contentPages?: Array<{title:string;slug:string}> }) {
   const [section, setSection] = useState(() => { const requested = new URLSearchParams(window.location.search).get("adminSection"); const allowed = ["overview","visual","brand","appearance","design","motion","home","server","data","map","operations","seo","backup"]; const stored = readStore<string>("adminSection","overview"); return allowed.includes(requested || "") ? requested! : allowed.includes(stored) ? stored : "overview"; });
   const [notice, setNotice] = useState("");
   const [visualPage, setVisualPage] = useState("home");
+  const [visualContentSlug,setVisualContentSlug] = useState(()=>new URLSearchParams(window.location.search).get("page")||contentPages[0]?.slug||"");
   const [previewReloadKey, setPreviewReloadKey] = useState(0);
   const [previewDevice, setPreviewDevice] = useState<"desktop"|"tablet"|"mobile">("desktop");
   const [mediaSearch, setMediaSearch] = useState("");
