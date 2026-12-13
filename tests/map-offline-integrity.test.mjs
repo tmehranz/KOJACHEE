@@ -14,7 +14,9 @@ test("offline map packs are not registered when any tile download fails", () => 
 test("newly downloaded tiles are rolled back when a pack fails", () => {
   assert.match(source, /const newlyCachedUrls: string\[\] = \[\]/);
   assert.match(source, /newlyCachedUrls\.push\(url\)/);
-  assert.match(source, /newlyCachedUrls\.map\(url => cache\.delete\(url\)\)/);
+  assert.match(source, /rollbackNewlyCachedTiles\(cache, newlyCachedUrls, storage\)/);
+  assert.match(source, /const retainedUrls = new Set\(existingPacks\.flatMap\(pack => pack\.tileUrls \|\| \[\]\)\)/);
+  assert.match(source, /filter\(url => !retainedUrls\.has\(url\)\)/);
 });
 
 test("concurrent tile downloads reserve bytes before writing to cache", () => {
