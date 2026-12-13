@@ -608,6 +608,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
         ] as const).map(([key,label,description])=><label className="admin-motion-option" key={key}><input type="checkbox" checked={settings[key] !== false} disabled={settings.motionEnabled === false} onChange={e => onChange({...settings,[key]:e.target.checked} as SiteSettings)}/><span><b>{label}</b><small>{description}</small></span></label>)}
       </div>
       <label className="admin-motion-speed"><span>سرعت کلی موشن</span><input type="range" min="0.5" max="1.6" step="0.1" value={settings.motionSpeed ?? 1} disabled={settings.motionEnabled === false} onChange={e => onChange({...settings,motionSpeed:Number(e.target.value)})}/><b>{(settings.motionSpeed ?? 1).toFixed(1)}×</b><small>۰٫۵× آرام‌تر · ۱× استاندارد · ۱٫۶× سریع‌تر</small></label>
+      <label className="admin-field"><span>نشانی فایل تعاملی Rive برای نشان سربرگ (اختیاری)</span><input type="url" dir="ltr" inputMode="url" placeholder="https://…/kojachee-brand.riv" value={settings.riveHeroAnimationUrl || ""} onChange={e=>onChange({...settings,riveHeroAnimationUrl:e.target.value.trim()})}/><small>فایل باید از نشانی HTTPS/HTTP قابل‌دسترسی و با فرمت .riv باشد. در صورت خالی بودن، نشان ثابت فعلی حفظ می‌شود.</small></label>
       <div className="admin-motion-demo"><span>پیش‌نمایش حرکت</span><i/><b>KOJACHEE MOTION</b></div>
       <p className="admin-save-note">تنظیمات موشن با ذخیره مرکزی برای همه کاربران منتشر می‌شود. تنظیم «کاهش حرکت» در سیستم‌عامل کاربران همچنان اولویت دارد.</p>
     </div>}
