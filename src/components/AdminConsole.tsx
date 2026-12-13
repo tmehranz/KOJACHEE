@@ -260,7 +260,10 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
       const target = eventNode?.nodeType===Node.ELEMENT_NODE?eventNode as Element:eventNode?.parentElement;
       if(!target||target.closest("svg,script,style,link,meta,input,textarea,select,option,video,audio"))return;
       const range=doc.caretRangeFromPoint?.(event.clientX,event.clientY);
-      const clickedTextNode=range?.startContainer?.nodeType===Node.TEXT_NODE?range.startContainer as ChildNode:null;
+      const caretDoc=doc as Document&{caretPositionFromPoint?:(x:number,y:number)=>{offsetNode:Node}|null};
+      const caretPosition=caretDoc.caretPositionFromPoint?.(event.clientX,event.clientY);
+      const textNodeAtPoint=range?.startContainer||caretPosition?.offsetNode;
+      const clickedTextNode=textNodeAtPoint?.nodeType===Node.TEXT_NODE?textNodeAtPoint as ChildNode:null;
       const textElement=clickedTextNode?.parentElement;
       const textIsInStage=Boolean(textElement&&(doc.querySelector(".page-stage")?.contains(textElement)||textElement.closest("header.top,footer")));
       const element = (textIsInStage?textElement:target.closest("#root *, #root > header.top *, #root > footer *")) as Element|null; if (!element) return;
