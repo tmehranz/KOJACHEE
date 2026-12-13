@@ -109,7 +109,7 @@ function applyVisualOverrides(root: HTMLElement, page: string, overrides: SiteSe
       for(const [property,value] of Object.entries(styleValues))if(value!==undefined)element.style.setProperty(property.replace(/[A-Z]/g,letter=>"-"+letter.toLowerCase()),value);
     } catch { /* Ignore stale selectors after a page redesign. */ }
   }
-  const responsiveStyleId="kojachee-responsive-overrides-"+page.replace(/[^a-zA-Z0-9_-]/g,"-");let responsiveStyle=root.ownerDocument.getElementById(responsiveStyleId) as HTMLStyleElement|null;if(!responsiveStyle){responsiveStyle=root.ownerDocument.createElement("style");responsiveStyle.id=responsiveStyleId;root.ownerDocument.head.appendChild(responsiveStyle);}responsiveStyle.textContent=responsiveRules.join("\n").replace(/([a-z-]+:[^;}]+)(?=[;}])/g,"$1!important");
+  const responsiveStyleId="kojachee-responsive-overrides-"+page.replace(/[^a-zA-Z0-9_-]/g,"-");let responsiveStyle=root.ownerDocument.getElementById(responsiveStyleId) as HTMLStyleElement|null;if(!responsiveStyle){responsiveStyle=root.ownerDocument.createElement("style");responsiveStyle.id=responsiveStyleId;root.ownerDocument.head.appendChild(responsiveStyle);}responsiveStyle.textContent=responsiveRules.join("\n").replace(/\{([^{}]+)\}/g,(_,declarations:string)=>"{"+declarations.split(";").filter(Boolean).map(rule=>rule.includes(":")?rule+"!important":rule).join(";")+"}");
   const insertionCursors = new globalThis.Map<string, Element>();
   for(const block of pageData.blocks||[]){
     if(block.hidden)continue;
