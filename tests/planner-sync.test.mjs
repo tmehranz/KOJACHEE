@@ -248,3 +248,26 @@ test("settlement payment records normalize only valid members and preserve old t
   assert.equal(state.trips[0].settlementPayments.length,1);
   assert.equal(state.trips[0].settlementPayments[0].id,"valid");
 });
+
+
+test("legacy generated trip members remain valid task assignees and settlement participants", () => {
+  const state = normalizeUserTripPlannerState({ trips: [{
+    id: "legacy-generated-members", title: "سفر قدیمی", travelersCount: 2,
+    createdAt: "2026-12-10T08:00:00Z",
+    tasks: [{
+      id: "legacy-task", title: "رزرو اقامت", assignedMemberId: "legacy-generated-members-member-1",
+      createdAt: "2026-12-10T08:10:00Z"
+    }],
+    settlementPayments: [{
+      id: "legacy-settlement", fromMemberId: "legacy-generated-members-member-1",
+      toMemberId: "legacy-generated-members-member-2", amountToman: 500,
+      paidAt: "2026-12-10T12:00:00Z", createdAt: "2026-12-10T12:00:00Z"
+    }]
+  }]});
+  const trip = state.trips[0];
+  assert.equal(trip.members.length, 2);
+  assert.equal(trip.tasks[0].assignedMemberId, trip.members[0].id);
+  assert.equal(trip.settlementPayments.length, 1);
+  assert.equal(trip.settlementPayments[0].fromMemberId, trip.members[0].id);
+  assert.equal(trip.settlementPayments[0].toMemberId, trip.members[1].id);
+});
