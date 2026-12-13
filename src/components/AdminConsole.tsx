@@ -254,7 +254,8 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     doc.head.appendChild(style);
     doc.addEventListener("click", event => {
       if(visualInteractionModeRef.current)return;
-      const target = event.target instanceof Element ? event.target : (event.target as Node | null)?.parentElement;
+      const eventNode=event.target as Node|null;
+      const target = eventNode?.nodeType===Node.ELEMENT_NODE?eventNode as Element:eventNode?.parentElement;
       if(!target||target.closest("svg,script,style,link,meta,input,textarea,select,option,video,audio"))return;
       const range=doc.caretRangeFromPoint?.(event.clientX,event.clientY);
       const clickedTextNode=range?.startContainer?.nodeType===Node.TEXT_NODE?range.startContainer as ChildNode:null;
