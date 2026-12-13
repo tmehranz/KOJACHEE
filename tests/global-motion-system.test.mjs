@@ -126,5 +126,5 @@ test("premium motion refinements cover destination storytelling, shopping, itine
     ".planner-inline-editor", ".admin-tabs button.active::after",
     ".vendor-order-card:focus-within"
   ]) assert.ok(styles.includes(selector), `missing advanced motion interaction: ${selector}`);
-  assert.match(styles, /prefers-reduced-motion:\\s*reduce/);
+  assert.match(styles, /prefers-reduced-motion:\s*reduce/);
 });
