@@ -92,12 +92,13 @@ test("map route geometry is progressively revealed and safely cancelled", async 
 });
 
 test("branded Lottie feedback assets are valid and wired to real trip planner states", async () => {
-  const [success, empty, attention] = await Promise.all([
+  const [success, empty, attention, brand] = await Promise.all([
     read("../src/assets/kojachee-success.json"),
     read("../src/assets/kojachee-empty.json"),
-    read("../src/assets/kojachee-attention.json")
+    read("../src/assets/kojachee-attention.json"),
+    read("../src/assets/kojachee-brand.json")
   ]);
-  for (const raw of [success, empty, attention]) {
+  for (const raw of [success, empty, attention, brand]) {
     const asset = JSON.parse(raw);
     assert.ok(asset.fr > 0 && asset.op > asset.ip);
     assert.ok(asset.w > 0 && asset.h > 0);
@@ -105,9 +106,12 @@ test("branded Lottie feedback assets are valid and wired to real trip planner st
   }
   const feedback = await read("../src/components/motion/MotionFeedback.tsx");
   const planner = await read("../src/components/TripPlannerPage.tsx");
+  const app = await read("../src/App.tsx");
   assert.match(feedback, /kojachee-success\.json/);
   assert.match(feedback, /kojachee-empty\.json/);
   assert.match(feedback, /kojachee-attention\.json/);
   assert.match(planner, /MotionFeedback variant="success"/);
   assert.match(planner, /MotionFeedback variant="empty"/);
+  assert.match(app, /kojachee-brand\.json/);
+  assert.match(app, /نشان متحرک کجاچی/);
 });
