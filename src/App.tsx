@@ -93,8 +93,8 @@ function applyVisualOverrides(root: HTMLElement, page: string, overrides: SiteSe
       if(patch.hidden)element.style.display="none";
       if(patch.color)element.style.color=patch.color;
       if(patch.backgroundColor)element.style.backgroundColor=patch.backgroundColor;
-      if(patch.imageUrl){if(element instanceof HTMLImageElement)element.src=patch.imageUrl;else element.style.backgroundImage="url("+JSON.stringify(patch.imageUrl)+")";}
-      if(patch.imagePosition){if(element instanceof HTMLImageElement)element.style.objectPosition=patch.imagePosition;else element.style.backgroundPosition=patch.imagePosition;}
+      if(patch.imageUrl!==undefined){const safeImage=safeVisualImageSource(patch.imageUrl);if(element.tagName.toLowerCase()==="img"){if(safeImage)(element as HTMLImageElement).src=safeImage;else element.removeAttribute("src");}else element.style.backgroundImage=safeImage?"url("+JSON.stringify(safeImage)+")":"none";}
+      if(patch.imagePosition){if(element.tagName.toLowerCase()==="img")(element as HTMLImageElement).style.objectPosition=patch.imagePosition;else element.style.backgroundPosition=patch.imagePosition;}
       if(patch.text!==undefined){const nodes=Array.from(element.childNodes).filter(item=>item.nodeType===Node.TEXT_NODE);const index=Number.isInteger(patch.textNodeIndex)?Math.max(0,patch.textNodeIndex as number):0;const node=nodes[index];if(node)node.textContent=patch.text;else element.insertBefore(document.createTextNode(patch.text),element.firstChild);}
       if(patch.fontFamily){ensureVisualFont(root.ownerDocument,patch.fontFamily);element.style.fontFamily='"'+patch.fontFamily+'",Tahoma,sans-serif';}
       const styleValues:Record<string,string|undefined>={fontSize:patch.fontSize,fontWeight:patch.fontWeight,lineHeight:patch.lineHeight,letterSpacing:patch.letterSpacing,textAlign:patch.textAlign,width:patch.width,maxWidth:patch.maxWidth,minHeight:patch.minHeight,padding:patch.padding,margin:patch.margin,borderRadius:patch.borderRadius,borderWidth:patch.borderWidth,borderStyle:patch.borderStyle,borderColor:patch.borderColor,opacity:patch.opacity,boxShadow:patch.boxShadow,textDecoration:patch.textDecoration};
