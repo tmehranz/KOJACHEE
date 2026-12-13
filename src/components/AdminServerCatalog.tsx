@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 import { listMediaAssets } from "../lib/adminData";
+import { parseBulkProductSpecifications, settleInBatches } from "../lib/bulk-product-specs";
 import AdminMarketplace from "./AdminMarketplace";
 
 type ProductRow = {
@@ -158,15 +159,9 @@ export default function AdminServerCatalog() {
     const selected = products.filter(item => selectedProductIds.includes(item.id));
     if (!selected.length) { setNotice("ابتدا حداقل یک محصول را انتخاب کن."); return; }
     if (selected.length > 50) { setNotice("در هر عملیات حداکثر ۵۰ محصول قابل پردازش است."); return; }
-    const rawSpecLines = bulkSpecifications.split(/\r?\n/).filter(line => line.trim());
-    const specs = rawSpecLines.map(line => {
-      const separator = line.indexOf(":");
-      return separator < 1 ? null : { label: line.slice(0, separator).trim(), value: line.slice(separator + 1).trim() };
-    }).filter((item): item is { label: string; value: string } => Boolean(item && item.label && item.value));
-    if (specs.length !== rawSpecLines.length) { setNotice("قالب مشخصات فنی صحیح نیست. هر خط را به شکل «عنوان: مقدار» وارد کن."); return; }
-    if (specs.some(item => item.label.length > 80 || item.value.length > 300) || new Set(specs.map(item => item.label.toLocaleLowerCase("fa-IR"))).size !== specs.length) {
-      setNotice("عنوان مشخصه حداکثر ۸۰ و مقدار حداکثر ۳۰۰ نویسه است؛ عنوان تکراری مجاز نیست."); return;
-    }
+    const parsedSpecifications = parseBulkProductSpecifications(bulkSpecifications);
+    const specs = parsedSpecifications.specs;
+    if (parsedSpecifications.error) { setNotice(parsedSpecifications.error); return; }
     const patch: Record<string, unknown> = {};
     if (bulkBrand.trim()) patch.brand = bulkBrand.trim().slice(0, 100);
     if (bulkCategory.trim()) {
@@ -199,18 +194,18 @@ export default function AdminServerCatalog() {
         return;
       }
     }
-    const results = await Promise.allSettled(selected.map(async item => {
+    const results = await settleInBatches(selected, async item => {
       if (Object.keys(patch).length) {
-        const { data, error } = await db.from("products").update(patch).eq("id", item.id).select("id").single();
+        const { data, error } = await db.from("products").update(patch).eq("id", item.id).select("id").single().abortSignal(AbortSignal.timeout(15000));
         if (error) throw error;
         if (!data?.id) throw new Error("به‌روزرسانی محصول مجاز نبود: " + item.name);
       }
       if (specs.length) {
-        const rows = specs.map(spec => ({ product_id: item.id, label: spec.label, value: spec.value }));
-        const { error } = await db.from("product_specifications").upsert(rows, { onConflict: "product_id,label" });
+        const rows = specs.map(spec => ({ product_id: item.id, ...spec }));
+        const { error } = await db.from("product_specifications").upsert(rows, { onConflict: "product_id,label" }).abortSignal(AbortSignal.timeout(15000));
         if (error) throw error;
       }
-    }));
+    }, 5);
     const failedIds = selected.filter((item, index) => results[index].status === "rejected").map(item => item.id);
     const succeeded = results.length - failedIds.length;
     setSelectedProductIds(failedIds);
