@@ -552,6 +552,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const editModeRef=useRef(false);
   const [mapReady,setMapReady]=useState(false);
   const [mapError,setMapError]=useState("");
+  const [mapRetryCount,setMapRetryCount]=useState(0);
   const [world,setWorld]=useState(false);
   const [baseStyle,setBaseStyle]=useState("positron");
   const [mapView3D,setMapView3D]=useState(false);
@@ -906,6 +907,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
 
   useEffect(()=>{
     let cancelled=false;let resizeObserver:ResizeObserver|null=null;let resizeScheduler:ReturnType<typeof createMapResizeScheduler>|null=null;let scheduleMapResize=()=>{};let handleVisibilityChange=()=>{};
+    let mapLoaded=false;let mapLoadTimeout:number|undefined;
     setMapReady(false);setMapError("");
     const init=async()=>{
       try{
@@ -922,6 +924,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
           attributionControl:{compact:true}
         });
         mapRef.current=map;
+        mapLoadTimeout=window.setTimeout(()=>{if(!cancelled&&!mapLoaded)setMapError("بارگذاری نقشه بیش از حد طول کشید. اتصال اینترنت یا دسترسی به سرویس نقشه را بررسی کن و دوباره تلاش کن.");},18000);
         resizeScheduler=createMapResizeScheduler(()=>{if(!cancelled&&mapRef.current===map)map.resize();},callback=>window.requestAnimationFrame(callback),handle=>window.cancelAnimationFrame(handle));
         scheduleMapResize=()=>resizeScheduler?.schedule();
         handleVisibilityChange=()=>{if(document.visibilityState==="visible")scheduleMapResize();};
@@ -934,6 +937,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
         map.addControl(new lib.ScaleControl({maxWidth:120,unit:"metric"}),"bottom-left");
         map.on("load",()=>{
           if(cancelled)return;
+          mapLoaded=true;if(mapLoadTimeout!==undefined)window.clearTimeout(mapLoadTimeout);
           map.addSource("kojachee-route",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
           map.addLayer({id:"kojachee-route-line",type:"line",source:"kojachee-route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":mapSettings.routeColor,"line-width":5,"line-opacity":0.92}});
           map.dragPan?.enable?.();map.scrollZoom?.enable?.();map.doubleClickZoom?.enable?.();map.touchZoomRotate?.enable?.();map.keyboard?.enable?.();
@@ -1002,8 +1006,8 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       }catch(error){if(!cancelled)setMapError("بارگذاری موتور نقشه از منابع اصلی و جایگزین انجام نشد. اتصال اینترنت یا دسترسی به CDN را بررسی کن. "+(error instanceof Error?error.message:""));}
     };
     void init();
-    return()=>{cancelled=true;resizeObserver?.disconnect();resizeScheduler?.dispose();window.removeEventListener("resize",scheduleMapResize);window.removeEventListener("orientationchange",scheduleMapResize);window.visualViewport?.removeEventListener("resize",scheduleMapResize);document.removeEventListener("visibilitychange",handleVisibilityChange);if(gpsWatchId.current!==null){navigator.geolocation?.clearWatch(gpsWatchId.current);gpsWatchId.current=null;}liveGpsMarker.current?.remove();liveGpsMarker.current=null;markers.current.forEach(marker=>marker.remove());markers.current=[];transitStopMarkers.current.forEach(marker=>marker.remove());transitStopMarkers.current=[];mapRef.current?.remove();mapRef.current=null;};
-  },[adminMode,useNeshanMap,appliedNeshanWebKey]);
+    return()=>{cancelled=true;if(mapLoadTimeout!==undefined)window.clearTimeout(mapLoadTimeout);resizeObserver?.disconnect();resizeScheduler?.dispose();window.removeEventListener("resize",scheduleMapResize);window.removeEventListener("orientationchange",scheduleMapResize);window.visualViewport?.removeEventListener("resize",scheduleMapResize);document.removeEventListener("visibilitychange",handleVisibilityChange);if(gpsWatchId.current!==null){navigator.geolocation?.clearWatch(gpsWatchId.current);gpsWatchId.current=null;}liveGpsMarker.current?.remove();liveGpsMarker.current=null;markers.current.forEach(marker=>marker.remove());markers.current=[];transitStopMarkers.current.forEach(marker=>marker.remove());transitStopMarkers.current=[];mapRef.current?.remove();mapRef.current=null;};
+  },[adminMode,useNeshanMap,appliedNeshanWebKey,mapRetryCount]);
 
   useEffect(()=>{
     const map=mapRef.current;if(!map||!mapReady||lastAppliedStyle.current===activeMapStyle)return;
@@ -2056,7 +2060,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
           <button type="button" className={"kojachee-map-icon-button "+(followLocation?"active":"")} title="دنبال‌کردن موقعیت زنده" aria-label="دنبال‌کردن موقعیت زنده" aria-pressed={followLocation} onClick={()=>{const next=!followLocation;setFollowLocation(next);followLocationRef.current=next;if(next&&gpsPoint)mapRef.current?.easeTo({center:[gpsPoint.lon,gpsPoint.lat],zoom:Math.max(mapRef.current.getZoom(),15),duration:350});setNotice(next?"دوربین نقشه موقعیت زنده را دنبال می‌کند.":"دنبال‌کردن خودکار موقعیت خاموش شد.");}}><Navigation2 size={19}/></button>
         </div>}
         {!mapReady&&!mapError&&<div className="kojachee-map-loading">در حال بارگذاری نقشه زنده…</div>}
-        {mapError&&<div className="kojachee-map-error"><AlertCircle/>{mapError}</div>}
+        {mapError&&<div className="kojachee-map-error"><AlertCircle/><span>{mapError}</span><button type="button" className="kojachee-map-retry" onClick={()=>{setMapReady(false);setMapError("");setMapRetryCount(count=>count+1);}}>تلاش دوباره</button></div>}
         <div className="kojachee-map-zoom" aria-label="کنترل بزرگ‌نمایی نقشه"><button type="button" onClick={()=>mapRef.current?.zoomIn()} aria-label="بزرگ‌نمایی" title="بزرگ‌نمایی"><Plus/></button><button type="button" onClick={()=>mapRef.current?.zoomOut()} aria-label="کوچک‌نمایی" title="کوچک‌نمایی"><Minus/></button></div>
         {adminMode&&<button className="kojachee-map-add-floating" type="button" onClick={openNewPlace}><Plus size={17}/> افزودن مکان</button>}
         {gpsPoint&&<div className="kojachee-map-gps-chip"><span className="kojachee-live-status-dot"/> {gpsLive?"موقعیت زنده فعال":"آخرین موقعیت ثبت‌شده"} · دقت {gpsAccuracy?Math.round(gpsAccuracy).toLocaleString("fa-IR")+" متر":"نامشخص"}{gpsSpeed!==null?" · سرعت GPS "+Math.round(gpsSpeed).toLocaleString("fa-IR")+" کیلومتر/ساعت":""}</div>}{gpsStatus==="error"&&<button type="button" className="kojachee-map-gps-retry" onClick={()=>void locateMe()}>تلاش مجدد مکان‌یابی</button>}
