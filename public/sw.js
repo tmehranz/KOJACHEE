@@ -1,4 +1,6 @@
-const CACHE_NAME = "kojachee-shell-v5";
+const CACHE_NAME = "kojachee-shell-v6";
+const PUBLIC_DATA_CACHE_NAME = "kojachee-public-data-v1";
+const PUBLIC_DATA_CACHE_LIMIT = 40;
 const MAP_CACHE_NAME = "kojachee-map-runtime-v1";
 const MAP_CACHE_LIMIT = 12000;
 const OFFLINE_TILE_CACHE_NAME = "kojachee-offline-map-tiles-v1";
@@ -10,6 +12,31 @@ function isMapRuntimeResource(url) {
     (url.hostname === "unpkg.com" && (url.pathname.includes("/maplibre-gl@6.21.0/dist/") || url.pathname.includes("/@neshan-maps-platform/maplibre-sdk@6.16.0/dist/"))) ||
     (url.hostname === "cdn.jsdelivr.net" && url.pathname.includes("/maplibre-gl@6.21.0/")) ||
     (url.hostname === "esm.sh" && url.pathname.startsWith("/maplibre-gl@6.21.0"));
+}
+
+function isPublicCatalogDataRequest(request, url) {
+  if (url.hostname !== "istrgsypaozpyudpdkeg.supabase.co" || !url.pathname.startsWith("/rest/v1/")) return false;
+  const table = url.pathname.slice("/rest/v1/".length);
+  if (!["products", "destinations", "content_pages"].includes(table)) return false;
+  const apiKey = request.headers.get("apikey");
+  const authorization = request.headers.get("authorization");
+  // Only anonymous public reads are cacheable. Never persist a signed-in user's JWT response.
+  if (!apiKey || authorization !== "Bearer " + apiKey) return false;
+  if (url.searchParams.get("status") !== "eq.published") return false;
+  if (table === "products" || table === "destinations") {
+    if (url.searchParams.get("is_demo") !== "eq.false") return false;
+  }
+  if (table === "destinations" && url.searchParams.get("verification_status") !== "eq.verified") return false;
+  const selection = url.searchParams.get("select") || "";
+  if (!selection || selection === "*" || /user_id|email|phone|token|password/i.test(selection)) return false;
+  return true;
+}
+
+async function trimPublicDataCache(cache) {
+  const keys = await cache.keys();
+  if (keys.length > PUBLIC_DATA_CACHE_LIMIT) {
+    await Promise.all(keys.slice(0, keys.length - PUBLIC_DATA_CACHE_LIMIT).map(key => cache.delete(key)));
+  }
 }
 
 async function trimMapCache(cache) {
@@ -42,7 +69,7 @@ self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(
-      keys.filter(key => key.startsWith("kojachee-") && key !== CACHE_NAME && key !== MAP_CACHE_NAME && key !== OFFLINE_TILE_CACHE_NAME && key !== IMAGE_CACHE_NAME)
+      keys.filter(key => key.startsWith("kojachee-") && key !== CACHE_NAME && key !== MAP_CACHE_NAME && key !== OFFLINE_TILE_CACHE_NAME && key !== IMAGE_CACHE_NAME && key !== PUBLIC_DATA_CACHE_NAME)
         .map(key => caches.delete(key))
     );
     await self.clients.claim();
@@ -55,6 +82,30 @@ self.addEventListener("fetch", event => {
 
   const url = new URL(request.url);
   const scope = self.registration.scope;
+
+  // Keep only explicitly public, published catalog reads available for offline fallback.
+  // Requests carrying a signed-in user's access token are deliberately never cached.
+  if (isPublicCatalogDataRequest(request, url)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(PUBLIC_DATA_CACHE_NAME);
+      try {
+        const response = await fetch(request);
+        if (response.ok) {
+          await cache.put(request, response.clone());
+          await trimPublicDataCache(cache);
+        }
+        return response;
+      } catch {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        return new Response(JSON.stringify({ message: "Public catalog data is not available offline yet." }), {
+          status: 503,
+          headers: { "Content-Type": "application/json; charset=utf-8" }
+        });
+      }
+    })());
+    return;
+  }
 
   // Cache public editorial images for faster repeat visits on constrained networks.
   const isPublicImage = request.destination === "image" && (
