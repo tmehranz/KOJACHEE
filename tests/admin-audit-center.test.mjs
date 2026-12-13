@@ -16,7 +16,7 @@ test("admin audit center exposes filters and reads only the RLS-protected audit 
 });
 
 test("audit writer is private, immutable to API roles and attached to all existing audited workspaces", async()=>{
- const migration=await read("../supabase/migrations/20261213142000_admin_audit_log_hardening.sql");
+ const migration=await read("../supabase/migrations/20261213141416_admin_audit_log_hardening.sql");
  assert.match(migration,/create or replace function private\.write_audit_log/);
  assert.match(migration,/set search_path = ''/);
  assert.match(migration,/revoke all on public\.audit_logs from public, anon, authenticated/);
