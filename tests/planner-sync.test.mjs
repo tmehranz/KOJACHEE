@@ -296,3 +296,20 @@ test("planner normalization removes duplicate participant IDs and sanitizes expe
   const balances = calculateTripMemberBalances(trip.members, trip.expenses);
   assert.equal(balances.find(member => member.id === "member-a")?.paid, 900);
 });
+
+
+test("duplicate settlement payment IDs are applied only once to member balances", () => {
+  const state = normalizeUserTripPlannerState({ trips: [{
+    id: "duplicate-settlements", title: "سفر", createdAt: "2026-12-10T08:00:00Z",
+    members: [
+      { id: "a", name: "عضو الف", createdAt: "2026-12-10T08:00:00Z" },
+      { id: "b", name: "عضو ب", createdAt: "2026-12-10T08:00:00Z" }
+    ],
+    settlementPayments: [
+      { id: "same-payment", fromMemberId: "a", toMemberId: "b", amountToman: 700, paidAt: "2026-12-10T12:00:00Z" },
+      { id: "same-payment", fromMemberId: "a", toMemberId: "b", amountToman: 700, paidAt: "2026-12-10T12:00:00Z" }
+    ]
+  }]});
+  assert.equal(state.trips[0].settlementPayments.length, 1);
+  assert.equal(state.trips[0].settlementPayments[0].amountToman, 700);
+});
