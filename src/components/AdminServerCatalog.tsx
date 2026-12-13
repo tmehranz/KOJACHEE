@@ -71,6 +71,8 @@ export default function AdminServerCatalog() {
   const [notice, setNotice] = useState("");
   const [productSearch, setProductSearch] = useState("");
   const [visibleProductCount, setVisibleProductCount] = useState(50);
+  const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
+  const [bulkMediaUrl, setBulkMediaUrl] = useState("");
   const [visibleDestinationCount, setVisibleDestinationCount] = useState(50);
   const [productStatusFilter, setProductStatusFilter] = useState("all");
   const [destinationSearch, setDestinationSearch] = useState("");
@@ -112,6 +114,36 @@ export default function AdminServerCatalog() {
     return matchesSearch && (productStatusFilter === "all" || item.status === productStatusFilter);
   });
   const visibleProducts = filteredProducts.slice(0, visibleProductCount);
+  const toggleProductSelection=(id:string,checked:boolean)=>setSelectedProductIds(current=>checked?[...new Set([...current,id])]:current.filter(value=>value!==id));
+  const selectVisibleProducts=()=>setSelectedProductIds(current=>[...new Set([...current,...visibleProducts.map(item=>item.id)])]);
+  const clearProductSelection=()=>setSelectedProductIds([]);
+  const attachMediaToSelectedProducts=async()=>{
+    if(!supabase||saving)return;
+    const url=bulkMediaUrl.trim();
+    const selected=products.filter(item=>selectedProductIds.includes(item.id));
+    if(!selected.length){setNotice("ابتدا حداقل یک محصول را انتخاب کن.");return;}
+    if(!url||!isHttpUrl(url)){setNotice("یک تصویر معتبر از کتابخانه رسانه انتخاب کن.");return;}
+    if(selected.length>50){setNotice("در هر عملیات حداکثر ۵۰ محصول قابل پردازش است.");return;}
+    if(!window.confirm("تصویر انتخاب‌شده به گالری "+selected.length.toLocaleString("fa-IR")+" محصول اضافه شود؟ تصاویر قبلی حفظ می‌شوند."))return;
+    setSaving(true);setNotice("");
+    const results=await Promise.allSettled(selected.map(async item=>{
+      const gallery=Array.isArray(item.gallery_urls)?item.gallery_urls:[];
+      if(gallery.includes(url))return "skipped" as const;
+      const {data,error}=await supabase.from("products").update({gallery_urls:[...gallery,url]}).eq("id",item.id).select("id").single();
+      if(error)throw error;
+      if(!data?.id)throw new Error("مجوز یا رکورد محصول در دسترس نیست: "+item.name);
+      return "updated" as const;
+    }));
+    const updated=results.filter(result=>result.status==="fulfilled"&&result.value==="updated").length;
+    const skipped=results.filter(result=>result.status==="fulfilled"&&result.value==="skipped").length;
+    const failed=results.length-updated-skipped;
+    const failedIds=selected.filter((item,index)=>results[index].status==="rejected").map(item=>item.id);
+    setSelectedProductIds(failedIds);
+    await load();
+    setNotice(updated.toLocaleString("fa-IR")+" محصول به‌روزرسانی شد؛ "+skipped.toLocaleString("fa-IR")+" مورد از قبل تصویر داشت و "+failed.toLocaleString("fa-IR")+" مورد ناموفق بود. "+(failed?"محصولات ناموفق همچنان انتخاب شده‌اند.":""));
+    setSaving(false);
+  };
+
   const searchKey = (value: string) => value.normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[ۀة]/g,"ه").replace(/[\u064B-\u065F\u0670]/g,"").replace(/[\u200c\u200f]/g," ").replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/\s+/g," ").trim().toLocaleLowerCase("fa-IR");
   const unifiedQuery = searchKey(unifiedSearch);
   const unifiedResults = unifiedQuery.length < 2 ? [] : [
@@ -415,7 +447,12 @@ export default function AdminServerCatalog() {
         <label className="admin-field"><span>فیلتر وضعیت</span><select value={productStatusFilter} onChange={e => setProductStatusFilter(e.target.value)}><option value="all">همه وضعیت‌ها</option><option value="draft">پیش‌نویس</option><option value="published">منتشرشده</option><option value="archived">بایگانی‌شده</option></select></label>
         <p className="admin-catalog-result-count">نمایش {visibleProducts.length.toLocaleString("fa-IR")} از {filteredProducts.length.toLocaleString("fa-IR")} نتیجه · {products.length.toLocaleString("fa-IR")} رکورد بارگذاری‌شده</p>
       </div>
-      <div className="admin-product-list">{visibleProducts.map(item => <article className="admin-product-row" key={item.id}>{item.gallery_urls?.[0] && <img src={item.gallery_urls[0]} alt="" loading="lazy" decoding="async"/>}<div><b>{item.name}</b><small>{item.brand || "بدون برند"} · {item.sku || "بدون SKU"} · {new Intl.NumberFormat("fa-IR").format(Number(item.price_toman))} تومان · {item.status} · ارسال پایه: {new Intl.NumberFormat("fa-IR").format(item.shipping_fee_toman ?? 0)} تومان · هر عدد اضافه: {new Intl.NumberFormat("fa-IR").format(item.shipping_additional_unit_toman ?? 0)} تومان · {item.is_demo ? "نمونه" : "داده سرور"}</small></div><button className="admin-secondary" type="button" onClick={() => {setProductId(item.id);setProduct({name:item.name,category:item.categories?.name || "تجهیزات سفر",price:String(item.price_toman),compareAtPrice:item.compare_at_price_toman===null?"":String(item.compare_at_price_toman),shippingFee:String(item.shipping_fee_toman ?? 0),shippingAdditionalUnitFee:String(item.shipping_additional_unit_toman ?? 0),sku:item.sku || "",brand:item.brand || "",barcode:item.barcode || "",unit:item.unit || "عدد",lowStockThreshold:String(item.low_stock_threshold ?? 5),description:item.description || "",image:item.gallery_urls?.[0] || "",status:item.status});}}>ویرایش</button><button className="admin-secondary danger" type="button" onClick={() => void archive("products",item.id)}>بایگانی</button></article>)}{filteredProducts.length===0 && <p className="admin-catalog-empty" role="status">{products.length===0 ? "هنوز محصولی ثبت نشده است." : "محصولی با این جست‌وجو و فیلتر پیدا نشد."}</p>}</div>{visibleProducts.length<filteredProducts.length&&<button type="button" className="admin-secondary" onClick={()=>setVisibleProductCount(value=>value+50)}>نمایش ۵۰ محصول بیشتر</button>}
+      <section className="admin-bulk-media-tools" aria-label="مدیریت گروهی تصاویر محصولات">
+        <div><b>مدیریت گروهی تصاویر</b><small>محصول‌ها را انتخاب کن و یک تصویر از کتابخانه به گالری همه آن‌ها اضافه کن؛ تصاویر قبلی حذف نمی‌شوند.</small></div>
+        <label className="admin-field"><span>تصویر موردنظر</span><select value={bulkMediaUrl} onChange={event=>setBulkMediaUrl(event.target.value)}><option value="">انتخاب تصویر از کتابخانه…</option>{mediaAssets.map(asset=><option key={asset.id} value={asset.public_url}>{asset.file_name}</option>)}</select></label>
+        <div className="admin-bulk-media-actions"><span>{selectedProductIds.length.toLocaleString("fa-IR")} محصول انتخاب شده</span><button type="button" className="admin-secondary" onClick={selectVisibleProducts} disabled={!visibleProducts.length}>انتخاب نتایج قابل‌مشاهده</button><button type="button" className="admin-secondary" onClick={clearProductSelection} disabled={!selectedProductIds.length}>لغو انتخاب</button><button type="button" className="admin-action" onClick={()=>void attachMediaToSelectedProducts()} disabled={saving||!selectedProductIds.length||!bulkMediaUrl}>افزودن تصویر به محصولات منتخب</button></div>
+      </section>
+      <div className="admin-product-list">{visibleProducts.map(item => <article className="admin-product-row" key={item.id}><label className="admin-product-select"><input type="checkbox" checked={selectedProductIds.includes(item.id)} onChange={event=>toggleProductSelection(item.id,event.target.checked)}/><span className="sr-only">انتخاب {item.name}</span></label>{item.gallery_urls?.[0] && <img src={item.gallery_urls[0]} alt="" loading="lazy" decoding="async"/>}<div><b>{item.name}</b><small>{item.brand || "بدون برند"} · {item.sku || "بدون SKU"} · {new Intl.NumberFormat("fa-IR").format(Number(item.price_toman))} تومان · {item.status} · ارسال پایه: {new Intl.NumberFormat("fa-IR").format(item.shipping_fee_toman ?? 0)} تومان · هر عدد اضافه: {new Intl.NumberFormat("fa-IR").format(item.shipping_additional_unit_toman ?? 0)} تومان · {item.is_demo ? "نمونه" : "داده سرور"}</small></div><button className="admin-secondary" type="button" onClick={() => {setProductId(item.id);setProduct({name:item.name,category:item.categories?.name || "تجهیزات سفر",price:String(item.price_toman),compareAtPrice:item.compare_at_price_toman===null?"":String(item.compare_at_price_toman),shippingFee:String(item.shipping_fee_toman ?? 0),shippingAdditionalUnitFee:String(item.shipping_additional_unit_toman ?? 0),sku:item.sku || "",brand:item.brand || "",barcode:item.barcode || "",unit:item.unit || "عدد",lowStockThreshold:String(item.low_stock_threshold ?? 5),description:item.description || "",image:item.gallery_urls?.[0] || "",status:item.status});}}>ویرایش</button><button className="admin-secondary danger" type="button" onClick={() => void archive("products",item.id)}>بایگانی</button></article>)}{filteredProducts.length===0 && <p className="admin-catalog-empty" role="status">{products.length===0 ? "هنوز محصولی ثبت نشده است." : "محصولی با این جست‌وجو و فیلتر پیدا نشد."}</p>}</div>{visibleProducts.length<filteredProducts.length&&<button type="button" className="admin-secondary" onClick={()=>setVisibleProductCount(value=>value+50)}>نمایش ۵۰ محصول بیشتر</button>}
     </>}
     {section === "destinations" && <>
       <form className="admin-product-form" onSubmit={saveDestination}>
