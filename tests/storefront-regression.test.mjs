@@ -57,7 +57,7 @@ test("store visual system is mobile responsive and respects reduced-motion prefe
 
 test("store and tourism memoized listings refresh when the server catalog changes", () => {
   assert.ok(app.includes("useMemo(() => publicDestinations.filter(d =>"));
-  assert.ok(app.includes("}), [publicDestinations, query, provinceFilter, tagFilter, regionFilter]);"));
+  assert.ok(app.includes("}), [publicDestinations, query, provinceFilter, tagFilter, regionFilter, seasonFilter]);"));
   assert.ok(app.includes("publicProducts.filter(product =>"));
   assert.ok(app.includes("}, [publicProducts, productCategory, productQuery, sortProducts, storeInStockOnly]);"));
 });

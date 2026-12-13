@@ -26,6 +26,7 @@ import { getPublicSiteSettings, listPublishedProducts, listPublishedDestinations
 import { buildMainAppTabUrl, isValidDateRange, isValidIsoDate, matchesSearch, normalizePackingTitle, resolveMainAppTab } from "./lib/app-utils";
 import { mergeUserTripPlannerState, normalizeUserTripPlannerState } from "./lib/planner-sync";
 import { recommendDestinations, recordDestinationView } from "./lib/home-recommendations";
+import { matchesDestinationSeason } from "./lib/destination-filters";
 import { normalizeStoreCart, summarizeStoreCart, updateStoreCartQuantity } from "./lib/store-cart";
 
 type Tab = "home" | "tourism" | "map" | "store" | "trips" | "content" | "management";
@@ -281,6 +282,7 @@ export default function App() {
   const [provinceFilter, setProvinceFilter] = useState("همه استان‌ها");
   const [tagFilter, setTagFilter] = useState("همه موضوع‌ها");
   const [regionFilter, setRegionFilter] = useState("");
+  const [seasonFilter, setSeasonFilter] = useState("همه فصل‌ها");
   const [sortProducts, setSortProducts] = useState("recommended");
   const [toast, setToast] = useState("");
   const [online, setOnline] = useState(navigator.onLine);
@@ -620,8 +622,9 @@ export default function App() {
     return matchesSearch(query, [d.name, d.province, d.tag, d.description]) &&
       (provinceFilter === "همه استان‌ها" || d.province === provinceFilter) &&
       (tagFilter === "همه موضوع‌ها" || d.tag === tagFilter) &&
-      (!regionFilter || d.region === regionFilter);
-  }), [publicDestinations, query, provinceFilter, tagFilter, regionFilter]);
+      (!regionFilter || d.region === regionFilter) &&
+      matchesDestinationSeason(d.bestSeason, seasonFilter);
+  }), [publicDestinations, query, provinceFilter, tagFilter, regionFilter, seasonFilter]);
   const cartSummary = summarizeStoreCart(cart, publicProducts);
   const count = cartSummary.count;
   const total = cartSummary.subtotal;
@@ -779,7 +782,7 @@ export default function App() {
     setRegionFilter(region); setProvinceFilter("همه استان‌ها"); setTagFilter("همه موضوع‌ها"); setQuery(""); go("tourism");
   };
   const clearDestinationFilters = () => {
-    setProvinceFilter("همه استان‌ها"); setTagFilter("همه موضوع‌ها"); setRegionFilter(""); setQuery("");
+    setProvinceFilter("همه استان‌ها"); setTagFilter("همه موضوع‌ها"); setRegionFilter(""); setSeasonFilter("همه فصل‌ها"); setQuery("");
   };
   const addPackingItem = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -917,6 +920,7 @@ export default function App() {
         provinceFilter={provinceFilter} setProvinceFilter={setProvinceFilter}
         tagFilter={tagFilter} setTagFilter={setTagFilter}
         regionFilter={regionFilter} setRegionFilter={setRegionFilter}
+        seasonFilter={seasonFilter} setSeasonFilter={setSeasonFilter}
         provinceOptions={provinceOptions} tagOptions={tagOptions}
         clearDestinationFilters={clearDestinationFilters}
         filteredDestinations={filteredDestinations}

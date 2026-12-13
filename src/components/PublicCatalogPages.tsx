@@ -30,11 +30,12 @@ export function TourismPage(props: {
   provinceFilter: string; setProvinceFilter: (value: string) => void;
   tagFilter: string; setTagFilter: (value: string) => void;
   regionFilter: string; setRegionFilter: (value: string) => void;
+  seasonFilter: string; setSeasonFilter: (value: string) => void;
   provinceOptions: string[]; tagOptions: string[]; clearDestinationFilters: () => void;
   filteredDestinations: Destination[]; publicDestinations: Destination[]; publicCatalogLoading: boolean;
   saved: number[]; toggleSaved: (id: number) => void; openDestination: (id: number) => void;
 }) {
-  const { intro, publicDestinationsLive, query, setQuery, provinceFilter, setProvinceFilter, tagFilter, setTagFilter, regionFilter, setRegionFilter, provinceOptions, tagOptions, clearDestinationFilters, filteredDestinations, publicDestinations, publicCatalogLoading, saved, toggleSaved, openDestination } = props;
+  const { intro, publicDestinationsLive, query, setQuery, provinceFilter, setProvinceFilter, tagFilter, setTagFilter, regionFilter, setRegionFilter, seasonFilter, setSeasonFilter, provinceOptions, tagOptions, clearDestinationFilters, filteredDestinations, publicDestinations, publicCatalogLoading, saved, toggleSaved, openDestination } = props;
   return <>
     <PageTitle eyebrow="ایران را دوباره کشف کن" title="مقصدهای گردشگری" desc={intro}/>
     {!publicDestinationsLive && <div className="demo-notice">فهرست فعلی مقصدها نمونهٔ اولیه است و هنوز از کاتالوگ واقعی سرور منتشر نشده است.</div>}
@@ -42,12 +43,13 @@ export function TourismPage(props: {
     <div className="destination-filters"><div className="filter-label"><SlidersHorizontal size={17}/> فیلتر مقصدها</div>
       <label><span>استان</span><select value={provinceFilter} onChange={event => { setProvinceFilter(event.target.value); setRegionFilter(""); }} aria-label="فیلتر استان">{provinceOptions.map(item => <option key={item}>{item}</option>)}</select></label>
       <label><span>نوع جاذبه</span><select value={tagFilter} onChange={event => setTagFilter(event.target.value)} aria-label="فیلتر نوع جاذبه">{tagOptions.map(item => <option key={item}>{item}</option>)}</select></label>
-      {(regionFilter || provinceFilter !== "همه استان‌ها" || tagFilter !== "همه موضوع‌ها" || query) && <button className="resetfilters" onClick={clearDestinationFilters}>حذف فیلترها <X size={14}/></button>}
+      <label><span>فصل مناسب</span><select value={seasonFilter} onChange={event => setSeasonFilter(event.target.value)} aria-label="فیلتر فصل مناسب">{["همه فصل‌ها", "بهار", "تابستان", "پاییز", "زمستان"].map(item => <option key={item}>{item}</option>)}</select></label>
+      {(regionFilter || seasonFilter !== "همه فصل‌ها" || provinceFilter !== "همه استان‌ها" || tagFilter !== "همه موضوع‌ها" || query) && <button className="resetfilters" onClick={clearDestinationFilters}>حذف فیلترها <X size={14}/></button>}
     </div>
     {regionFilter && <div className="active-filter">منطقه انتخاب‌شده: {regionFilter} <button onClick={() => setRegionFilter("")}>×</button></div>}
     <p className="result-count">{filteredDestinations.length} مقصد در فهرست فعلی</p>
     <DestinationCards items={filteredDestinations} saved={saved} toggle={toggleSaved} open={openDestination}/>
-    {filteredDestinations.length === 0 && <div className="empty"><Search/><b>{publicDestinationsLive && publicDestinations.length === 0 ? "هنوز مقصد تأییدشده‌ای منتشر نشده است" : "مقصدی پیدا نشد"}</b><span>{publicDestinationsLive && publicDestinations.length === 0 ? "پس از ثبت منبع معتبر، تأیید و انتشار مقصد در پنل مدیریت، این فهرست تکمیل می‌شود." : "فیلترها را تغییر بده یا عبارت دیگری جست‌وجو کن."}</span>{(query || provinceFilter !== "همه استان‌ها" || tagFilter !== "همه موضوع‌ها" || regionFilter) && <button className="textbtn" onClick={clearDestinationFilters}>نمایش همه مقصدها</button>}</div>}
+    {filteredDestinations.length === 0 && <div className="empty"><Search/><b>{publicDestinationsLive && publicDestinations.length === 0 ? "هنوز مقصد تأییدشده‌ای منتشر نشده است" : "مقصدی پیدا نشد"}</b><span>{publicDestinationsLive && publicDestinations.length === 0 ? "پس از ثبت منبع معتبر، تأیید و انتشار مقصد در پنل مدیریت، این فهرست تکمیل می‌شود." : "فیلترها را تغییر بده یا عبارت دیگری جست‌وجو کن."}</span>{(query || provinceFilter !== "همه استان‌ها" || tagFilter !== "همه موضوع‌ها" || regionFilter || seasonFilter !== "همه فصل‌ها") && <button className="textbtn" onClick={clearDestinationFilters}>نمایش همه مقصدها</button>}</div>}
     <p className="notice">{publicCatalogLoading ? "در حال دریافت مقصدهای منتشرشده از پایگاه داده…" : publicDestinationsLive ? "این فهرست از مقصدهای منتشرشده در پایگاه داده کجاچی دریافت شده است. اطلاعات هر مقصد باید پیش از انتشار توسط تحریریه بررسی شود." : "در حال نمایش مقصدهای نمونه اولیه؛ با انتشار مقصد از پنل مدیریت، فهرست عمومی به‌صورت خودکار از پایگاه داده به‌روزرسانی می‌شود."}</p>
   </>;
 }
