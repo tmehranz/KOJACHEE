@@ -288,7 +288,8 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
       if (patch.hidden !== undefined) frameElement.style.display=patch.hidden?"none":"";
     }
     const current=getPageOverrides();
-    const next={...current,elements:{...current.elements,[visualSelection.selector]:{...(current.elements[visualSelection.selector]||{}),...patch}}};
+    const savedPatch={...patch,...(patch.text!==undefined?{textNodeIndex:visualSelection.textNodeIndex}:{})};
+    const next={...current,elements:{...current.elements,[visualSelection.selector]:{...(current.elements[visualSelection.selector]||{}),...savedPatch}}};
     onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:next}});
     setVisualSelection(value=>value?{...value,...patch}:value);
   };
