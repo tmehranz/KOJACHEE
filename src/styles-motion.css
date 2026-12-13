@@ -1,0 +1,285 @@
+/* KOJACHEE motion layer — progressive enhancement, GPU-friendly and accessible. */
+:root {
+  --kojachee-motion-ease: cubic-bezier(.22,.72,.24,1);
+  --kojachee-motion-fast: 180ms;
+  --kojachee-motion-medium: 320ms;
+}
+html[data-motion="off"] *,
+html[data-motion="off"] *::before,
+html[data-motion="off"] *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+html[data-motion-hover="off"] .destination,
+html[data-motion-hover="off"] .product,
+html[data-motion-hover="off"] .feature-card,
+html[data-motion-hover="off"] .region-card,
+html[data-motion-hover="off"] .admin-overview-card,
+html[data-motion-hover="off"] .vendor-question-card,
+html[data-motion-hover="off"] .vendor-metrics > *,
+html[data-motion-hover="off"] .vendor-quickstats > * {
+  transform: none !important;
+}
+html[data-motion-buttons="off"] button,
+html[data-motion-buttons="off"] a,
+html[data-motion-buttons="off"] [role="button"] {
+  transition: none !important;
+  transform: none !important;
+}
+html[data-motion-modals="off"] .modalback,
+html[data-motion-modals="off"] .modalback > section,
+html[data-motion-modals="off"] .global-search-backdrop,
+html[data-motion-modals="off"] .global-search-dialog {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Cards: restrained lift, image depth and a clear interactive focus state. */
+.destination,
+.product,
+.feature-card,
+.region-card,
+.admin-overview-card,
+.vendor-question-card,
+.vendor-metrics > *,
+.vendor-quickstats > *,
+.trip-card,
+.trip-route-stop,
+.product-compare-panel,
+.seller-storefront,
+.admin-module-card {
+  transition:
+    transform var(--kojachee-motion-medium) var(--kojachee-motion-ease),
+    box-shadow var(--kojachee-motion-medium) var(--kojachee-motion-ease),
+    border-color var(--kojachee-motion-fast) ease,
+    background-color var(--kojachee-motion-fast) ease;
+  transform-origin: center;
+}
+@media (hover: hover) and (pointer: fine) {
+  .destination:hover,
+  .product:hover,
+  .feature-card:hover,
+  .region-card:hover,
+  .admin-overview-card:hover,
+  .vendor-question-card:hover,
+  .trip-card:hover {
+    transform: translate3d(0,-4px,0);
+  }
+  .destination:hover .destphoto img,
+  .product:hover .product-card-image {
+    transform: scale(1.035);
+  }
+}
+.destphoto img,
+.product-card-image {
+  transition: transform 650ms var(--kojachee-motion-ease);
+  will-change: transform;
+}
+.destination:focus-within,
+.product:focus-within,
+.trip-card:focus-within,
+.admin-overview-card:focus-within {
+  outline: 2px solid color-mix(in srgb, var(--primary, #39765b) 55%, transparent);
+  outline-offset: 3px;
+}
+
+/* Intentional feedback for controls and selection changes. */
+html[data-motion-buttons="on"] button:not(:disabled),
+html[data-motion-buttons="on"] a,
+html[data-motion-buttons="on"] [role="button"] {
+  transition: transform 160ms var(--kojachee-motion-ease), box-shadow 200ms ease, filter 180ms ease;
+}
+html[data-motion-buttons="on"] button:not(:disabled):active,
+html[data-motion-buttons="on"] [role="button"]:active {
+  transform: scale(.975);
+}
+.product-favorite-btn,
+.heart,
+.review-rating-picker button,
+.product-gallery-thumbs button,
+.kojachee-map-world-tabs button,
+.kojachee-map-layer-grid button,
+.trip-route-stop-number {
+  transition: transform 220ms var(--kojachee-motion-ease), background-color 220ms ease, color 220ms ease, box-shadow 220ms ease;
+}
+.product-favorite-btn.active,
+.heart.chosen,
+.product-gallery-thumbs button.active,
+.kojachee-map-world-tabs button.active,
+.kojachee-map-layer-grid button.selected {
+  animation: kojachee-select-pop 360ms var(--kojachee-motion-ease) both;
+}
+.qty strong,
+.cartlinetotal,
+.checkout-total b,
+.vendor-metrics strong,
+.vendor-quickstats strong {
+  transition: color 220ms ease, transform 220ms var(--kojachee-motion-ease);
+}
+
+/* Dialogs, drawers and content changes. */
+html[data-motion-modals="on"] .modalback,
+html[data-motion-modals="on"] .global-search-backdrop {
+  animation: kojachee-backdrop-in 220ms ease both;
+}
+html[data-motion-modals="on"] .destinationmodal,
+html[data-motion-modals="on"] .productmodal,
+html[data-motion-modals="on"] .cartmodal,
+html[data-motion-modals="on"] .modulemodal,
+html[data-motion-modals="on"] .vendor-portal,
+html[data-motion-modals="on"] .global-search-dialog {
+  animation: kojachee-dialog-in 340ms var(--kojachee-motion-ease) both;
+  transform-origin: center bottom;
+}
+html[data-motion-modals="on"] .toast {
+  animation: kojachee-toast-in 280ms var(--kojachee-motion-ease) both;
+}
+.product-gallery-main img,
+.product-gallery-main video {
+  animation: kojachee-media-in 320ms var(--kojachee-motion-ease) both;
+}
+.product-gallery-thumbs button.active {
+  box-shadow: 0 0 0 2px var(--primary, #39765b);
+}
+.cartline {
+  animation: kojachee-row-in 300ms var(--kojachee-motion-ease) both;
+}
+.cartline:nth-child(2) { animation-delay: 35ms; }
+.cartline:nth-child(3) { animation-delay: 70ms; }
+.cartline:nth-child(4) { animation-delay: 105ms; }
+
+/* Map: animate DOM overlays and markers only; never transform the map canvas. */
+.kojachee-map-search-results article,
+.kojachee-map-layers,
+.kojachee-map-layer-drawer,
+.kojachee-map-provenance,
+.kojachee-map-freshness,
+.kojachee-map-point-card,
+.kojachee-map-route-panel,
+.kojachee-map-side-panel {
+  animation: kojachee-panel-in 300ms var(--kojachee-motion-ease) both;
+}
+.maplibregl-marker,
+.mapboxgl-marker {
+  animation: kojachee-marker-in 420ms var(--kojachee-motion-ease) both;
+  transform-origin: bottom center;
+}
+.kojachee-report-marker {
+  transition: transform 220ms var(--kojachee-motion-ease), box-shadow 220ms ease;
+  animation: kojachee-marker-pulse-in 520ms var(--kojachee-motion-ease) both;
+}
+.kojachee-report-marker:hover,
+.kojachee-report-marker:focus-visible {
+  transform: scale(1.13);
+  box-shadow: 0 5px 18px #173a2d33;
+}
+.kojachee-map-tool,
+.kojachee-map-world-tabs button,
+.kojachee-map-layer-grid button {
+  transition: transform 200ms var(--kojachee-motion-ease), background-color 200ms ease, box-shadow 200ms ease;
+}
+.kojachee-map-refreshing {
+  animation: kojachee-spin 1s linear infinite;
+}
+
+/* Trip planner: progressive itinerary and checklist feedback. */
+.trip-route-stops {
+  position: relative;
+}
+.trip-route-stop {
+  animation: kojachee-row-in 320ms var(--kojachee-motion-ease) both;
+}
+.trip-route-stop:nth-child(2) { animation-delay: 45ms; }
+.trip-route-stop:nth-child(3) { animation-delay: 90ms; }
+.trip-route-stop:nth-child(4) { animation-delay: 135ms; }
+.packing-group,
+.trip-expense-card,
+.trip-task-card,
+.trip-itinerary-item,
+.trip-overview-actions > button {
+  transition: transform 240ms var(--kojachee-motion-ease), box-shadow 240ms ease, background-color 200ms ease;
+}
+.packing-group input:checked + span,
+.trip-checklist-item input:checked + span {
+  animation: kojachee-check-pop 280ms var(--kojachee-motion-ease) both;
+}
+.trip-overview-actions > button:hover,
+.trip-card-actions > button:hover {
+  transform: translateY(-2px);
+}
+
+/* Admin and seller workspaces: small, staggered entrance without animating data values. */
+.admin-overview > *,
+.admin-product-list > article,
+.vendor-metrics > *,
+.vendor-quickstats > *,
+.vendor-settlements article,
+.vendor-returns article,
+.vendor-question-card {
+  animation: kojachee-row-in 340ms var(--kojachee-motion-ease) both;
+}
+.admin-overview > :nth-child(2),
+.vendor-metrics > :nth-child(2),
+.vendor-quickstats > :nth-child(2) { animation-delay: 45ms; }
+.admin-overview > :nth-child(3),
+.vendor-metrics > :nth-child(3),
+.vendor-quickstats > :nth-child(3) { animation-delay: 90ms; }
+.admin-overview > :nth-child(4) { animation-delay: 135ms; }
+.admin-section,
+.admin-tab-panel,
+.vendor-section-title {
+  transition: opacity 220ms ease, transform 260ms var(--kojachee-motion-ease);
+}
+.admin-overview-card strong,
+.stat b,
+.vendor-metrics strong,
+.vendor-quickstats strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Motion should never block reading or interaction for users who opt out. */
+@keyframes kojachee-select-pop {
+  0% { transform: scale(.94); }
+  65% { transform: scale(1.045); }
+  100% { transform: scale(1); }
+}
+@keyframes kojachee-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes kojachee-dialog-in { from { opacity: 0; transform: translate3d(0,14px,0) scale(.985); } to { opacity: 1; transform: translate3d(0,0,0) scale(1); } }
+@keyframes kojachee-toast-in { from { opacity: 0; transform: translate3d(0,12px,0) scale(.98); } to { opacity: 1; transform: translate3d(0,0,0) scale(1); } }
+@keyframes kojachee-media-in { from { opacity: .35; transform: scale(.985); } to { opacity: 1; transform: scale(1); } }
+@keyframes kojachee-row-in { from { opacity: 0; transform: translate3d(0,10px,0); } to { opacity: 1; transform: translate3d(0,0,0); } }
+@keyframes kojachee-panel-in { from { opacity: 0; transform: translate3d(0,8px,0); } to { opacity: 1; transform: translate3d(0,0,0); } }
+@keyframes kojachee-marker-in { from { opacity: 0; transform: translate3d(0,10px,0) scale(.78); } to { opacity: 1; transform: translate3d(0,0,0) scale(1); } }
+@keyframes kojachee-marker-pulse-in { 0% { opacity: 0; transform: scale(.72); } 70% { opacity: 1; transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes kojachee-check-pop { 0% { transform: scale(.96); } 65% { transform: scale(1.025); } 100% { transform: scale(1); } }
+@keyframes kojachee-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+  .destination:hover,
+  .product:hover,
+  .feature-card:hover,
+  .region-card:hover,
+  .admin-overview-card:hover,
+  .trip-card:hover {
+    transform: none !important;
+  }
+}
+@media (max-width: 700px) {
+  .destination:hover,
+  .product:hover,
+  .feature-card:hover,
+  .region-card:hover,
+  .admin-overview-card:hover,
+  .trip-card:hover {
+    transform: none;
+  }
+  .destphoto img,
+  .product-card-image { will-change: auto; }
+}

@@ -378,3 +378,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .feature-strip>.feature-card{min-height:88px!important}
   .bottomnav button{background:linear-gradient(145deg,#76502f,#56391f)!important}
 }
+
+/* KOJACHEE shared motion system: page transitions are owned by Motion,
+   scroll choreography by GSAP, and optional Rive/Lottie assets stay lazy. */
+html[data-motion-page="on"] .page-stage{animation:none!important}
+.kojachee-motion-loading{display:flex;min-height:150px;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--kojachee-text,#f5ecd8);text-align:center;font-size:13px}
+.kojachee-lottie-asset{display:block;width:100%;height:100%;min-width:1px;min-height:1px}
+.kojachee-lottie-fallback{display:grid;place-items:center;width:40px;height:40px;border:2px solid currentColor;border-radius:50%;opacity:.65}
+.kojachee-lottie-fallback span{width:9px;height:9px;border-radius:50%;background:currentColor}
+.kojachee-motion-spinner{width:28px;height:28px;border:3px solid rgba(201,165,106,.28);border-top-color:#c9a56a;border-radius:50%;animation:kojachee-spin .8s linear infinite}
+.kojachee-rive-asset{display:inline-flex;width:42px;height:42px;flex:0 0 42px;align-items:center;justify-content:center;overflow:hidden;border-radius:12px}
+.kojachee-rive-asset canvas{display:block;width:100%;height:100%}
+.brand .kojachee-rive-asset{margin-inline-start:5px}
+@keyframes kojachee-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){
+  .kojachee-motion-spinner{animation:none!important}
+  .page-stage{animation:none!important}
+}

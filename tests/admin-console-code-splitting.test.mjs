@@ -7,7 +7,7 @@ const admin = await readFile(new URL("../src/components/AdminConsole.tsx", impor
 
 test("management console is code-split from the public app entry", () => {
   assert.match(app, /const AdminConsole = lazy\(\(\) => import\("\.\/components\/AdminConsole"\)\)/);
-  assert.match(app, /<Suspense fallback=\{<section className="empty"/);
+  assert.match(app, /<Suspense fallback=\{<MotionLoading label="در حال آماده‌سازی مرکز مدیریت کجاچی/);
   assert.match(app, /<AdminConsole[\s\S]*?defaultSettings=\{defaultSiteSettings\}/);
   assert.doesNotMatch(app, /function AdminConsole\(/);
 });

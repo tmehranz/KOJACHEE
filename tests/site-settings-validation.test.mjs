@@ -16,6 +16,7 @@ test("global settings validation protects colors, links, contact data and layout
   assert.match(adminData, /ایمیل پشتیبانی معتبر نیست/);
   assert.match(adminData, /ترتیب منوی اصلی ناقص یا تکراری است/);
   assert.match(adminData, /ترتیب بخش‌های صفحه اصلی ناقص یا تکراری است/);
+  assert.match(adminData, /فایل تعاملی Rive باید با پسوند \.riv باشد/);
 });
 
 

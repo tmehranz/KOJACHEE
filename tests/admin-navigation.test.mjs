@@ -95,7 +95,9 @@ test("map launches with a light cream palette and exposes the KOJACHEE cartograp
 });
 test("real page transitions and glossy jewel tabs are styled", async () => {
   const styles = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
-  assert.ok(app.includes("startViewTransition"));
+  const motionShell = await readFile(new URL("../src/components/motion/MotionShell.tsx", import.meta.url), "utf8");
+  assert.ok(app.includes("<MotionShell pageKey={tab}"));
+  assert.ok(motionShell.includes("AnimatePresence"));
   assert.ok(styles.includes("@keyframes kojachee-page-enter"));
   assert.ok(styles.includes("desktop-nav button:nth-child(5n+1)"));
   assert.ok(styles.includes(".kojachee-map-app{--map-gold"));

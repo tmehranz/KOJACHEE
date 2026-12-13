@@ -28,6 +28,10 @@ import { mergeUserTripPlannerState, normalizeUserTripPlannerState } from "./lib/
 import { recommendDestinations, recordDestinationView } from "./lib/home-recommendations";
 import { matchesDestinationSeason } from "./lib/destination-filters";
 import { normalizeStoreCart, summarizeStoreCart, updateStoreCartQuantity } from "./lib/store-cart";
+import { MotionShell } from "./components/motion/MotionShell";
+import { ScrollMotion } from "./components/motion/ScrollMotion";
+import { MotionLoading } from "./components/motion/MotionLoading";
+import { AnimatedAsset } from "./components/motion/AnimatedAsset";
 
 type Tab = "home" | "tourism" | "map" | "store" | "trips" | "content" | "management";
 import type { TripPlan, PackingItem } from "./components/TripPlannerPage";
@@ -59,7 +63,8 @@ const defaultSiteSettings: SiteSettings = {
   storeIntro: "تجهیزات کاربردی سفر و طبیعت‌گردی را در یک‌جا ببین.", heroImageUrl: "", homeShopImageUrl: "",
   luxuryBackground: "#f4efe3", luxuryPanel: "#fffaf1", luxuryText: "#293b31", searchSurface: "#fff8e9", goldTone: "#a9875a", borderTone: "#b9a17c", headerTone: "#f8f3e8", heroTone: "#173b2c", heroTextColor: "#fffaf1", heroBackgroundImageUrl: "", buttonTone: "#285b43", cardTone: "#fffaf1", radiusScale: 1, glowIntensity: 0.28, backgroundTexture: true,
   forestTabTone: "#285b43", turquoiseTabTone: "#285b43", cherryTabTone: "#285b43", carbonTabTone: "#285b43", jadeTabTone: "#285b43", roseTabTone: "#285b43", goldTabTone: "#285b43",
-  motionEnabled: true, motionPage: true, motionScroll: true, motionHover: true, motionButtons: true, motionModals: true, motionSpeed: 1
+  motionEnabled: true, motionPage: true, motionScroll: true, motionHover: true, motionButtons: true, motionModals: true, motionSpeed: 1,
+  riveHeroAnimationUrl: ""
 };
 
 
@@ -671,12 +676,9 @@ export default function App() {
       persistNavigationHistory(stack);
       window.history.pushState({ tab: next, navigationStack: stack, kojacheeInternal: true }, "", nextUrl);
     }
-    const renderNextPage = () => { setTab(next); setMenu(false); window.scrollTo({ top: 0, behavior: "smooth" }); };
-    const transitionDocument = document as Document & { startViewTransition?: (callback: () => void) => { finished: Promise<void> } };
-    if (siteSettings.motionEnabled !== false && siteSettings.motionPage !== false &&
-        !window.matchMedia("(prefers-reduced-motion: reduce)").matches && transitionDocument.startViewTransition) {
-      transitionDocument.startViewTransition(renderNextPage);
-    } else renderNextPage();
+    setTab(next);
+    setMenu(false);
+    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
   const goBack = () => {
     const stack = [...navigationHistory.current];
@@ -694,29 +696,6 @@ export default function App() {
     if (tab !== "home") { go("home"); return; }
     setMenu(false);
   };
-  useEffect(() => {
-    const root = document.querySelector(".page-stage");
-    if (!root || siteSettings.motionEnabled === false || siteSettings.motionScroll === false || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const targets = root.querySelectorAll(".destination,.product,.feature-card,.region-card,.sectionhead,.pagetitle,.packing-group,.trip-card,.planner-home-card,.admin-overview-card,.admin-module-card,.stat,.tripform-advanced,.packing-panel,.backup-tools");
-    targets.forEach((element, index) => {
-      element.classList.add("motion-reveal");
-      (element as HTMLElement).style.setProperty("--motion-order", String(Math.min(index % 8, 7)));
-    });
-    if (!("IntersectionObserver" in window)) {
-      targets.forEach(element => element.classList.add("motion-visible"));
-      return;
-    }
-    const observer = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("motion-visible");
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.08, rootMargin: "0px 0px -36px 0px" });
-    targets.forEach(element => observer.observe(element));
-    return () => observer.disconnect();
-  }, [tab, siteSettings.motionEnabled, siteSettings.motionScroll]);
   const toggleSaved = (id: number) => setSaved(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
   const toggleFavoriteProduct = (id: number) => {
     const product = publicProducts.find(item => item.id === id);
@@ -899,7 +878,7 @@ export default function App() {
   return <div className="app">
     <header className="top">
       <button className="iconbtn" onClick={() => setMenu(!menu)} aria-label="باز کردن منو" aria-expanded={menu}><Menu /></button>
-      <button className="brand" onClick={() => go("home")} aria-label="صفحه اصلی کجاچی">{siteSettings.logoUrl ? <img className="brand-logo-image" src={siteSettings.logoUrl} alt={siteSettings.brandName} loading="eager" decoding="async"/> : <span className="brandmark">ک</span>}<span><b>{siteSettings.brandName}</b><small>{siteSettings.tagline}</small></span></button>
+      <button className="brand" onClick={() => go("home")} aria-label="صفحه اصلی کجاچی">{siteSettings.logoUrl ? <img className="brand-logo-image" src={siteSettings.logoUrl} alt={siteSettings.brandName} loading="eager" decoding="async"/> : <span className="brandmark">ک</span>}<span><b>{siteSettings.brandName}</b><small>{siteSettings.tagline}</small></span><AnimatedAsset kind="rive" src={safePageUrl(siteSettings.riveHeroAnimationUrl) || undefined} label="نشان تعاملی کجاچی" fallback={null}/></button>
       <nav className="desktop-nav" aria-label="ناوبری اصلی دسکتاپ">{visibleNav.map(item => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => go(item.id)}><item.icon size={16}/><span>{item.label}</span></button>)}{ungroupedCustomNavLinks.map(link=>customNavChildren(link.id).length?<details className="custom-nav-group custom-nav-parent" key={link.id}><summary>{link.label}</summary><div>{customNavChildren(link.id).map(child=><a key={child.id} href={child.url} target={child.target==="same"?"_self":"_blank"} rel={child.target==="same"?undefined:"noopener noreferrer"}>{child.label}</a>)}</div></details>:<a key={link.id} href={link.url} target={link.target==="same"?"_self":"_blank"} rel={link.target==="same"?undefined:"noopener noreferrer"}>{link.label}</a>)}{customNavGroups.map(group=><details className="custom-nav-group" key={group}><summary>{group}</summary><div>{rootCustomNavLinks.filter(link=>link.group?.trim()===group).map(link=>customNavChildren(link.id).length?<details className="custom-nav-subgroup" key={link.id}><summary>{link.label}</summary><div>{customNavChildren(link.id).map(child=><a key={child.id} href={child.url} target={child.target==="same"?"_self":"_blank"} rel={child.target==="same"?undefined:"noopener noreferrer"}>{child.label}</a>)}</div></details>:<a key={link.id} href={link.url} target={link.target==="same"?"_self":"_blank"} rel={link.target==="same"?undefined:"noopener noreferrer"}>{link.label}</a>)}</div></details>)}</nav>
       <div className={"connection-state " + (online ? "is-online" : "is-offline")} title={online ? "اتصال اینترنت برقرار است" : "اتصال اینترنت قطع است"}>{online ? <Wifi size={15}/> : <WifiOff size={15}/>}<span>{online ? "آنلاین" : "آفلاین"}</span></div>
       {installPrompt && <button className="installbtn" onClick={installApp}><Download size={16}/> نصب اپ</button>}
@@ -909,13 +888,13 @@ export default function App() {
     </header>
     {menu && <div className="menupanel" role="menu">{visibleNav.map(item => <button key={item.id} role="menuitem" onClick={() => go(item.id)}><item.icon size={18}/>{item.label}</button>)}{ungroupedCustomNavLinks.map(link=><a key={link.id} role="menuitem" href={link.url} target={link.target==="same"?"_self":"_blank"} rel={link.target==="same"?undefined:"noopener noreferrer"}>{link.label}</a>)}{customNavGroups.map(group=><details className="custom-nav-group" key={group}><summary>{group}</summary><div>{activeCustomNavLinks.filter(link=>link.group?.trim()===group).map(link=><a key={link.id} role="menuitem" href={link.url} target={link.target==="same"?"_self":"_blank"} rel={link.target==="same"?undefined:"noopener noreferrer"}>{link.label}</a>)}</div></details>)}<button role="menuitem" onClick={() => {setMenu(false);setSellerPortalOpen(true);}}><Store size={18}/>فروشگاه من</button><button role="menuitem" onClick={() => go("management")}><ShieldCheck size={18}/>پنل مدیریت</button></div>}
 
-    <main key={tab} className={"page-stage page-stage-" + tab} style={{ viewTransitionName: "kojachee-page" }}>
+    <MotionShell pageKey={tab} enabled={siteSettings.motionEnabled !== false && siteSettings.motionPage !== false} speed={siteSettings.motionSpeed ?? 1} className={"page-stage page-stage-" + tab} style={{ viewTransitionName: "kojachee-page" }}>
       {siteSettings.maintenanceMode && tab !== "management" ? <section className="empty maintenance-screen" role="status"><Mountain/><b>کجاچی موقتاً در حال به‌روزرسانی است</b><span>{siteSettings.maintenanceMessage}</span><button className="primary" onClick={() => go("management")}>ورود مدیر <ShieldCheck size={16}/></button></section> : <>
       {tab === "home" && <>
         {orderedHomeSections.map(section => <Fragment key={section}>{homeSectionNodes[section]}</Fragment>)}
       </>}
 
-      {tab === "tourism" && <Suspense fallback={<section className="auth-gate" role="status">در حال بارگذاری مقصدهای گردشگری…</section>}><TourismPage
+      {tab === "tourism" && <Suspense fallback={<MotionLoading label="در حال بارگذاری مقصدهای گردشگری…"/>}><TourismPage
         intro={siteSettings.tourismIntro}
         publicDestinationsLive={publicDestinationsLive}
         query={query} setQuery={setQuery}
@@ -932,9 +911,9 @@ export default function App() {
         openDestination={setSelectedDestination}
       /></Suspense>}
 
-      {tab === "map" && <Suspense fallback={<section className="auth-gate"><p>در حال آماده‌سازی نقشه کجاچی…</p></section>}><MapExplorer onExit={goBack}/></Suspense>}
+      {tab === "map" && <Suspense fallback={<MotionLoading label="در حال آماده‌سازی نقشه کجاچی…"/>}><MapExplorer onExit={goBack}/></Suspense>}
 
-      {tab === "store" && <Suspense fallback={<section className="auth-gate" role="status">در حال بارگذاری فروشگاه…</section>}><StorePage
+      {tab === "store" && <Suspense fallback={<MotionLoading label="در حال بارگذاری فروشگاه…"/>}><StorePage
         intro={siteSettings.storeIntro}
         publicProducts={publicProducts}
         publicProductsLive={publicProductsLive}
@@ -953,7 +932,7 @@ export default function App() {
         openCart={() => setCartOpen(true)}
       /></Suspense>}
 
-      {tab === "trips" && <Suspense fallback={<section className="auth-gate" role="status">در حال بارگذاری برنامه‌ریز سفر…</section>}><TripPlannerPage
+      {tab === "trips" && <Suspense fallback={<MotionLoading label="در حال بارگذاری برنامه‌ریز سفر…"/>}><TripPlannerPage
         plannerCloudUserId={plannerCloudUserId} plannerCloudReady={plannerCloudReady}
         plannerSyncBusy={plannerSyncBusy} plannerSyncNotice={plannerSyncNotice}
         openAccount={() => setAccountOpen(true)} retrySync={() => setPlannerSyncAttempt(value => value + 1)}
@@ -1001,10 +980,11 @@ export default function App() {
 
       {tab === "management" && <>
         <PageTitle eyebrow="فضای مدیر سایت" title="مرکز مدیریت کجاچی" desc="مدیریت تنظیمات مرکزی، داده‌های سرور و عملیات روزانه اپلیکیشن از یک پنل واحد."/>
-        <Suspense fallback={<section className="auth-gate"><p>در حال بارگذاری پنل مدیریت…</p></section>}><AdminAuthGate><Suspense fallback={<section className="empty" role="status">در حال بارگذاری مرکز مدیریت کجاچی…</section>}><AdminConsole settings={siteSettings} onChange={setSiteSettings} products={catalogProducts} onProductsChange={setCatalogProducts} destinations={catalogDestinations} onDestinationsChange={setCatalogDestinations} defaultSettings={defaultSiteSettings}/></Suspense></AdminAuthGate></Suspense>
+        <Suspense fallback={<MotionLoading label="در حال بارگذاری پنل مدیریت…"/>}><AdminAuthGate><Suspense fallback={<MotionLoading label="در حال آماده‌سازی مرکز مدیریت کجاچی…"/>}><AdminConsole settings={siteSettings} onChange={setSiteSettings} products={catalogProducts} onProductsChange={setCatalogProducts} destinations={catalogDestinations} onDestinationsChange={setCatalogDestinations} defaultSettings={defaultSiteSettings}/></Suspense></AdminAuthGate></Suspense>
       </>}
       </>}
-    </main>
+      <ScrollMotion enabled={siteSettings.motionEnabled !== false && siteSettings.motionScroll !== false} speed={siteSettings.motionSpeed ?? 1} pageKey={tab}/>
+    </MotionShell>
 
     {globalSearchOpen && <div className="global-search-backdrop" role="presentation" onMouseDown={event => { if(event.target===event.currentTarget) setGlobalSearchOpen(false); }}>
       <section className="global-search-dialog" role="dialog" aria-modal="true" aria-label="جست‌وجوی سراسری کجاچی">

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 import { listMediaAssets } from "../lib/adminData";
+import { parseBulkProductSpecifications, settleInBatches } from "../lib/bulk-product-specs";
 import AdminMarketplace from "./AdminMarketplace";
 
 type ProductRow = {
@@ -158,15 +159,9 @@ export default function AdminServerCatalog() {
     const selected = products.filter(item => selectedProductIds.includes(item.id));
     if (!selected.length) { setNotice("ابتدا حداقل یک محصول را انتخاب کن."); return; }
     if (selected.length > 50) { setNotice("در هر عملیات حداکثر ۵۰ محصول قابل پردازش است."); return; }
-    const rawSpecLines = bulkSpecifications.split(/\r?\n/).filter(line => line.trim());
-    const specs = rawSpecLines.map(line => {
-      const separator = line.indexOf(":");
-      return separator < 1 ? null : { label: line.slice(0, separator).trim(), value: line.slice(separator + 1).trim() };
-    }).filter((item): item is { label: string; value: string } => Boolean(item && item.label && item.value));
-    if (specs.length !== rawSpecLines.length) { setNotice("قالب مشخصات فنی صحیح نیست. هر خط را به شکل «عنوان: مقدار» وارد کن."); return; }
-    if (specs.some(item => item.label.length > 80 || item.value.length > 300) || new Set(specs.map(item => item.label.toLocaleLowerCase("fa-IR"))).size !== specs.length) {
-      setNotice("عنوان مشخصه حداکثر ۸۰ و مقدار حداکثر ۳۰۰ نویسه است؛ عنوان تکراری مجاز نیست."); return;
-    }
+    const parsedSpecifications = parseBulkProductSpecifications(bulkSpecifications);
+    const specs = parsedSpecifications.specs;
+    if (parsedSpecifications.error) { setNotice(parsedSpecifications.error); return; }
     const patch: Record<string, unknown> = {};
     if (bulkBrand.trim()) patch.brand = bulkBrand.trim().slice(0, 100);
     if (bulkCategory.trim()) {
@@ -199,18 +194,18 @@ export default function AdminServerCatalog() {
         return;
       }
     }
-    const results = await Promise.allSettled(selected.map(async item => {
+    const results = await settleInBatches(selected, async item => {
       if (Object.keys(patch).length) {
-        const { data, error } = await db.from("products").update(patch).eq("id", item.id).select("id").single();
+        const { data, error } = await db.from("products").update(patch).eq("id", item.id).abortSignal(AbortSignal.timeout(15000)).select("id").single();
         if (error) throw error;
         if (!data?.id) throw new Error("به‌روزرسانی محصول مجاز نبود: " + item.name);
       }
       if (specs.length) {
-        const rows = specs.map(spec => ({ product_id: item.id, label: spec.label, value: spec.value }));
-        const { error } = await db.from("product_specifications").upsert(rows, { onConflict: "product_id,label" });
+        const rows = specs.map(spec => ({ product_id: item.id, ...spec }));
+        const { error } = await db.from("product_specifications").upsert(rows, { onConflict: "product_id,label" }).abortSignal(AbortSignal.timeout(15000));
         if (error) throw error;
       }
-    }));
+    }, 5);
     const failedIds = selected.filter((item, index) => results[index].status === "rejected").map(item => item.id);
     const succeeded = results.length - failedIds.length;
     setSelectedProductIds(failedIds);
@@ -528,14 +523,14 @@ export default function AdminServerCatalog() {
         <div className="admin-bulk-media-actions"><span>{selectedProductIds.length.toLocaleString("fa-IR")} محصول انتخاب شده</span><button type="button" className="admin-secondary" onClick={selectVisibleProducts} disabled={!visibleProducts.length}>انتخاب نتایج قابل‌مشاهده</button><button type="button" className="admin-secondary" onClick={clearProductSelection} disabled={!selectedProductIds.length}>لغو انتخاب</button><button type="button" className="admin-action" onClick={()=>void attachMediaToSelectedProducts()} disabled={saving||!selectedProductIds.length||!bulkMediaUrl}>افزودن تصویر به محصولات منتخب</button></div>
       </section>
       <section className="admin-bulk-media-tools" aria-label="ویرایش گروهی مشخصات محصولات">
-        <div><b>ویرایش گروهی مشخصات و اطلاعات فنی</b><small>فقط فیلدهای پرشده تغییر می‌کنند. مشخصات فنی با قالب «عنوان: مقدار» در هر خط به محصولات منتخب اضافه می‌شوند.</small></div>
+        <div><b>ویرایش گروهی مشخصات و اطلاعات فنی</b><small>فقط فیلدهای پرشده تغییر می‌کنند. حداکثر ۳۰ مشخصه؛ هر خط با قالب «عنوان: مقدار» یا «عنوان： مقدار». مشخصات هم‌نام به‌روزرسانی و ترتیب ورودی حفظ می‌شود.</small></div>
         <div className="admin-product-form">
           <label className="admin-field"><span>برند (خالی = بدون تغییر)</span><input value={bulkBrand} onChange={event=>setBulkBrand(event.target.value)} maxLength={100} placeholder="مثلاً Naturehike"/></label>
           <label className="admin-field"><span>دسته‌بندی (خالی = بدون تغییر)</span><input value={bulkCategory} onChange={event=>setBulkCategory(event.target.value)} maxLength={100} placeholder="مثلاً چادر و سرپناه"/></label>
           <label className="admin-field"><span>واحد فروش (خالی = بدون تغییر)</span><input value={bulkUnit} onChange={event=>setBulkUnit(event.target.value)} maxLength={30} placeholder="عدد، بسته، متر…"/></label>
           <label className="admin-field"><span>آستانه هشدار موجودی (خالی = بدون تغییر)</span><input type="number" min="0" max="100000" step="1" value={bulkLowStock} onChange={event=>setBulkLowStock(event.target.value)} placeholder="مثلاً ۵"/></label>
           <label className="admin-field"><span>وضعیت محصول</span><select value={bulkStatus} onChange={event=>setBulkStatus(event.target.value)}><option value="">بدون تغییر</option><option value="draft">پیش‌نویس</option><option value="published">انتشار</option></select></label>
-          <label className="admin-field"><span>مشخصات فنی مشترک</span><textarea rows={3} value={bulkSpecifications} onChange={event=>setBulkSpecifications(event.target.value)} placeholder={"جنس بدنه: آلومینیوم\nظرفیت: ۴ نفر\nوزن: ۲.۵ کیلوگرم"}/></label>
+          <label className="admin-field"><span>مشخصات فنی مشترک</span><textarea rows={3} maxLength={12000} value={bulkSpecifications} onChange={event=>setBulkSpecifications(event.target.value)} placeholder={"جنس بدنه: آلومینیوم\nظرفیت: ۴ نفر\nوزن: ۲.۵ کیلوگرم"}/><small>{bulkSpecifications.length.toLocaleString("fa-IR")} از ۱۲٬۰۰۰ نویسه</small></label>
         </div>
         <div className="admin-bulk-media-actions"><span>اعمال روی {selectedProductIds.length.toLocaleString("fa-IR")} محصول منتخب</span><button type="button" className="admin-action" onClick={()=>void updateSelectedProductMetadata()} disabled={saving||!selectedProductIds.length}>ذخیره گروهی مشخصات</button></div>
       </section>
