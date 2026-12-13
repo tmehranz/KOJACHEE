@@ -102,7 +102,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
       const mergedSettings = { ...defaultSettings, ...(latestRemote || {}), ...pickSettings(settings, keys) } as SiteSettings;
       const savedSettings = await savePublicSiteSettings(mergedSettings);
       onChange({ ...settings, ...pickSettings(savedSettings, keys) } as SiteSettings);
-      setNotice("فقط تنظیمات بخش «" + ({brand:"هویت برند",appearance:"رنگ و ظاهر",design:"طراحی اجزا",motion:"موشن‌گرافی",home:"صفحه اصلی",seo:"سئو و اطلاعات",operations:"عملیات و محتوا"}[section] || section) + "» در پایگاه داده مرکزی ذخیره شد؛ تغییرات ذخیره‌نشده سایر بخش‌ها باقی ماند.");
+      setNotice("فقط تنظیمات بخش «" + ({brand:"هویت برند",appearance:"رنگ و ظاهر",design:"طراحی اجزا",motion:"موشن‌گرافی",home:"صفحه اصلی",seo:"سئو و اطلاعات",operations:"عملیات و محتوا",data:"بانک اطلاعات"}[section] || section) + "» در پایگاه داده مرکزی ذخیره شد؛ تغییرات ذخیره‌نشده سایر بخش‌ها باقی ماند.");
     } catch (error) {
       setNotice("ذخیره این بخش انجام نشد: " + (error instanceof Error ? error.message : "خطای نامشخص"));
     } finally { setSavingSettings(false); }
