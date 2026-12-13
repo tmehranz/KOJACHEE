@@ -115,3 +115,16 @@ test("branded Lottie feedback assets are valid and wired to real trip planner st
   assert.match(app, /kojachee-brand\.json/);
   assert.match(app, /نشان متحرک کجاچی/);
 });
+
+
+test("premium motion refinements cover destination storytelling, shopping, itinerary, admin and seller workflows", async () => {
+  const styles = await read("../src/styles-motion.css");
+  for (const selector of [
+    ".destinationmodal > img", ".destination-facts > div",
+    ".product-gallery-thumbs button:hover img", ".qty button:not(:disabled):active",
+    ".checkout-start:not(:disabled):hover", ".trip-agenda-day",
+    ".planner-inline-editor", ".admin-tabs button.active::after",
+    ".vendor-order-card:focus-within"
+  ]) assert.ok(styles.includes(selector), `missing advanced motion interaction: ${selector}`);
+  assert.match(styles, /prefers-reduced-motion:\s*reduce/);
+});
