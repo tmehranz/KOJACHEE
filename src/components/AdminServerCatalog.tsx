@@ -378,7 +378,7 @@ export default function AdminServerCatalog() {
         sku: product.sku.trim() || null, brand: product.brand.trim() || null, barcode: product.barcode.trim() || null,
         unit: product.unit.trim() || "عدد", low_stock_threshold: lowStockThreshold,
         shipping_fee_toman: shippingFee, shipping_additional_unit_toman: shippingAdditionalUnitFee,
-        category_id: category.id, status: product.status, is_demo: false,
+        category_id: category.id, status: product.status, is_demo: current?.is_demo ?? false,
         gallery_urls: product.image.trim() ? [product.image.trim()] : [],
         published_at: product.status === "published" ? new Date().toISOString() : null
       };
