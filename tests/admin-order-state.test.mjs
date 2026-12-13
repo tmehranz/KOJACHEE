@@ -18,7 +18,7 @@ test("admin order controls expose only the next valid lifecycle transition", () 
 
 test("order status audit history is recorded server-side for inserts, transitions and cancellations", async () => {
   const [migration, helper, operations] = await Promise.all([
-    readFile(new URL("../supabase/migrations/20261213140000_order_status_audit_history.sql", import.meta.url), "utf8"),
+    readFile(new URL("../supabase/migrations/20261213140633_order_status_audit_history.sql", import.meta.url), "utf8"),
     readFile(new URL("../src/lib/adminData.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/components/AdminOperations.tsx", import.meta.url), "utf8")
   ]);
