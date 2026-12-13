@@ -22,6 +22,7 @@ test("global motion system integrates all four animation engines without blockin
   assert.match(gsap, /gsap\.context/);
   assert.match(ui, /AnimatePresence/);
   assert.match(ui, /MotionConfig/);
+  assert.match(ui, /pageKey !== "map"/);
   assert.match(dotlottie, /@lottiefiles\/dotlottie-react/);
   assert.match(rive, /@rive-app\/react-canvas/);
   assert.match(app, /MotionShell/);

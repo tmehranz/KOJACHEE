@@ -13,6 +13,9 @@ type MotionShellProps = {
 export function MotionShell({ pageKey, enabled, speed = 1, className, style, children }: MotionShellProps) {
   const systemReducedMotion = useReducedMotion();
   const active = enabled && !systemReducedMotion;
+  // The full-screen map contains viewport-fixed controls; never transform its
+  // page root because that would change the containing block for fixed layers.
+  const canTranslate = active && pageKey !== "map";
   const duration = Math.min(0.72, Math.max(0.18, 0.48 * Math.min(1.6, Math.max(0.5, speed))));
 
   return (
@@ -22,9 +25,9 @@ export function MotionShell({ pageKey, enabled, speed = 1, className, style, chi
           key={pageKey}
           className={className}
           style={style}
-          initial={active ? { opacity: 0, y: 14 } : false}
-          animate={{ opacity: 1, y: 0 }}
-          exit={active ? { opacity: 0, y: -8 } : { opacity: 1 }}
+          initial={active ? (canTranslate ? { opacity: 0, y: 14 } : { opacity: 0 }) : false}
+          animate={canTranslate ? { opacity: 1, y: 0 } : { opacity: 1 }}
+          exit={active ? (canTranslate ? { opacity: 0, y: -8 } : { opacity: 0 }) : { opacity: 1 }}
           transition={{ duration, ease: [0.22, 0.72, 0.24, 1] }}
         >
           {children}
