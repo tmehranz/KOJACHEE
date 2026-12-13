@@ -10,8 +10,12 @@ export type VisualBlockPreset = { id: string; name: string; block: Omit<VisualCo
 export type VisualPageOverrides = Record<string, { elements: Record<string, VisualElementOverride>; blocks: VisualContentBlock[] }>;
 export type VisualPageRevision = { id: string; publishedAt: string; overrides: VisualPageOverrides[string]; restoredFrom?: string };
 export type VisualPageTemplate = { id: string; name: string; sourcePage: string; createdAt: string; overrides: VisualPageOverrides[string] };
+export type DataBankCategory = { id: string; name: string; createdAt: string };
+export type DataBankEntry = { id: string; categoryId: string; title: string; organization?: string; phone?: string; email?: string; website?: string; city?: string; address?: string; notes?: string; tags?: string[]; status?: string; createdAt: string; updatedAt: string };
 
 export type SiteSettings = {
+  dataBankCategories?: DataBankCategory[];
+  dataBankEntries?: DataBankEntry[];
   visualPageOverrides?: VisualPageOverrides;
   visualBlockPresets?: VisualBlockPreset[];
   visualPagePublishedAt?: Record<string, string>;
@@ -54,6 +58,25 @@ export type SiteSettings = {
 
 
 export function validatePublicSiteSettings(settings: SiteSettings): void {
+  if (settings.dataBankCategories !== undefined) {
+    if (!Array.isArray(settings.dataBankCategories) || settings.dataBankCategories.length > 40) throw new Error("تعداد گروه‌های بانک اطلاعات حداکثر ۴۰ مورد است.");
+    const ids = new Set<string>();
+    for (const category of settings.dataBankCategories) {
+      if (!category.id?.trim() || ids.has(category.id) || !category.name?.trim() || category.name.length > 40) throw new Error("یکی از گروه‌های بانک اطلاعات شناسه یا نام معتبر ندارد.");
+      ids.add(category.id);
+    }
+  }
+  if (settings.dataBankEntries !== undefined) {
+    if (!Array.isArray(settings.dataBankEntries) || settings.dataBankEntries.length > 3000) throw new Error("تعداد رکوردهای بانک اطلاعات حداکثر ۳۰۰۰ مورد است.");
+    const ids = new Set<string>();
+    const categories = new Set((settings.dataBankCategories || []).map(category => category.id));
+    for (const entry of settings.dataBankEntries) {
+      if (!entry.id?.trim() || ids.has(entry.id) || !entry.categoryId?.trim() || !categories.has(entry.categoryId) || !entry.title?.trim() || entry.title.length > 100) throw new Error("یکی از رکوردهای بانک اطلاعات ناقص یا به گروه نامعتبر متصل است.");
+      ids.add(entry.id);
+      for (const [label, value, max] of [["مجموعه", entry.organization, 100], ["تلفن", entry.phone, 40], ["ایمیل", entry.email, 160], ["وب‌سایت", entry.website, 300], ["شهر", entry.city, 80], ["نشانی", entry.address, 300], ["یادداشت", entry.notes, 1500]] as const) if (value && value.length > max) throw new Error(label + " یکی از رکوردهای بانک اطلاعات بیش از حد مجاز طولانی است.");
+      if (entry.tags && (!Array.isArray(entry.tags) || entry.tags.length > 12 || entry.tags.some(tag => typeof tag !== "string" || tag.length > 40))) throw new Error("برچسب‌های یکی از رکوردهای بانک اطلاعات معتبر نیستند.");
+    }
+  }
   const required = [["نام برند", settings.brandName, 60], ["شعار برند", settings.tagline, 120], ["عنوان صفحه اصلی", settings.heroTitle, 180], ["توضیح صفحه اصلی", settings.heroDescription, 600], ["عنوان سئو", settings.seoTitle, 180], ["توضیحات سئو", settings.seoDescription, 320], ["متن پایین سایت", settings.footerText, 240], ["پیام نگهداری", settings.maintenanceMessage, 500]] as const;
   for (const [label, value, max] of required) { if (!value?.trim()) throw new Error(label + " نمی‌تواند خالی باشد."); if (value.length > max) throw new Error(label + " بیش از حد مجاز طولانی است."); }
   for (const [label, value] of [["رنگ اصلی", settings.primaryColor], ["رنگ مکمل", settings.accentColor], ["پس‌زمینه", settings.pageBackground], ["پس‌زمینه لوکس", settings.luxuryBackground], ["پنل", settings.luxuryPanel], ["متن", settings.luxuryText], ["جست‌وجو", settings.searchSurface], ["طلایی", settings.goldTone], ["کادر", settings.borderTone], ["سربرگ", settings.headerTone], ["قهرمان", settings.heroTone], ["دکمه", settings.buttonTone], ["کارت", settings.cardTone], ["تب سبز", settings.forestTabTone], ["تب فیروزه‌ای", settings.turquoiseTabTone], ["تب گیلاسی", settings.cherryTabTone], ["تب کربنی", settings.carbonTabTone], ["تب یشمی", settings.jadeTabTone], ["تب رزگلد", settings.roseTabTone], ["تب طلایی", settings.goldTabTone]] as const) if (value && !/^#[0-9a-fA-F]{6}$/.test(value)) throw new Error(label + " باید کد رنگ شش‌رقمی معتبر باشد.");
