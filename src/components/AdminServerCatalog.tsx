@@ -74,6 +74,7 @@ export default function AdminServerCatalog() {
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
   const [bulkMediaUrl, setBulkMediaUrl] = useState("");
   const [bulkBrand, setBulkBrand] = useState("");
+  const [bulkCategory, setBulkCategory] = useState("");
   const [bulkUnit, setBulkUnit] = useState("");
   const [bulkLowStock, setBulkLowStock] = useState("");
   const [bulkStatus, setBulkStatus] = useState("");
@@ -168,6 +169,9 @@ export default function AdminServerCatalog() {
     }
     const patch: Record<string, unknown> = {};
     if (bulkBrand.trim()) patch.brand = bulkBrand.trim().slice(0, 100);
+    if (bulkCategory.trim()) {
+      if (bulkCategory.trim().length > 100) { setNotice("نام دسته‌بندی حداکثر ۱۰۰ نویسه است."); return; }
+    }
     if (bulkUnit.trim()) patch.unit = bulkUnit.trim().slice(0, 30);
     if (bulkLowStock.trim()) {
       const threshold = Number(bulkLowStock);
@@ -179,6 +183,19 @@ export default function AdminServerCatalog() {
     if (!window.confirm("اطلاعات " + selected.length.toLocaleString("fa-IR") + " محصول به‌روزرسانی شود؟ مشخصات فنی واردشده با مشخصات هم‌نام جایگزین می‌شوند و سایر موارد حفظ می‌شوند.")) return;
     setSaving(true); setNotice("");
     const db = supabase;
+    if (bulkCategory.trim()) {
+      try {
+        const categorySlug = slugFor(bulkCategory.trim());
+        const { data: category, error: categoryError } = await db.from("categories").upsert({ name: bulkCategory.trim(), slug: categorySlug }, { onConflict: "slug" }).select("id").single();
+        if (categoryError) throw categoryError;
+        if (!category?.id) throw new Error("دسته‌بندی جدید یا موجود شناسه معتبر ندارد.");
+        patch.category_id = category.id;
+      } catch (error) {
+        setSaving(false);
+        setNotice("دسته‌بندی گروهی ذخیره نشد: " + errorText(error));
+        return;
+      }
+    }
     const results = await Promise.allSettled(selected.map(async item => {
       if (Object.keys(patch).length) {
         const { data, error } = await db.from("products").update(patch).eq("id", item.id).select("id").single();
@@ -511,6 +528,7 @@ export default function AdminServerCatalog() {
         <div><b>ویرایش گروهی مشخصات و اطلاعات فنی</b><small>فقط فیلدهای پرشده تغییر می‌کنند. مشخصات فنی با قالب «عنوان: مقدار» در هر خط به محصولات منتخب اضافه می‌شوند.</small></div>
         <div className="admin-product-form">
           <label className="admin-field"><span>برند (خالی = بدون تغییر)</span><input value={bulkBrand} onChange={event=>setBulkBrand(event.target.value)} maxLength={100} placeholder="مثلاً Naturehike"/></label>
+          <label className="admin-field"><span>دسته‌بندی (خالی = بدون تغییر)</span><input value={bulkCategory} onChange={event=>setBulkCategory(event.target.value)} maxLength={100} placeholder="مثلاً چادر و سرپناه"/></label>
           <label className="admin-field"><span>واحد فروش (خالی = بدون تغییر)</span><input value={bulkUnit} onChange={event=>setBulkUnit(event.target.value)} maxLength={30} placeholder="عدد، بسته، متر…"/></label>
           <label className="admin-field"><span>آستانه هشدار موجودی (خالی = بدون تغییر)</span><input type="number" min="0" max="100000" step="1" value={bulkLowStock} onChange={event=>setBulkLowStock(event.target.value)} placeholder="مثلاً ۵"/></label>
           <label className="admin-field"><span>وضعیت محصول</span><select value={bulkStatus} onChange={event=>setBulkStatus(event.target.value)}><option value="">بدون تغییر</option><option value="draft">پیش‌نویس</option><option value="published">انتشار</option></select></label>
