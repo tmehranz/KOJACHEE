@@ -6,11 +6,11 @@ let started = false;
 let centralCount = 0;
 async function persistCentral(issue: RuntimeIssue): Promise<void> {
   if (!supabase || centralCount >= 20) return;
-  centralCount++;
   try {
-    const { data } = await supabase.auth.getUser();
-    const userId = data.user?.id;
+    const { data } = await supabase.auth.getSession();
+    const userId = data.session?.user.id;
     if (!userId) return;
+    centralCount++;
     await supabase.from("client_error_reports").insert({ user_id: userId, kind: issue.kind, message: issue.message, source: issue.source, line: issue.line, column_number: issue.column, route: issue.route, user_agent: issue.userAgent });
   } catch { /* Local diagnostics remain available when central reporting is offline. */ }
 }
