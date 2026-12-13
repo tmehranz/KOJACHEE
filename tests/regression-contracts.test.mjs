@@ -480,5 +480,6 @@ test("bulk catalog metadata supports category reassignment and preserves empty f
   assert.match(catalog, /bulkCategory/);
   assert.match(catalog, /patch\.category_id = category\.id/);
   assert.match(catalog, /bulkSpecifications/);
+  assert.match(catalog, /patch\.published_at = bulkStatus === "published"/);
   assert.match(catalog, /onConflict: "product_id,label"/);
 });
