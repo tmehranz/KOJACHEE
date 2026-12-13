@@ -46,6 +46,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   const [previewDevice, setPreviewDevice] = useState<"desktop"|"tablet"|"mobile">("desktop");
   const [mediaSearch, setMediaSearch] = useState("");
   const visualFrame = useRef<HTMLIFrameElement>(null);
+  const visualSelectionElementRef = useRef<HTMLElement|null>(null);
   const [visualInteractionMode,setVisualInteractionMode] = useState(false);
   const visualInteractionModeRef = useRef(false);
   const toggleVisualInteractionMode = () => { const next=!visualInteractionModeRef.current;visualInteractionModeRef.current=next;setVisualInteractionMode(next); };
@@ -249,6 +250,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   const onVisualFrameLoad = () => {
     const frame = visualFrame.current; const doc = frame?.contentDocument; if (!doc) return;
     setVisualFrameReady(true);
+    visualSelectionElementRef.current=null;
     const style = doc.createElement("style"); style.dataset.kojacheeEditor = "true";
     style.textContent = "body{cursor:crosshair!important}#root *{cursor:crosshair!important}#root *:hover{outline:2px dashed #a9875a!important;outline-offset:2px}#root [data-kojachee-custom-block]{outline:2px solid #285b43!important}[data-kojachee-selected]{outline:3px solid #d59b35!important;outline-offset:3px;position:relative;z-index:2}";
     doc.head.appendChild(style);
@@ -263,6 +265,9 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
       const textIsInStage=Boolean(textElement&&(doc.querySelector(".page-stage")?.contains(textElement)||textElement.closest("header.top,footer")));
       const element = (textIsInStage?textElement:target.closest("#root *, #root > header.top *, #root > footer *")) as Element|null; if (!element) return;
       event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
+      visualSelectionElementRef.current?.removeAttribute("data-kojachee-selected");
+      (element as HTMLElement).setAttribute("data-kojachee-selected","true");
+      visualSelectionElementRef.current=element as HTMLElement;
       const selector = makeVisualSelector(element);
       const directTextNodes=Array.from(element.childNodes).filter(node=>node.nodeType===Node.TEXT_NODE);
       const textNodeIndex=clickedTextNode&&clickedTextNode.parentElement===element?Math.max(0,directTextNodes.indexOf(clickedTextNode)):0;
