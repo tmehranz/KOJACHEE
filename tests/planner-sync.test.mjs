@@ -271,3 +271,29 @@ test("legacy generated trip members remain valid task assignees and settlement p
   assert.equal(trip.settlementPayments[0].fromMemberId, trip.members[0].id);
   assert.equal(trip.settlementPayments[0].toMemberId, trip.members[1].id);
 });
+
+
+test("planner normalization removes duplicate participant IDs and sanitizes expense references", () => {
+  const state = normalizeUserTripPlannerState({ trips: [{
+    id: "finance-refs", title: "سفر", travelersCount: 2, createdAt: "2026-12-10T08:00:00Z",
+    members: [
+      { id: "member-a", name: "عضو اول", createdAt: "2026-12-10T08:00:00Z" },
+      { id: "member-a", name: "عضو تکراری", createdAt: "2026-12-10T08:01:00Z" },
+      { id: "member-b", name: "عضو دوم", createdAt: "2026-12-10T08:02:00Z" }
+    ],
+    expenses: [
+      { id: "valid", category: "خوراک", amountToman: 900, paid: true, paidByMemberId: "member-a", excludedMemberIds: ["member-b", "missing", "member-b"], createdAt: "2026-12-10T09:00:00Z" },
+      { id: "orphan-payer", category: "سوخت", amountToman: 600, paid: true, paidByMemberId: "missing", excludedMemberIds: ["member-a"], createdAt: "2026-12-10T09:10:00Z" }
+    ]
+  }]});
+  const trip = state.trips[0];
+  assert.deepEqual(trip.members.map(member => member.id), ["member-a", "member-b"]);
+  assert.equal(trip.travelersCount, 2);
+  assert.equal(trip.expenses[0].paidByMemberId, "member-a");
+  assert.deepEqual(trip.expenses[0].excludedMemberIds, ["member-b"]);
+  assert.equal(trip.expenses[1].paidByMemberId, "");
+  assert.deepEqual(trip.expenses[1].excludedMemberIds, ["member-a"]);
+  const balances = calculateTripMemberBalances(trip.members, trip.expenses);
+  assert.equal(balances.reduce((sum, member) => sum + member.balance, 0), 0);
+  assert.equal(balances.find(member => member.id === "member-a")?.paid, 900);
+});
