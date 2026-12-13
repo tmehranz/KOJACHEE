@@ -235,3 +235,14 @@ test("group däng supports recording and reversing a settlement without deleting
   assert.ok(sync.includes("export function calculateTripSettlements"));
   assert.ok(sync.includes("settlementPayments: TripSettlementPayment[] = []"));
 });
+
+
+test("settlement recording revalidates the live suggestion and deduplicates rapid repeat clicks", () => {
+  const start = planner.indexOf("const recordSettlementPayment =");
+  const end = planner.indexOf("const removeExpense", start);
+  const handler = planner.slice(start, end);
+  assert.ok(handler.includes("calculateTripSettlements(members, expenses, trip.settlementPayments || [])"));
+  assert.ok(handler.includes("currentSuggestion.amountToman !== amountToman"));
+  assert.ok(handler.includes("Math.floor(nowMs / 2000)"));
+  assert.ok(handler.includes("item.id === payment.id"));
+});
