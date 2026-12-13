@@ -31,6 +31,7 @@ import { normalizeStoreCart, summarizeStoreCart, updateStoreCartQuantity } from 
 import { MotionShell } from "./components/motion/MotionShell";
 import { ScrollMotion } from "./components/motion/ScrollMotion";
 import { MotionLoading } from "./components/motion/MotionLoading";
+import { AnimatedAsset } from "./components/motion/AnimatedAsset";
 
 type Tab = "home" | "tourism" | "map" | "store" | "trips" | "content" | "management";
 import type { TripPlan, PackingItem } from "./components/TripPlannerPage";
@@ -62,7 +63,8 @@ const defaultSiteSettings: SiteSettings = {
   storeIntro: "تجهیزات کاربردی سفر و طبیعت‌گردی را در یک‌جا ببین.", heroImageUrl: "", homeShopImageUrl: "",
   luxuryBackground: "#f4efe3", luxuryPanel: "#fffaf1", luxuryText: "#293b31", searchSurface: "#fff8e9", goldTone: "#a9875a", borderTone: "#b9a17c", headerTone: "#f8f3e8", heroTone: "#173b2c", heroTextColor: "#fffaf1", heroBackgroundImageUrl: "", buttonTone: "#285b43", cardTone: "#fffaf1", radiusScale: 1, glowIntensity: 0.28, backgroundTexture: true,
   forestTabTone: "#285b43", turquoiseTabTone: "#285b43", cherryTabTone: "#285b43", carbonTabTone: "#285b43", jadeTabTone: "#285b43", roseTabTone: "#285b43", goldTabTone: "#285b43",
-  motionEnabled: true, motionPage: true, motionScroll: true, motionHover: true, motionButtons: true, motionModals: true, motionSpeed: 1
+  motionEnabled: true, motionPage: true, motionScroll: true, motionHover: true, motionButtons: true, motionModals: true, motionSpeed: 1,
+  riveHeroAnimationUrl: ""
 };
 
 
@@ -876,7 +878,7 @@ export default function App() {
   return <div className="app">
     <header className="top">
       <button className="iconbtn" onClick={() => setMenu(!menu)} aria-label="باز کردن منو" aria-expanded={menu}><Menu /></button>
-      <button className="brand" onClick={() => go("home")} aria-label="صفحه اصلی کجاچی">{siteSettings.logoUrl ? <img className="brand-logo-image" src={siteSettings.logoUrl} alt={siteSettings.brandName} loading="eager" decoding="async"/> : <span className="brandmark">ک</span>}<span><b>{siteSettings.brandName}</b><small>{siteSettings.tagline}</small></span></button>
+      <button className="brand" onClick={() => go("home")} aria-label="صفحه اصلی کجاچی">{siteSettings.logoUrl ? <img className="brand-logo-image" src={siteSettings.logoUrl} alt={siteSettings.brandName} loading="eager" decoding="async"/> : <span className="brandmark">ک</span>}<span><b>{siteSettings.brandName}</b><small>{siteSettings.tagline}</small></span><AnimatedAsset kind="rive" src={safePageUrl(siteSettings.riveHeroAnimationUrl) || undefined} label="نشان تعاملی کجاچی" fallback={null}/></button>
       <nav className="desktop-nav" aria-label="ناوبری اصلی دسکتاپ">{visibleNav.map(item => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => go(item.id)}><item.icon size={16}/><span>{item.label}</span></button>)}{ungroupedCustomNavLinks.map(link=>customNavChildren(link.id).length?<details className="custom-nav-group custom-nav-parent" key={link.id}><summary>{link.label}</summary><div>{customNavChildren(link.id).map(child=><a key={child.id} href={child.url} target={child.target==="same"?"_self":"_blank"} rel={child.target==="same"?undefined:"noopener noreferrer"}>{child.label}</a>)}</div></details>:<a key={link.id} href={link.url} target={link.target==="same"?"_self":"_blank"} rel={link.target==="same"?undefined:"noopener noreferrer"}>{link.label}</a>)}{customNavGroups.map(group=><details className="custom-nav-group" key={group}><summary>{group}</summary><div>{rootCustomNavLinks.filter(link=>link.group?.trim()===group).map(link=>customNavChildren(link.id).length?<details className="custom-nav-subgroup" key={link.id}><summary>{link.label}</summary><div>{customNavChildren(link.id).map(child=><a key={child.id} href={child.url} target={child.target==="same"?"_self":"_blank"} rel={child.target==="same"?undefined:"noopener noreferrer"}>{child.label}</a>)}</div></details>:<a key={link.id} href={link.url} target={link.target==="same"?"_self":"_blank"} rel={link.target==="same"?undefined:"noopener noreferrer"}>{link.label}</a>)}</div></details>)}</nav>
       <div className={"connection-state " + (online ? "is-online" : "is-offline")} title={online ? "اتصال اینترنت برقرار است" : "اتصال اینترنت قطع است"}>{online ? <Wifi size={15}/> : <WifiOff size={15}/>}<span>{online ? "آنلاین" : "آفلاین"}</span></div>
       {installPrompt && <button className="installbtn" onClick={installApp}><Download size={16}/> نصب اپ</button>}
