@@ -89,7 +89,7 @@ function ensureVisualFont(doc: Document, family?: string) {
 function applyVisualCustomFonts(doc: Document, customFonts: SiteSettings["visualCustomFonts"] = []) {
   for(const font of customFonts||[]){if(!font?.family||!font.dataUrl)continue;const family=font.family.replace(/["\\{};]/g,"").slice(0,48);if(!family)continue;const styleId="kojachee-custom-font-"+font.id.replace(/[^a-zA-Z0-9_-]/g,"");if(doc.getElementById(styleId))continue;const style=doc.createElement("style");style.id=styleId;const format=font.format==="ttf"?"truetype":font.format==="otf"?"opentype":font.format;style.textContent='@font-face{font-family:"'+family+'";src:url("'+font.dataUrl+'") format("'+format+'");font-display:swap;font-weight:100 900}';doc.head.appendChild(style);}
 }
-function applyVisualOverrides(root: HTMLElement, page: string, overrides: SiteSettings["visualPageOverrides"]) {
+function applyVisualOverrides(root: HTMLElement, page: string, overrides: SiteSettings["visualPageOverrides"], customFonts: SiteSettings["visualCustomFonts"] = []) {
   const pageData=overrides?.[page]; if(!pageData)return;
   const responsiveRules:string[]=[];
   for(const font of customFonts||[]){if(!font?.family||!font.dataUrl)continue;const family=font.family.replace(/["\\\\{};]/g,"").slice(0,48);if(!family)continue;const styleId="kojachee-custom-font-"+font.id.replace(/[^a-zA-Z0-9_-]/g,"");if(root.ownerDocument.getElementById(styleId))continue;const style=root.ownerDocument.createElement("style");style.id=styleId;style.textContent='@font-face{font-family:"'+family+'";src:url("'+font.dataUrl+'") format("'+(font.format==="woff2"?"woff2":font.format)+ '");font-display:swap;font-weight:100 900}';root.ownerDocument.head.appendChild(style);}
