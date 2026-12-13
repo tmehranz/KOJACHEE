@@ -45,4 +45,6 @@ test("admin bulk editor persists sort order and limits concurrent Supabase write
   assert.match(admin, /specs\.map\(spec => \(\{ product_id: item\.id, \.\.\.spec \}\)\)/);
   assert.match(admin, /settleInBatches\(selected,[\s\S]*?, 5\)/);
   assert.match(admin, /AbortSignal\.timeout\(15000\)/);
+  assert.match(admin, /maxLength=\{12000\}/);
+  assert.match(admin, /حداکثر ۳۰ مشخصه/);
 });

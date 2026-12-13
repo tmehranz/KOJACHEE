@@ -523,14 +523,14 @@ export default function AdminServerCatalog() {
         <div className="admin-bulk-media-actions"><span>{selectedProductIds.length.toLocaleString("fa-IR")} محصول انتخاب شده</span><button type="button" className="admin-secondary" onClick={selectVisibleProducts} disabled={!visibleProducts.length}>انتخاب نتایج قابل‌مشاهده</button><button type="button" className="admin-secondary" onClick={clearProductSelection} disabled={!selectedProductIds.length}>لغو انتخاب</button><button type="button" className="admin-action" onClick={()=>void attachMediaToSelectedProducts()} disabled={saving||!selectedProductIds.length||!bulkMediaUrl}>افزودن تصویر به محصولات منتخب</button></div>
       </section>
       <section className="admin-bulk-media-tools" aria-label="ویرایش گروهی مشخصات محصولات">
-        <div><b>ویرایش گروهی مشخصات و اطلاعات فنی</b><small>فقط فیلدهای پرشده تغییر می‌کنند. مشخصات فنی با قالب «عنوان: مقدار» در هر خط به محصولات منتخب اضافه می‌شوند.</small></div>
+        <div><b>ویرایش گروهی مشخصات و اطلاعات فنی</b><small>فقط فیلدهای پرشده تغییر می‌کنند. حداکثر ۳۰ مشخصه؛ هر خط با قالب «عنوان: مقدار» یا «عنوان： مقدار». مشخصات هم‌نام به‌روزرسانی و ترتیب ورودی حفظ می‌شود.</small></div>
         <div className="admin-product-form">
           <label className="admin-field"><span>برند (خالی = بدون تغییر)</span><input value={bulkBrand} onChange={event=>setBulkBrand(event.target.value)} maxLength={100} placeholder="مثلاً Naturehike"/></label>
           <label className="admin-field"><span>دسته‌بندی (خالی = بدون تغییر)</span><input value={bulkCategory} onChange={event=>setBulkCategory(event.target.value)} maxLength={100} placeholder="مثلاً چادر و سرپناه"/></label>
           <label className="admin-field"><span>واحد فروش (خالی = بدون تغییر)</span><input value={bulkUnit} onChange={event=>setBulkUnit(event.target.value)} maxLength={30} placeholder="عدد، بسته، متر…"/></label>
           <label className="admin-field"><span>آستانه هشدار موجودی (خالی = بدون تغییر)</span><input type="number" min="0" max="100000" step="1" value={bulkLowStock} onChange={event=>setBulkLowStock(event.target.value)} placeholder="مثلاً ۵"/></label>
           <label className="admin-field"><span>وضعیت محصول</span><select value={bulkStatus} onChange={event=>setBulkStatus(event.target.value)}><option value="">بدون تغییر</option><option value="draft">پیش‌نویس</option><option value="published">انتشار</option></select></label>
-          <label className="admin-field"><span>مشخصات فنی مشترک</span><textarea rows={3} value={bulkSpecifications} onChange={event=>setBulkSpecifications(event.target.value)} placeholder={"جنس بدنه: آلومینیوم\nظرفیت: ۴ نفر\nوزن: ۲.۵ کیلوگرم"}/></label>
+          <label className="admin-field"><span>مشخصات فنی مشترک</span><textarea rows={3} maxLength={12000} value={bulkSpecifications} onChange={event=>setBulkSpecifications(event.target.value)} placeholder={"جنس بدنه: آلومینیوم\nظرفیت: ۴ نفر\nوزن: ۲.۵ کیلوگرم"}/><small>{bulkSpecifications.length.toLocaleString("fa-IR")} از ۱۲٬۰۰۰ نویسه</small></label>
         </div>
         <div className="admin-bulk-media-actions"><span>اعمال روی {selectedProductIds.length.toLocaleString("fa-IR")} محصول منتخب</span><button type="button" className="admin-action" onClick={()=>void updateSelectedProductMetadata()} disabled={saving||!selectedProductIds.length}>ذخیره گروهی مشخصات</button></div>
       </section>
