@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { destinations, products } from "../data";
-import { getPublicSiteSettings, savePublicSiteSettings, type SiteSettings, type VisualElementOverride, type VisualContentBlock, type VisualBlockPreset, type VisualPageRevision, type VisualPageTemplate } from "../lib/adminData";
+import { getPublicSiteSettings, savePublicSiteSettings, type SiteSettings, type VisualElementOverride, type VisualContentBlock, type VisualBlockPreset, type VisualPageRevision, type VisualPageTemplate, type VisualDevice, type VisualBrandPalette, type VisualCustomFont } from "../lib/adminData";
 
 const AdminServerCatalog = lazy(() => import("./AdminServerCatalog"));
 const MapExplorer = lazy(() => import("./MapExplorer"));
@@ -12,7 +12,7 @@ const AdminResearchBank = lazy(() => import("./AdminResearchBank"));
 
 type AdminHistory = { past: Record<string, unknown>[]; future: Record<string, unknown>[] };
 const SETTINGS_GROUPS: Record<string, string[]> = {
-  visual: ["visualPageOverrides","visualBlockPresets","visualPagePublishedAt","visualPageRevisions","visualPageTemplates","visualPageSeo"],
+  visual: ["visualPageOverrides","visualBlockPresets","visualPagePublishedAt","visualPageRevisions","visualPageTemplates","visualPageSeo","visualBrandPalettes","visualCustomFonts"],
   brand: ["brandName","tagline","logoUrl"],
   appearance: ["primaryColor","accentColor","pageBackground","luxuryBackground","luxuryPanel","luxuryText","headerTone","heroTone","cardTone","searchSurface","buttonTone","goldTone","borderTone","radiusScale","glowIntensity","backgroundTexture"],
   design: ["luxuryBackground","luxuryPanel","luxuryText","headerTone","heroTone","cardTone","searchSurface","buttonTone","goldTone","borderTone","forestTabTone","turquoiseTabTone","cherryTabTone","carbonTabTone","jadeTabTone","roseTabTone","goldTabTone","radiusScale","glowIntensity","backgroundTexture"],
@@ -52,6 +52,10 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   const toggleVisualInteractionMode = () => { const next=!visualInteractionModeRef.current;visualInteractionModeRef.current=next;setVisualInteractionMode(next); };
   const [visualSelection, setVisualSelection] = useState<{selector:string;tag:string;text:string;textNodeIndex:number;color:string;backgroundColor:string;imageUrl:string;imagePosition:string;objectFit:string;fontFamily:string;fontSize:string;fontWeight:string;lineHeight:string;letterSpacing:string;textAlign:string;width:string;height:string;minWidth:string;maxWidth:string;minHeight:string;maxHeight:string;padding:string;margin:string;borderRadius:string;borderWidth:string;borderColor:string;opacity:string;boxShadow:string;textDecoration:string} | null>(null);
   const [visualFieldHistory,setVisualFieldHistory] = useState<Record<string,{past:string[];future:string[]}>>({});
+  const [paletteName,setPaletteName]=useState("");
+  const [fontFamilyName,setFontFamilyName]=useState("");
+  const [fontUploadBusy,setFontUploadBusy]=useState(false);
+  const suppressVisualHistory=useRef(false);
   const [newBlockText, setNewBlockText] = useState("");
   const [newBlockTitle, setNewBlockTitle] = useState("");
   const [newBlockImageUrl, setNewBlockImageUrl] = useState("");
@@ -287,6 +291,8 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   };
   const updateVisualElement = (patch: VisualElementOverride) => {
     if (!visualSelection) return;
+    const styleKeys=["color","backgroundColor","imagePosition","objectFit","fontFamily","fontSize","fontWeight","lineHeight","letterSpacing","textAlign","width","height","minWidth","maxWidth","minHeight","maxHeight","padding","margin","borderRadius","borderWidth","borderStyle","borderColor","opacity","boxShadow","textDecoration","hidden"] as const;
+    if(!suppressVisualHistory.current){for(const key of Object.keys(patch)){const previous=(visualSelection as unknown as Record<string,unknown>)[key];if(previous!==undefined&&key!=="responsive"){const value=String(previous);setVisualFieldHistory(state=>{const id=visualFieldKey(key);const item=state[id]||{past:[],future:[]};if(item.past[item.past.length-1]===value)return state;return {...state,[id]:{past:[...item.past,value].slice(-30),future:[]}};});}}}
     if(patch.imageUrl!==undefined&&patch.imageUrl.trim()&&!isSafeVisualImage(patch.imageUrl.trim())){setNotice("نشانی تصویر باید با http یا https شروع شود و به تصویر معتبر اشاره کند.");return;}
     const frameElement = visualFrame.current?.contentDocument?.querySelector(visualSelection.selector) as HTMLElement | null;
     if (frameElement) {
@@ -301,14 +307,16 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
       if (patch.hidden !== undefined) frameElement.style.display=patch.hidden?"none":"";
     }
     const current=getPageOverrides();
-    const savedPatch={...patch,...(patch.text!==undefined?{textNodeIndex:visualSelection.textNodeIndex}:{})};
-    const next={...current,elements:{...current.elements,[visualSelection.selector]:{...(current.elements[visualSelection.selector]||{}),...savedPatch}}};
+    const currentElement=current.elements[visualSelection.selector]||{};
+    const stylePatch=Object.fromEntries(Object.entries(patch).filter(([key])=>(styleKeys as readonly string[]).includes(key))) as VisualElementOverride;
+    const nonStylePatch=Object.fromEntries(Object.entries(patch).filter(([key])=>!(styleKeys as readonly string[]).includes(key))) as VisualElementOverride;
+    const savedPatch:VisualElementOverride={...nonStylePatch,...(Object.keys(stylePatch).length?{responsive:{...(currentElement.responsive||{}),[previewDevice]:{...(currentElement.responsive?.[previewDevice]||{}),...stylePatch}}}:{}) ,...(patch.text!==undefined?{textNodeIndex:visualSelection.textNodeIndex}:{})};
+    const next={...current,elements:{...current.elements,[visualSelection.selector]:{...currentElement,...savedPatch}}};
     onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:next}});
     setVisualSelection(value=>value?{...value,...patch}:value);
   };
   const visualFieldKey = (key:string) => (visualSelection?.selector || "none")+"::"+key;
-  const trackVisualFieldChange = (key:string,current:string) => setVisualFieldHistory(state=>{const id=visualFieldKey(key);const item=state[id]||{past:[],future:[]};if(item.past[item.past.length-1]===current)return state;return {...state,[id]:{past:[...item.past,current].slice(-30),future:[]}};});
-  const restoreVisualField = (key:string,direction:"undo"|"redo",apply:(value:string)=>void,current:string) => {const id=visualFieldKey(key);const item=visualFieldHistory[id]||{past:[],future:[]};const source=direction==="undo"?item.past:item.future;if(!source.length)return;const value=source[source.length-1];setVisualFieldHistory(state=>({...state,[id]:direction==="undo"?{past:source.slice(0,-1),future:[...item.future,current].slice(-30)}:{past:[...item.past,current].slice(-30),future:source.slice(0,-1)}}));apply(value);};
+  const restoreVisualField = (key:string,direction:"undo"|"redo",apply:(value:string)=>void,current:string) => {const id=visualFieldKey(key);const item=visualFieldHistory[id]||{past:[],future:[]};const source=direction==="undo"?item.past:item.future;if(!source.length)return;const value=source[source.length-1];setVisualFieldHistory(state=>({...state,[id]:direction==="undo"?{past:source.slice(0,-1),future:[...item.future,current].slice(-30)}:{past:[...item.past,current].slice(-30),future:source.slice(0,-1)}}));suppressVisualHistory.current=true;apply(value);queueMicrotask(()=>{suppressVisualHistory.current=false;});};
   const saveVisualField = async () => {if(savingSettings)return;setSavingSettings(true);setNotice("");try{const remote=await getPublicSiteSettings();const merged={...defaultSettings,...(remote||{}),...pickSettings(settings,["visualPageOverrides","visualPageSeo"]) } as SiteSettings;await savePublicSiteSettings(merged);setNotice("تنظیمات جزء انتخاب‌شده در پایگاه داده مرکزی ذخیره شد.");}catch(error){setNotice("ذخیره جزء انجام نشد: "+(error instanceof Error?error.message:"خطای نامشخص"));}finally{setSavingSettings(false);}};
   const visualFieldActions = (key:string,current:string,apply:(value:string)=>void) => {const item=visualFieldHistory[visualFieldKey(key)]||{past:[],future:[]};return <div className="admin-visual-field-actions" aria-label="بازگشت، انجام مجدد و ذخیره این تنظیم"><button type="button" className="admin-secondary" title="بازگشت تغییر این فیلد" disabled={!item.past.length} onClick={()=>restoreVisualField(key,"undo",apply,current)}>↶ قبل</button><button type="button" className="admin-secondary" title="انجام مجدد تغییر این فیلد" disabled={!item.future.length} onClick={()=>restoreVisualField(key,"redo",apply,current)}>بعد ↷</button><button type="button" className="admin-action" title="ذخیره همین فیلد" disabled={savingSettings} onClick={()=>void saveVisualField()}>ذخیره</button></div>;};
   const addVisualBlock = () => {
