@@ -15,6 +15,7 @@
     "validate:supabase": "node scripts/validate-supabase-migrations.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:motion": "node --test tests/global-motion-system.test.mjs",
+    "test:visual-qa": "node --test tests/global-motion-visual-qa.test.mjs",
     "test:diagnostic": "node --test --test-reporter=dot tests/*.test.mjs",
     "test:bulk": "node --experimental-strip-types --test tests/bulk-product-specifications.test.mjs"
   },
