@@ -248,7 +248,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     const frame = visualFrame.current; const doc = frame?.contentDocument; if (!doc) return;
     setVisualFrameReady(true);
     const style = doc.createElement("style"); style.dataset.kojacheeEditor = "true";
-    style.textContent = "body{cursor:crosshair!important}.page-stage *{cursor:crosshair!important}.page-stage *:hover,#root>header.top *:hover,#root>footer *:hover{outline:2px dashed #a9875a!important;outline-offset:2px}.page-stage [data-kojachee-custom-block]{outline:2px solid #285b43!important}[data-kojachee-selected]{outline:3px solid #d59b35!important;outline-offset:3px;position:relative;z-index:2}";
+    style.textContent = "body{cursor:crosshair!important}#root *{cursor:crosshair!important}#root *:hover{outline:2px dashed #a9875a!important;outline-offset:2px}#root [data-kojachee-custom-block]{outline:2px solid #285b43!important}[data-kojachee-selected]{outline:3px solid #d59b35!important;outline-offset:3px;position:relative;z-index:2}";
     doc.head.appendChild(style);
     doc.addEventListener("click", event => {
       if(visualInteractionModeRef.current)return;
