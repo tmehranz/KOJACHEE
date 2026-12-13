@@ -85,7 +85,7 @@ test("map route geometry is progressively revealed and safely cancelled", async 
   assert.match(map, /Reveal the calculated route progressively/);
   assert.match(map, /requestAnimationFrame\(draw\)/);
   assert.match(map, /cancelAnimationFrame\(frame\)/);
-  assert.match(map, /prefers-reduced-motion, reduce/);
+  assert.match(map, /prefers-reduced-motion:\\s*reduce/);
   assert.match(map, /documentElement\.dataset\.motion===\"off\"/);
   assert.match(map, /visible\.push\(\[/);
 });
