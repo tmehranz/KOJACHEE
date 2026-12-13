@@ -26,7 +26,7 @@ function persist(issue: RuntimeIssue) {
   } catch { /* Diagnostics must never interrupt the application. */ }
 }
 function clean(value: unknown): string {
-  return String(value ?? "خطای نامشخص").replace(/(?:Bearer\\s+)[^\\s]+/gi, "Bearer [redacted]").replace(/(access_token|refresh_token|apikey|password)=([^&\\s]+)/gi, "$1=[redacted]").slice(0, 1200);
+  return String(value ?? "خطای نامشخص").replace(/(?:Bearer\s+)[^\s]+/gi, "Bearer [redacted]").replace(/(access_token|refresh_token|apikey|password)=([^&\s]+)/gi, "$1=[redacted]").slice(0, 1200);
 }
 function record(kind: string, message: unknown, source = "", line = 0, column = 0) {
   const issue: RuntimeIssue = { id: (typeof crypto !== "undefined" && "randomUUID" in crypto) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2), kind, message: clean(message), source: clean(source).slice(0, 400), line, column, at: new Date().toISOString(), route: location.pathname, userAgent: navigator.userAgent.slice(0, 240) };

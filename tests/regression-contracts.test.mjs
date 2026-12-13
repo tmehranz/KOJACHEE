@@ -466,3 +466,20 @@ test("Tehran public transit uses attributed ODbL bus and metro networks with off
   assert.match(license, /ODC Open Database License/);
   assert.match(serviceWorker, /data\/transit/);
 });
+
+
+test("runtime diagnostics redact bearer tokens and credential query parameters", async () => {
+  const monitor = await read("../src/lib/runtime-monitor.ts");
+  assert.match(monitor, /Bearer\\s\+/);
+  assert.match(monitor, /\[\^\\s\]\+/);
+  assert.match(monitor, /access_token\|refresh_token\|apikey\|password/);
+});
+
+test("bulk catalog metadata supports category reassignment and preserves empty fields", async () => {
+  const catalog = await read("../src/components/AdminServerCatalog.tsx");
+  assert.match(catalog, /bulkCategory/);
+  assert.match(catalog, /patch\.category_id = category\.id/);
+  assert.match(catalog, /bulkSpecifications/);
+  assert.match(catalog, /patch\.published_at = bulkStatus === "published"/);
+  assert.match(catalog, /onConflict: "product_id,label"/);
+});
