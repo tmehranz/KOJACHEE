@@ -302,8 +302,8 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     if((newBlockType==="image"||newBlockType==="cover"||newBlockType==="card")&&newBlockImageUrl.trim()&&!isSafeVisualImage(newBlockImageUrl.trim())){setNotice("نشانی تصویر باید یک تصویر معتبر HTTP یا HTTPS باشد.");return;}
     if((newBlockType==="image"||newBlockType==="cover")&&!newBlockImageUrl.trim()){setNotice("برای جزء تصویری، نشانی تصویر لازم است.");return;}
     if(newBlockType==="button"&&!isSafeVisualLink(newBlockHref)){setNotice("پیوند دکمه معتبر نیست.");return;}
-    const title=newBlockTitle.trim()||newBlockText.trim();
-    const block: VisualContentBlock={id:"visual-"+Date.now(),after:visualSelection.selector,type:newBlockType,text:newBlockText.trim()||title,title,description:newBlockType==="card"?newBlockText.trim():"",buttonLabel:newBlockText.trim()||title||"بیشتر بدانید",href:newBlockHref.trim(),imageUrl:newBlockImageUrl.trim()||undefined,imageAlt:title,color:"#293b31",backgroundColor:"#fffaf1",padding:"18px",borderRadius:"16px"};
+    const title=newBlockTitle.trim();const body=newBlockText.trim();
+    const block: VisualContentBlock={id:"visual-"+Date.now(),after:visualSelection.selector,type:newBlockType,text:body||title,title,description:body,buttonLabel:body||title||"بیشتر بدانید",href:newBlockHref.trim(),imageUrl:newBlockImageUrl.trim()||undefined,imageAlt:title||body,color:"#293b31",backgroundColor:"#fffaf1",padding:"18px",borderRadius:"16px"};
     const current=getPageOverrides();const next={...current,blocks:[...current.blocks,block]};
     onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:next}});
     try{localStorage.setItem("kojachee:visual-draft:"+visualPage,JSON.stringify(next));}catch{/* Keep the in-memory draft if local storage is unavailable. */}
