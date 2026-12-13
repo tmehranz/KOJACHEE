@@ -27,6 +27,10 @@ test("demo products are fetched for display but remain non-purchasable", () => {
   assert.match(app, /stockQuantity: row\.is_demo \? 0/);
   assert.match(store, /آزمایشی · غیرقابل سفارش/);
   assert.match(store, /product\.isDemo\s*\?/);
+  assert.match(store, /product\.isDemo\s*\?\s*"قیمت آزمایشی"/);
+  assert.match(store, /product\.isDemo \? "آزمایشی" : toman\(product\.price\)/);
   assert.match(modal, /Boolean\(product\.isDemo\)/);
+  assert.match(modal, /live&&!product\.isDemo&&<div className="productmodal-meta">/);
+  assert.match(modal, /product\.isDemo\?<strong className="product-price">قیمت آزمایشی<\/strong>/);
   assert.match(modal, /!product\.isDemo/);
 });
