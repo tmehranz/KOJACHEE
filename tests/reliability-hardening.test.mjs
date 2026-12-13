@@ -485,6 +485,11 @@ test("visual editor exposes element-level typography, dimensions, spacing and in
   for (const label of ["فونت و تایپوگرافی", "اندازه، فاصله و کادر", "حالت تعامل با سایت", "پاک‌کردن فقط همین متن", "کاور تصویری", "برچسب / نشان", "طیف کامل پس‌زمینه و سطح"]) assert.ok(admin.includes(label), `missing visual editor control ${label}`);
   assert.match(admin, /caretRangeFromPoint/);
   assert.match(admin, /visualInteractionModeRef\.current/);
+  assert.match(admin, /eventNode\?\.nodeType===Node\.ELEMENT_NODE/);
+  assert.match(admin, /contentPages\.length/);
+  assert.match(admin, /src=\{visualPreviewUrl\}/);
+  assert.match(admin, /frameElement\.tagName\.toLowerCase\(\)===\"img\"/);
+  assert.match(admin, /frameElement\.removeAttribute\(\"src\"\)/);
   assert.match(app, /ensureVisualFont/);
   assert.match(app, /block\.type==="cover"/);
 });
