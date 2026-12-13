@@ -305,8 +305,15 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   };
   const recordSettlementPayment = (fromMemberId: string, toMemberId: string, amountToman: number) => {
     if (!fromMemberId || !toMemberId || fromMemberId === toMemberId || !Number.isSafeInteger(amountToman) || amountToman <= 0) return;
-    const now = new Date().toISOString();
-    const payment = { id: "settlement-" + Date.now() + "-" + Math.random().toString(36).slice(2,8), fromMemberId, toMemberId, amountToman, paidAt: now, notes: "", createdAt: now };
+    const currentSuggestion = calculateTripSettlements(members, expenses, trip.settlementPayments || [])
+      .find(item => item.fromMemberId === fromMemberId && item.toMemberId === toMemberId);
+    if (!currentSuggestion || currentSuggestion.amountToman !== amountToman) return;
+    const nowMs = Date.now();
+    const now = new Date(nowMs).toISOString();
+    const duplicateWindowKey = [fromMemberId, toMemberId, amountToman, Math.floor(nowMs / 2000)].join("|");
+    const paymentHash = Array.from(duplicateWindowKey).reduce((hash, character) => (Math.imul(hash, 31) + character.charCodeAt(0)) >>> 0, 2166136261).toString(36);
+    const payment = { id: "settlement-" + paymentHash, fromMemberId, toMemberId, amountToman, paidAt: now, notes: "", createdAt: now };
+    if ((trip.settlementPayments || []).some(item => item.id === payment.id)) return;
     updateTrip({ ...trip, settlementPayments: [...(trip.settlementPayments || []), payment] });
   };
   const removeExpense = (id: string) => updateTrip({ ...trip, expenses: expenses.filter(item => item.id !== id) });
