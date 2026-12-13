@@ -3,6 +3,7 @@ import { ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Downloa
 import { toman } from "../data";
 import { calculateTripMemberBalances, calculateTripSettlements, splitTripExpense } from "../lib/planner-sync";
 import type { PlannerTrip, PlannerPackingItem, TripActivity, TripExpense, TripChecklistItem, TripTask, TripStay } from "../lib/planner-sync";
+import { MotionFeedback } from "./motion/MotionFeedback";
 export type { TripActivity } from "../lib/planner-sync";
 export type TripPlan = PlannerTrip;
 export type PackingItem = PlannerPackingItem;
@@ -533,6 +534,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
       {activeWorkspaceTab === "checklist" && <section className="trip-checklist-panel">
             <div className="trip-budget-head"><div><span className="eyebrow">آماده‌سازی اختصاصی همین سفر</span><b>چک‌لیست وسایل و کارها</b></div><Backpack size={20}/></div>
             <div className="trip-checklist-progress"><span>{checklistDone} از {checklist.length} مورد آماده شده</span><div><i style={{width:(checklist.length ? checklistDone / checklist.length * 100 : 0) + "%"}}/></div></div>
+            {checklist.length > 0 && checklistDone === checklist.length && <MotionFeedback variant="success" label="همه وسایل آماده‌اند" detail="چک‌لیست این سفر کامل شده است."/>}
             <div className="planner-create-action"><button type="button" className="primary" onClick={()=>setShowChecklistAdd(v=>!v)}><Plus size={16}/>{showChecklistAdd?"بستن فرم افزودن":"افزودن وسیله یا محصول"}</button></div>
             {showChecklistAdd && <form className="trip-checklist-form" onSubmit={addChecklistItem}>
               <input aria-label="مورد جدید برای این سفر" value={checklistTitle} onChange={event => setChecklistTitle(event.target.value)} maxLength={120} placeholder="مثلاً کپسول گاز، نقشه آفلاین یا دارو..." required/>
@@ -569,7 +571,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
               <div><small>پیشرفت اجرا</small><strong>{activities.length ? Math.round(completed / activities.length * 100) + "٪" : "۰٪"}</strong></div>
             </div>
             {trip.budgetToman !== null && <div className="trip-budget-progress"><span className={budgetRatio >= 100 ? "over" : ""} style={{ width: budgetRatio + "%" }}/></div>}
-            {trip.budgetToman !== null && budgetLeft < 0 && <p className="trip-budget-warning">هزینه‌های برنامه‌ریزی‌شده از بودجه هدف بیشتر شده است؛ بودجه یا برنامه را بازبینی کن.</p>}
+            {trip.budgetToman !== null && budgetLeft < 0 && <MotionFeedback variant="attention" label="بودجه سفر رد شده است" detail="هزینه‌های برنامه‌ریزی‌شده از بودجه هدف بیشتر شده؛ بودجه یا برنامه را بازبینی کن."/>}
             {trip.budgetToman !== null && <small className="trip-budget-per-person">سهم بودجه هر نفر: {toman(Math.round(trip.budgetToman / Math.max(1, trip.travelersCount)))}</small>}
             <form className="trip-expense-form trip-expense-form-advanced" onSubmit={addExpense}>
               <label><span>نام هزینه *</span><input value={expenseTitle} onChange={event => setExpenseTitle(event.target.value)} maxLength={120} placeholder="مثلاً خرید مواد غذایی" required/></label>
@@ -594,7 +596,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
 
             <section className="trip-cost-chart">
               <div className="trip-budget-head"><div><span className="eyebrow">تحلیل مالی</span><b>ترکیب هزینه‌ها بر اساس دسته</b></div><PieChart size={20}/></div>
-              {chartEntries.length ? <div className="trip-cost-chart-body"><div className="trip-donut" style={{ background: `conic-gradient(${chartGradient})` }}><div><small>جمع کل</small><strong>{toman(chartTotal)}</strong></div></div><div className="trip-cost-legend">{chartEntries.map(([category, amount], index) => <div key={category}><i style={{ background: costPalette[index % costPalette.length] }}/><span>{category}</span><b>{Math.round(amount / chartTotal * 100)}٪</b><small>{toman(amount)}</small></div>)}</div></div> : <p className="trip-detail-empty">با ثبت هزینه یا برآورد فعالیت‌ها، نمودار تفکیکی هزینه‌ها ساخته می‌شود.</p>}
+              {chartEntries.length ? <div className="trip-cost-chart-body"><div className="trip-donut" style={{ background: `conic-gradient(${chartGradient})` }}><div><small>جمع کل</small><strong>{toman(chartTotal)}</strong></div></div><div className="trip-cost-legend">{chartEntries.map(([category, amount], index) => <div key={category}><i style={{ background: costPalette[index % costPalette.length] }}/><span>{category}</span><b>{Math.round(amount / chartTotal * 100)}٪</b><small>{toman(amount)}</small></div>)}</div></div> : <MotionFeedback variant="empty" label="نمودار هزینه هنوز آماده نیست" detail="با ثبت هزینه یا برآورد فعالیت‌ها، ترکیب هزینه‌ها به‌صورت زنده نمایش داده می‌شود."/>}
             </section>
             <small className="trip-budget-note">هزینه‌های ثبت‌شده و برآورد فعالیت‌ها در نمودار تفکیک می‌شوند. هزینه واقعی را برای جلوگیری از دوباره‌شماری فقط یک بار در دفتر هزینه ثبت کن.</small>
           </section>

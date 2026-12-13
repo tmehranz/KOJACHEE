@@ -1041,7 +1041,8 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches||document.documentElement.dataset.motion==="off";
       if(reduced){source.setData(full);return;}
       const started=performance.now();
-      const duration=Math.min(1450,Math.max(620,coordinates.length*12));
+      const speedValue=Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--kojachee-motion-speed"))||1;
+      const duration=Math.min(1450,Math.max(620,coordinates.length*12))/Math.min(1.6,Math.max(.5,speedValue));
       const draw=(now:number)=>{
         if(cancelled)return;
         const progress=Math.min(1,Math.max(0,(now-started)/duration));
