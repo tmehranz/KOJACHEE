@@ -7,9 +7,9 @@ const worker = await readFile(new URL("../public/sw.js", import.meta.url), "utf8
 test("offline cache is limited to anonymous published public catalog reads", () => {
   assert.match(worker, /function isPublicCatalogDataRequest/);
   assert.match(worker, /authorization !== "Bearer " \+ apiKey/);
-  assert.match(worker, /status\) !== "eq\.published"/);
-  assert.match(worker, /is_demo\) !== "eq\.false"/);
-  assert.match(worker, /verification_status\) !== "eq\.verified"/);
+  assert.match(worker, /searchParams\.get\("status"\) !== "eq\.published"/);
+  assert.match(worker, /searchParams\.get\("is_demo"\) !== "eq\.false"/);
+  assert.match(worker, /searchParams\.get\("verification_status"\) !== "eq\.verified"/);
   assert.match(worker, /\["products", "destinations", "content_pages"\]/);
   assert.match(worker, /user_id\|email\|phone\|token\|password/);
 });
