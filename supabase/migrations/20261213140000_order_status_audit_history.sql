@@ -35,7 +35,7 @@ security definer
 set search_path = ''
 as $history$
 begin
-  if auth.uid() is null then
+  if auth.uid() is null and coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
     raise exception 'Authenticated actor required for order status audit';
   end if;
   if tg_op = 'INSERT' then
