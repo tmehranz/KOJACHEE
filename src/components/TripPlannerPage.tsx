@@ -571,7 +571,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
               <div><small>پیشرفت اجرا</small><strong>{activities.length ? Math.round(completed / activities.length * 100) + "٪" : "۰٪"}</strong></div>
             </div>
             {trip.budgetToman !== null && <div className="trip-budget-progress"><span className={budgetRatio >= 100 ? "over" : ""} style={{ width: budgetRatio + "%" }}/></div>}
-            {trip.budgetToman !== null && budgetLeft < 0 && <p className="trip-budget-warning">هزینه‌های برنامه‌ریزی‌شده از بودجه هدف بیشتر شده است؛ بودجه یا برنامه را بازبینی کن.</p>}
+            {trip.budgetToman !== null && budgetLeft < 0 && <MotionFeedback variant="attention" label="بودجه سفر رد شده است" detail="هزینه‌های برنامه‌ریزی‌شده از بودجه هدف بیشتر شده؛ بودجه یا برنامه را بازبینی کن."/>}
             {trip.budgetToman !== null && <small className="trip-budget-per-person">سهم بودجه هر نفر: {toman(Math.round(trip.budgetToman / Math.max(1, trip.travelersCount)))}</small>}
             <form className="trip-expense-form trip-expense-form-advanced" onSubmit={addExpense}>
               <label><span>نام هزینه *</span><input value={expenseTitle} onChange={event => setExpenseTitle(event.target.value)} maxLength={120} placeholder="مثلاً خرید مواد غذایی" required/></label>
