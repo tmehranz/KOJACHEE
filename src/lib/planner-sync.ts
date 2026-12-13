@@ -191,13 +191,13 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
       const checklistItem = normalizeChecklistItem(entry, index);
       return checklistItem && !/^(nature|road|camping|cultural|urban)-starter-\\d+$/.test(checklistItem.id) ? [checklistItem] : [];
     }) : [];
-    const tasks = Array.isArray(item.tasks) ? item.tasks.slice(0,500).flatMap((entry,index) => { const task = normalizeTask(entry,index); return task ? [{ ...task, assignedMemberId: members.some(member => member.id === task.assignedMemberId) ? task.assignedMemberId : "" }] : []; }) : [];
+    const tasks = Array.isArray(item.tasks) ? item.tasks.slice(0,500).flatMap((entry,index) => { const task = normalizeTask(entry,index); return task ? [{ ...task, assignedMemberId: normalizedMembers.some(member => member.id === task.assignedMemberId) ? task.assignedMemberId : "" }] : []; }) : [];
     const stays = Array.isArray(item.stays) ? item.stays.slice(0,300).flatMap((entry,index) => { const stay = normalizeStay(entry,index); return stay ? [stay] : []; }) : [];
     const settlementPayments: TripSettlementPayment[] = Array.isArray(item.settlementPayments) ? item.settlementPayments.slice(0,1000).flatMap((entry,index) => {
       if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
       const payment = entry as Record<string, unknown>;
       const fromMemberId = safeText(payment.fromMemberId,120), toMemberId = safeText(payment.toMemberId,120), amountToman = safeMoney(payment.amountToman);
-      if (!fromMemberId || !toMemberId || fromMemberId === toMemberId || amountToman <= 0 || !members.some(member=>member.id===fromMemberId) || !members.some(member=>member.id===toMemberId)) return [];
+      if (!fromMemberId || !toMemberId || fromMemberId === toMemberId || amountToman <= 0 || !normalizedMembers.some(member=>member.id===fromMemberId) || !normalizedMembers.some(member=>member.id===toMemberId)) return [];
       return [{ id:safeText(payment.id,120)||"settlement-"+index, fromMemberId, toMemberId, amountToman, paidAt:safeTimestamp(payment.paidAt), notes:safeText(payment.notes,300), createdAt:safeTimestamp(payment.createdAt) }];
     }) : [];
     return [{
