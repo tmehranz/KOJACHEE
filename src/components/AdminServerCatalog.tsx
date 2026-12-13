@@ -196,7 +196,7 @@ export default function AdminServerCatalog() {
     }
     const results = await settleInBatches(selected, async item => {
       if (Object.keys(patch).length) {
-        const { data, error } = await db.from("products").update(patch).eq("id", item.id).select("id").single().abortSignal(AbortSignal.timeout(15000));
+        const { data, error } = await db.from("products").update(patch).eq("id", item.id).abortSignal(AbortSignal.timeout(15000)).select("id").single();
         if (error) throw error;
         if (!data?.id) throw new Error("به‌روزرسانی محصول مجاز نبود: " + item.name);
       }
