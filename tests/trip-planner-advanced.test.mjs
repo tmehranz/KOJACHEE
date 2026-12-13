@@ -235,3 +235,43 @@ test("group däng supports recording and reversing a settlement without deleting
   assert.ok(sync.includes("export function calculateTripSettlements"));
   assert.ok(sync.includes("settlementPayments: TripSettlementPayment[] = []"));
 });
+
+
+test("settlement recording revalidates the live suggestion and deduplicates rapid repeat clicks", () => {
+  const start = planner.indexOf("const recordSettlementPayment =");
+  const end = planner.indexOf("const removeExpense", start);
+  const handler = planner.slice(start, end);
+  assert.ok(handler.includes("calculateTripSettlements(members, expenses, trip.settlementPayments || [])"));
+  assert.ok(handler.includes("currentSuggestion.amountToman !== amountToman"));
+  assert.ok(handler.includes("Math.floor(nowMs / 2000)"));
+  assert.ok(handler.includes("item.id === payment.id"));
+});
+
+
+test("removing a traveler with financial or task references is blocked to preserve trip history", () => {
+  const start = planner.indexOf("const removeMember =");
+  const end = planner.indexOf("const recordSettlementPayment", start);
+  const handler = planner.slice(start, end);
+  assert.ok(handler.includes("hasFinancialHistory"));
+  assert.ok(handler.includes("hasAssignedTasks"));
+  assert.ok(handler.includes("window.alert"));
+  assert.ok(handler.includes("return;"));
+  assert.ok(handler.includes("members: nextMembers"));
+  assert.ok(!handler.includes("settlementPayments: (trip.settlementPayments || []).filter"));
+  assert.ok(!handler.includes("paidByMemberId: expense.paidByMemberId === id ?"));
+});
+
+
+test("expense edits and deletion are blocked while settlement history exists", () => {
+  const updateStart = planner.indexOf("const updateExpense =");
+  const updateEnd = planner.indexOf("const removeActivity", updateStart);
+  const expenseUpdate = planner.slice(updateStart, updateEnd);
+  assert.ok(expenseUpdate.includes("(trip.settlementPayments || []).length > 0"));
+  assert.ok(expenseUpdate.includes("برای حفظ صحت سوابق تسویه"));
+  const removeStart = planner.indexOf("const removeExpense =");
+  const removeEnd = planner.indexOf("const toggleActivity", removeStart);
+  const expenseRemove = planner.slice(removeStart, removeEnd);
+  assert.ok(expenseRemove.includes("(trip.settlementPayments || []).length > 0"));
+  assert.ok(expenseRemove.includes("ابتدا همه تسویه‌های ثبت‌شده"));
+  assert.ok(expenseRemove.includes("expenses.filter"));
+});

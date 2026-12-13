@@ -105,6 +105,20 @@ export function readOfflineTilePacks(storage: Pick<Storage, "getItem">): Offline
       && (item.tileUrls === undefined || (Array.isArray(item.tileUrls) && item.tileUrls.every((url: unknown) => typeof url === "string")))).slice(0, 20);
   } catch { return []; }
 }
+async function rollbackNewlyCachedTiles(
+  cache: Cache,
+  urls: string[],
+  storage: Pick<Storage, "getItem">
+): Promise<void> {
+  const existingPacks = readOfflineTilePacks(storage);
+  // A legacy pack has no URL index, so its dependencies are unknown. Preserve
+  // the cache rather than risk deleting tiles that an older pack still needs.
+  if (existingPacks.some(pack => !Array.isArray(pack.tileUrls))) return;
+  const retainedUrls = new Set(existingPacks.flatMap(pack => pack.tileUrls || []));
+  const removableUrls = [...new Set(urls)].filter(url => !retainedUrls.has(url));
+  await Promise.all(removableUrls.map(url => cache.delete(url)));
+}
+
 function writeOfflineTilePack(storage: Pick<Storage, "getItem" | "setItem">, pack: OfflineTilePack): void {
   const next = [pack, ...readOfflineTilePacks(storage).filter(item => item.id !== pack.id)].slice(0, 20);
   storage.setItem(OFFLINE_TILE_PACKS_KEY, JSON.stringify(next));
@@ -175,11 +189,11 @@ export async function downloadOfflineTilePack(options: {
   );
   const fatalWorker = workerResults.find(result => result.status === "rejected");
   if (fatalWorker?.status === "rejected") {
-    await Promise.all(newlyCachedUrls.map(url => cache.delete(url)));
+    await rollbackNewlyCachedTiles(cache, newlyCachedUrls, storage);
     throw fatalWorker.reason;
   }
   if (progress.failed > 0) {
-    await Promise.all(newlyCachedUrls.map(url => cache.delete(url)));
+    await rollbackNewlyCachedTiles(cache, newlyCachedUrls, storage);
     throw new Error(`دانلود بسته کامل نشد؛ ${progress.failed} کاشی ناموفق بود. بسته ناقص ذخیره نشد؛ دوباره تلاش کن.`);
   }
   if (progress.bytes === 0 && progress.cached === 0) throw new Error("دانلود کاشی‌های نقشه انجام نشد؛ اتصال اینترنت یا دسترسی سرویس نقشه را بررسی کن.");

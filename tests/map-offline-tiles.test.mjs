@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  buildOfflineTilePlan, IRAN_OFFLINE_BOUNDS, OFFLINE_TILE_MAX_PER_PACK,
-  OFFLINE_TILE_URL, readOfflineTilePacks, OFFLINE_TILE_PACKS_KEY
+  buildOfflineTilePlan, downloadOfflineTilePack, IRAN_OFFLINE_BOUNDS, OFFLINE_TILE_MAX_PER_PACK,
+  OFFLINE_TILE_URL, readOfflineTilePacks, OFFLINE_TILE_PACKS_KEY, OFFLINE_TILE_CACHE
 } from "../src/lib/map-offline-tiles.ts";
 
 function memoryStorage() {
@@ -36,4 +36,33 @@ test("reads only valid offline tile pack metadata", () => {
     { id: 2, title: "خراب" }
   ]));
   assert.equal(readOfflineTilePacks(storage).length, 1);
+});
+
+
+test("failed download rollback preserves tiles referenced by an existing pack", async () => {
+  const storage = memoryStorage();
+  const sharedUrl = "https://tiles.example.test/1/1/1.pbf";
+  const failedUrl = "https://tiles.example.test/1/1/2.pbf";
+  storage.setItem(OFFLINE_TILE_PACKS_KEY, JSON.stringify([{
+    id: "existing-pack", title: "بسته قبلی", minZoom: 1, maxZoom: 1,
+    tileCount: 1, downloadedAt: "2026-12-13T00:00:00.000Z", bytes: 10,
+    tileUrls: [sharedUrl]
+  }]));
+  const entries = new Map();
+  const cache = {
+    match: async request => entries.get(request.url),
+    put: async (request, response) => entries.set(request.url, response),
+    delete: async request => entries.delete(typeof request === "string" ? request : request.url)
+  };
+  const cacheStorage = { open: async name => { assert.equal(name, OFFLINE_TILE_CACHE); return cache; } };
+  await assert.rejects(downloadOfflineTilePack({
+    id: "new-pack", title: "بسته جدید", urls: [sharedUrl, failedUrl],
+    minZoom: 1, maxZoom: 1, storage, cacheStorage,
+    fetcher: async request => request.url === sharedUrl
+      ? new Response("tile-data", { status: 200 })
+      : new Response("unavailable", { status: 503 })
+  }), /دانلود بسته کامل نشد/);
+  assert.equal(entries.has(sharedUrl), true, "shared tile must remain available to the existing pack");
+  assert.equal(entries.has(failedUrl), false, "failed tile must not be cached");
+  assert.deepEqual(readOfflineTilePacks(storage).map(pack => pack.id), ["existing-pack"]);
 });

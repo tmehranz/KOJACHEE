@@ -24,7 +24,8 @@ test("planner cloud snapshot validates and bounds trip, activity, packing and sa
   assert.equal(state.trips[0].checklist.length,1);
   assert.equal(state.trips[0].checklist[0].checked,true);
   assert.equal(state.trips[0].expenses.length,1);
-  assert.equal(state.trips[0].expenses[0].paid,true);
+  assert.equal(state.trips[0].expenses[0].paid,false);
+  assert.equal(state.trips[0].expenses[0].paidByMemberId,"");
   assert.equal(state.trips[0].checklist.length,1);
   assert.equal(state.trips[0].checklist[0].checked,true);
   assert.equal(state.trips[0].checklist.length,1);
@@ -247,4 +248,73 @@ test("settlement payment records normalize only valid members and preserve old t
   }]});
   assert.equal(state.trips[0].settlementPayments.length,1);
   assert.equal(state.trips[0].settlementPayments[0].id,"valid");
+});
+
+
+test("legacy generated trip members remain valid task assignees and settlement participants", () => {
+  const state = normalizeUserTripPlannerState({ trips: [{
+    id: "legacy-generated-members", title: "سفر قدیمی", travelersCount: 2,
+    createdAt: "2026-12-10T08:00:00Z",
+    tasks: [{
+      id: "legacy-task", title: "رزرو اقامت", assignedMemberId: "legacy-generated-members-member-1",
+      createdAt: "2026-12-10T08:10:00Z"
+    }],
+    settlementPayments: [{
+      id: "legacy-settlement", fromMemberId: "legacy-generated-members-member-1",
+      toMemberId: "legacy-generated-members-member-2", amountToman: 500,
+      paidAt: "2026-12-10T12:00:00Z", createdAt: "2026-12-10T12:00:00Z"
+    }]
+  }]});
+  const trip = state.trips[0];
+  assert.equal(trip.members.length, 2);
+  assert.equal(trip.tasks[0].assignedMemberId, trip.members[0].id);
+  assert.equal(trip.settlementPayments.length, 1);
+  assert.equal(trip.settlementPayments[0].fromMemberId, trip.members[0].id);
+  assert.equal(trip.settlementPayments[0].toMemberId, trip.members[1].id);
+});
+
+
+test("planner normalization removes duplicate participant IDs and sanitizes expense references", () => {
+  const state = normalizeUserTripPlannerState({ trips: [{
+    id: "finance-refs", title: "سفر", travelersCount: 2, createdAt: "2026-12-10T08:00:00Z",
+    members: [
+      { id: "member-a", name: "عضو اول", createdAt: "2026-12-10T08:00:00Z" },
+      { id: "member-a", name: "عضو تکراری", createdAt: "2026-12-10T08:01:00Z" },
+      { id: "member-b", name: "عضو دوم", createdAt: "2026-12-10T08:02:00Z" }
+    ],
+    expenses: [
+      { id: "valid", category: "خوراک", amountToman: 900, paid: true, paidByMemberId: "member-a", excludedMemberIds: ["member-b", "missing", "member-b"], createdAt: "2026-12-10T09:00:00Z" },
+      { id: "valid", category: "خوراک تکراری", amountToman: 5000, paid: true, paidByMemberId: "member-b", excludedMemberIds: [], createdAt: "2026-12-10T09:05:00Z" },
+      { id: "orphan-payer", category: "سوخت", amountToman: 600, paid: true, paidByMemberId: "missing", excludedMemberIds: ["member-a"], createdAt: "2026-12-10T09:10:00Z" }
+    ]
+  }]});
+  const trip = state.trips[0];
+  assert.deepEqual(trip.members.map(member => member.id), ["member-a", "member-b"]);
+  assert.equal(trip.travelersCount, 2);
+  assert.equal(trip.expenses.length, 2);
+  assert.equal(trip.expenses[0].amountToman, 900);
+  assert.equal(trip.expenses[0].paidByMemberId, "member-a");
+  assert.deepEqual(trip.expenses[0].excludedMemberIds, ["member-b"]);
+  assert.equal(trip.expenses[1].paidByMemberId, "");
+  assert.equal(trip.expenses[1].paid, false);
+  assert.deepEqual(trip.expenses[1].excludedMemberIds, ["member-a"]);
+  const balances = calculateTripMemberBalances(trip.members, trip.expenses);
+  assert.equal(balances.find(member => member.id === "member-a")?.paid, 900);
+});
+
+
+test("duplicate settlement payment IDs are applied only once to member balances", () => {
+  const state = normalizeUserTripPlannerState({ trips: [{
+    id: "duplicate-settlements", title: "سفر", createdAt: "2026-12-10T08:00:00Z",
+    members: [
+      { id: "a", name: "عضو الف", createdAt: "2026-12-10T08:00:00Z" },
+      { id: "b", name: "عضو ب", createdAt: "2026-12-10T08:00:00Z" }
+    ],
+    settlementPayments: [
+      { id: "same-payment", fromMemberId: "a", toMemberId: "b", amountToman: 700, paidAt: "2026-12-10T12:00:00Z" },
+      { id: "same-payment", fromMemberId: "a", toMemberId: "b", amountToman: 700, paidAt: "2026-12-10T12:00:00Z" }
+    ]
+  }]});
+  assert.equal(state.trips[0].settlementPayments.length, 1);
+  assert.equal(state.trips[0].settlementPayments[0].amountToman, 700);
 });

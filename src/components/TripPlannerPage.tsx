@@ -286,7 +286,13 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
     updateTrip({ ...trip, expenses: [...expenses, expense] });
     setExpenseTitle(""); setExpenseAmount(""); setExpenseNote(""); setExpenseVendor(""); setExpenseReference(""); setExpenseDate(localDate()); setExpensePaymentMethod("cash"); setExpensePayer(""); setExcludedMemberIds([]); setExpenseDescription("shared"); setExpenseSplitMode("equal");
   };
-  const updateExpense = (id: string, patch: Partial<TripExpense>) => updateTrip({ ...trip, expenses: expenses.map(item => item.id === id ? { ...item, ...patch, updatedAt: new Date().toISOString() } : item) });
+  const updateExpense = (id: string, patch: Partial<TripExpense>) => {
+    if ((trip.settlementPayments || []).length > 0) {
+      window.alert("برای حفظ صحت سوابق تسویه، تا زمانی که همه تسویه‌های ثبت‌شده لغو نشده‌اند، ویرایش هزینه‌ها مجاز نیست.");
+      return;
+    }
+    updateTrip({ ...trip, expenses: expenses.map(item => item.id === id ? { ...item, ...patch, updatedAt: new Date().toISOString() } : item) });
+  };
   const addMember = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const name = memberName.trim();
@@ -297,19 +303,36 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
   };
   const updateMember = (id: string, patch: Partial<TripPlan["members"][number]>) => updateTrip({ ...trip, members: members.map(member => member.id === id ? { ...member, ...patch, updatedAt: new Date().toISOString() } : member) });
   const removeMember = (id: string) => {
+    const hasFinancialHistory = expenses.some(expense => expense.paidByMemberId === id || expense.excludedMemberIds.includes(id))
+      || (trip.settlementPayments || []).some(payment => payment.fromMemberId === id || payment.toMemberId === id);
+    const hasAssignedTasks = (trip.tasks || []).some(task => task.assignedMemberId === id);
+    if (hasFinancialHistory || hasAssignedTasks) {
+      window.alert("این هم‌سفر در سوابق هزینه، تسویه یا وظایف سفر استفاده شده است. برای جلوگیری از حذف تاریخچه و به‌هم‌ریختن محاسبات، ابتدا ارجاعات او را از بخش مربوط اصلاح کنید؛ سپس حذف امکان‌پذیر است.");
+      return;
+    }
     const nextMembers = members.filter(member => member.id !== id);
-    updateTrip({ ...trip, members: nextMembers, travelersCount: nextMembers.length,
-      expenses: expenses.map(expense => ({ ...expense, excludedMemberIds: expense.excludedMemberIds.filter(memberId => memberId !== id), paidByMemberId: expense.paidByMemberId === id ? "" : expense.paidByMemberId })),
-      settlementPayments: (trip.settlementPayments || []).filter(payment => payment.fromMemberId !== id && payment.toMemberId !== id)
-    });
+    updateTrip({ ...trip, members: nextMembers, travelersCount: nextMembers.length });
   };
   const recordSettlementPayment = (fromMemberId: string, toMemberId: string, amountToman: number) => {
     if (!fromMemberId || !toMemberId || fromMemberId === toMemberId || !Number.isSafeInteger(amountToman) || amountToman <= 0) return;
-    const now = new Date().toISOString();
-    const payment = { id: "settlement-" + Date.now() + "-" + Math.random().toString(36).slice(2,8), fromMemberId, toMemberId, amountToman, paidAt: now, notes: "", createdAt: now };
+    const currentSuggestion = calculateTripSettlements(members, expenses, trip.settlementPayments || [])
+      .find(item => item.fromMemberId === fromMemberId && item.toMemberId === toMemberId);
+    if (!currentSuggestion || currentSuggestion.amountToman !== amountToman) return;
+    const nowMs = Date.now();
+    const now = new Date(nowMs).toISOString();
+    const duplicateWindowKey = [fromMemberId, toMemberId, amountToman, Math.floor(nowMs / 2000)].join("|");
+    const paymentHash = Array.from(duplicateWindowKey).reduce((hash, character) => (Math.imul(hash, 31) + character.charCodeAt(0)) >>> 0, 2166136261).toString(36);
+    const payment = { id: "settlement-" + paymentHash, fromMemberId, toMemberId, amountToman, paidAt: now, notes: "", createdAt: now };
+    if ((trip.settlementPayments || []).some(item => item.id === payment.id)) return;
     updateTrip({ ...trip, settlementPayments: [...(trip.settlementPayments || []), payment] });
   };
-  const removeExpense = (id: string) => updateTrip({ ...trip, expenses: expenses.filter(item => item.id !== id) });
+  const removeExpense = (id: string) => {
+    if ((trip.settlementPayments || []).length > 0) {
+      window.alert("برای جلوگیری از تغییر مانده‌های مالی پس از تسویه، ابتدا همه تسویه‌های ثبت‌شده را از بخش سوابق پرداخت لغو کنید.");
+      return;
+    }
+    updateTrip({ ...trip, expenses: expenses.filter(item => item.id !== id) });
+  };
   const toggleActivity = (id: string) => updateTrip({ ...trip, activities: activities.map(item => item.id === id ? { ...item, done: !item.done, updatedAt: new Date().toISOString() } : item) });
   const updateActivity = (id: string, patch: Partial<TripActivity>) => updateTrip({ ...trip, activities: activities.map(item => item.id === id ? { ...item, ...patch, updatedAt: new Date().toISOString() } : item) });
   const removeActivity = (id: string) => updateTrip({ ...trip, activities: activities.filter(item => item.id !== id) });
