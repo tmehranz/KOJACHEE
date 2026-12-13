@@ -1,8 +1,8 @@
 /* KOJACHEE motion layer — progressive enhancement, GPU-friendly and accessible. */
 :root {
   --kojachee-motion-ease: cubic-bezier(.22,.72,.24,1);
-  --kojachee-motion-fast: 180ms;
-  --kojachee-motion-medium: 320ms;
+  --kojachee-motion-fast: calc(180ms / var(--kojachee-motion-speed, 1));
+  --kojachee-motion-medium: calc(320ms / var(--kojachee-motion-speed, 1));
 }
 html[data-motion="off"] *,
 html[data-motion="off"] *::before,
