@@ -50,7 +50,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   const [visualInteractionMode,setVisualInteractionMode] = useState(false);
   const visualInteractionModeRef = useRef(false);
   const toggleVisualInteractionMode = () => { const next=!visualInteractionModeRef.current;visualInteractionModeRef.current=next;setVisualInteractionMode(next); };
-  const [visualSelection, setVisualSelection] = useState<{selector:string;tag:string;text:string;textNodeIndex:number;color:string;backgroundColor:string;imageUrl:string;imagePosition:string;objectFit:string;fontFamily:string;fontSize:string;fontWeight:string;lineHeight:string;letterSpacing:string;textAlign:string;width:string;height:string;minWidth:string;maxWidth:string;minHeight:string;maxHeight:string;padding:string;margin:string;borderRadius:string;borderWidth:string;borderColor:string;opacity:string;boxShadow:string;textDecoration:string} | null>(null);
+  const [visualSelection, setVisualSelection] = useState<{selector:string;tag:string;text:string;textNodeIndex:number;linkUrl:string;color:string;backgroundColor:string;imageUrl:string;imagePosition:string;objectFit:string;fontFamily:string;fontSize:string;fontWeight:string;lineHeight:string;letterSpacing:string;textAlign:string;width:string;height:string;minWidth:string;maxWidth:string;minHeight:string;maxHeight:string;padding:string;margin:string;borderRadius:string;borderWidth:string;borderColor:string;opacity:string;boxShadow:string;textDecoration:string} | null>(null);
   const [visualFieldHistory,setVisualFieldHistory] = useState<Record<string,{past:string[];future:string[]}>>({});
   const [paletteName,setPaletteName]=useState("");
   const [fontFamilyName,setFontFamilyName]=useState("");
