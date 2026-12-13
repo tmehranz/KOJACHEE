@@ -38,3 +38,12 @@ test("product detail view shows identifiers and per-product shipping costs", () 
 test("database enforces compare-at price to be at least the sale price", () => {
   assert.match(migration, /compare_at_price_toman is null[\s\S]*compare_at_price_toman >= price_toman/);
 });
+
+test("admin supports safe bulk editing of product metadata and technical specifications", () => {
+  for (const token of ["bulkBrand", "bulkUnit", "bulkLowStock", "bulkStatus", "bulkSpecifications", "updateSelectedProductMetadata", "product_specifications", "onConflict: \"product_id,label\""]) {
+    assert.ok(admin.includes(token), "missing bulk metadata capability: " + token);
+  }
+  assert.match(admin, /selected\.length > 50/);
+  assert.match(admin, /Number\.isSafeInteger\(threshold\)/);
+  assert.match(admin, /مشخصات فنی/);
+});
