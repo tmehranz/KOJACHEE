@@ -1,0 +1,125 @@
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Archive, Building2, Check, CirclePlus, Database, Lightbulb, MapPin, Pencil, Phone, Search, ShieldCheck, Store, X } from "lucide-react";
+import { supabase } from "../lib/supabase";
+
+type Supplier = {
+  id:string; name:string; phone:string|null; email:string|null; website:string|null; address:string|null;
+  verification_status:string; notes:string|null; city:string|null; supplier_type:string; priority_rank:number|null;
+  source_url:string|null; instagram_url:string|null; telegram_url:string|null; whatsapp:string|null;
+  products_summary:string|null; contact_verification_status:string;
+};
+type Idea = {
+  id:string; title:string; slug:string; summary:string; problem:string; operation:string; differentiation:string;
+  materials:unknown; manufacturing_process:string; equipment:string; skills:string; outsourcing:string;
+  complexity:string; prototype_time_days:number|null; prototype_cost_min_toman:number|null; prototype_cost_max_toman:number|null;
+  pilot_plan:string; qc_tests:unknown; target_customers:string; use_cases:string; competitive_advantage:string;
+  risks:unknown; mitigations:string; scores:Record<string,number>; next_step:string; required_workshop:string;
+  status:string; report_date:string|null; record_origin:string;
+};
+const supplierTypeLabels:Record<string,string>={manufacturer:"تولیدکننده مستقیم",importer:"واردکننده اصلی",distributor:"پخش‌کننده",wholesaler:"عمده‌فروش",retailer:"خرده‌فروش",unknown:"نوع تأمین‌کننده نامشخص"};
+const verifyLabels:Record<string,string>={verified:"تأییدشده",unverified:"تأییدنشده",needs_review:"نیازمند بررسی"};
+const rankLabels:Record<number,string>={1:"قم",2:"تهران",3:"اصفهان",4:"اراک",5:"ساوه",6:"سلفچگان و اطراف قم",7:"سایر شهرها"};
+const initialSupplier={name:"",phone:"",email:"",website:"",address:"",city:"",supplier_type:"unknown",priority_rank:"",source_url:"",instagram_url:"",telegram_url:"",whatsapp:"",products_summary:"",contact_verification_status:"unverified",notes:""};
+const initialIdea={title:"",summary:"",problem:"",operation:"",differentiation:"",materials:"",manufacturing_process:"",equipment:"",skills:"",outsourcing:"",complexity:"medium",prototype_time_days:"",prototype_cost_min_toman:"",prototype_cost_max_toman:"",pilot_plan:"",qc_tests:"",target_customers:"",use_cases:"",competitive_advantage:"",risks:"",mitigations:"",scores:"",next_step:"",required_workshop:""};
+const slugify=(s:string)=>s.toLowerCase().trim().replace(/[^a-z0-9\u0600-\u06ff]+/g,"-").replace(/^-|-$/g,"").slice(0,70)+"-"+Date.now().toString(36);
+const listText=(value:unknown)=>Array.isArray(value)?value.map(x=>typeof x==="string"?x:JSON.stringify(x)).join("، "):typeof value==="string"?value:"";
+const money=(value:number|null)=>value==null?"نامشخص":new Intl.NumberFormat("fa-IR").format(value)+" تومان";
+
+export default function AdminResearchBank(){
+ const [tab,setTab]=useState<"suppliers"|"ideas">("suppliers");
+ const [suppliers,setSuppliers]=useState<Supplier[]>([]);
+ const [ideas,setIdeas]=useState<Idea[]>([]);
+ const [loading,setLoading]=useState(true);
+ const [saving,setSaving]=useState(false);
+ const [error,setError]=useState("");
+ const [notice,setNotice]=useState("");
+ const [search,setSearch]=useState("");
+ const [showSupplierForm,setShowSupplierForm]=useState(false);
+ const [editingSupplier,setEditingSupplier]=useState<string|null>(null);
+ const [supplierDraft,setSupplierDraft]=useState(initialSupplier);
+ const [showIdeaForm,setShowIdeaForm]=useState(false);
+ const [ideaDraft,setIdeaDraft]=useState(initialIdea);
+
+ const load=async()=>{
+  if(!supabase){setError("اتصال پایگاه داده تنظیم نشده است.");setLoading(false);return;}
+  setLoading(true);setError("");
+  try{
+   const [s,i]=await Promise.all([
+    supabase.from("suppliers").select("id,name,phone,email,website,address,verification_status,notes,city,supplier_type,priority_rank,source_url,instagram_url,telegram_url,whatsapp,products_summary,contact_verification_status").order("priority_rank",{ascending:true,nullsFirst:false}).order("name").limit(500),
+    supabase.from("product_ideas").select("*").order("created_at",{ascending:false}).limit(300)
+   ]);
+   if(s.error)throw s.error;if(i.error)throw i.error;
+   setSuppliers((s.data||[]) as Supplier[]);setIdeas((i.data||[]) as Idea[]);
+  }catch(e){setError(e instanceof Error?e.message:"دریافت بانک تحقیقاتی ناموفق بود.");}
+  finally{setLoading(false);}
+ };
+ useEffect(()=>{void load();},[]);
+ const filteredSuppliers=useMemo(()=>suppliers.filter(x=>[x.name,x.city,x.phone,x.products_summary,x.notes,x.address].join(" ").toLowerCase().includes(search.toLowerCase())),[suppliers,search]);
+ const filteredIdeas=useMemo(()=>ideas.filter(x=>[x.title,x.summary,x.problem,x.target_customers,x.use_cases].join(" ").toLowerCase().includes(search.toLowerCase())),[ideas,search]);
+ const resetSupplier=()=>{setSupplierDraft(initialSupplier);setEditingSupplier(null);setShowSupplierForm(false);};
+ const editSupplier=(s:Supplier)=>{setSupplierDraft({name:s.name,phone:s.phone||"",email:s.email||"",website:s.website||"",address:s.address||"",city:s.city||"",supplier_type:s.supplier_type||"unknown",priority_rank:s.priority_rank?String(s.priority_rank):"",source_url:s.source_url||"",instagram_url:s.instagram_url||"",telegram_url:s.telegram_url||"",whatsapp:s.whatsapp||"",products_summary:s.products_summary||"",contact_verification_status:s.contact_verification_status||"unverified",notes:s.notes||""});setEditingSupplier(s.id);setShowSupplierForm(true);};
+ const saveSupplier=async(e:FormEvent)=>{
+  e.preventDefault();if(!supabase||saving)return;
+  if(supplierDraft.name.trim().length<2){setNotice("نام تأمین‌کننده معتبر نیست.");return;}
+  setSaving(true);setNotice("");
+  try{
+   const rank=supplierDraft.priority_rank?Number(supplierDraft.priority_rank):null;
+   const payload={name:supplierDraft.name.trim(),phone:supplierDraft.phone.trim()||null,email:supplierDraft.email.trim()||null,website:supplierDraft.website.trim()||null,address:supplierDraft.address.trim()||null,city:supplierDraft.city.trim()||null,supplier_type:supplierDraft.supplier_type,priority_rank:rank,source_url:supplierDraft.source_url.trim()||null,instagram_url:supplierDraft.instagram_url.trim()||null,telegram_url:supplierDraft.telegram_url.trim()||null,whatsapp:supplierDraft.whatsapp.trim()||null,products_summary:supplierDraft.products_summary.trim()||null,contact_verification_status:supplierDraft.contact_verification_status,verification_status:supplierDraft.contact_verification_status==="verified"?"verified":"unverified",notes:supplierDraft.notes.trim()||null};
+   const q=editingSupplier?supabase.from("suppliers").update(payload).eq("id",editingSupplier):supabase.from("suppliers").insert(payload);
+   const {error}=await q;if(error)throw error;
+   resetSupplier();await load();setNotice("اطلاعات تأمین‌کننده در بانک مرکزی ذخیره شد.");
+  }catch(err){setNotice("ذخیره فروشنده انجام نشد: "+(err instanceof Error?err.message:"خطای نامشخص"));}
+  finally{setSaving(false);}
+ };
+ const saveIdea=async(e:FormEvent)=>{
+  e.preventDefault();if(!supabase||saving)return;
+  if(ideaDraft.title.trim().length<3){setNotice("عنوان ایده باید حداقل سه نویسه باشد.");return;}
+  setSaving(true);setNotice("");
+  try{
+   const parseJsonList=(v:string)=>v.split(/\n|،|,/).map(x=>x.trim()).filter(Boolean);
+   const parseScores=()=>{try{return JSON.parse(ideaDraft.scores||"{}");}catch{throw new Error("امتیازها باید JSON معتبر باشند؛ نمونه: {\"innovation\":7}");}};
+   const payload={title:ideaDraft.title.trim(),slug:slugify(ideaDraft.title),summary:ideaDraft.summary.trim(),problem:ideaDraft.problem.trim(),operation:ideaDraft.operation.trim(),differentiation:ideaDraft.differentiation.trim(),materials:parseJsonList(ideaDraft.materials),manufacturing_process:ideaDraft.manufacturing_process.trim(),equipment:ideaDraft.equipment.trim(),skills:ideaDraft.skills.trim(),outsourcing:ideaDraft.outsourcing.trim(),complexity:ideaDraft.complexity,prototype_time_days:ideaDraft.prototype_time_days?Number(ideaDraft.prototype_time_days):null,prototype_cost_min_toman:ideaDraft.prototype_cost_min_toman?Number(ideaDraft.prototype_cost_min_toman):null,prototype_cost_max_toman:ideaDraft.prototype_cost_max_toman?Number(ideaDraft.prototype_cost_max_toman):null,pilot_plan:ideaDraft.pilot_plan.trim(),qc_tests:parseJsonList(ideaDraft.qc_tests),target_customers:ideaDraft.target_customers.trim(),use_cases:ideaDraft.use_cases.trim(),competitive_advantage:ideaDraft.competitive_advantage.trim(),risks:parseJsonList(ideaDraft.risks),mitigations:ideaDraft.mitigations.trim(),scores:parseScores(),next_step:ideaDraft.next_step.trim(),required_workshop:ideaDraft.required_workshop.trim(),record_origin:"new_concept",status:"draft",is_demo:true};
+   const {error}=await supabase.from("product_ideas").insert(payload);if(error)throw error;
+   setIdeaDraft(initialIdea);setShowIdeaForm(false);await load();setNotice("ایده جدید به‌صورت پیش‌نویس در بانک اطلاعات ثبت شد.");
+  }catch(err){setNotice("ثبت ایده انجام نشد: "+(err instanceof Error?err.message:"خطای نامشخص"));}
+  finally{setSaving(false);}
+ };
+ return <section className="admin-data-bank admin-research-bank">
+  <header className="admin-data-bank-hero"><div className="admin-data-bank-icon"><Database size={22}/></div><div><span className="eyebrow">بانک عملیاتی تحقیقات بازار</span><h3>بانک تأمین‌کنندگان و ایده‌های تولید</h3><p>رکوردهای تحقیقاتی کجاچی شاپ؛ اطلاعات تماس با وضعیت اعتبارسنجی و ایده‌ها با جزئیات امکان‌سنجی.</p></div><button type="button" className="admin-secondary" onClick={()=>void load()}>به‌روزرسانی</button></header>
+  <div className="admin-data-bank-stats"><div><b>{suppliers.length.toLocaleString("fa-IR")}</b><span>تأمین‌کننده ثبت‌شده</span></div><div><b>{ideas.length.toLocaleString("fa-IR")}</b><span>ایده تولیدی</span></div><div><b>{suppliers.filter(x=>x.contact_verification_status==="verified").length.toLocaleString("fa-IR")}</b><span>تماس تأییدشده</span></div></div>
+  <nav className="admin-data-bank-tabs"><button type="button" className={tab==="suppliers"?"active":""} onClick={()=>{setTab("suppliers");setSearch("");setNotice("");}}><Store size={15}/> تأمین‌کنندگان <small>{suppliers.length.toLocaleString("fa-IR")}</small></button><button type="button" className={tab==="ideas"?"active":""} onClick={()=>{setTab("ideas");setSearch("");setNotice("");}}><Lightbulb size={15}/> ایده‌های تولید <small>{ideas.length.toLocaleString("fa-IR")}</small></button></nav>
+  <div className="admin-data-bank-toolbar"><label className="admin-data-bank-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder={tab==="suppliers"?"جست‌وجوی نام، شهر، محصول یا تماس…":"جست‌وجوی عنوان، مسئله یا مخاطب ایده…"}/></label><button type="button" className="admin-action" onClick={()=>{setNotice("");if(tab==="suppliers"){resetSupplier();setShowSupplierForm(true);}else{setIdeaDraft(initialIdea);setShowIdeaForm(v=>!v);}}}><CirclePlus size={16}/>{tab==="suppliers"?"ثبت تأمین‌کننده":"ثبت ایده تولید"}</button></div>
+  {notice&&<div className="admin-data-bank-notice" role="status">{notice}<button type="button" onClick={()=>setNotice("")} aria-label="بستن"><X size={14}/></button></div>}
+  {error&&<div className="admin-data-bank-empty error">{error}<button type="button" className="admin-secondary" onClick={()=>void load()}>تلاش دوباره</button></div>}
+  {loading?<div className="admin-data-bank-empty">در حال بارگذاری بانک تحقیقاتی…</div>:tab==="suppliers"?<>
+   {showSupplierForm&&<form className="admin-data-bank-form" onSubmit={saveSupplier}><div className="admin-data-bank-form-head"><b>{editingSupplier?"ویرایش تأمین‌کننده":"ثبت تأمین‌کننده جدید"}</b><button type="button" onClick={resetSupplier}><X size={16}/></button></div><div className="admin-data-bank-form-grid">
+    <label>نام فروشنده / شرکت *<input required value={supplierDraft.name} onChange={e=>setSupplierDraft(v=>({...v,name:e.target.value}))}/></label>
+    <label>شهر<input value={supplierDraft.city} onChange={e=>setSupplierDraft(v=>({...v,city:e.target.value}))}/></label>
+    <label>نوع تأمین‌کننده<select value={supplierDraft.supplier_type} onChange={e=>setSupplierDraft(v=>({...v,supplier_type:e.target.value}))}>{Object.entries(supplierTypeLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+    <label>اولویت جغرافیایی<select value={supplierDraft.priority_rank} onChange={e=>setSupplierDraft(v=>({...v,priority_rank:e.target.value}))}><option value="">نامشخص</option>{Object.entries(rankLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+    <label>تلفن<input inputMode="tel" value={supplierDraft.phone} onChange={e=>setSupplierDraft(v=>({...v,phone:e.target.value}))}/></label>
+    <label>ایمیل<input type="email" value={supplierDraft.email} onChange={e=>setSupplierDraft(v=>({...v,email:e.target.value}))}/></label>
+    <label>وب‌سایت<input value={supplierDraft.website} onChange={e=>setSupplierDraft(v=>({...v,website:e.target.value}))}/></label>
+    <label>واتساپ<input value={supplierDraft.whatsapp} onChange={e=>setSupplierDraft(v=>({...v,whatsapp:e.target.value}))}/></label>
+    <label>اینستاگرام<input value={supplierDraft.instagram_url} onChange={e=>setSupplierDraft(v=>({...v,instagram_url:e.target.value}))}/></label>
+    <label>تلگرام<input value={supplierDraft.telegram_url} onChange={e=>setSupplierDraft(v=>({...v,telegram_url:e.target.value}))}/></label>
+    <label className="wide">نشانی<input value={supplierDraft.address} onChange={e=>setSupplierDraft(v=>({...v,address:e.target.value}))}/></label>
+    <label className="wide">محصولات مرتبط<input value={supplierDraft.products_summary} onChange={e=>setSupplierDraft(v=>({...v,products_summary:e.target.value}))}/></label>
+    <label className="wide">لینک منبع اطلاعات<input value={supplierDraft.source_url} onChange={e=>setSupplierDraft(v=>({...v,source_url:e.target.value}))} placeholder="https://…"/></label>
+    <label>وضعیت اعتبارسنجی<select value={supplierDraft.contact_verification_status} onChange={e=>setSupplierDraft(v=>({...v,contact_verification_status:e.target.value}))}><option value="unverified">تأییدنشده</option><option value="needs_review">نیازمند بررسی</option><option value="verified">تأییدشده</option></select></label>
+    <label className="wide">یادداشت و شرایط همکاری<textarea rows={3} value={supplierDraft.notes} onChange={e=>setSupplierDraft(v=>({...v,notes:e.target.value}))}/></label>
+   </div><div className="admin-data-bank-form-actions"><button className="admin-action" type="submit" disabled={saving}><Check size={15}/>{saving?"در حال ذخیره…":"ذخیره تأمین‌کننده"}</button><button className="admin-secondary" type="button" onClick={resetSupplier}>انصراف</button></div></form>}
+   <div className="admin-data-bank-list"><div className="admin-data-bank-list-head"><b>دفتر تأمین‌کنندگان</b><span>{filteredSuppliers.length.toLocaleString("fa-IR")} مورد</span></div>{filteredSuppliers.length===0?<div className="admin-data-bank-empty">هنوز تأمین‌کننده‌ای ثبت نشده است. رکوردهای قبلی فقط پس از بازیابی منبع و اعتبارسنجی تماس وارد می‌شوند.</div>:filteredSuppliers.map(s=><article className="admin-data-bank-record" key={s.id}><div className="admin-data-bank-avatar"><Building2 size={18}/></div><div className="admin-data-bank-record-main"><b>{s.name}</b><span>{s.city||"شهر نامشخص"} · {supplierTypeLabels[s.supplier_type]||"نامشخص"} · اولویت {s.priority_rank?rankLabels[s.priority_rank]||s.priority_rank:"نامشخص"}</span><div className="admin-data-bank-contact">{s.phone&&<span><Phone size={12}/>{s.phone}</span>}{s.address&&<span><MapPin size={12}/>{s.address}</span>}{s.website&&<a href={s.website} target="_blank" rel="noreferrer">وب‌سایت</a>}{s.source_url&&<a href={s.source_url} target="_blank" rel="noreferrer">منبع</a>}</div>{s.products_summary&&<p>کالاهای مرتبط: {s.products_summary}</p>}{s.notes&&<p>{s.notes}</p>}</div><span className={"admin-data-bank-status "+s.contact_verification_status}>{verifyLabels[s.contact_verification_status]||"تأییدنشده"}</span><div className="admin-data-bank-record-actions"><button type="button" className="admin-secondary" onClick={()=>editSupplier(s)} aria-label="ویرایش"><Pencil size={14}/></button></div></article>)}</div>
+  </>:<>
+   {showIdeaForm&&<form className="admin-data-bank-form" onSubmit={saveIdea}><div className="admin-data-bank-form-head"><b>ثبت ایده تولید جدید</b><button type="button" onClick={()=>setShowIdeaForm(false)}><X size={16}/></button></div><div className="admin-data-bank-form-grid">
+    <label>نام ایده *<input required value={ideaDraft.title} onChange={e=>setIdeaDraft(v=>({...v,title:e.target.value}))}/></label><label>خلاصه<input value={ideaDraft.summary} onChange={e=>setIdeaDraft(v=>({...v,summary:e.target.value}))}/></label>
+    <label className="wide">مسئله واقعی<textarea rows={3} value={ideaDraft.problem} onChange={e=>setIdeaDraft(v=>({...v,problem:e.target.value}))}/></label><label className="wide">عملکرد و روش استفاده<textarea rows={3} value={ideaDraft.operation} onChange={e=>setIdeaDraft(v=>({...v,operation:e.target.value}))}/></label><label className="wide">تمایز با نمونه‌های موجود<textarea rows={2} value={ideaDraft.differentiation} onChange={e=>setIdeaDraft(v=>({...v,differentiation:e.target.value}))}/></label>
+    <label>مواد اولیه (هر مورد در خط جدا)<textarea rows={2} value={ideaDraft.materials} onChange={e=>setIdeaDraft(v=>({...v,materials:e.target.value}))}/></label><label>فرایند ساخت<textarea rows={2} value={ideaDraft.manufacturing_process} onChange={e=>setIdeaDraft(v=>({...v,manufacturing_process:e.target.value}))}/></label><label>ماشین‌آلات و تجهیزات<textarea rows={2} value={ideaDraft.equipment} onChange={e=>setIdeaDraft(v=>({...v,equipment:e.target.value}))}/></label><label>مهارت موردنیاز<textarea rows={2} value={ideaDraft.skills} onChange={e=>setIdeaDraft(v=>({...v,skills:e.target.value}))}/></label><label>بخش‌های قابل برون‌سپاری<textarea rows={2} value={ideaDraft.outsourcing} onChange={e=>setIdeaDraft(v=>({...v,outsourcing:e.target.value}))}/></label>
+    <label>پیچیدگی<select value={ideaDraft.complexity} onChange={e=>setIdeaDraft(v=>({...v,complexity:e.target.value}))}><option value="low">کم</option><option value="medium">متوسط</option><option value="high">زیاد</option></select></label><label>زمان نمونه اولیه (روز)<input type="number" min="1" value={ideaDraft.prototype_time_days} onChange={e=>setIdeaDraft(v=>({...v,prototype_time_days:e.target.value}))}/></label><label>حداقل هزینه نمونه (تومان)<input type="number" min="0" value={ideaDraft.prototype_cost_min_toman} onChange={e=>setIdeaDraft(v=>({...v,prototype_cost_min_toman:e.target.value}))}/></label><label>حداکثر هزینه نمونه (تومان)<input type="number" min="0" value={ideaDraft.prototype_cost_max_toman} onChange={e=>setIdeaDraft(v=>({...v,prototype_cost_max_toman:e.target.value}))}/></label>
+    <label className="wide">برنامه تولید آزمایشی و کنترل کیفیت<textarea rows={3} value={ideaDraft.pilot_plan} onChange={e=>setIdeaDraft(v=>({...v,pilot_plan:e.target.value}))}/></label><label>آزمون‌ها (هر مورد در خط جدا)<textarea rows={2} value={ideaDraft.qc_tests} onChange={e=>setIdeaDraft(v=>({...v,qc_tests:e.target.value}))}/></label><label>ریسک‌ها (هر مورد در خط جدا)<textarea rows={2} value={ideaDraft.risks} onChange={e=>setIdeaDraft(v=>({...v,risks:e.target.value}))}/></label><label>راهکار کاهش ریسک<textarea rows={2} value={ideaDraft.mitigations} onChange={e=>setIdeaDraft(v=>({...v,mitigations:e.target.value}))}/></label><label>مشتری هدف<input value={ideaDraft.target_customers} onChange={e=>setIdeaDraft(v=>({...v,target_customers:e.target.value}))}/></label><label>کاربردها<input value={ideaDraft.use_cases} onChange={e=>setIdeaDraft(v=>({...v,use_cases:e.target.value}))}/></label><label>مزیت رقابتی<textarea rows={2} value={ideaDraft.competitive_advantage} onChange={e=>setIdeaDraft(v=>({...v,competitive_advantage:e.target.value}))}/></label><label>امتیازها به شکل JSON<textarea rows={2} value={ideaDraft.scores} onChange={e=>setIdeaDraft(v=>({...v,scores:e.target.value}))} placeholder='{"innovation":7,"domestic_manufacturing":8}'/></label><label className="wide">گام اجرایی بعدی<input value={ideaDraft.next_step} onChange={e=>setIdeaDraft(v=>({...v,next_step:e.target.value}))}/></label><label className="wide">کارگاه / متخصص موردنیاز<input value={ideaDraft.required_workshop} onChange={e=>setIdeaDraft(v=>({...v,required_workshop:e.target.value}))}/></label>
+   </div><div className="admin-data-bank-form-actions"><button className="admin-action" type="submit" disabled={saving}><Check size={15}/>{saving?"در حال ذخیره…":"ذخیره ایده"}</button><button className="admin-secondary" type="button" onClick={()=>setShowIdeaForm(false)}>انصراف</button></div></form>}
+   <div className="admin-data-bank-list"><div className="admin-data-bank-list-head"><b>ایده‌های ثبت‌شده برای تولید</b><span>{filteredIdeas.length.toLocaleString("fa-IR")} مورد</span></div>{filteredIdeas.length===0?<div className="admin-data-bank-empty">هنوز ایده‌ای ثبت نشده است.</div>:filteredIdeas.map(i=><article className="admin-data-bank-record idea-record" key={i.id}><div className="admin-data-bank-avatar"><Lightbulb size={18}/></div><div className="admin-data-bank-record-main"><b>{i.title}</b><span>{i.summary}</span><p><strong>مسئله:</strong> {i.problem}</p><p><strong>راه‌حل:</strong> {i.operation}</p><p><strong>تمایز:</strong> {i.differentiation}</p><p><strong>ساخت:</strong> {i.manufacturing_process}</p><p><strong>مواد:</strong> {listText(i.materials)}</p><p><strong>آزمون‌ها:</strong> {listText(i.qc_tests)}</p><p><strong>ریسک‌ها:</strong> {listText(i.risks)}</p><p><strong>امتیازها:</strong> {Object.entries(i.scores||{}).map(([k,v])=>k+":"+v).join(" · ")}</p><p><strong>نمونه اولیه:</strong> {i.prototype_time_days?i.prototype_time_days+" روز":"زمان نامشخص"} · {money(i.prototype_cost_min_toman)} تا {money(i.prototype_cost_max_toman)}</p><p><strong>گام بعدی:</strong> {i.next_step}</p><small>وضعیت: {i.status==="draft"?"پیش‌نویس":i.status} · {i.record_origin==="new_concept"?"ایده جدید":"داده واردشده"}</small></div></article>)}</div>
+  </>}
+  <p className="admin-data-bank-footnote"><ShieldCheck size={14}/> این بانک فقط برای مدیران مجاز است. تأمین‌کننده تا زمان اعتبارسنجی تماس و منبع، «تأییدنشده» می‌ماند؛ ایده‌ها نیز تا تأیید شما پیش‌نویس هستند.</p>
+ </section>;
+}
