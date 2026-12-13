@@ -21,6 +21,15 @@ test("marketplace commission and seller settlement RPCs require admin role", asy
   }
 });
 
+test("admin return-request state transitions require administrator role", async () => {
+  const migration = await readFile(new URL("../supabase/migrations/20261213155911_restrict_admin_return_request_to_admin.sql", import.meta.url), "utf8");
+  assert.match(migration, /function public\.admin_update_return_request/i);
+  assert.match(migration, /security definer/i);
+  assert.match(migration, /set search_path = ''/i);
+  assert.match(migration, /auth\.uid\(\) is null or not private\.is_admin\(\)/i);
+  assert.doesNotMatch(migration, /can_manage_orders\(\)/);
+});
+
 test("customer and seller RPCs keep their ownership-scoped access model", async () => {
   const migrations = await readFile(new URL("../supabase/migrations/20261212193000_customer_returns_and_seller_complaints.sql", import.meta.url), "utf8");
   const sellerOrders = await readFile(new URL("../supabase/migrations/20261212115428_seller_order_operations.sql", import.meta.url), "utf8");
