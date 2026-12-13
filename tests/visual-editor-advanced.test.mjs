@@ -13,12 +13,15 @@ test("visual editor supports per-field history, reusable palettes, custom fonts 
   assert.match(admin, /visualFieldActions\("fontSize"/);
   assert.match(admin, /visualFieldActions\("padding"/);
   assert.match(admin, /visualFieldActions\("imagePosition"/);
+  assert.match(admin, /visualFieldActions\("linkUrl"/);
+  assert.match(admin, /پیوند باید با https/);
   assert.match(admin, /visualBrandPalettes/);
   assert.match(admin, /ساخت پالت از رنگ‌های برند/);
   assert.match(admin, /uploadVisualFont/);
   assert.match(admin, /visualCustomFonts/);
   assert.match(admin, /responsive:\{\.\.\./);
   assert.match(app, /applyVisualCustomFonts/);
+  assert.match(app, /patch.linkUrl!==undefined/);
   assert.match(app, /@media\(max-width:640px\)/);
   assert.match(app, /@media\(min-width:641px\) and \(max-width:1024px\)/);
   assert.match(app, /@media\(min-width:1025px\)/);
