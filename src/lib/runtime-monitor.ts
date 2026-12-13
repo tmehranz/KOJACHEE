@@ -1,7 +1,19 @@
+import { supabase } from "./supabase";
 export type RuntimeIssue = { id: string; kind: string; message: string; source: string; line: number; column: number; at: string; route: string; userAgent: string };
 const STORAGE_KEY = "kojachee:runtimeIssues";
 const MAX_ISSUES = 100;
 let started = false;
+let centralCount = 0;
+async function persistCentral(issue: RuntimeIssue): Promise<void> {
+  if (!supabase || centralCount >= 20) return;
+  centralCount++;
+  try {
+    const { data } = await supabase.auth.getUser();
+    const userId = data.user?.id;
+    if (!userId) return;
+    await supabase.from("client_error_reports").insert({ user_id: userId, kind: issue.kind, message: issue.message, source: issue.source, line: issue.line, column_number: issue.column, route: issue.route, user_agent: issue.userAgent });
+  } catch { /* Local diagnostics remain available when central reporting is offline. */ }
+}
 function safeStorageRead(): RuntimeIssue[] {
   try { const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); return Array.isArray(value) ? value.slice(0, MAX_ISSUES) : []; } catch { return []; }
 }
@@ -17,7 +29,9 @@ function clean(value: unknown): string {
   return String(value ?? "خطای نامشخص").replace(/(?:Bearer\\s+)[^\\s]+/gi, "Bearer [redacted]").replace(/(access_token|refresh_token|apikey|password)=([^&\\s]+)/gi, "$1=[redacted]").slice(0, 1200);
 }
 function record(kind: string, message: unknown, source = "", line = 0, column = 0) {
-  persist({ id: (typeof crypto !== "undefined" && "randomUUID" in crypto) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2), kind, message: clean(message), source: clean(source).slice(0, 400), line, column, at: new Date().toISOString(), route: location.pathname, userAgent: navigator.userAgent.slice(0, 240) });
+  const issue: RuntimeIssue = { id: (typeof crypto !== "undefined" && "randomUUID" in crypto) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2), kind, message: clean(message), source: clean(source).slice(0, 400), line, column, at: new Date().toISOString(), route: location.pathname, userAgent: navigator.userAgent.slice(0, 240) };
+  persist(issue);
+  void persistCentral(issue);
 }
 export function readRuntimeIssues(): RuntimeIssue[] { return safeStorageRead(); }
 export function clearRuntimeIssues(): void { try { localStorage.removeItem(STORAGE_KEY); } catch { /* Ignore storage restrictions. */ } }
