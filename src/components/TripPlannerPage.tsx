@@ -534,6 +534,7 @@ function TripWorkspace({ trip, updateTrip, changeStatus, removeTrip, destination
       {activeWorkspaceTab === "checklist" && <section className="trip-checklist-panel">
             <div className="trip-budget-head"><div><span className="eyebrow">آماده‌سازی اختصاصی همین سفر</span><b>چک‌لیست وسایل و کارها</b></div><Backpack size={20}/></div>
             <div className="trip-checklist-progress"><span>{checklistDone} از {checklist.length} مورد آماده شده</span><div><i style={{width:(checklist.length ? checklistDone / checklist.length * 100 : 0) + "%"}}/></div></div>
+            {checklist.length > 0 && checklistDone === checklist.length && <MotionFeedback variant="success" label="همه وسایل آماده‌اند" detail="چک‌لیست این سفر کامل شده است."/>}
             <div className="planner-create-action"><button type="button" className="primary" onClick={()=>setShowChecklistAdd(v=>!v)}><Plus size={16}/>{showChecklistAdd?"بستن فرم افزودن":"افزودن وسیله یا محصول"}</button></div>
             {showChecklistAdd && <form className="trip-checklist-form" onSubmit={addChecklistItem}>
               <input aria-label="مورد جدید برای این سفر" value={checklistTitle} onChange={event => setChecklistTitle(event.target.value)} maxLength={120} placeholder="مثلاً کپسول گاز، نقشه آفلاین یا دارو..." required/>
