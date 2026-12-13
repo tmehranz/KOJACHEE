@@ -85,6 +85,14 @@
 | seller_stores | صفر رکورد |
 | client_error_reports | ۵۷ گزارش در پنجره ۲۴ ساعت اخیر بررسی‌شده |
 
+### ریسک حساسیت داده در تنظیمات عمومی — P0 پیش از ثبت اطلاعات واقعی
+- مدل SiteSettings شامل dataBankEntries است و هر ورودی می‌تواند phone، email، address و notes داشته باشد.
+- AdminConsole این کلیدها را در گروه data قرار می‌دهد و ذخیره آن گروه از مسیر savePublicSiteSettings انجام می‌شود.
+- getPublicSiteSettings کل JSON تنظیمات را از جدول site_settings می‌خواند.
+- policy فعلی site_settings اجازه SELECT با شرط true به هر دو نقش anon و authenticated می‌دهد.
+- بررسی رکورد فعلی نشان داد dataBankEntries در JSON ذخیره‌شده وجود ندارد؛ بنابراین در لحظه بررسی، افشای واقعی این فیلدها از این مسیر مشاهده نشد. اما با اولین ذخیره اطلاعات تماس در بانک اطلاعاتی، داده‌ها در معرض خواندن عمومی قرار می‌گیرند.
+- اقدام فوری: dataBankEntries و سایر داده‌های غیرعمومی از JSON عمومی جدا شوند؛ جدول/endpoint اختصاصی با RLS مبتنی بر نقش و تست anon/customer/editor/admin ساخته شود. تا رفع این ریسک، اطلاعات تماس خصوصی، نشانی و یادداشت تأمین‌کنندگان در بانک عمومی تنظیمات ذخیره نشود.
+
 ### هشدارهای Supabase
 - **Leaked Password Protection خاموش است** — هشدار امنیتی؛ باید در تنظیمات Auth فعال و سپس آزمون ثبت/تغییر رمز انجام شود.
 - **۱۵ تابع SECURITY DEFINER برای نقش authenticated قابل اجرا هستند** — هشدار Linter. بررسی بدنه توابع نشان می‌دهد نمونه‌های بررسی‌شده کنترل‌های داخلی auth.uid(), private.is_admin(), private.can_manage_inventory() یا مالکیت فروشنده/سفارش دارند و برای anon مجاز نیستند. بنابراین این هشدار به‌تنهایی اثبات آسیب‌پذیری نیست؛ باید تست منفی برای customer، seller غیرمالک و staff نامرتبط اجرا شود و مجوز EXECUTE تا حد لازم محدود شود.
