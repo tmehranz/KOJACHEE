@@ -91,6 +91,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     }
     previousSettings.current = settings;
   }, [settings]);
+  useEffect(()=>{if(!visualSelection)return;let frameId=0;frameId=window.requestAnimationFrame(()=>{const doc=visualFrame.current?.contentDocument;const element=doc?.querySelector(visualSelection.selector) as HTMLElement|null;if(!element)return;const style=doc?.defaultView?.getComputedStyle(element);if(!style)return;setVisualSelection(current=>current?{...current,color:style.color,backgroundColor:style.backgroundColor,fontFamily:(style.fontFamily||"").split(",")[0].replace(/[\"']/g,""),fontSize:style.fontSize,fontWeight:style.fontWeight,lineHeight:style.lineHeight,letterSpacing:style.letterSpacing,textAlign:style.textAlign,width:style.width,height:style.height,minWidth:style.minWidth,maxWidth:style.maxWidth,minHeight:style.minHeight,maxHeight:style.maxHeight,padding:style.padding,margin:style.margin,borderRadius:style.borderRadius,borderWidth:style.borderWidth,borderColor:style.borderColor,opacity:style.opacity,boxShadow:style.boxShadow,textDecoration:style.textDecorationLine,objectFit:style.objectFit,imagePosition:element.tagName.toLowerCase()==="img"?style.objectPosition:style.backgroundPosition}:current);});return()=>window.cancelAnimationFrame(frameId);},[previewDevice]);
   const restoreSectionSnapshot = (id: string, direction: "undo" | "redo") => {
     const currentHistory = historyFor(id);
     const source = direction === "undo" ? currentHistory.past : currentHistory.future;
