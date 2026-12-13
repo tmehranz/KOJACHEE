@@ -86,14 +86,22 @@ function ensureVisualFont(doc: Document, family?: string) {
   link.href="https://fonts.googleapis.com/css2?family="+VISUAL_GOOGLE_FONTS[family]+"&display=swap";
   doc.head.appendChild(link);
 }
-function applyVisualOverrides(root: HTMLElement, page: string, overrides: SiteSettings["visualPageOverrides"]) {
+function applyVisualCustomFonts(doc: Document, customFonts: SiteSettings["visualCustomFonts"] = []) {
+  for(const font of customFonts||[]){if(!font?.family||!font.dataUrl)continue;const family=font.family.replace(/["\\{};]/g,"").slice(0,48);if(!family)continue;const styleId="kojachee-custom-font-"+font.id.replace(/[^a-zA-Z0-9_-]/g,"");if(doc.getElementById(styleId))continue;const style=doc.createElement("style");style.id=styleId;const format=font.format==="ttf"?"truetype":font.format==="otf"?"opentype":font.format;style.textContent='@font-face{font-family:"'+family+'";src:url("'+font.dataUrl+'") format("'+format+'");font-display:swap;font-weight:100 900}';doc.head.appendChild(style);}
+}
+function applyVisualOverrides(root: HTMLElement, page: string, overrides: SiteSettings["visualPageOverrides"], customFonts: SiteSettings["visualCustomFonts"] = []) {
   const pageData=overrides?.[page]; if(!pageData)return;
+  const responsiveRules:string[]=[];
+  for(const font of customFonts||[]){if(!font?.family||!font.dataUrl)continue;const family=font.family.replace(/["\\\\{};]/g,"").slice(0,48);if(!family)continue;const styleId="kojachee-custom-font-"+font.id.replace(/[^a-zA-Z0-9_-]/g,"");if(root.ownerDocument.getElementById(styleId))continue;const style=root.ownerDocument.createElement("style");style.id=styleId;style.textContent='@font-face{font-family:"'+family+'";src:url("'+font.dataUrl+'") format("'+(font.format==="woff2"?"woff2":font.format)+ '");font-display:swap;font-weight:100 900}';root.ownerDocument.head.appendChild(style);}
   for(const [selector,patch] of Object.entries(pageData.elements||{})){
     try { const element=root.querySelector(selector) as HTMLElement|null; if(!element)continue;
+      if(patch.responsive){const token=Array.from(selector).reduce((hash,char)=>((hash*31)+char.charCodeAt(0))>>>0,7).toString(36);element.dataset.kojacheeResponsive=token;const declarations=(values:NonNullable<typeof patch.responsive.desktop>)=>Object.entries(values).filter(([key,value])=>key!=="hidden"&&value!==undefined).map(([key,value])=>key.replace(/[A-Z]/g,letter=>"-"+letter.toLowerCase())+":"+String(value)).concat(values.hidden?["display:none"]:[]).join(";");const mobile=patch.responsive.mobile?declarations(patch.responsive.mobile):"";const tablet=patch.responsive.tablet?declarations(patch.responsive.tablet):"";const desktop=patch.responsive.desktop?declarations(patch.responsive.desktop):"";if(mobile)responsiveRules.push('@media(max-width:640px){[data-kojachee-responsive="'+token+'"]{'+mobile+'}}');if(tablet)responsiveRules.push('@media(min-width:641px) and (max-width:1024px){[data-kojachee-responsive="'+token+'"]{'+tablet+'}}');if(desktop)responsiveRules.push('@media(min-width:1025px){[data-kojachee-responsive="'+token+'"]{'+desktop+'}}');}
       if(patch.hidden)element.style.display="none";
+      for(const deviceStyles of Object.values(patch.responsive||{}))if(deviceStyles?.fontFamily)ensureVisualFont(root.ownerDocument,deviceStyles.fontFamily);
       if(patch.color)element.style.color=patch.color;
       if(patch.backgroundColor)element.style.backgroundColor=patch.backgroundColor;
       if(patch.imageUrl!==undefined){const safeImage=safeVisualImageSource(patch.imageUrl);if(element.tagName.toLowerCase()==="img"){if(safeImage)(element as HTMLImageElement).src=safeImage;else element.removeAttribute("src");}else element.style.backgroundImage=safeImage?"url("+JSON.stringify(safeImage)+")":"none";}
+      if(patch.linkUrl!==undefined&&element.tagName.toLowerCase()==="a"){const target=patch.linkUrl.trim();if(!target)element.removeAttribute("href");else if(/^(https?:\/\/|mailto:|tel:|\/|#)/i.test(target)&&!target.startsWith("//"))element.setAttribute("href",target);}
       if(patch.imagePosition){if(element.tagName.toLowerCase()==="img")(element as HTMLImageElement).style.objectPosition=patch.imagePosition;else element.style.backgroundPosition=patch.imagePosition;}
       if(patch.text!==undefined){const nodes=Array.from(element.childNodes).filter(item=>item.nodeType===Node.TEXT_NODE);const index=Number.isInteger(patch.textNodeIndex)?Math.max(0,patch.textNodeIndex as number):0;const node=nodes[index];if(node)node.textContent=patch.text;else element.insertBefore(document.createTextNode(patch.text),element.firstChild);}
       if(patch.fontFamily){ensureVisualFont(root.ownerDocument,patch.fontFamily);element.style.fontFamily='"'+patch.fontFamily+'",Tahoma,sans-serif';}
@@ -101,6 +109,7 @@ function applyVisualOverrides(root: HTMLElement, page: string, overrides: SiteSe
       for(const [property,value] of Object.entries(styleValues))if(value!==undefined)element.style.setProperty(property.replace(/[A-Z]/g,letter=>"-"+letter.toLowerCase()),value);
     } catch { /* Ignore stale selectors after a page redesign. */ }
   }
+  const responsiveStyleId="kojachee-responsive-overrides-"+page.replace(/[^a-zA-Z0-9_-]/g,"-");let responsiveStyle=root.ownerDocument.getElementById(responsiveStyleId) as HTMLStyleElement|null;if(!responsiveStyle){responsiveStyle=root.ownerDocument.createElement("style");responsiveStyle.id=responsiveStyleId;root.ownerDocument.head.appendChild(responsiveStyle);}responsiveStyle.textContent=responsiveRules.join("\n").replace(/\{([^{}]+)\}/g,(_,declarations:string)=>"{"+declarations.split(";").filter(Boolean).map(rule=>rule.includes(":")?rule+"!important":rule).join(";")+"}");
   const insertionCursors = new globalThis.Map<string, Element>();
   for(const block of pageData.blocks||[]){
     if(block.hidden)continue;
@@ -549,11 +558,12 @@ export default function App() {
       if(new URLSearchParams(window.location.search).get("visualEditorPreview")==="1"){
         try{const raw=localStorage.getItem("kojachee:visual-draft:"+tab);if(raw){const draft=JSON.parse(raw);if(draft&&typeof draft.elements==="object"&&Array.isArray(draft.blocks))overrides={...(overrides||{}),[tab]:draft};}}catch{/* Ignore an invalid local draft and keep published content. */}
       }
+      applyVisualCustomFonts(root.ownerDocument,siteSettings.visualCustomFonts);
       applyVisualOverrides(root,tab,overrides);
     };
     apply(); const observer=new MutationObserver(apply); observer.observe(root,{childList:true,subtree:true});
     return ()=>observer.disconnect();
-  },[tab,siteSettings.visualPageOverrides]);
+  },[tab,siteSettings.visualPageOverrides,siteSettings.visualCustomFonts]);
   useEffect(() => {
     if(tab==="management"||publicPage)return;
     const params=new URLSearchParams(window.location.search);
