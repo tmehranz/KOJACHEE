@@ -14,6 +14,8 @@ create index if not exists order_status_history_order_changed_idx
 
 alter table public.order_status_history enable row level security;
 
+revoke all on public.order_status_history from public, anon, authenticated;
+
 drop policy if exists order_status_history_read on public.order_status_history;
 create policy order_status_history_read on public.order_status_history
   for select to authenticated
