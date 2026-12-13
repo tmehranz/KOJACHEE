@@ -16,7 +16,8 @@
     "test": "node --test tests/*.test.mjs",
     "test:motion": "node --test tests/global-motion-system.test.mjs",
     "test:diagnostic": "node --test --test-reporter=dot tests/*.test.mjs",
-    "test:bulk": "node --experimental-strip-types --test tests/bulk-product-specifications.test.mjs"
+    "test:bulk": "node --experimental-strip-types --test tests/bulk-product-specifications.test.mjs",
+    "cleanup:lottie": "npm uninstall lottie-react"
   },
   "dependencies": {
     "@lottiefiles/dotlottie-react": "^0.22.3",
