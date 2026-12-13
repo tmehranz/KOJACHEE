@@ -17,7 +17,7 @@ test("adaptive motion tiers reduce expensive effects on touch and constrained de
   const styles = await read("../src/styles-visual-qa.css");
   assert.match(entry, /deviceMemory/);
   assert.match(entry, /hardwareConcurrency/);
-  assert.match(entry, /data\.motionTier/);
+  assert.match(entry, /dataset\.motionTier/);
   assert.match(scroll, /motionTier === "lite"/);
   assert.match(scroll, /motionTier === "balanced"/);
   assert.match(styles, /data-motion-tier="lite"[\s\S]*?backdrop-filter:\s*none/);
