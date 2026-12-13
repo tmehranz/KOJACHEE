@@ -287,12 +287,16 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     setVisualSelection(value=>value?{...value,...patch}:value);
   };
   const addVisualBlock = () => {
-    if (!visualSelection || !newBlockText.trim()) return;
-    const block: VisualContentBlock={id:"visual-"+Date.now(),after:visualSelection.selector,type:newBlockType,text:newBlockText.trim(),title:newBlockText.trim(),description:"",buttonLabel:"بیشتر بدانید",href:"/tourism",color:"#293b31",backgroundColor:"#fffaf1"};
-    const current=getPageOverrides(); onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:{...current,blocks:[...current.blocks,block]}}});
-    const doc=visualFrame.current?.contentDocument; const anchor=doc?.querySelector(block.after);
-    if(doc&&anchor?.parentElement){const section=doc.createElement("section");section.dataset.kojacheeCustomBlock=block.id;section.textContent=block.text;section.style.cssText="padding:18px;margin:12px 0;border-radius:16px;line-height:2;color:"+block.color+";background:"+block.backgroundColor;anchor.insertAdjacentElement("afterend",section);}
-    setNewBlockText(""); setNotice("بخش جدید به پیش‌نمایش اضافه شد؛ برای انتشار، تنظیمات مرکزی را ذخیره کن.");
+    if (!visualSelection || (newBlockType!=="divider"&&!newBlockText.trim()&&!newBlockTitle.trim())) return;
+    if((newBlockType==="image"||newBlockType==="cover"||newBlockType==="card")&&newBlockImageUrl.trim()&&!isSafeVisualImage(newBlockImageUrl.trim())){setNotice("نشانی تصویر باید یک تصویر معتبر HTTP یا HTTPS باشد.");return;}
+    if((newBlockType==="image"||newBlockType==="cover")&&!newBlockImageUrl.trim()){setNotice("برای جزء تصویری، نشانی تصویر لازم است.");return;}
+    if(newBlockType==="button"&&!isSafeVisualLink(newBlockHref)){setNotice("پیوند دکمه معتبر نیست.");return;}
+    const title=newBlockTitle.trim()||newBlockText.trim();
+    const block: VisualContentBlock={id:"visual-"+Date.now(),after:visualSelection.selector,type:newBlockType,text:newBlockText.trim()||title,title,description:newBlockType==="card"?newBlockText.trim():"",buttonLabel:newBlockText.trim()||title||"بیشتر بدانید",href:newBlockHref.trim(),imageUrl:newBlockImageUrl.trim()||undefined,imageAlt:title,color:"#293b31",backgroundColor:"#fffaf1",padding:"18px",borderRadius:"16px"};
+    const current=getPageOverrides();const next={...current,blocks:[...current.blocks,block]};
+    onChange({...settings,visualPageOverrides:{...(settings.visualPageOverrides||{}),[visualPage]:next}});
+    try{localStorage.setItem("kojachee:visual-draft:"+visualPage,JSON.stringify(next));}catch{/* Keep the in-memory draft if local storage is unavailable. */}
+    setPreviewReloadKey(value=>value+1);setVisualSelection(null);setNewBlockText("");setNewBlockTitle("");setNewBlockImageUrl("");setNotice("جزء جدید در پیش‌نمایش قرار گرفت؛ برای انتشار عمومی «انتشار همین صفحه» را بزن.");
   };
   const updateVisualBlock = (blockId: string, patch: Partial<VisualContentBlock>) => {
     const current=getPageOverrides();
