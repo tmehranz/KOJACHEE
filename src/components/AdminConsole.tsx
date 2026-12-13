@@ -7,6 +7,7 @@ import { getPublicSiteSettings, savePublicSiteSettings, type SiteSettings, type 
 const AdminServerCatalog = lazy(() => import("./AdminServerCatalog"));
 const MapExplorer = lazy(() => import("./MapExplorer"));
 const AdminOperations = lazy(() => import("./AdminOperations"));
+const AdminDataBank = lazy(() => import("./AdminDataBank"));
 
 type AdminHistory = { past: Record<string, unknown>[]; future: Record<string, unknown>[] };
 const SETTINGS_GROUPS: Record<string, string[]> = {
@@ -17,7 +18,8 @@ const SETTINGS_GROUPS: Record<string, string[]> = {
   motion: ["motionEnabled","motionPage","motionScroll","motionHover","motionButtons","motionModals","motionSpeed"],
   home: ["heroEyebrow","heroTitle","heroDescription","heroButton","heroButtonTarget","heroImageUrl","homeSearchPlaceholder","homeSearchButton","homeDestinationsEyebrow","homeDestinationsTitle","homeDestinationsButton","homeFeature1Title","homeFeature1Description","homeFeature2Title","homeFeature2Description","homeFeature3Title","homeFeature3Description","homeShopEyebrow","homeShopTitle","homeShopDescription","homeShopButton","homePlannerEyebrow","homePlannerTitle","homePlannerDescription","homePlannerButton","tourismIntro","mapIntro","storeIntro","homeSectionOrder","showHomeHero","showHomeSearch","showHomeDestinations","showHomeFeatures","showHomeStore","showHomePlanner"],
   seo: ["seoTitle","seoDescription"],
-  operations: ["footerText","announcement","contactPhone","whatsapp","supportEmail","instagramUrl","maintenanceMode","maintenanceMessage","enableStore","enableTourism","enableMap","enableTrips","navHomeLabel","navTourismLabel","navMapLabel","navStoreLabel","navTripsLabel","navOrder"]
+  operations: ["footerText","announcement","contactPhone","whatsapp","supportEmail","instagramUrl","maintenanceMode","maintenanceMessage","enableStore","enableTourism","enableMap","enableTrips","navHomeLabel","navTourismLabel","navMapLabel","navStoreLabel","navTripsLabel","navOrder"],
+  data: ["dataBankCategories","dataBankEntries"]
 };
 function pickSettings(settings: SiteSettings, keys: string[]) {
   return Object.fromEntries(keys.filter(key => key in settings).map(key => [key, settings[key as keyof SiteSettings]]));
@@ -35,7 +37,7 @@ function readStore<T>(key: string, fallback: T): T {
 }
 
 export default function AdminConsole({ settings, onChange, products: catalog, onProductsChange, destinations: destinationCatalog, onDestinationsChange, defaultSettings }: { settings: SiteSettings; onChange: (value: SiteSettings) => void; products: typeof products; onProductsChange: (value: typeof products) => void; destinations: typeof destinations; onDestinationsChange: (value: typeof destinations) => void; defaultSettings: SiteSettings }) {
-  const [section, setSection] = useState(() => { const requested = new URLSearchParams(window.location.search).get("adminSection"); const allowed = ["overview","visual","brand","appearance","design","motion","home","server","map","operations","seo","backup"]; const stored = readStore<string>("adminSection","overview"); return allowed.includes(requested || "") ? requested! : allowed.includes(stored) ? stored : "overview"; });
+  const [section, setSection] = useState(() => { const requested = new URLSearchParams(window.location.search).get("adminSection"); const allowed = ["overview","visual","brand","appearance","design","motion","home","server","data","map","operations","seo","backup"]; const stored = readStore<string>("adminSection","overview"); return allowed.includes(requested || "") ? requested! : allowed.includes(stored) ? stored : "overview"; });
   const [notice, setNotice] = useState("");
   const [visualPage, setVisualPage] = useState("home");
   const [previewReloadKey, setPreviewReloadKey] = useState(0);
@@ -109,7 +111,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   useEffect(() => {
     const onAdminPopState = () => {
       const requested = new URLSearchParams(window.location.search).get("adminSection");
-      const allowed = ["overview","visual","brand","appearance","design","motion","home","server","map","operations","seo","backup"];
+      const allowed = ["overview","visual","brand","appearance","design","motion","home","server","data","map","operations","seo","backup"];
       if (requested && allowed.includes(requested)) setSection(requested);
     };
     window.addEventListener("popstate", onAdminPopState);
@@ -131,7 +133,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   };
   const tabs = [
     ["overview", "نمای کلی"], ["visual", "ویرایش بصری صفحات"], ["brand", "هویت برند"], ["appearance", "رنگ و ظاهر"], ["design", "طراحی اجزا"], ["motion", "موشن‌گرافی"], ["home", "صفحه اصلی"],
-    ["server", "محصولات و مقصدها"], ["map", "نقشه و مکان‌ها"], ["operations", "عملیات و محتوا"], ["seo", "سئو و اطلاعات"], ["backup", "پشتیبان‌گیری"]
+    ["server", "محصولات و مقصدها"], ["data", "بانک اطلاعات"], ["map", "نقشه و مکان‌ها"], ["operations", "عملیات و محتوا"], ["seo", "سئو و اطلاعات"], ["backup", "پشتیبان‌گیری"]
   ];
   const navigateSection = (next: string) => {
     if (next === section) return;
@@ -557,6 +559,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
       <p className="admin-save-note">توجه: تغییرات کاتالوگ فعلاً فقط در حافظه محلی همین مرورگر ذخیره می‌شود؛ قیمت‌ها و تصاویر باید پیش از فروش واقعی تأیید شوند.</p>
     </div>}
     {section === "server" && <Suspense fallback={<p className="admin-save-note">در حال بارگذاری مدیریت کاتالوگ…</p>}><AdminServerCatalog/></Suspense>}
+    {section === "data" && <Suspense fallback={<p className="admin-save-note">در حال بارگذاری بانک اطلاعات…</p>}><AdminDataBank categories={[{id:"sellers",name:"اطلاعات فروشندگان",createdAt:""},{id:"ideas",name:"ایده‌ها",createdAt:""},...(settings.dataBankCategories || []).filter(category=>category.id!=="sellers"&&category.id!=="ideas")]} entries={settings.dataBankEntries || []} onChange={(dataBankCategories,dataBankEntries)=>onChange({...settings,dataBankCategories,dataBankEntries})}/></Suspense>}
     {section === "map" && <Suspense fallback={<p className="admin-save-note">در حال بارگذاری ابزار نقشه…</p>}><MapExplorer adminMode/></Suspense>}
     {section === "operations" && <Suspense fallback={<p className="admin-save-note">در حال بارگذاری عملیات و محتوا…</p>}><AdminOperations settings={settings} onSettingsChange={onChange}/></Suspense>}
     {section === "brand" && <div className="admin-form-grid">{field("نام برند", "brandName")}{field("شعار کوتاه زیر نام", "tagline")}{field("آدرس لوگو (URL)", "logoUrl", false, "می‌توانی لینک مستقیم تصویر را وارد کنی یا فایل لوگو را بارگذاری کنی.")}<div className="admin-field"><span>بارگذاری فایل لوگو</span><button className="admin-secondary" onClick={uploadLogo}>انتخاب تصویر لوگو</button><small>PNG، JPG، WebP یا SVG؛ حداکثر ۹۰۰ کیلوبایت. فایل در مرورگر ذخیره می‌شود.</small></div>{settings.logoUrl && <div className="admin-logo-preview"><img src={settings.logoUrl} alt="پیش‌نمایش لوگو"/><button className="admin-secondary" onClick={() => update("logoUrl", "")}>حذف لوگو و بازگشت به نشان متنی</button></div>}</div>}
