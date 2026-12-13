@@ -66,6 +66,8 @@ test("dedicated motion coverage spans map, tourism, store, trip planning, admin 
 
   assert.match(entry, /styles-motion\.css/);
   for (const selector of [
+    ".hero-copy", ".hero-image", ".home-search", ".feature-strip > .feature-card",
+    ".store-hero-copy", ".store-hero-art", ".destination-filters > *",
     ".destgrid > .destination", ".productgrid > .product", ".trip-route-stop",
     ".vendor-metrics > *", ".vendor-quickstats > *", ".admin-product-list > article",
     ".kojachee-map-search-results article", ".kojachee-map-layer-grid > button"
@@ -74,6 +76,8 @@ test("dedicated motion coverage spans map, tourism, store, trip planning, admin 
     ".maplibregl-marker", ".kojachee-report-marker", ".product-gallery-main",
     ".cartline", ".vendor-portal", ".global-search-dialog"
   ]) assert.ok(styles.includes(selector), `missing dedicated motion style: ${selector}`);
+  assert.match(styles, /\.desktop-nav > button::after/);
+  assert.match(styles, /\.searchbox:focus-within/);
   assert.match(styles, /prefers-reduced-motion:\s*reduce/);
   assert.match(styles, /data-motion-hover="off"/);
   assert.match(styles, /data-motion-buttons="off"/);

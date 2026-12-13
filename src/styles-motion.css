@@ -187,9 +187,6 @@ html[data-motion-modals="on"] .toast {
 .trip-route-stops {
   position: relative;
 }
-.trip-route-stop {
-  /* ScrollMotion owns the entrance; keep only the interaction transition here. */
-}
 .packing-group,
 .trip-expense-card,
 .trip-task-card,
