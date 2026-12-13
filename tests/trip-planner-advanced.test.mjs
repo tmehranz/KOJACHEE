@@ -260,3 +260,18 @@ test("removing a traveler with financial or task references is blocked to preser
   assert.ok(!handler.includes("settlementPayments: (trip.settlementPayments || []).filter"));
   assert.ok(!handler.includes("paidByMemberId: expense.paidByMemberId === id ?"));
 });
+
+
+test("expense edits and deletion are blocked while settlement history exists", () => {
+  const updateStart = planner.indexOf("const updateExpense =");
+  const updateEnd = planner.indexOf("const removeActivity", updateStart);
+  const expenseUpdate = planner.slice(updateStart, updateEnd);
+  assert.ok(expenseUpdate.includes("(trip.settlementPayments || []).length > 0"));
+  assert.ok(expenseUpdate.includes("برای حفظ صحت سوابق تسویه"));
+  const removeStart = planner.indexOf("const removeExpense =");
+  const removeEnd = planner.indexOf("const toggleActivity", removeStart);
+  const expenseRemove = planner.slice(removeStart, removeEnd);
+  assert.ok(expenseRemove.includes("(trip.settlementPayments || []).length > 0"));
+  assert.ok(expenseRemove.includes("ابتدا همه تسویه‌های ثبت‌شده"));
+  assert.ok(expenseRemove.includes("expenses.filter"));
+});
