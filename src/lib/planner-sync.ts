@@ -203,12 +203,15 @@ export function normalizeUserTripPlannerState(value: unknown): UserTripPlannerSt
     }) : [];
     const tasks = Array.isArray(item.tasks) ? item.tasks.slice(0,500).flatMap((entry,index) => { const task = normalizeTask(entry,index); return task ? [{ ...task, assignedMemberId: normalizedMembers.some(member => member.id === task.assignedMemberId) ? task.assignedMemberId : "" }] : []; }) : [];
     const stays = Array.isArray(item.stays) ? item.stays.slice(0,300).flatMap((entry,index) => { const stay = normalizeStay(entry,index); return stay ? [stay] : []; }) : [];
+    const seenSettlementIds = new Set<string>();
     const settlementPayments: TripSettlementPayment[] = Array.isArray(item.settlementPayments) ? item.settlementPayments.slice(0,1000).flatMap((entry,index) => {
       if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
       const payment = entry as Record<string, unknown>;
+      const paymentId = safeText(payment.id,120) || "settlement-"+index;
       const fromMemberId = safeText(payment.fromMemberId,120), toMemberId = safeText(payment.toMemberId,120), amountToman = safeMoney(payment.amountToman);
-      if (!fromMemberId || !toMemberId || fromMemberId === toMemberId || amountToman <= 0 || !normalizedMembers.some(member=>member.id===fromMemberId) || !normalizedMembers.some(member=>member.id===toMemberId)) return [];
-      return [{ id:safeText(payment.id,120)||"settlement-"+index, fromMemberId, toMemberId, amountToman, paidAt:safeTimestamp(payment.paidAt), notes:safeText(payment.notes,300), createdAt:safeTimestamp(payment.createdAt) }];
+      if (seenSettlementIds.has(paymentId) || !fromMemberId || !toMemberId || fromMemberId === toMemberId || amountToman <= 0 || !validMemberIds.has(fromMemberId) || !validMemberIds.has(toMemberId)) return [];
+      seenSettlementIds.add(paymentId);
+      return [{ id:paymentId, fromMemberId, toMemberId, amountToman, paidAt:safeTimestamp(payment.paidAt), notes:safeText(payment.notes,300), createdAt:safeTimestamp(payment.createdAt) }];
     }) : [];
     return [{
       id, title, destinationId, startDate, endDate, notes: safeText(item.notes, 2000),
