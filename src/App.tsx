@@ -70,6 +70,22 @@ const defaultSiteSettings: SiteSettings = {
 };
 
 
+const VISUAL_GOOGLE_FONTS: Record<string,string> = {
+  "Vazirmatn":"Vazirmatn:wght@300;400;500;600;700;800;900",
+  "Estedad":"Estedad:wght@300;400;500;600;700;800;900",
+  "Noto Sans Arabic":"Noto+Sans+Arabic:wght@300;400;500;600;700;800;900",
+  "IBM Plex Sans Arabic":"IBM+Plex+Sans+Arabic:wght@300;400;500;600;700",
+  "Lalezar":"Lalezar",
+  "Markazi Text":"Markazi+Text:wght@400;500;600;700"
+};
+function ensureVisualFont(doc: Document, family?: string) {
+  if (!family || !VISUAL_GOOGLE_FONTS[family]) return;
+  const key = family.toLowerCase().replace(/[^a-z0-9]+/g,"-");
+  if (doc.head.querySelector('[data-kojachee-font="'+key+'"]')) return;
+  const link=doc.createElement("link");link.rel="stylesheet";link.dataset.kojacheeFont=key;
+  link.href="https://fonts.googleapis.com/css2?family="+VISUAL_GOOGLE_FONTS[family]+"&display=swap";
+  doc.head.appendChild(link);
+}
 function applyVisualOverrides(root: HTMLElement, page: string, overrides: SiteSettings["visualPageOverrides"]) {
   const pageData=overrides?.[page]; if(!pageData)return;
   for(const [selector,patch] of Object.entries(pageData.elements||{})){
@@ -79,7 +95,10 @@ function applyVisualOverrides(root: HTMLElement, page: string, overrides: SiteSe
       if(patch.backgroundColor)element.style.backgroundColor=patch.backgroundColor;
       if(patch.imageUrl){if(element instanceof HTMLImageElement)element.src=patch.imageUrl;else element.style.backgroundImage="url("+JSON.stringify(patch.imageUrl)+")";}
       if(patch.imagePosition){if(element instanceof HTMLImageElement)element.style.objectPosition=patch.imagePosition;else element.style.backgroundPosition=patch.imagePosition;}
-      if(patch.text!==undefined){const node=Array.from(element.childNodes).find(item=>item.nodeType===Node.TEXT_NODE);if(node)node.textContent=patch.text;else element.insertBefore(document.createTextNode(patch.text),element.firstChild);}
+      if(patch.text!==undefined){const nodes=Array.from(element.childNodes).filter(item=>item.nodeType===Node.TEXT_NODE);const index=Number.isInteger(patch.textNodeIndex)?Math.max(0,patch.textNodeIndex as number):0;const node=nodes[index];if(node)node.textContent=patch.text;else element.insertBefore(document.createTextNode(patch.text),element.firstChild);}
+      if(patch.fontFamily){ensureVisualFont(root.ownerDocument,patch.fontFamily);element.style.fontFamily='"'+patch.fontFamily+'",Tahoma,sans-serif';}
+      const styleValues:Record<string,string|undefined>={fontSize:patch.fontSize,fontWeight:patch.fontWeight,lineHeight:patch.lineHeight,letterSpacing:patch.letterSpacing,textAlign:patch.textAlign,width:patch.width,maxWidth:patch.maxWidth,minHeight:patch.minHeight,padding:patch.padding,margin:patch.margin,borderRadius:patch.borderRadius,borderWidth:patch.borderWidth,borderColor:patch.borderColor,opacity:patch.opacity,boxShadow:patch.boxShadow,textDecoration:patch.textDecoration};
+      for(const [property,value] of Object.entries(styleValues))if(value!==undefined)element.style.setProperty(property.replace(/[A-Z]/g,letter=>"-"+letter.toLowerCase()),value);
     } catch { /* Ignore stale selectors after a page redesign. */ }
   }
   const insertionCursors = new globalThis.Map<string, Element>();
