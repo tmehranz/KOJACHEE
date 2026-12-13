@@ -257,7 +257,7 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
       const target = event.target instanceof Element ? event.target : (event.target as Node | null)?.parentElement;
       if(!target||target.closest("svg,script,style,link,meta,input,textarea,select,option,video,audio"))return;
       const range=doc.caretRangeFromPoint?.(event.clientX,event.clientY);
-      const clickedTextNode=range?.startContainer?.nodeType===Node.TEXT_NODE?range.startContainer:null;
+      const clickedTextNode=range?.startContainer?.nodeType===Node.TEXT_NODE?range.startContainer as ChildNode:null;
       const textElement=clickedTextNode?.parentElement;
       const textIsInStage=Boolean(textElement&&(doc.querySelector(".page-stage")?.contains(textElement)||textElement.closest("header.top,footer")));
       const element = (textIsInStage?textElement:target.closest("#root *")) as Element|null; if (!element) return;
