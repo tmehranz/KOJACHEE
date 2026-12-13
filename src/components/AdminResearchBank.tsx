@@ -25,8 +25,8 @@ const slugify=(s:string)=>s.toLowerCase().trim().replace(/[^a-z0-9\u0600-\u06ff]
 const listText=(value:unknown)=>Array.isArray(value)?value.map(x=>typeof x==="string"?x:JSON.stringify(x)).join("، "):typeof value==="string"?value:"";
 const money=(value:number|null)=>value==null?"نامشخص":new Intl.NumberFormat("fa-IR").format(value)+" تومان";
 
-export default function AdminResearchBank(){
- const [tab,setTab]=useState<"suppliers"|"ideas">("suppliers");
+export default function AdminResearchBank({initialTab="suppliers"}:{initialTab?:"suppliers"|"ideas"}){
+ const [tab,setTab]=useState<"suppliers"|"ideas">(initialTab);
  const [suppliers,setSuppliers]=useState<Supplier[]>([]);
  const [ideas,setIdeas]=useState<Idea[]>([]);
  const [loading,setLoading]=useState(true);
