@@ -152,7 +152,8 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
     setSection(next);
   };
 
-  const visualPageOptions = [["home","صفحه اصلی"],["tourism","گردشگری"],["map","نقشه ایران"],["store","فروشگاه"],["trips","سفر من"]] as const;
+  const visualPageOptions = [["home","صفحه اصلی"],["tourism","گردشگری"],["map","نقشه ایران"],["store","فروشگاه"],["trips","سفر من"],...(contentPages.length?[ ["content","صفحات محتوایی"] as const ]:[])] as const;
+  const visualPreviewUrl = window.location.pathname+"?tab="+visualPage+(visualPage==="content"&&visualContentSlug?"&page="+encodeURIComponent(visualContentSlug):"")+"&visualEditorPreview=1";
   const getPageOverrides = (page = visualPage) => settings.visualPageOverrides?.[page] || { elements: {}, blocks: [] };
   const getPageSeo = (page = visualPage) => {const seo=settings.visualPageSeo?.[page];return {title:seo?.title||"",description:seo?.description||"",imageUrl:seo?.imageUrl||""};};
   const updatePageSeo = (patch:Partial<{title:string;description:string;imageUrl:string}>) => onChange({...settings,visualPageSeo:{...(settings.visualPageSeo||{}),[visualPage]:{...getPageSeo(),...patch}}});
