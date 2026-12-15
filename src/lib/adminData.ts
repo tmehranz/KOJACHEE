@@ -151,8 +151,8 @@ export async function listPublishedProducts() {
   return (data ?? []).filter(item => {
     const galleryUrls = Array.isArray(item.gallery_urls) ? item.gallery_urls : [];
     const linkedMedia = Array.isArray(item.product_media) ? item.product_media : [];
-    const hasGalleryImage = galleryUrls.some(url => typeof url === "string" && /^https?:\\/\\//i.test(url));
-    const hasLinkedImage = linkedMedia.some(media => media?.media_type === "image" && typeof media.media_url === "string" && /^https?:\\/\\//i.test(media.media_url));
+    const hasGalleryImage = galleryUrls.some(url => typeof url === "string" && (url.toLowerCase().startsWith("https://") || url.toLowerCase().startsWith("http://")));
+    const hasLinkedImage = linkedMedia.some(media => media?.media_type === "image" && typeof media.media_url === "string" && (media.media_url.toLowerCase().startsWith("https://") || media.media_url.toLowerCase().startsWith("http://")));
     return hasGalleryImage || hasLinkedImage;
   });
 }
