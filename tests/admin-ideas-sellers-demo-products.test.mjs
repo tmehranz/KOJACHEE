@@ -50,3 +50,14 @@ test("server product creation and CSV import require a product image", () => {
   assert.match(catalogSource, /uploadMediaAsset/);
   assert.match(catalogSource, /نشانی تصویر \(الزامی\)/);
 });
+
+
+test("public product listings exclude records that have no usable image", () => {
+  const adminData = read("../src/lib/adminData.ts");
+  const start = adminData.indexOf("export async function listPublishedProducts");
+  const end = adminData.indexOf("export async function listPublishedDestinations");
+  const query = adminData.slice(start, end);
+  assert.match(query, /return\s+\(data\s*\?\?\s*\[\]\)\.filter\(/);
+  assert.match(query, /gallery_urls/);
+  assert.match(query, /product_media/);
+});
