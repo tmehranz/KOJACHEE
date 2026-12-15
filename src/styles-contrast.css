@@ -1,0 +1,166 @@
+/* KOJACHEE · global text contrast correction
+   Loaded after every other stylesheet so legacy per-section colors cannot
+   make copy disappear on its surface. Keep photographic and intentionally
+   dark surfaces explicitly light. */
+:root {
+  color-scheme: light;
+  --ink: #203329;
+  --muted: #56665b;
+  --line: #cbd6ca;
+  --admin-text: #26382d;
+  --admin-muted: #56665b;
+  --admin-panel: #fffdf7;
+  --admin-soft: #f3f6ef;
+  --admin-border: #cbd6ca;
+}
+html, body, #root, .app { color: #26382d; }
+body { background: #f7f7f1; }
+.app {
+  color: #26382d;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Standard text hierarchy on light surfaces. */
+.app :where(h1,h2,h3,h4,h5,h6,strong,b,dt,th) {
+  color: #26392d;
+}
+.app :where(p,small,label,li,dd,td,caption,figcaption,
+  .muted,.hint,.helper,.description,.subtitle,.caption,.meta,
+  [class*="description"],[class*="subtitle"],[class*="caption"],[class*="helper"]) {
+  color: #536257;
+}
+.app :where(a:not(button),.textbtn,.product-detail-btn,.secondary-action) {
+  color: #315d43;
+}
+.app :where(a:not(button),.textbtn,.product-detail-btn,.secondary-action):hover {
+  color: #173d2b;
+}
+
+/* The page heading is on a light page canvas, not a dark hero. */
+.app .pagetitle { background: #f7f7f1; }
+.app .pagetitle h1 { color: #203b2c !important; text-shadow: none !important; }
+.app .pagetitle p { color: #536257 !important; }
+.app .pagetitle .eyebrow { color: #76552d !important; text-shadow: none !important; }
+.app .pagetitle-index { color: #647267 !important; }
+
+/* Text fields: readable entered text, labels and placeholders in every form. */
+.app :where(input,select,textarea) {
+  color: #26392d;
+  caret-color: #214b3a;
+}
+.app :where(input,select,textarea)::placeholder {
+  color: #68776c !important;
+  opacity: 1;
+}
+.app :where(input,select,textarea):disabled {
+  color: #59665c;
+  -webkit-text-fill-color: #59665c;
+  opacity: 1;
+}
+.app :where(input,select,textarea) option {
+  color: #26392d;
+  background: #fffdf7;
+}
+.app :where(label, .admin-field, .admin-form-field) > :where(span,small,p) {
+  color: #4b5c50;
+}
+
+/* Admin workspace: strengthen muted helper copy, table rows and empty states. */
+.app :where([class*="admin"]) :where(p,small,label,li,td,th,dt,dd,figcaption) {
+  color: #536257;
+}
+.app :where([class*="admin"]) :where(h1,h2,h3,h4,b,strong) {
+  color: #26392d;
+}
+.app :where([class*="admin"]) :where(input,select,textarea) {
+  color: #26392d;
+  background-color: #fffdf7;
+}
+.app :where([class*="admin"]) :where(input,select,textarea)::placeholder {
+  color: #68776c !important;
+  opacity: 1;
+}
+.app .admin-data-bank,
+.app .admin-data-bank :where(h1,h2,h3,h4,b,strong) { color: #26392d; }
+.app .admin-data-bank :where(p,small,label,span,li) { color: #536257; }
+.app .admin-data-bank .admin-data-bank-status,
+.app .admin-data-bank .admin-data-bank-status :where(span,small) { color: #493b27; }
+.app .admin-data-bank .admin-data-bank-status.approved,
+.app .admin-data-bank .admin-data-bank-status.active { color: #315b2d; }
+.app .admin-data-bank .admin-data-bank-status.rejected,
+.app .admin-data-bank .admin-data-bank-status.suspended,
+.app .admin-data-bank .admin-data-bank-status.inactive { color: #8b3d34; }
+.app .admin-data-bank .admin-data-bank-status.pending { color: #79551f; }
+
+/* Tables and dense data grids need a stronger row contrast. */
+.app :where(table) { color: #26392d; }
+.app :where(th) { color: #26392d; background-color: #edf2e9; }
+.app :where(td) { color: #3e5044; }
+.app :where(tr:nth-child(even) td) { background-color: rgba(235,241,232,.48); }
+
+/* Light controls always use dark labels, including inactive tabs. */
+.app :where(button:not(.primary):not(.addbtn):not(.cartbtn):not(.installbtn),
+  [role="tab"],[role="option"]) {
+  text-shadow: none;
+}
+.app :where(button:disabled) { opacity: 1; color: #5b685e; }
+.app :where(button:focus-visible,a:focus-visible,input:focus-visible,
+  select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible) {
+  outline: 3px solid #8a672f !important;
+  outline-offset: 3px;
+}
+
+/* Preserve intentional light-on-dark typography on image overlays and dark panels. */
+.app .hero-copy,
+.app .hero-copy :where(h1,h2,h3,p,small,span,b,strong,.eyebrow) {
+  color: #fff8e9 !important;
+}
+.app .hero-copy .eyebrow { color: #f3dfb8 !important; }
+.app :where(.destphoto,.productvisual,.region-card,.planner-home-card,
+  .desktop-nav,.bottomnav,.menupanel,.toast,.cartbtn,.primary,.addbtn,
+  .admin-operations-tabs button.active) {
+  color: #fff7e6;
+}
+.app :where(.destphoto,.productvisual,.region-card,.planner-home-card,
+  .desktop-nav,.bottomnav,.menupanel,.toast) :where(h1,h2,h3,h4,p,small,span,b,strong,a) {
+  color: inherit;
+}
+.app .destphoto .dest-tag,
+.app .dest-image-status,
+.app .productvisual .product-badge,
+.app .productvisual .product-open { color: #fff !important; }
+.app .productvisual .sample-badge { color: #3e5144 !important; }
+.app .region-card :where(b,small,span) { color: #fff8e9 !important; }
+.app .planner-home-menu .planner-home-card-copy b { color: #fff1cf !important; }
+.app .planner-home-menu .planner-home-card-copy small { color: rgba(255,245,222,.94) !important; }
+.app .desktop-nav button,
+.app .bottomnav button,
+.app .menupanel button,
+.app .admin-operations-tabs button.active { color: #fff7e6 !important; }
+.app .desktop-nav button *,
+.app .bottomnav button *,
+.app .menupanel button *,
+.app .admin-operations-tabs button.active * { color: inherit !important; }
+
+/* Status and alert surfaces retain semantic colors but remain legible. */
+.app :where(.notice,.empty,.saved-empty,.packing-empty,.admin-data-bank-empty) {
+  color: #46564a;
+}
+.app :where(.notice,.empty,.saved-empty,.packing-empty,.admin-data-bank-empty) :where(p,small,span) {
+  color: inherit;
+}
+.app :where(.error,.is-error,[role="alert"]) { color: #8b302b; }
+.app :where(.success,.is-success) { color: #285b37; }
+
+/* Prevent faint decorative/disabled text from becoming the only readable label. */
+.app :where(small,.result-count,.connection-state,.admin-data-bank-live,
+  .admin-data-bank-footnote,.admin-audit-row small,.admin-order-history small) {
+  color: #5d6b60;
+}
+.app :where(.connection-state.is-offline) { color: #8b3d34; }
+
+@media (prefers-contrast: more) {
+  .app :where(p,small,label,li,td,dd) { color: #26392d !important; }
+  .app :where(input,select,textarea) { border-color: #65796a !important; }
+}
