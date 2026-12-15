@@ -148,7 +148,13 @@ export async function listPublishedProducts() {
     .select("id,category_id,category_label,sku,name,slug,description,price_toman,stock_quantity,shipping_fee_toman,shipping_additional_unit_toman,compare_at_price_toman,status,is_demo,brand,barcode,unit,gallery_urls,published_at,review_status,product_media(id,media_type,media_url,alt_text,is_primary,sort_order),product_specifications(id,label,value,sort_order),seller_stores(store_name,brand_name,logo_url,slug,description),categories(name)")
     .eq("status", "published").order("name").abortSignal(AbortSignal.timeout(8000));
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []).filter(item => {
+    const galleryUrls = Array.isArray(item.gallery_urls) ? item.gallery_urls : [];
+    const linkedMedia = Array.isArray(item.product_media) ? item.product_media : [];
+    const hasGalleryImage = galleryUrls.some(url => typeof url === "string" && /^https?:\\/\\//i.test(url));
+    const hasLinkedImage = linkedMedia.some(media => media?.media_type === "image" && typeof media.media_url === "string" && /^https?:\\/\\//i.test(media.media_url));
+    return hasGalleryImage || hasLinkedImage;
+  });
 }
 
 export async function listPublishedDestinations() {
