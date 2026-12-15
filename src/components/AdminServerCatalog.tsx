@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
-import { listMediaAssets } from "../lib/adminData";
+import { listMediaAssets, uploadMediaAsset } from "../lib/adminData";
 import { parseBulkProductSpecifications, settleInBatches } from "../lib/bulk-product-specs";
 import AdminMarketplace from "./AdminMarketplace";
 
@@ -69,6 +69,7 @@ export default function AdminServerCatalog() {
   const [section, setSection] = useState<"products" | "destinations">("products");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingProductImage, setUploadingProductImage] = useState(false);
   const [notice, setNotice] = useState("");
   const [productSearch, setProductSearch] = useState("");
   const [visibleProductCount, setVisibleProductCount] = useState(50);
@@ -113,6 +114,22 @@ export default function AdminServerCatalog() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  const handleProductImageUpload = async (file?: File) => {
+    if (!file || uploadingProductImage) return;
+    setUploadingProductImage(true);
+    setNotice("");
+    try {
+      const asset = await uploadMediaAsset(file, product.name.trim() || "تصویر محصول", "تصویر محصول کجاچی");
+      setMediaAssets(current => [{ id: asset.id, file_name: asset.file_name, public_url: asset.public_url, mime_type: asset.mime_type || file.type }, ...current.filter(item => item.id !== asset.id)].slice(0, 200));
+      setProduct(current => ({ ...current, image: asset.public_url }));
+      setNotice("تصویر محصول بارگذاری و به کتابخانه رسانه اضافه شد.");
+    } catch (error) {
+      setNotice("بارگذاری تصویر محصول انجام نشد: " + errorText(error));
+    } finally {
+      setUploadingProductImage(false);
+    }
+  };
 
   const normalizedSearch = (value: string) => value.trim().toLocaleLowerCase("fa-IR");
   const productQuery = normalizedSearch(productSearch);
@@ -173,6 +190,7 @@ export default function AdminServerCatalog() {
       if (!Number.isSafeInteger(threshold) || threshold < 0 || threshold > 100000) { setNotice("آستانه موجودی باید عدد صحیح بین صفر تا ۱۰۰٬۰۰۰ باشد."); return; }
       patch.low_stock_threshold = threshold;
     }
+    if (bulkStatus === "published" && selected.some(item => !Array.isArray(item.gallery_urls) || !item.gallery_urls.some(url => isHttpUrl(url)))) { setNotice("انتشار گروهی ممکن نیست؛ ابتدا برای تمام محصولات منتخب تصویر معتبر ثبت کن."); return; }
     if (bulkStatus) {
       patch.status = bulkStatus;
       patch.published_at = bulkStatus === "published" ? new Date().toISOString() : null;
@@ -278,7 +296,7 @@ export default function AdminServerCatalog() {
           if (![shipping, additional].every(value => Number.isSafeInteger(value) && value >= 0 && value <= 1000000000)) errors.push("هزینه ارسال نامعتبر است.");
           if (!Number.isSafeInteger(threshold) || threshold < 0 || threshold > 100000) errors.push("آستانه موجودی نامعتبر است.");
           if (values.status && !["draft", "published"].includes(values.status)) errors.push("وضعیت باید draft یا published باشد.");
-          if (!isHttpUrl(values.image_url || "")) errors.push("نشانی تصویر باید HTTP یا HTTPS باشد.");
+          if (!values.image_url || !isHttpUrl(values.image_url)) errors.push("تصویر محصول الزامی است و باید نشانی HTTP یا HTTPS معتبر داشته باشد.");
           if (products.some(item => item.slug === key)) errors.push("محصولی با این نام/نشانی قبلاً ثبت شده است.");
         } else {
           const latitude = values.latitude ? Number(values.latitude) : null;
@@ -361,7 +379,7 @@ export default function AdminServerCatalog() {
     const shippingAdditionalUnitFee = Math.round(Number(product.shippingAdditionalUnitFee));
     const compareAtPrice = product.compareAtPrice.trim() === "" ? null : Math.round(Number(product.compareAtPrice));
     const lowStockThreshold = Math.round(Number(product.lowStockThreshold));
-    if (!product.name.trim() || !Number.isSafeInteger(price) || price < 0) { setNotice("نام محصول و قیمت معتبر را وارد کن."); return; }
+    if (!product.name.trim() || !product.image.trim() || !isHttpUrl(product.image) || !Number.isSafeInteger(price) || price < 0) { setNotice("نام محصول، تصویر معتبر و قیمت معتبر را وارد کن."); return; }
     if (compareAtPrice !== null && (!Number.isSafeInteger(compareAtPrice) || compareAtPrice < price || compareAtPrice > 1000000000000)) { setNotice("قیمت قبل از تخفیف باید خالی باشد یا عددی صحیح و حداقل برابر قیمت فروش باشد."); return; }
     if (!Number.isSafeInteger(lowStockThreshold) || lowStockThreshold < 0 || lowStockThreshold > 100000) { setNotice("آستانه هشدار موجودی باید عدد صحیح بین صفر تا ۱۰۰٬۰۰۰ باشد."); return; }
     if (product.shippingFee.trim() === "" || !Number.isSafeInteger(shippingFee) || shippingFee < 0 || shippingFee > 1000000000 || !Number.isSafeInteger(shippingAdditionalUnitFee) || shippingAdditionalUnitFee < 0 || shippingAdditionalUnitFee > 1000000000) { setNotice("هزینه پایه ارسال را مشخص کن؛ برای ارسال رایگان صفر وارد کن. هر دو مبلغ باید عدد صحیح بین صفر تا یک میلیارد تومان باشند."); return; }
@@ -486,7 +504,7 @@ export default function AdminServerCatalog() {
       </div>
       {catalogImportFileName && <div className="admin-csv-import-summary"><b>{catalogImportFileName}</b><span>{catalogImportRows.length.toLocaleString("fa-IR")} ردیف</span><span>{catalogImportRows.filter(row=>row.valid).length.toLocaleString("fa-IR")} معتبر</span><span>{catalogImportRows.filter(row=>!row.valid).length.toLocaleString("fa-IR")} دارای خطا</span></div>}
       {catalogImportRows.length>0 && <div className="admin-csv-import-preview"><div className="admin-csv-import-preview-head"><b>پیش‌نمایش داده‌ها</b><small>فقط ۱۰ ردیف نخست نمایش داده می‌شود.</small></div><div className="admin-csv-import-table"><table><thead><tr><th>ردیف</th><th>نام</th><th>وضعیت بررسی</th><th>جزئیات</th></tr></thead><tbody>{catalogImportRows.slice(0,10).map(row=><tr key={row.line}><td>{row.line}</td><td>{row.name||"—"}</td><td>{row.valid?"معتبر":"خطادار"}</td><td>{row.error||"آماده ثبت"}</td></tr>)}</tbody></table></div><button type="button" className="admin-primary" onClick={()=>void importCatalogCsv()} disabled={saving||catalogImportRows.some(row=>!row.valid)}>{saving?"در حال ثبت…": "ثبت "+catalogImportRows.length.toLocaleString("fa-IR")+" ردیف در دیتابیس"}</button></div>}
-      <small className="admin-csv-import-note">قالب CSV از همین بخش دریافت می‌شود. ستون‌های الزامی محصول: name، category، price_toman. ستون‌های الزامی مقصد: name، province. مقصد منتشرشده باید منبع رسمی تأییدشده داشته باشد. ردیف تکراری یا نامعتبر مانع ثبت کل فایل می‌شود.</small>
+      <small className="admin-csv-import-note">قالب CSV از همین بخش دریافت می‌شود. ستون‌های الزامی محصول: name، category، price_toman، image_url. تصویر هر محصول باید پیش از ثبت، در کتابخانه رسانه یا یک نشانی مستقیم معتبر آماده باشد. ستون‌های الزامی مقصد: name، province. مقصد منتشرشده باید منبع رسمی تأییدشده داشته باشد. ردیف تکراری یا نامعتبر مانع ثبت کل فایل می‌شود.</small>
     </section>
     <div className="admin-tabs" role="tablist">
       <button type="button" className={section === "products" ? "active" : ""} onClick={() => setSection("products")}>محصولات سرور ({products.length})</button>
@@ -507,7 +525,8 @@ export default function AdminServerCatalog() {
         <label className="admin-field"><span>هزینه هر عدد اضافه از همین محصول (تومان)</span><input type="number" min="0" max="1000000000" step="1000" value={product.shippingAdditionalUnitFee} onChange={e => setProduct(v => ({...v,shippingAdditionalUnitFee:e.target.value}))} required/><small>برای تعداد بیشتر از یک عدد، این مبلغ به‌ازای هر واحد اضافه می‌شود.</small></label>
         <label className="admin-field"><span>وضعیت انتشار</span><select value={product.status} onChange={e => setProduct(v => ({...v,status:e.target.value}))}><option value="draft">پیش‌نویس</option><option value="published">منتشرشده</option></select></label>
         <label className="admin-field admin-product-image-field"><span>انتخاب تصویر از کتابخانه رسانه</span><select value={mediaAssets.some(asset=>asset.public_url===product.image)?product.image:""} onChange={e=>setProduct(v=>({...v,image:e.target.value}))}><option value="">انتخاب رسانه بارگذاری‌شده…</option>{mediaAssets.map(asset=><option key={asset.id} value={asset.public_url}>{asset.file_name}</option>)}</select></label>
-        <label className="admin-field admin-product-image-field"><span>نشانی تصویر (اختیاری)</span><input type="url" value={product.image} onChange={e => setProduct(v => ({...v,image:e.target.value}))} placeholder="https://..."/></label>
+        <label className="admin-field admin-product-image-field"><span>بارگذاری تصویر محصول</span><input type="file" accept="image/png,image/jpeg,image/webp,image/avif" disabled={uploadingProductImage || saving} onChange={e => { const file = e.currentTarget.files?.[0]; void handleProductImageUpload(file); e.currentTarget.value = ""; }}/><small>JPG، PNG، WebP یا AVIF · حداکثر ۸ مگابایت · تصویر در کتابخانه رسانه ذخیره می‌شود. {uploadingProductImage ? "در حال بارگذاری تصویر…" : ""}</small></label>
+        <label className="admin-field admin-product-image-field"><span>نشانی تصویر (الزامی)</span><input type="url" value={product.image} onChange={e => setProduct(v => ({...v,image:e.target.value}))} placeholder="https://..." required/><small>برای ثبت یا انتشار هر محصول، تصویر معتبر الزامی است.</small></label>
         {product.image && <img className="admin-image-preview" src={product.image} alt="پیش‌نمایش تصویر محصول"/>}
         <label className="admin-field admin-product-image-field"><span>توضیحات</span><textarea rows={3} value={product.description} onChange={e => setProduct(v => ({...v,description:e.target.value}))}/></label>
         <div className="admin-product-form-actions"><button className="admin-action" type="submit" disabled={saving}>{saving ? "در حال ذخیره…" : productId ? "ذخیره ویرایش محصول" : "ثبت محصول در دیتابیس"}</button><button className="admin-secondary" type="button" onClick={() => {setProductId(null);setProduct({name:"",category:"تجهیزات سفر",price:"0",compareAtPrice:"",shippingFee:"0",shippingAdditionalUnitFee:"0",sku:"",brand:"",barcode:"",unit:"عدد",lowStockThreshold:"5",description:"",image:"",status:"draft"});}}>پاک‌کردن فرم</button></div>
@@ -534,7 +553,7 @@ export default function AdminServerCatalog() {
         </div>
         <div className="admin-bulk-media-actions"><span>اعمال روی {selectedProductIds.length.toLocaleString("fa-IR")} محصول منتخب</span><button type="button" className="admin-action" onClick={()=>void updateSelectedProductMetadata()} disabled={saving||!selectedProductIds.length}>ذخیره گروهی مشخصات</button></div>
       </section>
-      <div className="admin-product-list">{visibleProducts.map(item => <article className="admin-product-row" key={item.id}><label className="admin-product-select"><input type="checkbox" checked={selectedProductIds.includes(item.id)} onChange={event=>toggleProductSelection(item.id,event.target.checked)}/><span className="sr-only">انتخاب {item.name}</span></label>{item.gallery_urls?.[0] && <img src={item.gallery_urls[0]} alt="" loading="lazy" decoding="async"/>}<div><b>{item.name}</b><small>{item.brand || "بدون برند"} · {item.sku || "بدون SKU"} · {new Intl.NumberFormat("fa-IR").format(Number(item.price_toman))} تومان · {item.status} · ارسال پایه: {new Intl.NumberFormat("fa-IR").format(item.shipping_fee_toman ?? 0)} تومان · هر عدد اضافه: {new Intl.NumberFormat("fa-IR").format(item.shipping_additional_unit_toman ?? 0)} تومان · {item.is_demo ? "نمونه" : "داده سرور"}</small></div><button className="admin-secondary" type="button" onClick={() => {setProductId(item.id);setProduct({name:item.name,category:item.categories?.name || "تجهیزات سفر",price:String(item.price_toman),compareAtPrice:item.compare_at_price_toman===null?"":String(item.compare_at_price_toman),shippingFee:String(item.shipping_fee_toman ?? 0),shippingAdditionalUnitFee:String(item.shipping_additional_unit_toman ?? 0),sku:item.sku || "",brand:item.brand || "",barcode:item.barcode || "",unit:item.unit || "عدد",lowStockThreshold:String(item.low_stock_threshold ?? 5),description:item.description || "",image:item.gallery_urls?.[0] || "",status:item.status});}}>ویرایش</button><button className="admin-secondary danger" type="button" onClick={() => void archive("products",item.id)}>بایگانی</button></article>)}{filteredProducts.length===0 && <p className="admin-catalog-empty" role="status">{products.length===0 ? "هنوز محصولی ثبت نشده است." : "محصولی با این جست‌وجو و فیلتر پیدا نشد."}</p>}</div>{visibleProducts.length<filteredProducts.length&&<button type="button" className="admin-secondary" onClick={()=>setVisibleProductCount(value=>value+50)}>نمایش ۵۰ محصول بیشتر</button>}
+      <div className="admin-product-list">{visibleProducts.map(item => <article className="admin-product-row" key={item.id}><label className="admin-product-select"><input type="checkbox" checked={selectedProductIds.includes(item.id)} onChange={event=>toggleProductSelection(item.id,event.target.checked)}/><span className="sr-only">انتخاب {item.name}</span></label>{item.gallery_urls?.[0] && <img src={item.gallery_urls[0]} alt="" loading="lazy" decoding="async"/>}<div><b>{item.name}</b><small>{item.brand || "بدون برند"} · {item.sku || "بدون SKU"} · {new Intl.NumberFormat("fa-IR").format(Number(item.price_toman))} تومان · {item.status} · {item.is_demo ? "نمونه" : "داده سرور"} · {item.gallery_urls?.length ? "دارای تصویر" : "بدون تصویر · نیازمند تکمیل"}</small></div><button className="admin-secondary" type="button" onClick={() => {setProductId(item.id);setProduct({name:item.name,category:item.categories?.name || "تجهیزات سفر",price:String(item.price_toman),compareAtPrice:item.compare_at_price_toman===null?"":String(item.compare_at_price_toman),shippingFee:String(item.shipping_fee_toman ?? 0),shippingAdditionalUnitFee:String(item.shipping_additional_unit_toman ?? 0),sku:item.sku || "",brand:item.brand || "",barcode:item.barcode || "",unit:item.unit || "عدد",lowStockThreshold:String(item.low_stock_threshold ?? 5),description:item.description || "",image:item.gallery_urls?.[0] || "",status:item.status});}}>ویرایش</button><button className="admin-secondary danger" type="button" onClick={() => void archive("products",item.id)}>بایگانی</button></article>)}{filteredProducts.length===0 && <p className="admin-catalog-empty" role="status">{products.length===0 ? "هنوز محصولی ثبت نشده است." : "محصولی با این جست‌وجو و فیلتر پیدا نشد."}</p>}</div>{visibleProducts.length<filteredProducts.length&&<button type="button" className="admin-secondary" onClick={()=>setVisibleProductCount(value=>value+50)}>نمایش ۵۰ محصول بیشتر</button>}
     </>}
     {section === "destinations" && <>
       <form className="admin-product-form" onSubmit={saveDestination}>
