@@ -34,3 +34,19 @@ test("demo products are fetched for display but remain non-purchasable", () => {
   assert.match(modal, /product\.isDemo\?<strong className="product-price">قیمت آزمایشی<\/strong>/);
   assert.match(modal, /!product\.isDemo/);
 });
+
+
+test("ideas and sellers remain directly accessible from the admin navigation", () => {
+  const consoleSource = read("../src/components/AdminConsole.tsx");
+  assert.doesNotMatch(consoleSource, /\{section === "overview" \? <div className="admin-tabs"/);
+  assert.match(consoleSource, /onClick=\{\(\) => navigateSection\("ideas"\)\}/);
+  assert.match(consoleSource, /onClick=\{\(\) => navigateSection\("sellers"\)\}/);
+});
+
+test("server product creation and CSV import require a product image", () => {
+  const catalogSource = read("../src/components/AdminServerCatalog.tsx");
+  assert.match(catalogSource, /if\s*\(!product\.name\.trim\(\)\s*\|\|\s*!product\.image\.trim\(\)/);
+  assert.match(catalogSource, /if\s*\(!values\.image_url\s*\|\|\s*!isHttpUrl\(values\.image_url\)\)/);
+  assert.match(catalogSource, /uploadMediaAsset/);
+  assert.match(catalogSource, /نشانی تصویر \(الزامی\)/);
+});
