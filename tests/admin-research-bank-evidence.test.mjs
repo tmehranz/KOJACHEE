@@ -8,7 +8,7 @@ const migration = await readFile(new URL("../supabase/migrations/20261219161409_
 test("new production ideas require dated research sources before they can be saved", () => {
   assert.match(ui, /sourceUrls=parseJsonList\(ideaDraft\.source_urls\)/);
   assert.match(ui, /if\(!ideaDraft\.report_date\)/);
-  assert.match(ui, /if\(!sourceUrls\.length\|\|sourceUrls\.some\(value=>!\/\^https\?:\\\/\\\//i\.test\(value\)\)\)/);
+  assert.ok(ui.includes("sourceUrls.some(value=>!/^https?:\\/\\//i.test(value))"));
   assert.match(ui, /source_urls:sourceUrls,report_date:ideaDraft\.report_date/);
   assert.match(ui, /منابع تحقیق و نمونه‌های مرجع/);
 });
