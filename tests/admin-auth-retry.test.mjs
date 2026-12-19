@@ -13,7 +13,7 @@ test("admin role verification can be retried without signing out after a transie
 });
 
 test("retry never bypasses the server-side admin role check", () => {
-  assert.match(source, /from\("profiles"\)\.select\("role"\)\.eq\("id", session\.user\.id\)\.maybeSingle\(\)/);
+  assert.match(source, /from\("profiles"\)\.select\("role"\)\.eq\("id", session\.user\.id\)\.abortSignal\(AbortSignal\.timeout\(7000\)\)\.maybeSingle\(\)/);
   assert.match(source, /if \(data\?\.role === "admin"\) setState\("allowed"\)/);
   assert.match(source, /if \(!supabase \|\| !session\?\.user\) return/);
 });

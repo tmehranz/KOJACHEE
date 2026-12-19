@@ -17,3 +17,20 @@ test("session restoration and administrator role checks have bounded timeouts", 
   assert.match(source, /بررسی نشست بیش از ۱۰ ثانیه طول کشید/);
   assert.match(source, /مهلت بررسی نقش مدیر به پایان رسید/);
 });
+
+
+test("INITIAL_SESSION resolves the session watchdog and prevents a late getSession result from overwriting it", () => {
+  assert.match(source, /const initialSessionEvent = event === "INITIAL_SESSION" && !sessionResolved/);
+  assert.match(source, /sessionResolved = true;\s*window\.clearTimeout\(sessionTimer\);/);
+  assert.ok((source.match(/if \(!alive \|\| sessionResolved\) return;/g) || []).length >= 2);
+  assert.match(source, /identityChanged \|\| event === "SIGNED_OUT" \|\| initialSessionEvent/);
+});
+
+
+test("role lookup is abortable and interactive authentication actions have bounded waits", () => {
+  assert.match(source, /abortSignal\(AbortSignal\.timeout\(7000\)\)\.maybeSingle\(\)/);
+  assert.match(source, /withTimeout\(supabase\.auth\.signInWithPassword/);
+  assert.match(source, /withTimeout\(supabase\.auth\.resetPasswordForEmail/);
+  assert.match(source, /withTimeout\(supabase\.auth\.signOut\(\)/);
+  assert.match(source, /withTimeout\(supabase\.auth\.updateUser/);
+});

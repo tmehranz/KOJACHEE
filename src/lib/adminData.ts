@@ -114,7 +114,7 @@ export async function savePublicSiteSettings(settings: SiteSettings) {
   const safeSettings = publicSettingsOnly(settings);
   const { data, error } = await client().from("site_settings")
     .upsert({ id: "global", settings: safeSettings, updated_at: new Date().toISOString() }, { onConflict: "id" })
-    .select("settings").single();
+    .select("settings").abortSignal(AbortSignal.timeout(12000)).single();
   if (error) throw error;
   return publicSettingsOnly(data.settings as Partial<SiteSettings>) as SiteSettings;
 }
@@ -134,7 +134,7 @@ export async function saveAdminDataBank(categories: DataBankCategory[], entries:
   if (categories.length > 200 || entries.length > 10000) throw new Error("تعداد رکوردهای بانک اطلاعات از حد مجاز بیشتر است.");
   const { data, error } = await client().from("admin_data_bank")
     .upsert({ id: "global", categories, entries, updated_at: new Date().toISOString() }, { onConflict: "id" })
-    .select("categories,entries").single();
+    .select("categories,entries").abortSignal(AbortSignal.timeout(12000)).single();
   if (error) throw error;
   return {
     categories: Array.isArray(data.categories) ? data.categories as DataBankCategory[] : [],
@@ -299,7 +299,7 @@ export async function updateMediaAsset(id: string, input: { alt_text: string; ca
   if (caption.length > 1000) throw new Error("شرح تصویر حداکثر ۱۰۰۰ نویسه است.");
   const { data, error } = await client().from("media_assets")
     .update({ alt_text: altText || null, caption: caption || null })
-    .eq("id", id).select("id,alt_text,caption").single();
+    .eq("id", id).select("id,alt_text,caption").abortSignal(AbortSignal.timeout(12000)).single();
   if (error) throw error;
   if (!data?.id) throw new Error("اطلاعات تصویر ذخیره نشد.");
   return data;
