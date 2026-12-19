@@ -9,7 +9,8 @@ test("map live smoke test checks the actual base style, SDK CDNs, routing and se
   const workflow = await read("../.github/workflows/kojachee-map-smoke.yml");
   assert.match(script, /const styles = \["liberty", "bright", "positron", "fiord", "dark"\]/);
   assert.match(script, /esm\.sh\/maplibre-gl@6\.21\.0/);
-  assert.match(script, /unpkg\.com\/maplibre-gl@6\.21\.0\/dist\/maplibre-gl\.js/);
+  assert.match(script, /unpkg\.com\/maplibre-gl@5\.16\.0\/dist\/maplibre-gl\.js/);
+  assert.match(script, /cdn\.jsdelivr\.net\/npm\/maplibre-gl@4\.7\.1\/dist\/maplibre-gl\.js/);
   assert.match(script, /valhalla1\.openstreetmap\.de\/route/);
   assert.match(script, /router\.project-osrm\.org\/route/);
   assert.match(script, /photon\.komoot\.io\/api/);

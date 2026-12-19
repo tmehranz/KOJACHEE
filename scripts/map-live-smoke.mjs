@@ -118,8 +118,10 @@ const required = [
     "https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.mjs"
   ])],
   ["MapLibre UMD CDN", () => probeCdnGroup("MapLibre UMD CDN", [
-    "https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.js",
-    "https://cdn.jsdelivr.net/npm/maplibre-gl@6.21.0/dist/maplibre-gl.js"
+    "https://unpkg.com/maplibre-gl@5.16.0/dist/maplibre-gl.js",
+    "https://cdn.jsdelivr.net/npm/maplibre-gl@5.16.0/dist/maplibre-gl.js",
+    "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js",
+    "https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"
   ])],
   ["MapLibre CSS CDN", () => probeCdnGroup("MapLibre CSS CDN", [
     "https://cdn.jsdelivr.net/npm/maplibre-gl@6.21.0/dist/maplibre-gl.css",
