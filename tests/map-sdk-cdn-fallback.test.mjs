@@ -17,3 +17,14 @@ test("UMD fallback validates the SDK before map construction and bounds each CDN
   assert.match(source, /withMapLoadTimeout\(load\(urls\[1\]\),10000/);
   assert.match(source, /script\.onerror=\(\)=>\{script\.remove\(\);reject/);
 });
+
+
+test("Neshan SDK failures and broken Neshan styles fall back to OpenFreeMap", () => {
+  assert.match(source, /existing\?\.Map&&existing\?\.NavigationControl&&existing\?\.ScaleControl/);
+  assert.match(source, /sdk\?\.Map&&sdk\?\.NavigationControl&&sdk\?\.ScaleControl\)resolve\(sdk\)/);
+  assert.equal((source.match(/mapProvider==="openfreemap"\?current:\{\.\.\.current,mapProvider:"openfreemap"\}/g) || []).length, 3);
+  assert.match(source, /نقشه نشان در دسترس نبود؛ نقشه پایه کجاچی جایگزین شد/);
+  assert.match(source, /بارگذاری نقشه نشان طول کشید؛ نقشه پایه کجاچی جایگزین شد/);
+  assert.match(source, /سبک نقشه نشان بارگذاری نشد؛ نقشه پایه کجاچی جایگزین شد/);
+  assert.doesNotMatch(source, /const mapLibreModuleUrl=/);
+});

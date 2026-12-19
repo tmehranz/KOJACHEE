@@ -108,14 +108,16 @@ test("cream and forest visual system replaces black surfaces and keeps navigatio
   assert.match(styles, /\.categorychips button:nth-child\(n\).*background:#e9e2d4!important/s);
 });
 
-test("public map defaults to restrained near-white cartography and never applies a dark base style", async () => {
+test("public map defaults to cream cartography while night mode uses a distinct dark base style", async () => {
   const map = await read("../src/components/MapExplorer.tsx");
   const styles = await read("../src/styles.css");
   assert.match(map, /defaultMapPalette=\{background:"#fffdf8"/);
   assert.match(map, /useState\("positron"\)/);
   assert.match(map, /neshanStyle:"light"/);
   assert.match(map, /const resolvedNeshanStyle="light"/);
-  assert.match(map, /const resolvedBaseStyle=baseStyle==="dark"\?"positron":baseStyle/);
+  assert.match(map, /const resolvedBaseStyle=baseStyle/);
+  assert.match(map, /const darkMapPalette=\{background:"#111b18"/);
+  assert.ok(map.includes('const mapPalette=mapVisualLayer==="dark"?darkMapPalette:{...defaultMapPalette,...(mapSettings.palette||{})}'));
   assert.match(styles, /\.kojachee-map-app \.kojachee-map-canvas-wrap\{\s*background:#fffdf8!important/);
 });
 

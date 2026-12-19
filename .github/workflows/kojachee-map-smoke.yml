@@ -1,0 +1,30 @@
+name: KOJACHEE map live smoke test
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/components/MapExplorer.tsx"
+      - "src/lib/map-*.ts"
+      - "supabase/functions/kojachee-neshan-services/**"
+      - ".github/workflows/kojachee-map-smoke.yml"
+      - "scripts/map-live-smoke.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  map-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.12.0"
+      - name: Probe live map providers and routing
+        run: node scripts/map-live-smoke.mjs

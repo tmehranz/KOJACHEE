@@ -11,8 +11,8 @@ function memoryStorage() {
 }
 
 test("creates a bounded Iran-wide overview tile plan", () => {
-  const urls = buildOfflineTilePlan(IRAN_OFFLINE_BOUNDS, 4, 7);
-  assert.ok(urls.length > 0);
+  const urls = buildOfflineTilePlan(IRAN_OFFLINE_BOUNDS, 4, 9);
+  assert.equal(urls.length, 1104);
   assert.ok(urls.length < 3000);
   assert.ok(urls.every(url => url.startsWith("https://tiles.openfreemap.org/planet/latest/")));
   assert.equal(new Set(urls).size, urls.length);

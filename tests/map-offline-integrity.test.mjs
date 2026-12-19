@@ -52,3 +52,27 @@ test("offline map manager exposes safe deletion for each downloaded pack", async
   assert.match(ui, /کاشی‌های مشترک با بسته‌های دیگر حفظ شدند/);
   assert.match(ui, /حذف بسته/);
 });
+
+
+test("whole-Iran offline base includes zoom levels 4-9 and regional detail packages use zoom 9-12", async () => {
+  const ui = await readFile(new URL("../src/components/MapExplorer.tsx", import.meta.url), "utf8");
+  assert.match(ui, /buildOfflineTilePlan\(IRAN_OFFLINE_BOUNDS,4,9,OFFLINE_TILE_MAX_PER_PACK/);
+  assert.match(ui, /buildOfflineTilePlan\(IRAN_OFFLINE_BOUNDS,4,6,OFFLINE_TILE_MAX_PER_PACK,OFFLINE_RELIEF_TILE_URL\)/);
+  assert.match(ui, /buildOfflineTilePlan\(area,9,12,OFFLINE_TILE_MAX_PER_PACK/);
+  assert.match(ui, /نقشه پایه کل ایران تا بزرگ‌نمایی ۹ ذخیره شد/);
+});
+
+test("admin map palette controls use the saved palette instead of an immutable default", async () => {
+  const ui = await readFile(new URL("../src/components/MapExplorer.tsx", import.meta.url), "utf8");
+  assert.match(ui, /const mapPalette=mapVisualLayer==="dark"\?darkMapPalette:\{\.\.\.defaultMapPalette,\.\.\.\(mapSettings\.palette\|\|\{\}\)\}/);
+});
+
+
+test("offline map downloads and saved trip controls are reachable from the route panel", async () => {
+  const ui = await readFile(new URL("../src/components/MapExplorer.tsx", import.meta.url), "utf8");
+  assert.match(ui, /onClick=\{\(\)=>void downloadIranOfflineBase\(\)\}/);
+  assert.match(ui, /onClick=\{\(\)=>void downloadCurrentOfflineArea\(\)\}/);
+  assert.match(ui, /onClick=\{saveOfflineTrip\}/);
+  assert.match(ui, /offlinePackages\.map\(bundle/);
+  assert.match(ui, /offlineTilePacks\.map\(pack/);
+});
