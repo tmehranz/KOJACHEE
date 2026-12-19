@@ -1,0 +1,130 @@
+name: KOJACHEE backup restore rehearsal
+
+on:
+  workflow_dispatch:
+    inputs:
+      backup_run_id:
+        description: GitHub Actions run ID that created the encrypted backup artifact
+        required: true
+        type: string
+      confirm_restore:
+        description: This restores into a disposable local Supabase stack only
+        required: true
+        type: choice
+        options:
+          - NO
+          - RESTORE-TO-LOCAL
+        default: NO
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  restore-rehearsal:
+    if: ${{ inputs.confirm_restore == 'RESTORE-TO-LOCAL' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      KOJACHEE_BACKUP_ENCRYPTION_KEY: ${{ secrets.KOJACHEE_BACKUP_ENCRYPTION_KEY }}
+      BACKUP_RUN_ID: ${{ inputs.backup_run_id }}
+      RESTORE_WORKDIR: ${{ runner.temp }}/kojachee-restore
+      BACKUP_DIR: ${{ runner.temp }}/kojachee-backup
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.12.0"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download and authenticate encrypted backup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${KOJACHEE_BACKUP_ENCRYPTION_KEY:-}" || ${#KOJACHEE_BACKUP_ENCRYPTION_KEY} -lt 32 ]]; then
+            echo "::error::KOJACHEE_BACKUP_ENCRYPTION_KEY is missing or too short."
+            exit 1
+          fi
+          if [[ ! "$BACKUP_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::backup_run_id must be a numeric GitHub Actions run ID."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/backup-artifact" "$BACKUP_DIR"
+          gh run download "$BACKUP_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "kojachee-backup-$BACKUP_RUN_ID" --dir "$RUNNER_TEMP/backup-artifact"
+          cd "$RUNNER_TEMP/backup-artifact"
+          sha256sum -c kojachee-backup.tar.gz.enc.sha256
+          node "$GITHUB_WORKSPACE/scripts/decrypt-backup.mjs" kojachee-backup.tar.gz.enc "$RUNNER_TEMP/kojachee-backup.tar.gz"
+          tar -xzf "$RUNNER_TEMP/kojachee-backup.tar.gz" -C "$BACKUP_DIR"
+          test -s "$BACKUP_DIR/database/roles.sql"
+          test -s "$BACKUP_DIR/database/data.sql"
+          test -s "$BACKUP_DIR/database/table-counts.json"
+          test -s "$BACKUP_DIR/storage/manifest.json"
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Initialize isolated local Supabase project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RESTORE_WORKDIR"
+          cd "$RESTORE_WORKDIR"
+          npx --yes supabase@3.7.0 init
+          mkdir -p supabase/migrations
+          cp -R "$GITHUB_WORKSPACE/supabase/migrations/." supabase/migrations/
+          npx --yes supabase@3.7.0 start --exclude studio,functions,analytics,mail
+          npx --yes supabase@3.7.0 db reset
+          npx --yes supabase@3.7.0 status --output-format json > "$RUNNER_TEMP/local-supabase-status.json"
+          node --input-type=module -e '
+            import { readFile, appendFile } from "node:fs/promises";
+            const status = JSON.parse(await readFile(process.env.RUNNER_TEMP + "/local-supabase-status.json", "utf8"));
+            const env = status.env || {};
+            const values = {
+              LOCAL_DB_URL: env.DB_URL,
+              LOCAL_API_URL: env.API_URL,
+              LOCAL_SERVICE_ROLE_KEY: env.SERVICE_ROLE_KEY
+            };
+            for (const [name, value] of Object.entries(values)) {
+              if (!value) throw new Error("Local Supabase status is missing " + name);
+              await appendFile(process.env.GITHUB_ENV, name + "=" + value + "\n");
+            }
+          '
+
+      - name: Restore database roles and production data into local stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql --single-transaction --set ON_ERROR_STOP=1 \
+            --file "$BACKUP_DIR/database/roles.sql" \
+            --command 'SET session_replication_role = replica' \
+            --file "$BACKUP_DIR/database/data.sql" \
+            --dbname "$LOCAL_DB_URL"
+
+      - name: Verify restored database row counts
+        env:
+          SUPABASE_URL: ${{ env.LOCAL_API_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.LOCAL_SERVICE_ROLE_KEY }}
+          EXPECTED_COUNTS_FILE: ${{ runner.temp }}/kojachee-backup/database/table-counts.json
+        run: node scripts/backup-table-counts.mjs
+
+      - name: Restore Storage objects and verify every checksum
+        env:
+          SUPABASE_URL: ${{ env.LOCAL_API_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.LOCAL_SERVICE_ROLE_KEY }}
+          BACKUP_STORAGE_DIR: ${{ runner.temp }}/kojachee-backup/storage
+        run: node scripts/restore-storage.mjs
+
+      - name: Stop disposable local Supabase stack
+        if: always()
+        working-directory: ${{ runner.temp }}/kojachee-restore
+        run: npx --yes supabase@3.7.0 stop || true
