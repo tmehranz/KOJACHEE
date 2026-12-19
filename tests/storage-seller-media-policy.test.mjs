@@ -16,7 +16,7 @@ test("seller product media storage policies qualify the outer object path inside
 });
 
 test("seller media writes stay restricted to content editors or the approved store owner", () => {
-  assert.equal((migration.match(/private\.can_edit_content\(\)/g) || []).length, 3);
+  assert.equal((migration.match(/private\.can_edit_content\(\)/g) || []).length, 4);
   assert.equal((migration.match(/private\.is_store_owner\(/g) || []).length, 3);
   assert.match(migration, /p\.seller_store_id = \(storage\.foldername\(storage\.objects\.name\)\)\[1\]::uuid/);
 });
