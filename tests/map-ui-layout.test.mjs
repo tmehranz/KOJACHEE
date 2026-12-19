@@ -43,7 +43,7 @@ test("map search is placed in the upper toolbar below the map header, not duplic
 
 test("map exposes explicit north reset and visible plus/minus zoom controls", () => {
   assert.match(component, /aria-label="بازگشت به حالت شمالی"/);
-  assert.match(component, /map\.easeTo\(\{bearing:0,duration:450\}\)/);
+  assert.match(component, /map\.easeTo\(\{bearing:0,pitch:0,duration:450\}\)/);
   assert.match(component, /aria-label="بزرگ‌نمایی"/);
   assert.match(component, /aria-label="کوچک‌نمایی"/);
   assert.match(styles, /kojachee-map-zoom button/);
@@ -64,4 +64,24 @@ test("mobile map clears the sticky site header and aligns to the page viewport",
 
 test("mobile map height is viewport-based rather than constrained by the animated page-stage parent", () => {
   assert.match(styles, /top:69px!important;bottom:auto!important;\s*height:calc\(100dvh - 69px - 96px - env\(safe-area-inset-bottom,0px\)\)!important/);
+});
+
+
+test("public map keeps its default surface cream, with dark background only in night mode", () => {
+  assert.match(component, /data-map-layer=\{mapVisualLayer\}/);
+  assert.match(styles, /kojachee-map-canvas-wrap\{\s*background:#fffdf8!important/);
+  assert.match(styles, /kojachee-map-canvas-wrap\[data-map-layer="dark"\]\{\s*background:#111b18!important/);
+});
+
+test("zoom plus/minus are integrated into the right-side map control stack", () => {
+  assert.match(component, /className="kojachee-map-right-tools"/);
+  assert.match(component, /className="kojachee-map-zoom-inline"/);
+  assert.match(component, /onClick=\{\(\)=>mapRef\.current\?\.zoomIn\(\)\}/);
+  assert.match(component, /onClick=\{\(\)=>mapRef\.current\?\.zoomOut\(\)\}/);
+  assert.match(styles, /kojachee-map-right-tools\{[\s\S]*?right:9px!important/);
+  assert.match(styles, /kojachee-map-zoom-inline\{\s*display:grid!important/);
+});
+
+test("north reset restores both bearing and pitch", () => {
+  assert.match(component, /map\.easeTo\(\{bearing:0,pitch:0,duration:450\}\)/);
 });
