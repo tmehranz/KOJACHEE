@@ -52,12 +52,16 @@ test("server product creation and CSV import require a product image", () => {
 });
 
 
-test("public product listings exclude records that have no usable image", () => {
+test("published demo products remain visible with an explicit missing-image placeholder while real products require imagery", () => {
   const adminData = read("../src/lib/adminData.ts");
+  const store = read("../src/components/PublicCatalogPages.tsx");
   const start = adminData.indexOf("export async function listPublishedProducts");
   const end = adminData.indexOf("export async function listPublishedDestinations");
   const query = adminData.slice(start, end);
   assert.match(query, /return\s+\(data\s*\?\?\s*\[\]\)\.filter\(/);
+  assert.match(query, /Boolean\(item\.is_demo\) \|\| hasGalleryImage \|\| hasLinkedImage/);
   assert.match(query, /gallery_urls/);
   assert.match(query, /product_media/);
+  assert.match(store, /تصویر محصول ثبت نشده/);
+  assert.match(store, /آزمایشی · غیرقابل سفارش/);
 });
