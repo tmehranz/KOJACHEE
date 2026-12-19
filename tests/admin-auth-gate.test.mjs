@@ -28,7 +28,7 @@ test("INITIAL_SESSION resolves the session watchdog and prevents a late getSessi
 
 
 test("role lookup is abortable and interactive authentication actions have bounded waits", () => {
-  assert.match(source, /maybeSingle\(\)\.abortSignal\(AbortSignal\.timeout\(7000\)\)/);
+  assert.match(source, /abortSignal\(AbortSignal\.timeout\(7000\)\)\.maybeSingle\(\)/);
   assert.match(source, /withTimeout\(supabase\.auth\.signInWithPassword/);
   assert.match(source, /withTimeout\(supabase\.auth\.resetPasswordForEmail/);
   assert.match(source, /withTimeout\(supabase\.auth\.signOut\(\)/);
