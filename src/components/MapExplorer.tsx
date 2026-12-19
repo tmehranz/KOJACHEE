@@ -288,7 +288,7 @@ async function loadOpenMapLibreSdk():Promise<any>{
   try{return await Promise.any(attempts);}
   catch{
     try{return await loadOpenMapLibreUmdSdk();}
-    catch(error){throw new Error("بارگذاری موتور نقشه از منابع ESM و UMD ناموفق بود. "+(error instanceof Error?error.message:""));}
+    catch(error){throw new Error("هیچ‌یک از سه منبع جایگزین موتور نقشه در ۹ ثانیه پاسخ معتبر ندادند؛ بارگذاری ESM و UMD نیز ناموفق بود. "+(error instanceof Error?error.message:""));}
   }
 }
 function loadNeshanMapSdk():Promise<any>{
