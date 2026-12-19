@@ -8,7 +8,7 @@ const migration = await readFile(
 );
 
 test("seller product media storage policies qualify the outer object path inside product lookups", () => {
-  assert.equal((migration.match(/storage\.objects\.name/g) || []).length, 6);
+  assert.equal((migration.match(/storage\.objects\.name/g) || []).length, 8);
   assert.doesNotMatch(migration, /storage\.foldername\(p\.name\)/);
   assert.match(migration, /kojachee product media owner upload/);
   assert.match(migration, /kojachee product media owner update/);
