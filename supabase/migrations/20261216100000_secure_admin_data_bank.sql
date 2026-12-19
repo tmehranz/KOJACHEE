@@ -1,0 +1,38 @@
+-- P0 security fix: move private supplier/idea contact records out of publicly readable site settings.
+create table if not exists public.admin_data_bank (
+  id text primary key default 'global' check (id = 'global'),
+  categories jsonb not null default '[]'::jsonb check (jsonb_typeof(categories) = 'array'),
+  entries jsonb not null default '[]'::jsonb check (jsonb_typeof(entries) = 'array'),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.admin_data_bank enable row level security;
+revoke all on public.admin_data_bank from public, anon, authenticated;
+grant select, insert, update, delete on public.admin_data_bank to authenticated;
+
+drop policy if exists admin_data_bank_admin_only on public.admin_data_bank;
+create policy admin_data_bank_admin_only
+  on public.admin_data_bank for all
+  to authenticated
+  using (private.is_admin())
+  with check (private.is_admin());
+
+-- Preserve any existing bank records before removing them from the public JSON document.
+insert into public.admin_data_bank (id, categories, entries)
+select
+  'global',
+  case when jsonb_typeof(settings->'dataBankCategories') = 'array' then settings->'dataBankCategories' else '[]'::jsonb end,
+  case when jsonb_typeof(settings->'dataBankEntries') = 'array' then settings->'dataBankEntries' else '[]'::jsonb end
+from public.site_settings
+where id = 'global'
+  and (settings ? 'dataBankCategories' or settings ? 'dataBankEntries')
+on conflict (id) do nothing;
+
+update public.site_settings
+set settings = settings - 'dataBankCategories' - 'dataBankEntries',
+    updated_at = now()
+where id = 'global'
+  and (settings ? 'dataBankCategories' or settings ? 'dataBankEntries');
+
+comment on table public.admin_data_bank is
+  'Private administrator-only storage for supplier contacts, internal notes, and idea bank records. Never expose through public site settings.';
