@@ -46,12 +46,8 @@ export function startRuntimeMonitor(): void {
     let clsSessionValue = 0;
     let clsSessionStart = 0;
     let clsLastShift = 0;
-    let clsReportedValue = 0;
     const flushClsSession = () => {
-      if (clsSessionValue > 0 && clsSessionValue !== clsReportedValue) {
-        clsReportedValue = clsSessionValue;
-        if (clsSessionValue > 0.1) record("performance", "CLS session: " + clsSessionValue.toFixed(4) + " (threshold 0.1)");
-      }
+      if (clsSessionValue > 0.1) record("performance", "CLS session: " + clsSessionValue.toFixed(4) + " (threshold 0.1)");
       clsSessionValue = 0;
       clsSessionStart = 0;
       clsLastShift = 0;
