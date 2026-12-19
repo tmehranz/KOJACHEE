@@ -117,7 +117,7 @@ test("public map defaults to cream cartography while night mode uses a distinct 
   assert.match(map, /const resolvedNeshanStyle="light"/);
   assert.match(map, /const resolvedBaseStyle=baseStyle/);
   assert.match(map, /const darkMapPalette=\{background:"#111b18"/);
-  assert.match(map, /const mapPalette=mapVisualLayer==="dark"\?darkMapPalette:defaultMapPalette/);
+  assert.match(map, /const mapPalette=mapVisualLayer==="dark"\\?darkMapPalette:\\{\\.\\.\\.defaultMapPalette,\\.\\.\\.\\(mapSettings\\.palette\\|\\|\\{\\}\\)\\}/);
   assert.match(styles, /\.kojachee-map-app \.kojachee-map-canvas-wrap\{\s*background:#fffdf8!important/);
 });
 
