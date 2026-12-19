@@ -111,18 +111,18 @@ jobs:
             --dbname "$LOCAL_DB_URL"
 
       - name: Verify restored database row counts
-        env:
-          SUPABASE_URL: ${{ env.LOCAL_API_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ env.LOCAL_SERVICE_ROLE_KEY }}
-          EXPECTED_COUNTS_FILE: ${{ runner.temp }}/kojachee-backup/database/table-counts.json
-        run: node scripts/backup-table-counts.mjs
+        run: |
+          SUPABASE_URL="$LOCAL_API_URL" \
+          SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_ROLE_KEY" \
+          EXPECTED_COUNTS_FILE="$BACKUP_DIR/database/table-counts.json" \
+          node scripts/backup-table-counts.mjs
 
       - name: Restore Storage objects and verify every checksum
-        env:
-          SUPABASE_URL: ${{ env.LOCAL_API_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ env.LOCAL_SERVICE_ROLE_KEY }}
-          BACKUP_STORAGE_DIR: ${{ runner.temp }}/kojachee-backup/storage
-        run: node scripts/restore-storage.mjs
+        run: |
+          SUPABASE_URL="$LOCAL_API_URL" \
+          SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_ROLE_KEY" \
+          BACKUP_STORAGE_DIR="$BACKUP_DIR/storage" \
+          node scripts/restore-storage.mjs
 
       - name: Stop disposable local Supabase stack
         if: always()
