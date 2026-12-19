@@ -22,12 +22,12 @@ permissions:
 
 jobs:
   restore-rehearsal:
-    if: ${{ inputs.confirm_restore == 'RESTORE-TO-LOCAL' }}
+    if: ${{ github.event.inputs.confirm_restore == 'RESTORE-TO-LOCAL' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       KOJACHEE_BACKUP_ENCRYPTION_KEY: ${{ secrets.KOJACHEE_BACKUP_ENCRYPTION_KEY }}
-      BACKUP_RUN_ID: ${{ inputs.backup_run_id }}
+      BACKUP_RUN_ID: ${{ github.event.inputs.backup_run_id }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -124,5 +124,4 @@ jobs:
 
       - name: Stop disposable local Supabase stack
         if: always()
-        working-directory: $RUNNER_TEMP/kojachee-restore
-        run: npx --yes supabase@3.7.0 stop || true
+        run: cd "$RUNNER_TEMP/kojachee-restore" && npx --yes supabase@3.7.0 stop || true
