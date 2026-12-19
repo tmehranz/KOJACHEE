@@ -42,10 +42,13 @@ export default function AdminAuthGate({ children }: Props) {
       if (!alive) return;
       const nextUserId = nextSession?.user.id ?? null;
       const identityChanged = currentUserId.current !== nextUserId;
+      const initialSessionEvent = event === "INITIAL_SESSION" && !sessionResolved;
+      sessionResolved = true;
+      window.clearTimeout(sessionTimer);
       currentUserId.current = nextUserId;
       if (event === "PASSWORD_RECOVERY") setRecovering(true);
       setSession(nextSession);
-      if (identityChanged || event === "SIGNED_OUT" || (event === "INITIAL_SESSION" && !sessionResolved)) {
+      if (identityChanged || event === "SIGNED_OUT" || initialSessionEvent) {
         setState(nextSession ? "checking-role" : "signed-out");
         setMessage("");
       }
@@ -56,7 +59,7 @@ export default function AdminAuthGate({ children }: Props) {
       10000,
       "مهلت بازیابی نشست به پایان رسید."
     ).then(({ data, error }) => {
-      if (!alive) return;
+      if (!alive || sessionResolved) return;
       sessionResolved = true;
       window.clearTimeout(sessionTimer);
       if (error) {
@@ -68,7 +71,7 @@ export default function AdminAuthGate({ children }: Props) {
       setSession(data.session);
       setState(data.session ? "checking-role" : "signed-out");
     }).catch(error => {
-      if (!alive) return;
+      if (!alive || sessionResolved) return;
       sessionResolved = true;
       window.clearTimeout(sessionTimer);
       setMessage("بازیابی نشست انجام نشد: " + (error instanceof Error ? error.message : "خطای ناشناخته"));
