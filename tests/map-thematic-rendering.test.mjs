@@ -50,6 +50,11 @@ test("location button immediately recenters to cached fix before requesting a fr
 test("day and night controls select distinct light and dark base styles", () => {
   assert.ok(map.includes('setBaseStyle("positron")'));
   assert.ok(map.includes('setBaseStyle("dark")'));
+  assert.ok(map.includes('const resolvedBaseStyle=baseStyle;'));
+  assert.ok(map.includes('const mapPalette=mapVisualLayer==="dark"?darkMapPalette:defaultMapPalette;'));
+  assert.ok(map.includes('const darkMapPalette={background:"#111b18"'));
+  assert.ok(map.includes('layer==="dark"?(major?"#b18b5d":"#53665c")'));
+  assert.ok(map.includes('if(data.config.defaultStyle)setBaseStyle(data.config.defaultStyle);'));
 });
 
 test("each map category uses a distinct semantic marker color", () => {
