@@ -16,7 +16,7 @@ test("admin operations fetches only the active workspace instead of all 14 datas
   assert.match(operations, /else if\(tab==="orders"\)/);
   assert.match(operations, /else if\(tab==="inventory"\)/);
   assert.match(operations, /else if\(tab==="finance"\)/);
-  assert.match(operations, /Promise\.allSettled\(requests\.map\(item=>item\.run\(\)\)\)/);
+  assert.match(operations, /Promise\.allSettled\(requests\.map\(item=>withAdminTimeout\(item\.run\(\),item\.label\)\)\)/);
   assert.doesNotMatch(operations, /Promise\.allSettled\(\[\s*listSuppliers\(\),listCustomers\(\),listContentPages\(\),listMediaAssets\(\),listOrders\(\)/);
 });
 
@@ -28,8 +28,8 @@ test("admin workspaces cache completed reads and discard stale responses", () =>
 });
 
 test("large admin catalogs and queues have bounded first-load queries", () => {
-  assert.match(catalog, /products"[\s\S]{0,500}?\.limit\(500\)/);
-  assert.match(catalog, /destinations"[\s\S]{0,500}?\.limit\(500\)/);
+  assert.match(catalog, /products"[\s\S]{0,500}?\.range\(0, PAGE_SIZE - 1\)/);
+  assert.match(catalog, /destinations"[\s\S]{0,500}?\.range\(0, PAGE_SIZE - 1\)/);
   assert.match(marketplace, /seller_stores"[\s\S]{0,500}?\.limit\(200\)/);
   assert.match(marketplace, /product_questions"[\s\S]{0,300}?\.limit\(50\)/);
   assert.match(data, /from\("media_assets"\)[\s\S]{0,250}?\.limit\(200\)/);
