@@ -88,7 +88,7 @@ export default function AdminAuthGate({ children }: Props) {
     void (async () => {
       try {
         const { data, error } = await withTimeout(
-          supabase.from("profiles").select("role").eq("id", session.user.id).maybeSingle().abortSignal(AbortSignal.timeout(7000)),
+          supabase.from("profiles").select("role").eq("id", session.user.id).abortSignal(AbortSignal.timeout(7000)).maybeSingle(),
           8000,
           "مهلت بررسی نقش مدیر به پایان رسید."
         );
