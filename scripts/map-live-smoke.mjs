@@ -15,13 +15,17 @@ async function probeUrl(name, url, options = {}) {
 }
 
 async function probeMapStyle() {
-  const response = await fetch("https://tiles.openfreemap.org/styles/positron", { signal: AbortSignal.timeout(18000) });
-  if (!response.ok) throw new Error("OpenFreeMap style HTTP " + response.status);
-  const style = await response.json();
-  if (style.version !== 8 || !style.sources?.openmaptiles?.url || !Array.isArray(style.layers)) {
-    throw new Error("Style JSON is missing required MapLibre v8 sources/layers.");
+  const styles = ["liberty", "bright", "positron", "fiord", "dark"];
+  for (const name of styles) {
+    const response = await fetch("https://tiles.openfreemap.org/styles/" + name, { signal: AbortSignal.timeout(18000) });
+    if (!response.ok) throw new Error("OpenFreeMap " + name + " style HTTP " + response.status);
+    const style = await response.json();
+    if (style.version !== 8 || !style.sources?.openmaptiles?.url || !Array.isArray(style.layers)) {
+      throw new Error("OpenFreeMap " + name + " style is missing required MapLibre v8 sources/layers.");
+    }
+    const background = style.layers.find(layer => layer.id === "background")?.paint?.["background-color"] || "unspecified";
+    record("OpenFreeMap " + name + " style", "pass", "MapLibre v8 vector style available; background=" + background);
   }
-  record("OpenFreeMap base style", "pass", "MapLibre v8 style and vector source are available; background=" + (style.layers.find(layer => layer.id === "background")?.paint?.["background-color"] || "unspecified"));
 }
 
 async function probeCdnGroup(name, urls) {
