@@ -200,9 +200,9 @@ export async function listPublishedDestinations() {
   return data ?? [];
 }
 
-export async function listContentPages() {
+export async function listContentPages(offset=0,pageSize=200) {
   const { data, error } = await client().from("content_pages")
-    .select("id,title,slug,summary,content,seo_title,seo_description,status,updated_at").order("updated_at", { ascending: false }).limit(200).abortSignal(AbortSignal.timeout(12000));
+    .select("id,title,slug,summary,content,seo_title,seo_description,status,updated_at").order("updated_at", { ascending: false }).range(offset,offset+pageSize-1).abortSignal(AbortSignal.timeout(12000));
   if (error) throw error;
   return data ?? [];
 }
@@ -250,9 +250,9 @@ export async function deleteContentPage(id: string) {
   if (error) throw error;
 }
 
-export async function listMediaAssets() {
+export async function listMediaAssets(offset=0,pageSize=200) {
   const { data, error } = await client().from("media_assets")
-    .select("id,file_name,public_url,alt_text,caption,size_bytes,created_at").order("created_at", { ascending: false }).limit(200).abortSignal(AbortSignal.timeout(12000));
+    .select("id,file_name,public_url,alt_text,caption,size_bytes,created_at").order("created_at", { ascending: false }).range(offset,offset+pageSize-1).abortSignal(AbortSignal.timeout(12000));
   if (error) throw error;
   return data ?? [];
 }
@@ -305,9 +305,9 @@ export async function updateMediaAsset(id: string, input: { alt_text: string; ca
   return data;
 }
 
-export async function listCustomers() {
+export async function listCustomers(offset=0,pageSize=500) {
   const { data, error } = await client().from("customers")
-    .select("*").order("created_at", { ascending: false }).limit(500).abortSignal(AbortSignal.timeout(12000));
+    .select("*").order("created_at", { ascending: false }).range(offset,offset+pageSize-1).abortSignal(AbortSignal.timeout(12000));
   if (error) throw error;
   return data ?? [];
 }
@@ -323,8 +323,8 @@ export async function saveCustomer(input: {id?:string;full_name:string;phone?:st
   return data;
 }
 
-export async function listPurchaseOrders() {
-  const {data,error}=await client().from("purchase_orders").select("*,suppliers(name),purchase_order_items(*,products(name,sku))").order("created_at",{ascending:false}).limit(200).abortSignal(AbortSignal.timeout(12000));
+export async function listPurchaseOrders(offset=0,pageSize=200) {
+  const {data,error}=await client().from("purchase_orders").select("*,suppliers(name),purchase_order_items(*,products(name,sku))").order("created_at",{ascending:false}).range(offset,offset+pageSize-1).abortSignal(AbortSignal.timeout(12000));
   if(error)throw error;return data??[];
 }
 
@@ -383,16 +383,16 @@ export async function receivePurchaseOrder(orderId:string,items:Array<{purchase_
   if(error)throw error;return data;
 }
 
-export async function listFinancialAccounts() {
-  const {data,error}=await client().from("financial_accounts").select("*").order("created_at",{ascending:true}).abortSignal(AbortSignal.timeout(12000));
+export async function listFinancialAccounts(offset=0,pageSize=100) {
+  const {data,error}=await client().from("financial_accounts").select("*").order("created_at",{ascending:true}).range(offset,offset+pageSize-1).abortSignal(AbortSignal.timeout(12000));
   if(error)throw error;return data??[];
 }
 export async function saveFinancialAccount(input:{name:string;account_type:"cash"|"bank"|"wallet"|"other";opening_balance:number;currency?:string;is_active?:boolean}) {
   const {data,error}=await client().from("financial_accounts").insert({name:input.name.trim(),account_type:input.account_type,opening_balance:input.opening_balance,currency:input.currency||"IRT",is_active:input.is_active??true}).select("*").single();
   if(error)throw error;return data;
 }
-export async function listFinancialTransactions() {
-  const {data,error}=await client().from("financial_transactions").select("*,financial_accounts(name)").order("occurred_at",{ascending:false}).limit(300).abortSignal(AbortSignal.timeout(12000));
+export async function listFinancialTransactions(offset=0,pageSize=300) {
+  const {data,error}=await client().from("financial_transactions").select("*,financial_accounts(name)").order("occurred_at",{ascending:false}).range(offset,offset+pageSize-1).abortSignal(AbortSignal.timeout(12000));
   if(error)throw error;return data??[];
 }
 export async function createFinancialTransaction(input:{account_id:string;direction:"in"|"out";amount_toman:number;category:string;description?:string}) {
@@ -400,8 +400,8 @@ export async function createFinancialTransaction(input:{account_id:string;direct
   const {data,error}=await db.from("financial_transactions").insert({account_id:input.account_id,direction:input.direction,amount_toman:input.amount_toman,category:input.category.trim(),description:input.description?.trim()||null,created_by:user.id}).select("*").single();
   if(error)throw error;return data;
 }
-export async function listExpenses() {
-  const {data,error}=await client().from("expenses").select("*").order("expense_date",{ascending:false}).limit(300).abortSignal(AbortSignal.timeout(12000));
+export async function listExpenses(offset=0,pageSize=300) {
+  const {data,error}=await client().from("expenses").select("*").order("expense_date",{ascending:false}).range(offset,offset+pageSize-1).abortSignal(AbortSignal.timeout(12000));
   if(error)throw error;return data??[];
 }
 export async function recordOrderPayment(orderId:string,accountId:string) {
@@ -413,9 +413,9 @@ export async function recordExpense(input:{account_id:string;title:string;catego
   if(error)throw error;return data;
 }
 
-export async function listSuppliers() {
+export async function listSuppliers(offset=0,pageSize=300) {
   const { data, error } = await client().from("suppliers")
-    .select("id,name,phone,email,website,address,supplier_type,source_url,contact_verification_status,last_verified_at,verification_status,notes").order("name").limit(300).abortSignal(AbortSignal.timeout(12000));
+    .select("id,name,phone,email,website,address,supplier_type,source_url,contact_verification_status,last_verified_at,verification_status,notes").order("name").range(offset,offset+pageSize-1).abortSignal(AbortSignal.timeout(12000));
   if (error) throw error;
   return data ?? [];
 }
@@ -464,9 +464,9 @@ export async function saveSupplier(input: SupplierInput) {
   return data;
 }
 
-export async function listOrders() {
+export async function listOrders(offset=0,pageSize=200) {
   const { data, error } = await client().from("orders")
-    .select("*,order_items(*)").order("created_at", { ascending: false }).limit(200).abortSignal(AbortSignal.timeout(12000));
+    .select("*,order_items(*)").order("created_at", { ascending: false }).range(offset,offset+pageSize-1).abortSignal(AbortSignal.timeout(12000));
   if (error) throw error;
   return data ?? [];
 }
@@ -555,18 +555,18 @@ export async function getExpenseMonthlySummary() {
 }
 
 
-export async function listInventoryMovements() {
+export async function listInventoryMovements(offset=0,pageSize=200) {
   const { data, error } = await client().from("inventory_movements")
     .select("id,product_id,movement_type,quantity_delta,reference_type,reference_id,note,created_at,products(name,sku)")
-    .order("created_at", { ascending: false }).limit(200).abortSignal(AbortSignal.timeout(12000));
+    .order("created_at", { ascending: false }).range(offset,offset+pageSize-1).abortSignal(AbortSignal.timeout(12000));
   if (error) throw error;
   return data ?? [];
 }
 
-export async function listInventoryProducts() {
+export async function listInventoryProducts(offset=0,pageSize=500) {
   const { data, error } = await client().from("products")
     .select("id,sku,name,stock_quantity,low_stock_threshold,status")
-    .eq("is_demo", false).neq("status", "archived").order("name").limit(500).abortSignal(AbortSignal.timeout(12000));
+    .eq("is_demo", false).neq("status", "archived").order("name").range(offset,offset+pageSize-1).abortSignal(AbortSignal.timeout(12000));
   if (error) throw error;
   return data ?? [];
 }
@@ -684,8 +684,8 @@ export async function restoreUserTripPlannerHistory(version: number): Promise<Us
 }
 
 export type AdminAuditLog = { id:number; actor_id:string|null; action:string; entity_type:string; entity_id:string|null; metadata:Record<string,unknown>; created_at:string };
-export async function listAdminAuditLogs():Promise<AdminAuditLog[]> {
-  const {data,error}=await client().from("audit_logs").select("id,actor_id,action,entity_type,entity_id,metadata,created_at").order("created_at",{ascending:false}).limit(200).abortSignal(AbortSignal.timeout(12000));
+export async function listAdminAuditLogs(offset=0,pageSize=200):Promise<AdminAuditLog[]> {
+  const {data,error}=await client().from("audit_logs").select("id,actor_id,action,entity_type,entity_id,metadata,created_at").order("created_at",{ascending:false}).range(offset,offset+pageSize-1).abortSignal(AbortSignal.timeout(12000));
   if(error)throw error;
   return (data??[]) as AdminAuditLog[];
 }
