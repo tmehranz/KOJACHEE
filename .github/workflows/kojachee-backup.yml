@@ -1,0 +1,103 @@
+name: KOJACHEE encrypted offsite backup
+
+on:
+  schedule:
+    - cron: "15 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kojachee-encrypted-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      SUPABASE_URL: https://istrgsypaozpyudpdkeg.supabase.co
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      KOJACHEE_BACKUP_ENCRYPTION_KEY: ${{ secrets.KOJACHEE_BACKUP_ENCRYPTION_KEY }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.12.0"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate backup secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in SUPABASE_DB_URL SUPABASE_SERVICE_ROLE_KEY KOJACHEE_BACKUP_ENCRYPTION_KEY; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          if [[ ${#KOJACHEE_BACKUP_ENCRYPTION_KEY} -lt 32 ]]; then
+            echo "::error::KOJACHEE_BACKUP_ENCRYPTION_KEY must be at least 32 characters."
+            exit 1
+          fi
+
+      - name: Export Supabase roles, schema and data
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p backup/database backup/storage
+          npx --yes supabase@3.7.0 db dump --db-url "$SUPABASE_DB_URL" -f backup/database/roles.sql --role-only
+          npx --yes supabase@3.7.0 db dump --db-url "$SUPABASE_DB_URL" -f backup/database/schema.sql
+          npx --yes supabase@3.7.0 db dump --db-url "$SUPABASE_DB_URL" -f backup/database/data.sql --use-copy --data-only
+          test -s backup/database/roles.sql
+          test -s backup/database/schema.sql
+          test -s backup/database/data.sql
+
+      - name: Capture core table row counts
+        run: node scripts/backup-table-counts.mjs
+
+      - name: Export Storage objects and checksums
+        run: node scripts/backup-storage.mjs
+
+      - name: Write backup metadata
+        run: |
+          node --input-type=module -e '
+            import { writeFile } from "node:fs/promises";
+            const manifest = {
+              project: "KOJACHEE",
+              projectRef: "istrgsypaozpyudpdkeg",
+              createdAt: new Date().toISOString(),
+              gitSha: process.env.GITHUB_SHA,
+              workflowRunId: process.env.GITHUB_RUN_ID,
+              cliVersion: "3.7.0",
+              databaseFiles: ["roles.sql", "schema.sql", "data.sql", "table-counts.json"],
+              storageManifest: "storage/manifest.json"
+            };
+            await writeFile("backup/backup-manifest.json", JSON.stringify(manifest, null, 2) + "\n");
+          '
+
+      - name: Package and encrypt backup
+        run: |
+          set -euo pipefail
+          tar -czf "$RUNNER_TEMP/kojachee-backup.tar.gz" -C backup .
+          node scripts/encrypt-backup.mjs "$RUNNER_TEMP/kojachee-backup.tar.gz" "$RUNNER_TEMP/kojachee-backup.tar.gz.enc"
+          cd "$RUNNER_TEMP"
+          sha256sum kojachee-backup.tar.gz.enc > kojachee-backup.tar.gz.enc.sha256
+
+      - name: Upload encrypted offsite artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kojachee-backup-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/kojachee-backup.tar.gz.enc
+            ${{ runner.temp }}/kojachee-backup.tar.gz.enc.sha256
+          if-no-files-found: error
+          retention-days: 90
