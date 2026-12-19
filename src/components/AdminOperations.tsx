@@ -29,6 +29,10 @@ type SupplierPurchaseBalance={purchase_order_id:string;supplier_id:string;suppli
 type InventoryCostRow={product_id:string;sku:string|null;product_name:string;stock_quantity:number;purchased_quantity:number;weighted_average_cost_toman:number|null;last_purchase_cost_toman:number|null;last_purchase_at:string|null;estimated_stock_value_toman:number|null};
 type PurchaseDraft={supplier_id:string;expected_at:string;notes:string};
 type PurchaseLine={product_id:string;quantity:string;unit_cost_toman:string};
+const withAdminTimeout=<T,>(task:Promise<T>,label:string)=>new Promise<T>((resolve,reject)=>{
+ const timer=window.setTimeout(()=>reject(new Error("بارگذاری "+label+" بیش از ۱۲ ثانیه طول کشید.")),12000);
+ task.then(value=>{window.clearTimeout(timer);resolve(value);},error=>{window.clearTimeout(timer);reject(error);});
+});
 const emptyPurchase:PurchaseDraft={supplier_id:"",expected_at:"",notes:""};
 const emptyPurchaseLine:PurchaseLine={product_id:"",quantity:"1",unit_cost_toman:""};
 type AccountDraft={name:string;account_type:FinanceAccount["account_type"];opening_balance:string};
@@ -156,7 +160,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
    add("supplierBalances","مانده بدهی تأمین‌کنندگان",listSupplierPurchaseBalances);
   }
   if(!requests.length){loadedTabs.current.add(tab);setLoadFailures([]);setLoading(false);return;}
-  const results=await Promise.allSettled(requests.map(item=>item.run()));
+  const results=await Promise.allSettled(requests.map(item=>withAdminTimeout(item.run(),item.label)));
   if(sequence!==loadSequence.current)return;
   const values:Record<string,unknown>={};
   const failed:string[]=[];
