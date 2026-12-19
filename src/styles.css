@@ -5740,3 +5740,82 @@ body:before{opacity:.07!important;background-image:radial-gradient(rgba(138,112,
 .admin-visual-font-manager article{display:flex}
 @media(max-width:760px){.admin-visual-brand-kit-columns{grid-template-columns:1fr}}
 @media(max-width:520px){.admin-visual-brand-kit{padding:12px}.admin-visual-palette-create{grid-template-columns:1fr}.admin-visual-palette-create button{width:100%}.admin-visual-brand-kit-head{align-items:stretch}.admin-visual-brand-kit-head>button{width:100%}}
+
+/* Stage 37 — enforce cream map surface and consolidate public map controls on the right */
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-canvas-wrap{
+  background:#fffdf8!important;
+  border:1px solid #d8c6a5!important;
+}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-canvas-wrap[data-map-layer="dark"]{
+  background:#111b18!important;
+  border-color:#9c8053!important;
+}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-right-tools{
+  position:absolute!important;
+  z-index:65!important;
+  top:50%!important;
+  right:9px!important;
+  left:auto!important;
+  transform:translateY(-50%)!important;
+  display:grid!important;
+  grid-template-columns:1fr!important;
+  gap:5px!important;
+  padding:6px!important;
+  border:1px solid #c9a76b!important;
+  border-radius:17px!important;
+  background:rgba(255,253,248,.94)!important;
+  box-shadow:0 10px 24px rgba(49,33,18,.18)!important;
+  backdrop-filter:blur(12px);
+}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-right-tools .kojachee-map-icon-button,
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-zoom-inline button{
+  display:grid!important;
+  place-items:center!important;
+  width:38px!important;
+  min-width:38px!important;
+  height:38px!important;
+  min-height:38px!important;
+  padding:0!important;
+  border:1px solid #c9a76b!important;
+  border-radius:11px!important;
+  background:linear-gradient(145deg,#fffdf8,#eee4d3)!important;
+  color:#604729!important;
+  box-shadow:0 3px 9px rgba(49,33,18,.12)!important;
+}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-right-tools .kojachee-map-icon-button.active,
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-right-tools .kojachee-map-icon-button:hover,
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-zoom-inline button:hover{
+  background:linear-gradient(145deg,#dfc28e,#b38a50)!important;
+  border-color:#8f6738!important;
+  color:#24190e!important;
+}
+.kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-zoom-inline{
+  display:grid!important;
+  grid-template-columns:repeat(2,38px)!important;
+  gap:5px!important;
+}
+.kojachee-map-app.kojachee-map-admin .kojachee-map-zoom{
+  top:14px!important;
+  right:14px!important;
+  left:auto!important;
+  bottom:auto!important;
+}
+@media(max-width:600px){
+  .kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-right-tools{
+    right:7px!important;
+    gap:4px!important;
+    padding:5px!important;
+  }
+  .kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-right-tools .kojachee-map-icon-button,
+  .kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-zoom-inline button{
+    width:36px!important;
+    min-width:36px!important;
+    height:36px!important;
+    min-height:36px!important;
+    border-radius:10px!important;
+  }
+  .kojachee-map-app:not(.kojachee-map-admin) .kojachee-map-zoom-inline{
+    grid-template-columns:repeat(2,36px)!important;
+    gap:4px!important;
+  }
+}
