@@ -38,12 +38,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for name in SUPABASE_DB_URL SUPABASE_SERVICE_ROLE_KEY KOJACHEE_BACKUP_ENCRYPTION_KEY; do
-            if [[ -z "${!name:-}" ]]; then
-              echo "::error::Missing GitHub Actions secret: $name"
-              exit 1
-            fi
-          done
+          [[ -n "$SUPABASE_DB_URL" ]] || { echo "::error::Missing GitHub Actions secret: SUPABASE_DB_URL"; exit 1; }
+          [[ -n "$SUPABASE_SERVICE_ROLE_KEY" ]] || { echo "::error::Missing GitHub Actions secret: SUPABASE_SERVICE_ROLE_KEY"; exit 1; }
+          [[ -n "$KOJACHEE_BACKUP_ENCRYPTION_KEY" ]] || { echo "::error::Missing GitHub Actions secret: KOJACHEE_BACKUP_ENCRYPTION_KEY"; exit 1; }
           if [[ ${#KOJACHEE_BACKUP_ENCRYPTION_KEY} -lt 32 ]]; then
             echo "::error::KOJACHEE_BACKUP_ENCRYPTION_KEY must be at least 32 characters."
             exit 1
