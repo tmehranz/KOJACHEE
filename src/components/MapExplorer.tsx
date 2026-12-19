@@ -260,8 +260,10 @@ async function loadOpenMapLibreUmdSdk():Promise<any>{
   if(existing?.Map&&existing?.NavigationControl&&existing?.ScaleControl)return existing;
   const id="kojachee-maplibre-umd-js";
   const urls=[
-    "https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.js",
-    "https://cdn.jsdelivr.net/npm/maplibre-gl@6.21.0/dist/maplibre-gl.js"
+    "https://unpkg.com/maplibre-gl@5.16.0/dist/maplibre-gl.js",
+    "https://cdn.jsdelivr.net/npm/maplibre-gl@5.16.0/dist/maplibre-gl.js",
+    "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js",
+    "https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"
   ];
   const load=(url:string)=>new Promise<any>((resolve,reject)=>{
     const prior=document.getElementById(id) as HTMLScriptElement|null;
@@ -271,8 +273,12 @@ async function loadOpenMapLibreUmdSdk():Promise<any>{
     script.onerror=()=>{script.remove();reject(new Error("منبع UMD موتور نقشه پاسخ نداد."));};
     document.head.appendChild(script);
   });
-  try{return await withMapLoadTimeout(load(urls[0]),10000,"بارگذاری نسخه UMD نقشه از منبع اول بیش از ۱۰ ثانیه طول کشید.");}
-  catch{return withMapLoadTimeout(load(urls[1]),10000,"بارگذاری نسخه جایگزین UMD نقشه بیش از ۱۰ ثانیه طول کشید.");}
+  let lastError:unknown=null;
+  for(const [index,url] of urls.entries()){
+    try{return await withMapLoadTimeout(load(url),7000,"بارگذاری نسخه UMD نقشه از منبع "+(index+1)+" بیش از ۷ ثانیه طول کشید.");}
+    catch(error){lastError=error;}
+  }
+  throw lastError instanceof Error?lastError:new Error("هیچ CDN نسخه UMD نقشه پاسخ معتبر نداد.");
 }
 async function loadOpenMapLibreSdk():Promise<any>{
   const urls=[
@@ -583,7 +589,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const [visualLayerNotice,setVisualLayerNotice]=useState("");
   const [neshanTrafficEnabled,setNeshanTrafficEnabled]=useState(true);
   const [neshanPoiEnabled,setNeshanPoiEnabled]=useState(true);
-  const [mapSettings,setMapSettings]=useState<any>({defaultStyle:"positron",mapProvider:"neshan",neshanWebKey:"",neshanStyle:"light",mapHeight:420,panelWidth:340,markerSize:34,markerColor:"#285b43",routeColor:"#285b43",palette:defaultMapPalette,categories:categories.map(([id,label,icon])=>({id,label,icon,enabled:true}))});
+  const [mapSettings,setMapSettings]=useState<any>({defaultStyle:"positron",mapProvider:"openfreemap",neshanWebKey:"",neshanStyle:"light",mapHeight:420,panelWidth:340,markerSize:34,markerColor:"#285b43",routeColor:"#285b43",palette:defaultMapPalette,categories:categories.map(([id,label,icon])=>({id,label,icon,enabled:true}))});
   const neshanWebKey=String(mapSettings.neshanWebKey||"").trim();
   const [appliedNeshanWebKey,setAppliedNeshanWebKey]=useState("");
   const useNeshanMap=mapSettings.mapProvider==="neshan"&&Boolean(appliedNeshanWebKey)&&!world&&navigator.onLine;
