@@ -292,8 +292,8 @@ async function loadOpenMapLibreSdk():Promise<any>{
   }
 }
 function loadNeshanMapSdk():Promise<any>{
-  const existing=(window as any).maplibregl;
-  if(existing?.default||existing?.Map)return Promise.resolve(existing.default||existing);
+  const existing=(window as any).maplibregl?.default||(window as any).maplibregl;
+  if(existing?.Map&&existing?.NavigationControl&&existing?.ScaleControl)return Promise.resolve(existing);
   if(!neshanSdkPromise){
     neshanSdkPromise=new Promise((resolve,reject)=>{
       const cssId="kojachee-neshan-maplibre-css";
@@ -305,8 +305,8 @@ function loadNeshanMapSdk():Promise<any>{
       const scriptId="kojachee-neshan-maplibre-js";
       const finish=()=>{
         const sdk=(window as any).maplibregl?.default||(window as any).maplibregl;
-        if(sdk?.Map)resolve(sdk);
-        else{neshanSdkPromise=null;reject(new Error("بارگذاری SDK رسمی نقشه نشان کامل نشد."));}
+        if(sdk?.Map&&sdk?.NavigationControl&&sdk?.ScaleControl)resolve(sdk);
+        else{neshanSdkPromise=null;reject(new Error("SDK نشان کنترل‌های اصلی نقشه را ارائه نکرد."));}
       };
       const failed=()=>{neshanSdkPromise=null;reject(new Error("اتصال به SDK رسمی نقشه نشان برقرار نشد؛ اتصال اینترنت یا محدودیت CDN را بررسی کن."));};
       const existingScript=document.getElementById(scriptId) as HTMLScriptElement|null;
@@ -933,9 +933,18 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
     setMapReady(false);setMapError("");
     const init=async()=>{
       try{
-        const mapLibreModuleUrl="https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.mjs";
         await ensureMapLibreCss();
-        const lib=useNeshanMap?await loadNeshanMapSdk():await loadOpenMapLibreSdk();
+        let lib:any;
+        if(useNeshanMap){
+          try{lib=await loadNeshanMapSdk();}
+          catch{
+            if(!cancelled){
+              setMapSettings((current:any)=>current.mapProvider==="openfreemap"?current:{...current,mapProvider:"openfreemap"});
+              setNotice("نقشه نشان در دسترس نبود؛ نقشه پایه کجاچی جایگزین شد.");
+            }
+            return;
+          }
+        }else lib=await loadOpenMapLibreSdk();
         if(cancelled||!mapElement.current)return;
         mapLibrary.current=lib;
         const map=new lib.Map({
@@ -946,7 +955,13 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
           attributionControl:{compact:true}
         });
         mapRef.current=map;
-        mapLoadTimeout=window.setTimeout(()=>{if(!cancelled&&!mapLoaded)setMapError("بارگذاری نقشه بیش از حد طول کشید. اتصال اینترنت یا دسترسی به سرویس نقشه را بررسی کن و دوباره تلاش کن.");},18000);
+        mapLoadTimeout=window.setTimeout(()=>{
+          if(cancelled||mapLoaded)return;
+          if(useNeshanMap){
+            setMapSettings((current:any)=>current.mapProvider==="openfreemap"?current:{...current,mapProvider:"openfreemap"});
+            setNotice("بارگذاری نقشه نشان طول کشید؛ نقشه پایه کجاچی جایگزین شد.");
+          }else setMapError("بارگذاری نقشه بیش از حد طول کشید. اتصال اینترنت یا دسترسی به سرویس نقشه را بررسی کن و دوباره تلاش کن.");
+        },18000);
         resizeScheduler=createMapResizeScheduler(()=>{if(!cancelled&&mapRef.current===map)map.resize();},callback=>window.requestAnimationFrame(callback),handle=>window.cancelAnimationFrame(handle));
         scheduleMapResize=()=>resizeScheduler?.schedule();
         handleVisibilityChange=()=>{if(document.visibilityState==="visible")scheduleMapResize();};
@@ -1024,7 +1039,13 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
           handleLongPress({lat:event.lngLat.lat,lon:event.lngLat.lng,label:"نقطه انتخاب‌شده با نگه‌داشتن انگشت"});
         });
         map.once("remove",()=>{clearPress();canvasContainer.removeEventListener("pointerdown",onPointerDown);canvasContainer.removeEventListener("pointermove",onPointerMove);canvasContainer.removeEventListener("pointerup",onPointerEnd);canvasContainer.removeEventListener("pointercancel",onPointerEnd);});
-        map.on("error",(event:any)=>{if(event?.error&&!map.isStyleLoaded())setMapError("بارگذاری نقشه پایه با مشکل روبه‌رو شد؛ اتصال اینترنت را بررسی کن.");});
+        map.on("error",(event:any)=>{
+          if(!event?.error||map.isStyleLoaded())return;
+          if(useNeshanMap){
+            setMapSettings((current:any)=>current.mapProvider==="openfreemap"?current:{...current,mapProvider:"openfreemap"});
+            setNotice("سبک نقشه نشان بارگذاری نشد؛ نقشه پایه کجاچی جایگزین شد.");
+          }else setMapError("بارگذاری نقشه پایه با مشکل روبه‌رو شد؛ اتصال اینترنت را بررسی کن.");
+        });
       }catch(error){if(!cancelled)setMapError("بارگذاری موتور نقشه از منابع اصلی و جایگزین انجام نشد. اتصال اینترنت یا دسترسی به CDN را بررسی کن. "+(error instanceof Error?error.message:""));}
     };
     void init();
