@@ -29,3 +29,20 @@ test("database rejects non-draft ideas without source, date, problem, pilot, ris
     assert.ok(migration.includes(token), "missing idea approval guard: " + token);
   }
 });
+
+test("existing ideas can be edited to add source URLs and research dates", () => {
+  assert.match(ui, /const editIdea=\(idea:Idea\)=>/);
+  assert.match(ui, /source_urls:\(idea\.source_urls\|\|\[\]\)\.join/);
+  assert.match(ui, /report_date:idea\.report_date/);
+  assert.match(ui, /const query=editingIdea\?/);
+  assert.match(ui, /supabase\.from\("product_ideas"\)\.update\(payload\)/);
+});
+
+test("idea review statuses are editable and evidence is checked before leaving draft", () => {
+  for (const token of ["needs_research", "parked", "rejected", "approved_for_mvp", "approved_for_roadmap"]) {
+    assert.ok(ui.includes(token), "missing review status " + token);
+  }
+  assert.match(ui, /if\(status!=="draft"\)/);
+  assert.match(ui, /منبع، تاریخ تحقیق، مسئله، پایلوت، مشتری هدف، ریسک، امتیاز و گام بعدی/);
+  assert.match(ui, /onChange=\{e=>void changeIdeaStatus\(i,e\.target\.value\)\}/);
+});
