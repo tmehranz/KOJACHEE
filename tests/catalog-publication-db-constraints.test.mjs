@@ -10,13 +10,13 @@ test("published non-demo products require approved review and at least one galle
 });
 
 test("published destinations require verified source, coordinates, image, season, duration, access and safety", () => {
-  for (const token of ["verification_status = 'verified'", "official_source_url ~ '\^https\?://'", "latitude is not null", "longitude is not null", "cover_image_url ~ '\^https\?://'", "cardinality(best_seasons) > 0", "visit_duration_minutes is not null", "length(trim(access_notes)) > 0", "length(trim(safety_notes)) > 0"]) {
-    assert.ok(migration.includes(token.replaceAll("\\", "")) || migration.includes(token), "missing destination guard: " + token);
+  for (const token of ["verification_status = 'verified'", "official_source_url ~ '^https?://'", "latitude is not null", "longitude is not null", "cover_image_url ~ '^https?://'", "cardinality(best_seasons) > 0", "visit_duration_minutes is not null", "length(trim(access_notes)) > 0", "length(trim(safety_notes)) > 0"]) {
+    assert.ok(migration.includes(token), "missing destination guard: " + token);
   }
 });
 
 test("verified suppliers require independently verified contact and traceable source", () => {
-  assert.match(migration, /contact_verification_status = 'verified'/);
-  assert.match(migration, /source_url ~ '\^https\?://'/);
-  assert.match(migration, /last_verified_at is not null/);
+  assert.ok(migration.includes("contact_verification_status = 'verified'"));
+  assert.ok(migration.includes("source_url ~ '^https?://'"));
+  assert.ok(migration.includes("last_verified_at is not null"));
 });
