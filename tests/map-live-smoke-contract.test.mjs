@@ -7,7 +7,7 @@ const read = path => readFile(new URL(path, import.meta.url), "utf8");
 test("map live smoke test checks the actual base style, SDK CDNs, routing and search fallbacks", async () => {
   const script = await read("../scripts/map-live-smoke.mjs");
   const workflow = await read("../.github/workflows/kojachee-map-smoke.yml");
-  assert.match(script, /tiles\.openfreemap\.org\/styles\/positron/);
+  assert.match(script, /const styles = \["liberty", "bright", "positron", "fiord", "dark"\]/);
   assert.match(script, /esm\.sh\/maplibre-gl@6\.21\.0/);
   assert.match(script, /unpkg\.com\/maplibre-gl@6\.21\.0\/dist\/maplibre-gl\.js/);
   assert.match(script, /valhalla1\.openstreetmap\.de\/route/);
