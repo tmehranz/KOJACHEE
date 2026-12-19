@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../src/components/AdminOperations.tsx", import.meta.url), "utf8");
+const dataSource = await readFile(new URL("../src/lib/adminData.ts", import.meta.url), "utf8");
 
 test("operational tabs render bounded 50-row windows with a shared load-more control", () => {
   assert.match(source, /const \[visibleRows,setVisibleRows\]=useState\(50\)/);
@@ -30,4 +31,17 @@ test("large operational lists are sliced before rendering while form dropdowns r
   ]) assert.ok(source.includes(expression), "missing pagination for " + expression);
   assert.match(source, /inventoryProducts\.map\(p=><option/);
   assert.match(source, /suppliers\.map\(s=><option/);
+});
+
+
+test("operational tables request 100-row server pages and can append later pages", () => {
+  assert.match(source, /const PAGE_SIZE=100/);
+  assert.match(source, /add\("orders","سفارش‌ها",\(\)=>listOrders\(0,PAGE_SIZE\)\)/);
+  assert.match(source, /loadMoreActiveTab=async/);
+  assert.match(source, /range\(offset,offset\+pageSize-1\)/);
+  for (const fn of ["listOrders","listCustomers","listSuppliers","listInventoryProducts","listInventoryMovements","listFinancialTransactions","listExpenses","listPurchaseOrders","listAdminAuditLogs"]) {
+    assert.match(dataSource, new RegExp("export async function " + fn + "\\(offset=0,pageSize="));
+  }
+  assert.match(source, /activeTabHasMore/);
+  assert.match(source, /بارگذاری ۱۰۰ رکورد بعدی از سرور/);
 });
