@@ -29,6 +29,9 @@ type SupplierPurchaseBalance={purchase_order_id:string;supplier_id:string;suppli
 type InventoryCostRow={product_id:string;sku:string|null;product_name:string;stock_quantity:number;purchased_quantity:number;weighted_average_cost_toman:number|null;last_purchase_cost_toman:number|null;last_purchase_at:string|null;estimated_stock_value_toman:number|null};
 type PurchaseDraft={supplier_id:string;expected_at:string;notes:string};
 type PurchaseLine={product_id:string;quantity:string;unit_cost_toman:string};
+const PAGE_SIZE=100;
+const PAGINATED_ADMIN_KEYS=new Set(["orders","transactions","expenses","suppliers","customers","pages","media","audit","inventory","movements","purchaseOrders","accounts"]);
+const appendUniqueRows=<T extends {id:string}>(current:T[],incoming:T[])=>{const seen=new Set(current.map(item=>item.id));return [...current,...incoming.filter(item=>!seen.has(item.id))];};
 const withAdminTimeout=<T,>(task:Promise<T>,label:string)=>new Promise<T>((resolve,reject)=>{
  const timer=window.setTimeout(()=>reject(new Error("بارگذاری "+label+" بیش از ۱۲ ثانیه طول کشید.")),12000);
  task.then(value=>{window.clearTimeout(timer);resolve(value);},error=>{window.clearTimeout(timer);reject(error);});
@@ -64,6 +67,8 @@ const slug=(value:string)=>{const s=value.normalize("NFKD").toLowerCase().replac
 export default function AdminOperations({settings,onSettingsChange}:{settings:SiteSettings;onSettingsChange:(value:SiteSettings)=>void}){
  const [tab,setTab]=useState<"overview"|"suppliers"|"customers"|"pages"|"media"|"orders"|"inventory"|"purchasing"|"finance"|"reports"|"audit"|"runtime"|"settings">(()=>{const allowed=["overview","suppliers","customers","pages","media","orders","inventory","purchasing","finance","reports","audit","runtime","settings"];const requested=new URLSearchParams(window.location.search).get("adminTab");const stored=(()=>{try{return localStorage.getItem("kojachee:adminOperationsTab")||"";}catch{return "";}})();return allowed.includes(requested||"")?requested as any:allowed.includes(stored)?stored as any:"overview";});
  const [visibleRows,setVisibleRows]=useState(50);
+ const [hasMoreByKey,setHasMoreByKey]=useState<Record<string,boolean>>({});
+ const [loadingMore,setLoadingMore]=useState(false);
  useEffect(()=>{setVisibleRows(50);},[tab]);
  const [settingsDraft,setSettingsDraft]=useState<SiteSettings>(settings);
  const [draggingHomeSection,setDraggingHomeSection]=useState<HomeSectionKey|null>(null);
@@ -132,29 +137,29 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   const add=(key:string,label:string,run:()=>Promise<unknown>)=>requests.push({key,label,run});
   // Fetch only the active workspace. Large operational tables are never downloaded just to open the admin panel.
   if(tab==="overview"){
-   add("orders","سفارش‌ها",listOrders);
+   add("orders","سفارش‌ها",()=>listOrders(0,PAGE_SIZE));
    add("reorder","گزارش سفارش مجدد",getInventoryReorderReport);
   }else if(tab==="reports"){
    add("orders","سفارش‌ها",listOrders);
-   add("transactions","تراکنش‌های مالی",listFinancialTransactions);
-   add("expenses","هزینه‌ها",listExpenses);
+   add("transactions","تراکنش‌های مالی",()=>listFinancialTransactions(0,PAGE_SIZE));
+   add("expenses","هزینه‌ها",()=>listExpenses(0,PAGE_SIZE));
    add("inventoryCost","گزارش بهای خرید و ارزش تقریبی انبار",()=>listInventoryCostReport());
-  }else if(tab==="suppliers")add("suppliers","تأمین‌کنندگان",listSuppliers);
-  else if(tab==="customers")add("customers","مشتریان",listCustomers);
-  else if(tab==="pages")add("pages","صفحات محتوا",listContentPages);
-  else if(tab==="media")add("media","کتابخانه رسانه",listMediaAssets);
-  else if(tab==="orders")add("orders","سفارش‌ها",listOrders);
-  else if(tab==="audit")add("audit","گزارش رخدادهای مدیریتی",listAdminAuditLogs);
+  }else if(tab==="suppliers")add("suppliers","تأمین‌کنندگان",()=>listSuppliers(0,PAGE_SIZE));
+  else if(tab==="customers")add("customers","مشتریان",()=>listCustomers(0,PAGE_SIZE));
+  else if(tab==="pages")add("pages","صفحات محتوا",()=>listContentPages(0,PAGE_SIZE));
+  else if(tab==="media")add("media","کتابخانه رسانه",()=>listMediaAssets(0,PAGE_SIZE));
+  else if(tab==="orders")add("orders","سفارش‌ها",()=>listOrders(0,PAGE_SIZE));
+  else if(tab==="audit")add("audit","گزارش رخدادهای مدیریتی",()=>listAdminAuditLogs(0,PAGE_SIZE));
   else if(tab==="inventory"){
-   add("inventory","کالاهای انبار",listInventoryProducts);
+   add("inventory","کالاهای انبار",()=>listInventoryProducts(0,PAGE_SIZE));
    add("reorder","گزارش سفارش مجدد",getInventoryReorderReport);
-   add("movements","دفتر گردش انبار",()=>listInventoryMovements());
+   add("movements","دفتر گردش انبار",()=>listInventoryMovements(0,PAGE_SIZE));
   }else if(tab==="purchasing"){
-   add("suppliers","تأمین‌کنندگان",listSuppliers);
+   add("suppliers","تأمین‌کنندگان",()=>listSuppliers(0,PAGE_SIZE));
    add("inventory","کالاهای انبار",listInventoryProducts);
-   add("purchaseOrders","سفارش‌های خرید",listPurchaseOrders);
+   add("purchaseOrders","سفارش‌های خرید",()=>listPurchaseOrders(0,PAGE_SIZE));
    add("supplierBalances","مانده بدهی تأمین‌کنندگان",()=>listSupplierPurchaseBalances());
-   add("accounts","حساب‌های مالی",listFinancialAccounts);
+   add("accounts","حساب‌های مالی",()=>listFinancialAccounts(0,PAGE_SIZE));
   }else if(tab==="finance"){
    add("accounts","حساب‌های مالی",listFinancialAccounts);
    add("transactions","تراکنش‌های مالی",listFinancialTransactions);
@@ -165,12 +170,16 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   const results=await Promise.allSettled(requests.map(item=>withAdminTimeout(item.run(),item.label)));
   if(sequence!==loadSequence.current)return;
   const values:Record<string,unknown>={};
+  const nextHasMore:Record<string,boolean>={};
   const failed:string[]=[];
   results.forEach((result,index)=>{
    const item=requests[index];
-   if(result.status==="fulfilled")values[item.key]=result.value;
-   else failed.push(item.label);
+   if(result.status==="fulfilled"){
+    values[item.key]=result.value;
+    if(PAGINATED_ADMIN_KEYS.has(item.key))nextHasMore[item.key]=Array.isArray(result.value)&&(result.value as unknown[]).length===PAGE_SIZE;
+   }else failed.push(item.label);
   });
+  setHasMoreByKey(nextHasMore);
   if("suppliers" in values){const data=values.suppliers as Supplier[];setSuppliers(data);setPurchaseDraft(v=>({...v,supplier_id:v.supplier_id||(data[0]?.id??"")}));}
   if("customers" in values)setCustomers(values.customers as Customer[]);
   if("pages" in values)setPages(values.pages as Page[]);
@@ -192,6 +201,49 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   setNotice(failedSections.length?("بارگذاری "+failedSections.length+" بخش ناموفق بود؛ بخش‌های سالم همچنان در دسترس‌اند. داده خالی به معنی نبود رکورد نیست. بخش‌های ناموفق: "+failedSections.join("، ")+". اتصال و مجوزها را بررسی و دوباره بارگذاری کن."):"");
   setLoading(false);
  },[tab]);
+ const loadMoreActiveTab=async()=>{
+  if(loadingMore)return;
+  const pageRequests:Array<{key:string;label:string;offset:number;run:()=>Promise<unknown>} >=[];
+  const addPage=(key:string,label:string,offset:number,run:(from:number,size:number)=>Promise<unknown>)=>{if(hasMoreByKey[key])pageRequests.push({key,label,offset,run:()=>run(offset,PAGE_SIZE)});};
+  if(tab==="orders"||tab==="overview")addPage("orders","سفارش‌ها",orders.length,listOrders);
+  if(tab==="reports"){addPage("orders","سفارش‌ها",orders.length,listOrders);addPage("transactions","تراکنش‌های مالی",financialTransactions.length,listFinancialTransactions);addPage("expenses","هزینه‌ها",expenses.length,listExpenses);}
+  if(tab==="suppliers"||tab==="purchasing")addPage("suppliers","تأمین‌کنندگان",suppliers.length,listSuppliers);
+  if(tab==="customers")addPage("customers","مشتریان",customers.length,listCustomers);
+  if(tab==="pages")addPage("pages","صفحات محتوا",pages.length,listContentPages);
+  if(tab==="media")addPage("media","کتابخانه رسانه",media.length,listMediaAssets);
+  if(tab==="audit")addPage("audit","رخدادها",auditLogs.length,listAdminAuditLogs);
+  if(tab==="inventory"||tab==="purchasing")addPage("inventory","کالاهای انبار",inventoryProducts.length,listInventoryProducts);
+  if(tab==="inventory")addPage("movements","دفتر گردش انبار",inventoryMovements.length,listInventoryMovements);
+  if(tab==="purchasing")addPage("purchaseOrders","سفارش‌های خرید",purchaseOrders.length,listPurchaseOrders);
+  if(tab==="purchasing"||tab==="finance")addPage("accounts","حساب‌های مالی",financialAccounts.length,listFinancialAccounts);
+  if(tab==="finance"||tab==="reports"){addPage("transactions","تراکنش‌های مالی",financialTransactions.length,listFinancialTransactions);addPage("expenses","هزینه‌ها",expenses.length,listExpenses);}
+  if(!pageRequests.length)return;
+  setLoadingMore(true);
+  try{
+   const results=await Promise.allSettled(pageRequests.map(item=>withAdminTimeout(item.run(),item.label)));
+   const failed:string[]=[];
+   results.forEach((result,index)=>{
+    const item=pageRequests[index];
+    if(result.status!=="fulfilled"){failed.push(item.label);return;}
+    const rows=result.value as Array<{id:string}>;
+    setHasMoreByKey(current=>({...current,[item.key]:rows.length===PAGE_SIZE}));
+    if(item.key==="orders")setOrders(current=>appendUniqueRows(current,rows as Order[]));
+    if(item.key==="transactions")setFinancialTransactions(current=>appendUniqueRows(current,rows as FinanceTransaction[]));
+    if(item.key==="expenses")setExpenses(current=>appendUniqueRows(current,rows as Expense[]));
+    if(item.key==="suppliers")setSuppliers(current=>appendUniqueRows(current,rows as Supplier[]));
+    if(item.key==="customers")setCustomers(current=>appendUniqueRows(current,rows as Customer[]));
+    if(item.key==="pages")setPages(current=>appendUniqueRows(current,rows as Page[]));
+    if(item.key==="media")setMedia(current=>appendUniqueRows(current,rows as Media[]));
+    if(item.key==="audit")setAuditLogs(current=>appendUniqueRows(current,rows as AdminAuditLog[]));
+    if(item.key==="inventory")setInventoryProducts(current=>appendUniqueRows(current,rows as InventoryProduct[]));
+    if(item.key==="movements")setInventoryMovements(current=>appendUniqueRows(current,rows as InventoryMovement[]));
+    if(item.key==="purchaseOrders")setPurchaseOrders(current=>appendUniqueRows(current,rows as PurchaseOrder[]));
+    if(item.key==="accounts")setFinancialAccounts(current=>appendUniqueRows(current,rows as FinanceAccount[]));
+   });
+   if(failed.length)setNotice("بارگذاری صفحه بعد برای این بخش‌ها ناموفق بود: "+failed.join("، "));
+   else setVisibleRows(value=>value+50);
+  }finally{setLoadingMore(false);}
+ };
  useEffect(()=>{void load();},[load]);
  useEffect(()=>{setSettingsDraft(settings);},[settings]);
  const reorderHomeSection=(from:HomeSectionKey,to:HomeSectionKey)=>{const items=[...settingsDraft.homeSectionOrder];const source=items.indexOf(from),target=items.indexOf(to);if(source<0||target<0||source===target)return;const [moved]=items.splice(source,1);items.splice(target,0,moved);updateSetting("homeSectionOrder",items);};
@@ -296,7 +348,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
  return <section className="admin-catalog">
   <div className="admin-catalog-head"><div><h3>مدیریت عملیات و محتوا</h3><p>مشتریان، تأمین‌کنندگان، صفحه‌ساز، رسانه، سفارش‌ها، انبار، خرید و تأمین، مالی و تنظیمات مرکزی در یک پنل.</p></div><button className="admin-secondary" type="button" onClick={()=>void load(true)} disabled={loading||busy}>بازخوانی</button></div>{loadFailures.length>0&&<div className="admin-load-warning" role="alert"><b>برخی داده‌ها دریافت نشدند</b><span>{loadFailures.join(" · ")}</span><button type="button" className="admin-secondary" onClick={()=>void load()} disabled={loading||busy}>تلاش مجدد</button></div>}
   <div className="admin-tabs admin-operations-tabs" role="group" aria-label="بخش‌های پنل مدیریت"><button type="button" className={tab==="overview"?"active":""} aria-pressed={tab==="overview"} onClick={()=>setTab("overview")}>نمای کلی</button><button type="button" className={tab==="reports"?"active":""} aria-pressed={tab==="reports"} onClick={()=>setTab("reports")}>گزارش‌ها</button><button type="button" className={tab==="suppliers"?"active":""} aria-pressed={tab==="suppliers"} onClick={()=>setTab("suppliers")}>تأمین‌کنندگان ({suppliers.length})</button><button type="button" className={tab==="customers"?"active":""} aria-pressed={tab==="customers"} onClick={()=>setTab("customers")}>مشتریان ({customers.length})</button><button type="button" className={tab==="pages"?"active":""} aria-pressed={tab==="pages"} onClick={()=>setTab("pages")}>صفحات محتوا ({pages.length})</button><button type="button" className={tab==="media"?"active":""} aria-pressed={tab==="media"} onClick={()=>setTab("media")}>کتابخانه رسانه ({media.length})</button><button type="button" className={tab==="orders"?"active":""} aria-pressed={tab==="orders"} onClick={()=>setTab("orders")}>سفارش‌ها ({orders.length})</button><button type="button" className={tab==="inventory"?"active":""} aria-pressed={tab==="inventory"} onClick={()=>setTab("inventory")}>انبار ({inventoryProducts.length})</button><button type="button" className={tab==="purchasing"?"active":""} aria-pressed={tab==="purchasing"} onClick={()=>setTab("purchasing")}>خرید و تأمین ({purchaseOrders.length})</button><button type="button" className={tab==="finance"?"active":""} aria-pressed={tab==="finance"} onClick={()=>setTab("finance")}>مالی ({financialTransactions.length})</button><button type="button" className={tab==="audit"?"active":""} aria-pressed={tab==="audit"} onClick={()=>setTab("audit")}>رخدادها ({auditLogs.length})</button><button type="button" className={tab==="runtime"?"active":""} aria-pressed={tab==="runtime"} onClick={()=>setTab("runtime")}>خطاها و پایش</button><button type="button" className={tab==="settings"?"active":""} aria-pressed={tab==="settings"} onClick={()=>setTab("settings")}>تنظیمات اپ</button></div>
-  {activeTabCount>visibleRows&&<button type="button" className="admin-secondary admin-load-more" onClick={()=>setVisibleRows(value=>value+50)}>نمایش ۵۰ مورد بیشتر در فهرست این بخش ({visibleRows.toLocaleString("fa-IR")} از {activeTabCount.toLocaleString("fa-IR")})</button>}
+  {activeTabCount>visibleRows?<button type="button" className="admin-secondary admin-load-more" onClick={()=>setVisibleRows(value=>value+50)}>نمایش ۵۰ مورد بیشتر در فهرست این بخش ({visibleRows.toLocaleString("fa-IR")} از {activeTabCount.toLocaleString("fa-IR")})</button>:Object.values(hasMoreByKey).some(Boolean)&&tab!=="overview"&&<button type="button" className="admin-secondary admin-load-more" onClick={()=>void loadMoreActiveTab()} disabled={loadingMore}>{loadingMore?"در حال دریافت صفحه بعد…":"بارگذاری ۱۰۰ رکورد بعدی از سرور"}</button>}
   {tab==="overview"&&<section className="admin-insights">
    <div className="admin-insights-heading"><div><span className="eyebrow">مرکز فرمان کجاچی</span><h3>نمای کلی کسب‌وکار</h3><p>شاخص‌ها از اطلاعات موجود در پنل استخراج شده‌اند؛ با افزودن داده واقعی، این داشبورد به‌روز می‌شود.</p></div><button className="admin-secondary" type="button" onClick={()=>void load()} disabled={loading||busy}>به‌روزرسانی داده‌ها</button></div>
    <div className="admin-metric-grid">
