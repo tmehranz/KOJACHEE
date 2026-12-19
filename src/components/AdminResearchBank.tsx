@@ -39,6 +39,7 @@ export default function AdminResearchBank({initialTab="suppliers"}:{initialTab?:
  const [supplierDraft,setSupplierDraft]=useState(initialSupplier);
  const [showIdeaForm,setShowIdeaForm]=useState(false);
  const [ideaDraft,setIdeaDraft]=useState(initialIdea);
+ const [editingIdea,setEditingIdea]=useState<string|null>(null);
 
  const load=async()=>{
   if(!supabase){setError("اتصال پایگاه داده تنظیم نشده است.");setLoading(false);return;}
@@ -57,6 +58,34 @@ export default function AdminResearchBank({initialTab="suppliers"}:{initialTab?:
  const filteredSuppliers=useMemo(()=>suppliers.filter(x=>[x.name,x.city,x.phone,x.products_summary,x.notes,x.address].join(" ").toLowerCase().includes(search.toLowerCase())),[suppliers,search]);
  const filteredIdeas=useMemo(()=>ideas.filter(x=>[x.title,x.summary,x.problem,x.target_customers,x.use_cases].join(" ").toLowerCase().includes(search.toLowerCase())),[ideas,search]);
  const resetSupplier=()=>{setSupplierDraft(initialSupplier);setEditingSupplier(null);setShowSupplierForm(false);};
+ const resetIdea=()=>{setIdeaDraft(initialIdea);setEditingIdea(null);setShowIdeaForm(false);};
+ const editIdea=(idea:Idea)=>{
+  setIdeaDraft({
+   title:idea.title,summary:idea.summary,problem:idea.problem,operation:idea.operation,differentiation:idea.differentiation,
+   materials:listText(idea.materials),manufacturing_process:idea.manufacturing_process,equipment:idea.equipment,skills:idea.skills,outsourcing:idea.outsourcing,
+   complexity:idea.complexity,prototype_time_days:idea.prototype_time_days?String(idea.prototype_time_days):"",
+   prototype_cost_min_toman:idea.prototype_cost_min_toman?String(idea.prototype_cost_min_toman):"",
+   prototype_cost_max_toman:idea.prototype_cost_max_toman?String(idea.prototype_cost_max_toman):"",
+   pilot_plan:idea.pilot_plan,qc_tests:listText(idea.qc_tests),target_customers:idea.target_customers,use_cases:idea.use_cases,
+   competitive_advantage:idea.competitive_advantage,risks:listText(idea.risks),mitigations:idea.mitigations,
+   scores:JSON.stringify(idea.scores||{},null,2),next_step:idea.next_step,required_workshop:idea.required_workshop,
+   source_urls:(idea.source_urls||[]).join("\\n"),report_date:idea.report_date||new Date().toISOString().slice(0,10)
+  });
+  setEditingIdea(idea.id);setShowIdeaForm(true);
+ };
+ const changeIdeaStatus=async(idea:Idea,status:string)=>{
+  if(!supabase||saving)return;
+  if(status!=="draft"){
+   const sources=idea.source_urls||[];
+   if(!sources.length||!idea.report_date||!idea.problem.trim()||!idea.pilot_plan.trim()||!idea.target_customers.trim()||!Array.isArray(idea.risks)||!idea.risks.length||!idea.scores||!Object.keys(idea.scores).length||!idea.next_step.trim()){
+    setNotice("برای تغییر وضعیت ایده، ابتدا منبع، تاریخ تحقیق، مسئله، پایلوت، مشتری هدف، ریسک، امتیاز و گام بعدی را تکمیل کن.");return;
+   }
+  }
+  setSaving(true);setNotice("");
+  try{const {error}=await supabase.from("product_ideas").update({status,updated_at:new Date().toISOString()}).eq("id",idea.id);if(error)throw error;await load();setNotice("وضعیت ایده به‌روزرسانی شد.");}
+  catch(err){setNotice("تغییر وضعیت ایده انجام نشد: "+(err instanceof Error?err.message:"خطای نامشخص"));}
+  finally{setSaving(false);}
+ };
  const editSupplier=(s:Supplier)=>{setSupplierDraft({name:s.name,phone:s.phone||"",email:s.email||"",website:s.website||"",address:s.address||"",city:s.city||"",supplier_type:s.supplier_type||"unknown",priority_rank:s.priority_rank?String(s.priority_rank):"",source_url:s.source_url||"",instagram_url:s.instagram_url||"",telegram_url:s.telegram_url||"",whatsapp:s.whatsapp||"",products_summary:s.products_summary||"",contact_verification_status:s.contact_verification_status||"unverified",notes:s.notes||""});setEditingSupplier(s.id);setShowSupplierForm(true);};
  const saveSupplier=async(e:FormEvent)=>{
   e.preventDefault();if(!supabase||saving)return;
@@ -87,9 +116,11 @@ export default function AdminResearchBank({initialTab="suppliers"}:{initialTab?:
    const sourceUrls=parseJsonList(ideaDraft.source_urls);
    if(!ideaDraft.report_date){setNotice("تاریخ تحقیق برای ثبت ایده الزامی است.");return;}
    if(!sourceUrls.length||sourceUrls.some(value=>!/^https?:\/\//i.test(value))){setNotice("حداقل یک منبع HTTP/HTTPS معتبر برای هر ایده ثبت کن.");return;}
-   const payload={title:ideaDraft.title.trim(),slug:slugify(ideaDraft.title),summary:ideaDraft.summary.trim(),problem:ideaDraft.problem.trim(),operation:ideaDraft.operation.trim(),differentiation:ideaDraft.differentiation.trim(),materials:parseJsonList(ideaDraft.materials),manufacturing_process:ideaDraft.manufacturing_process.trim(),equipment:ideaDraft.equipment.trim(),skills:ideaDraft.skills.trim(),outsourcing:ideaDraft.outsourcing.trim(),complexity:ideaDraft.complexity,prototype_time_days:ideaDraft.prototype_time_days?Number(ideaDraft.prototype_time_days):null,prototype_cost_min_toman:ideaDraft.prototype_cost_min_toman?Number(ideaDraft.prototype_cost_min_toman):null,prototype_cost_max_toman:ideaDraft.prototype_cost_max_toman?Number(ideaDraft.prototype_cost_max_toman):null,pilot_plan:ideaDraft.pilot_plan.trim(),qc_tests:parseJsonList(ideaDraft.qc_tests),target_customers:ideaDraft.target_customers.trim(),use_cases:ideaDraft.use_cases.trim(),competitive_advantage:ideaDraft.competitive_advantage.trim(),risks:parseJsonList(ideaDraft.risks),mitigations:ideaDraft.mitigations.trim(),scores:parseScores(),next_step:ideaDraft.next_step.trim(),required_workshop:ideaDraft.required_workshop.trim(),source_urls:sourceUrls,report_date:ideaDraft.report_date,record_origin:"new_concept",status:"draft",is_demo:true};
-   const {error}=await supabase.from("product_ideas").insert(payload);if(error)throw error;
-   setIdeaDraft(initialIdea);setShowIdeaForm(false);await load();setNotice("ایده جدید به‌صورت پیش‌نویس در بانک اطلاعات ثبت شد.");
+   const existing=editingIdea?ideas.find(item=>item.id===editingIdea):null;
+   const payload={title:ideaDraft.title.trim(),slug:existing?.slug||slugify(ideaDraft.title),summary:ideaDraft.summary.trim(),problem:ideaDraft.problem.trim(),operation:ideaDraft.operation.trim(),differentiation:ideaDraft.differentiation.trim(),materials:parseJsonList(ideaDraft.materials),manufacturing_process:ideaDraft.manufacturing_process.trim(),equipment:ideaDraft.equipment.trim(),skills:ideaDraft.skills.trim(),outsourcing:ideaDraft.outsourcing.trim(),complexity:ideaDraft.complexity,prototype_time_days:ideaDraft.prototype_time_days?Number(ideaDraft.prototype_time_days):null,prototype_cost_min_toman:ideaDraft.prototype_cost_min_toman?Number(ideaDraft.prototype_cost_min_toman):null,prototype_cost_max_toman:ideaDraft.prototype_cost_max_toman?Number(ideaDraft.prototype_cost_max_toman):null,pilot_plan:ideaDraft.pilot_plan.trim(),qc_tests:parseJsonList(ideaDraft.qc_tests),target_customers:ideaDraft.target_customers.trim(),use_cases:ideaDraft.use_cases.trim(),competitive_advantage:ideaDraft.competitive_advantage.trim(),risks:parseJsonList(ideaDraft.risks),mitigations:ideaDraft.mitigations.trim(),scores:parseScores(),next_step:ideaDraft.next_step.trim(),required_workshop:ideaDraft.required_workshop.trim(),source_urls:sourceUrls,report_date:ideaDraft.report_date,record_origin:existing?.record_origin||"new_concept",status:existing?.status||"draft",is_demo:true};
+   const query=editingIdea?supabase.from("product_ideas").update(payload).eq("id",editingIdea):supabase.from("product_ideas").insert(payload);
+   const {error}=await query;if(error)throw error;
+   resetIdea();await load();setNotice(editingIdea?"ایده و شواهد تحقیقاتی آن به‌روزرسانی شد.":"ایده جدید به‌صورت پیش‌نویس در بانک اطلاعات ثبت شد.");
   }catch(err){setNotice("ثبت ایده انجام نشد: "+(err instanceof Error?err.message:"خطای نامشخص"));}
   finally{setSaving(false);}
  };
