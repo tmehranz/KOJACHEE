@@ -20,7 +20,10 @@ test("large operational lists are sliced before rendering while form dropdowns r
     "filteredMedia.slice(0,visibleRows).map",
     "orders.slice(0,visibleRows).map",
     "inventoryProducts.slice(0,visibleRows).map",
+    "reorderRows.slice(0,visibleRows).map",
     "filteredInventoryMovements.slice(0,visibleRows).map",
+    "financialAccounts.slice(0,visibleRows).map",
+    "inventoryCostRows.slice(0,visibleRows).map",
     "financialTransactions.slice(0,visibleRows).map",
     "expenses.slice(0,visibleRows).map",
     "purchaseOrders.slice(0,visibleRows).map"
