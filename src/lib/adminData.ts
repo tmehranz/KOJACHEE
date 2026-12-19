@@ -95,19 +95,51 @@ export function validatePublicSiteSettings(settings: SiteSettings): void {
     }
   }
 }
+const PRIVATE_SITE_SETTING_KEYS = ["dataBankCategories", "dataBankEntries"] as const;
+
+function publicSettingsOnly(settings: Partial<SiteSettings> | null | undefined): Partial<SiteSettings> {
+  const safe = { ...(settings || {}) } as Record<string, unknown>;
+  for (const key of PRIVATE_SITE_SETTING_KEYS) delete safe[key];
+  return safe as Partial<SiteSettings>;
+}
+
 export async function getPublicSiteSettings(): Promise<Partial<SiteSettings> | null> {
   const { data, error } = await client().from("site_settings").select("settings").eq("id", "global").abortSignal(AbortSignal.timeout(8000)).maybeSingle();
   if (error) throw error;
-  return data?.settings ? data.settings as Partial<SiteSettings> : null;
+  return data?.settings ? publicSettingsOnly(data.settings as Partial<SiteSettings>) : null;
 }
 
 export async function savePublicSiteSettings(settings: SiteSettings) {
   validatePublicSiteSettings(settings);
+  const safeSettings = publicSettingsOnly(settings);
   const { data, error } = await client().from("site_settings")
-    .upsert({ id: "global", settings, updated_at: new Date().toISOString() }, { onConflict: "id" })
+    .upsert({ id: "global", settings: safeSettings, updated_at: new Date().toISOString() }, { onConflict: "id" })
     .select("settings").single();
   if (error) throw error;
-  return data.settings as SiteSettings;
+  return publicSettingsOnly(data.settings as Partial<SiteSettings>) as SiteSettings;
+}
+
+export async function getAdminDataBank(): Promise<{ categories: DataBankCategory[]; entries: DataBankEntry[] }> {
+  const { data, error } = await client().from("admin_data_bank")
+    .select("categories,entries").eq("id", "global").abortSignal(AbortSignal.timeout(8000)).maybeSingle();
+  if (error) throw error;
+  return {
+    categories: Array.isArray(data?.categories) ? data.categories as DataBankCategory[] : [],
+    entries: Array.isArray(data?.entries) ? data.entries as DataBankEntry[] : []
+  };
+}
+
+export async function saveAdminDataBank(categories: DataBankCategory[], entries: DataBankEntry[]) {
+  if (!Array.isArray(categories) || !Array.isArray(entries)) throw new Error("ساختار بانک اطلاعات معتبر نیست.");
+  if (categories.length > 200 || entries.length > 10000) throw new Error("تعداد رکوردهای بانک اطلاعات از حد مجاز بیشتر است.");
+  const { data, error } = await client().from("admin_data_bank")
+    .upsert({ id: "global", categories, entries, updated_at: new Date().toISOString() }, { onConflict: "id" })
+    .select("categories,entries").single();
+  if (error) throw error;
+  return {
+    categories: Array.isArray(data.categories) ? data.categories as DataBankCategory[] : [],
+    entries: Array.isArray(data.entries) ? data.entries as DataBankEntry[] : []
+  };
 }
 
 function client() {
