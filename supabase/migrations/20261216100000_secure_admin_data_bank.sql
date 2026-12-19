@@ -28,6 +28,11 @@ where id = 'global'
   and (settings ? 'dataBankCategories' or settings ? 'dataBankEntries')
 on conflict (id) do nothing;
 
+-- Ensure the singleton row exists even when no legacy bank data was present.
+insert into public.admin_data_bank (id, categories, entries)
+values ('global', '[]'::jsonb, '[]'::jsonb)
+on conflict (id) do nothing;
+
 update public.site_settings
 set settings = settings - 'dataBankCategories' - 'dataBankEntries',
     updated_at = now()
