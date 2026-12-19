@@ -25,3 +25,12 @@ test("INITIAL_SESSION resolves the session watchdog and prevents a late getSessi
   assert.equal((source.match(/if \(!alive \|\| sessionResolved\) return;/g) || []).length, 2);
   assert.match(source, /identityChanged \|\| event === "SIGNED_OUT" \|\| initialSessionEvent/);
 });
+
+
+test("role lookup is abortable and interactive authentication actions have bounded waits", () => {
+  assert.match(source, /maybeSingle\(\)\.abortSignal\(AbortSignal\.timeout\(7000\)\)/);
+  assert.match(source, /withTimeout\(supabase\.auth\.signInWithPassword/);
+  assert.match(source, /withTimeout\(supabase\.auth\.resetPasswordForEmail/);
+  assert.match(source, /withTimeout\(supabase\.auth\.signOut\(\)/);
+  assert.match(source, /withTimeout\(supabase\.auth\.updateUser/);
+});
