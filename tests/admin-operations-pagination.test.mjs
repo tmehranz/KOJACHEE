@@ -38,7 +38,7 @@ test("operational tables request 100-row server pages and can append later pages
   assert.match(source, /const PAGE_SIZE=100/);
   assert.match(source, /add\("orders","سفارش‌ها",\(\)=>listOrders\(0,PAGE_SIZE\)\)/);
   assert.match(source, /loadMoreActiveTab=async/);
-  assert.match(source, /range\(offset,offset\+pageSize-1\)/);
+  assert.match(dataSource, /range\(offset,offset\+pageSize-1\)/);
   for (const fn of ["listOrders","listCustomers","listSuppliers","listInventoryProducts","listInventoryMovements","listFinancialTransactions","listExpenses","listPurchaseOrders","listAdminAuditLogs"]) {
     assert.match(dataSource, new RegExp("export async function " + fn + "\\(offset=0,pageSize="));
   }
