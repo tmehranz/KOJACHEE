@@ -254,6 +254,25 @@ function ensureMapLibreCss():Promise<void>{
     tryNext();
   });
 }
+async function loadOpenMapLibreUmdSdk():Promise<any>{
+  const existing=(window as any).maplibregl?.default||(window as any).maplibregl;
+  if(existing?.Map&&existing?.NavigationControl&&existing?.ScaleControl)return existing;
+  const id="kojachee-maplibre-umd-js";
+  const urls=[
+    "https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.js",
+    "https://cdn.jsdelivr.net/npm/maplibre-gl@6.21.0/dist/maplibre-gl.js"
+  ];
+  const load=(url:string)=>new Promise<any>((resolve,reject)=>{
+    const prior=document.getElementById(id) as HTMLScriptElement|null;
+    if(prior)prior.remove();
+    const script=document.createElement("script");script.id=id;script.async=true;script.src=url;
+    script.onload=()=>{const sdk=(window as any).maplibregl?.default||(window as any).maplibregl;if(sdk?.Map&&sdk?.NavigationControl&&sdk?.ScaleControl)resolve(sdk);else reject(new Error("نسخه UMD موتور نقشه ناقص بارگذاری شد."));};
+    script.onerror=()=>{script.remove();reject(new Error("منبع UMD موتور نقشه پاسخ نداد."));};
+    document.head.appendChild(script);
+  });
+  try{return await withMapLoadTimeout(load(urls[0]),10000,"بارگذاری نسخه UMD نقشه از منبع اول بیش از ۱۰ ثانیه طول کشید.");}
+  catch{return withMapLoadTimeout(load(urls[1]),10000,"بارگذاری نسخه جایگزین UMD نقشه بیش از ۱۰ ثانیه طول کشید.");}
+}
 async function loadOpenMapLibreSdk():Promise<any>{
   const urls=[
     "https://esm.sh/maplibre-gl@6.21.0",
@@ -267,7 +286,10 @@ async function loadOpenMapLibreSdk():Promise<any>{
     throw new Error("ماژول نقشه ناقص دریافت شد.");
   });
   try{return await Promise.any(attempts);}
-  catch{throw new Error("هیچ‌یک از سه منبع جایگزین موتور نقشه در ۹ ثانیه پاسخ معتبر ندادند.");}
+  catch{
+    try{return await loadOpenMapLibreUmdSdk();}
+    catch(error){throw new Error("هیچ‌یک از سه منبع جایگزین موتور نقشه در ۹ ثانیه پاسخ معتبر ندادند؛ بارگذاری ESM و UMD نیز ناموفق بود. "+(error instanceof Error?error.message:""));}
+  }
 }
 function loadNeshanMapSdk():Promise<any>{
   const existing=(window as any).maplibregl;
