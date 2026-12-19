@@ -43,13 +43,38 @@ export function startRuntimeMonitor(): void {
   window.addEventListener("online", () => record("network", "اتصال اینترنت برقرار شد."));
   window.addEventListener("offline", () => record("network", "اتصال اینترنت قطع شد."));
   try {
+    let clsSessionValue = 0;
+    let clsSessionStart = 0;
+    let clsLastShift = 0;
+    let clsReportedValue = 0;
+    const flushClsSession = () => {
+      if (clsSessionValue > 0 && clsSessionValue !== clsReportedValue) {
+        clsReportedValue = clsSessionValue;
+        if (clsSessionValue > 0.1) record("performance", "CLS session: " + clsSessionValue.toFixed(4) + " (threshold 0.1)");
+      }
+      clsSessionValue = 0;
+      clsSessionStart = 0;
+      clsLastShift = 0;
+    };
     const observer = new PerformanceObserver(list => {
       for (const entry of list.getEntries()) {
         if (entry.entryType === "largest-contentful-paint") record("performance", "LCP: " + Math.round(entry.startTime) + "ms");
-        if (entry.entryType === "layout-shift" && !(entry as PerformanceEntry & { hadRecentInput?: boolean }).hadRecentInput) record("performance", "CLS shift: " + (entry as PerformanceEntry & { value?: number }).value);
+        if (entry.entryType === "layout-shift" && !(entry as PerformanceEntry & { hadRecentInput?: boolean }).hadRecentInput) {
+          const shift = entry as PerformanceEntry & { value?: number };
+          const value = Number(shift.value || 0);
+          const now = Number(entry.startTime || 0);
+          if (!clsSessionStart || now - clsLastShift > 1000 || now - clsSessionStart > 5000) {
+            flushClsSession();
+            clsSessionStart = now || 1;
+          }
+          clsSessionValue += value;
+          clsLastShift = now;
+        }
       }
     });
     observer.observe({ type: "largest-contentful-paint", buffered: true });
     observer.observe({ type: "layout-shift", buffered: true });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushClsSession(); });
+    window.addEventListener("pagehide", flushClsSession);
   } catch { /* PerformanceObserver support varies by browser. */ }
 }
