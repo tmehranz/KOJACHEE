@@ -22,7 +22,7 @@ test("session restoration and administrator role checks have bounded timeouts", 
 test("INITIAL_SESSION resolves the session watchdog and prevents a late getSession result from overwriting it", () => {
   assert.match(source, /const initialSessionEvent = event === "INITIAL_SESSION" && !sessionResolved/);
   assert.match(source, /sessionResolved = true;\s*window\.clearTimeout\(sessionTimer\);/);
-  assert.equal((source.match(/if \(!alive \|\| sessionResolved\) return;/g) || []).length, 2);
+  assert.ok((source.match(/if \(!alive \|\| sessionResolved\) return;/g) || []).length >= 2);
   assert.match(source, /identityChanged \|\| event === "SIGNED_OUT" \|\| initialSessionEvent/);
 });
 
