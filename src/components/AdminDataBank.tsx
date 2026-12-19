@@ -34,7 +34,7 @@ export default function AdminDataBank({categories,entries,onChange,mode="all"}:P
    const rows=(data||[]) as SellerStore[];
    setStores(current=>{const seen=new Set(current.map(item=>item.id));return [...current,...rows.filter(item=>!seen.has(item.id))];});
    setStoresHasMore(rows.length===100);
-  }catch(e){setError(e instanceof Error?e.message:"بارگذاری ادامه فروشگاه‌ها ناموفق بود.");}
+  }catch(e){setNotice("بارگذاری ادامه فروشگاه‌ها ناموفق بود: "+(e instanceof Error?e.message:"خطای نامشخص"));}
   finally{setLoadingMoreStores(false);}
  };
  const activeCategory=categories.find(c=>c.id===active);
