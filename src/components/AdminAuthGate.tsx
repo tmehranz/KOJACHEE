@@ -88,7 +88,7 @@ export default function AdminAuthGate({ children }: Props) {
     void (async () => {
       try {
         const { data, error } = await withTimeout(
-          supabase.from("profiles").select("role").eq("id", session.user.id).maybeSingle(),
+          supabase.from("profiles").select("role").eq("id", session.user.id).maybeSingle().abortSignal(AbortSignal.timeout(7000)),
           8000,
           "مهلت بررسی نقش مدیر به پایان رسید."
         );
@@ -126,7 +126,7 @@ export default function AdminAuthGate({ children }: Props) {
     if (!supabase || busy) return;
     setBusy(true); setMessage("");
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      const { error } = await withTimeout(supabase.auth.signInWithPassword({ email: email.trim(), password }), 12000, "مهلت ورود مدیر به پایان رسید.");
       if (error) setMessage("ورود انجام نشد: " + error.message);
       else setPassword("");
     } catch (error) {
@@ -143,9 +143,9 @@ export default function AdminAuthGate({ children }: Props) {
     }
     setBusy(true); setMessage("");
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      const { error } = await withTimeout(supabase.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: window.location.origin + window.location.pathname
-      });
+      }), 12000, "مهلت ارسال لینک بازیابی به پایان رسید.");
       setMessage(error ? "ارسال لینک بازیابی ناموفق بود: " + error.message : "اگر این ایمیل در سامانه ثبت شده باشد، لینک بازیابی ارسال می‌شود.");
     } catch (error) {
       setMessage("ارتباط برای بازیابی رمز برقرار نشد: " + (error instanceof Error ? error.message : "خطای ناشناخته"));
@@ -158,7 +158,7 @@ export default function AdminAuthGate({ children }: Props) {
     if (!supabase) return;
     setBusy(true);
     try {
-      const { error } = await supabase.auth.signOut();
+      const { error } = await withTimeout(supabase.auth.signOut(), 12000, "مهلت خروج امن به پایان رسید.");
       if (error) setMessage("خروج ناموفق بود: " + error.message);
     } catch (error) {
       setMessage("ارتباط برای خروج از حساب برقرار نشد: " + (error instanceof Error ? error.message : "خطای ناشناخته"));
@@ -176,7 +176,7 @@ export default function AdminAuthGate({ children }: Props) {
     }
     setBusy(true); setMessage("");
     try {
-      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      const { error } = await withTimeout(supabase.auth.updateUser({ password: newPassword }), 12000, "مهلت تغییر رمز عبور به پایان رسید.");
       if (error) setMessage("تغییر رمز انجام نشد: " + error.message);
       else { setRecovering(false); setNewPassword(""); setMessage("رمز عبور با موفقیت تغییر کرد."); }
     } catch (error) {
