@@ -11,5 +11,5 @@ test("OpenFreeMap is the truthful default until a Neshan Web key is configured",
   assert.match(component, /mapSettings\.mapProvider==="neshan"&&Boolean\(appliedNeshanWebKey\)/);
   assert.match(migration, /config->>'mapProvider' = 'neshan'/);
   assert.match(migration, /config->>'neshanWebKey'/);
-  assert.match(migration, /'openfreemap'/);
+  assert.match(migration, /"openfreemap"/);
 });
