@@ -31,7 +31,7 @@ type PurchaseDraft={supplier_id:string;expected_at:string;notes:string};
 type PurchaseLine={product_id:string;quantity:string;unit_cost_toman:string};
 const PAGE_SIZE=100;
 const PAGINATED_ADMIN_KEYS=new Set(["orders","transactions","expenses","suppliers","customers","pages","media","audit","inventory","movements","purchaseOrders","accounts"]);
-const appendUniqueRows=<T extends {id:string}>(current:T[],incoming:T[])=>{const seen=new Set(current.map(item=>item.id));return [...current,...incoming.filter(item=>!seen.has(item.id))];};
+const appendUniqueRows=<T extends {id:string|number}>(current:T[],incoming:T[])=>{const seen=new Set(current.map(item=>item.id));return [...current,...incoming.filter(item=>!seen.has(item.id))];};
 const withAdminTimeout=<T,>(task:Promise<T>,label:string)=>new Promise<T>((resolve,reject)=>{
  const timer=window.setTimeout(()=>reject(new Error("بارگذاری "+label+" بیش از ۱۲ ثانیه طول کشید.")),12000);
  task.then(value=>{window.clearTimeout(timer);resolve(value);},error=>{window.clearTimeout(timer);reject(error);});
