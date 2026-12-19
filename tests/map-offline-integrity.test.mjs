@@ -66,3 +66,13 @@ test("admin map palette controls use the saved palette instead of an immutable d
   const ui = await readFile(new URL("../src/components/MapExplorer.tsx", import.meta.url), "utf8");
   assert.match(ui, /const mapPalette=mapVisualLayer==="dark"\?darkMapPalette:\{\.\.\.defaultMapPalette,\.\.\.\(mapSettings\.palette\|\|\{\}\)\}/);
 });
+
+
+test("offline map downloads and saved trip controls are reachable from the route panel", async () => {
+  const ui = await readFile(new URL("../src/components/MapExplorer.tsx", import.meta.url), "utf8");
+  assert.match(ui, /onClick=\{\(\)=>void downloadIranOfflineBase\(\)\}/);
+  assert.match(ui, /onClick=\{\(\)=>void downloadCurrentOfflineArea\(\)\}/);
+  assert.match(ui, /onClick=\{saveOfflineTrip\}/);
+  assert.match(ui, /offlinePackages\.map\(bundle/);
+  assert.match(ui, /offlineTilePacks\.map\(pack/);
+});
