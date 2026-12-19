@@ -14,7 +14,7 @@ test("admin media library supports searching metadata and responsive asset previ
   assert.match(operations, /const filteredMedia=media\.filter/);
   assert.match(operations, /item\.file_name,item\.alt_text\|\|"",item\.caption\|\|""/);
   assert.match(operations, /type="search"/);
-  assert.match(operations, /filteredMedia\.map\(m=>/);
+  assert.match(operations, /filteredMedia\.slice\(0,visibleRows\)\.map\(m=>/);
   assert.match(operations, /admin-media-card/);
   assert.match(operations, /navigator\.clipboard\.writeText\(m\.public_url\)/);
   assert.match(styles, /\.admin-media-library-toolbar/);
