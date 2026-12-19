@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration = await readFile(new URL("../supabase/migrations/20261219161000_enforce_catalog_publication_quality.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations/20261219160625_enforce_catalog_publication_quality.sql", import.meta.url), "utf8");
 
 test("published non-demo products require approved review and at least one gallery image", () => {
   assert.match(migration, /is_demo\s+or status <> 'published'/);
