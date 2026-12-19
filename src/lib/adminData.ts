@@ -165,6 +165,9 @@ export type SupplierInput = {
   email?: string | null;
   website?: string | null;
   address?: string | null;
+  supplier_type?: "manufacturer" | "importer" | "distributor" | "wholesaler" | "retailer" | "unknown";
+  source_url?: string | null;
+  contact_verification_status?: "verified" | "unverified" | "needs_review";
   verification_status?: "unverified" | "contacted" | "verified" | "rejected";
   notes?: string | null;
 };
@@ -412,20 +415,45 @@ export async function recordExpense(input:{account_id:string;title:string;catego
 
 export async function listSuppliers() {
   const { data, error } = await client().from("suppliers")
-    .select("id,name,phone,email,website,address,verification_status,notes").order("name").limit(300).abortSignal(AbortSignal.timeout(12000));
+    .select("id,name,phone,email,website,address,supplier_type,source_url,contact_verification_status,last_verified_at,verification_status,notes").order("name").limit(300).abortSignal(AbortSignal.timeout(12000));
   if (error) throw error;
   return data ?? [];
 }
 
 export async function saveSupplier(input: SupplierInput) {
   const db = client();
+  const name = input.name.trim();
+  const sourceUrl = input.source_url?.trim() || null;
+  const website = input.website?.trim() || null;
+  const phone = input.phone?.trim() || null;
+  const email = input.email?.trim() || null;
+  const verificationStatus = input.verification_status ?? "unverified";
+  const contactVerification = input.contact_verification_status ?? "unverified";
+  const validHttpUrl = (value: string | null) => {
+    if (!value) return false;
+    try { const url = new URL(value); return url.protocol === "https:" || url.protocol === "http:"; }
+    catch { return false; }
+  };
+  if (!name) throw new Error("نام تأمین‌کننده الزامی است.");
+  if (website && !validHttpUrl(website)) throw new Error("وب‌سایت باید نشانی HTTP یا HTTPS معتبر باشد.");
+  if (sourceUrl && !validHttpUrl(sourceUrl)) throw new Error("منبع تأمین‌کننده باید نشانی HTTP یا HTTPS معتبر باشد.");
+  if (contactVerification === "verified" && (!sourceUrl || !(phone || email || website))) {
+    throw new Error("تأیید راه تماس به منبع قابل پیگیری و حداقل یک راه تماس نیاز دارد.");
+  }
+  if (verificationStatus === "verified" && (contactVerification !== "verified" || !sourceUrl || !(phone || email || website))) {
+    throw new Error("تأمین‌کننده فقط پس از تأیید مستقل راه تماس و ثبت منبع قابل تأیید نهایی است.");
+  }
   const payload = {
-    name: input.name.trim(),
-    phone: input.phone ?? null,
-    email: input.email ?? null,
-    website: input.website ?? null,
-    address: input.address ?? null,
-    verification_status: input.verification_status ?? "unverified",
+    name,
+    phone,
+    email,
+    website,
+    address: input.address?.trim() || null,
+    supplier_type: input.supplier_type ?? "unknown",
+    source_url: sourceUrl,
+    contact_verification_status: contactVerification,
+    last_verified_at: verificationStatus === "verified" ? new Date().toISOString() : null,
+    verification_status: verificationStatus,
     notes: input.notes ?? null
   };
   const query = input.id
