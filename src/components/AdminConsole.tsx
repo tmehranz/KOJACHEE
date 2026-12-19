@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { destinations, products } from "../data";
-import { getPublicSiteSettings, savePublicSiteSettings, type SiteSettings, type VisualElementOverride, type VisualContentBlock, type VisualBlockPreset, type VisualPageRevision, type VisualPageTemplate, type VisualDevice, type VisualBrandPalette, type VisualCustomFont } from "../lib/adminData";
+import { getPublicSiteSettings, savePublicSiteSettings, getAdminDataBank, saveAdminDataBank, type SiteSettings, type VisualElementOverride, type VisualContentBlock, type VisualBlockPreset, type VisualPageRevision, type VisualPageTemplate, type VisualDevice, type VisualBrandPalette, type VisualCustomFont } from "../lib/adminData";
 
 const AdminServerCatalog = lazy(() => import("./AdminServerCatalog"));
 const MapExplorer = lazy(() => import("./MapExplorer"));
@@ -20,6 +20,8 @@ const SETTINGS_GROUPS: Record<string, string[]> = {
   home: ["heroEyebrow","heroTitle","heroDescription","heroButton","heroButtonTarget","heroImageUrl","homeSearchPlaceholder","homeSearchButton","homeDestinationsEyebrow","homeDestinationsTitle","homeDestinationsButton","homeFeature1Title","homeFeature1Description","homeFeature2Title","homeFeature2Description","homeFeature3Title","homeFeature3Description","homeShopEyebrow","homeShopTitle","homeShopDescription","homeShopButton","homePlannerEyebrow","homePlannerTitle","homePlannerDescription","homePlannerButton","tourismIntro","mapIntro","storeIntro","homeSectionOrder","showHomeHero","showHomeSearch","showHomeDestinations","showHomeFeatures","showHomeStore","showHomePlanner"],
   seo: ["seoTitle","seoDescription"],
   operations: ["footerText","announcement","contactPhone","whatsapp","supportEmail","instagramUrl","maintenanceMode","maintenanceMessage","enableStore","enableTourism","enableMap","enableTrips","navHomeLabel","navTourismLabel","navMapLabel","navStoreLabel","navTripsLabel","navOrder"],
+  ideas: ["dataBankCategories","dataBankEntries"],
+  sellers: ["dataBankCategories","dataBankEntries"],
   data: ["dataBankCategories","dataBankEntries"]
 };
 function pickSettings(settings: SiteSettings, keys: string[]) {
@@ -66,7 +68,19 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   const previousSettings = useRef(settings);
   const skipHistoryCapture = useRef(false);
 
+  useEffect(() => {
+    let alive = true;
+    void getAdminDataBank().then(bank => {
+      if (!alive) return;
+      onChange({ ...settings, dataBankCategories: bank.categories, dataBankEntries: bank.entries });
+    }).catch(error => {
+      if (alive) setNotice("بارگذاری بانک اطلاعات خصوصی ناموفق بود: " + (error instanceof Error ? error.message : "خطای نامشخص"));
+    }).finally(() => { if (alive) setDataBankLoading(false); });
+    return () => { alive = false; };
+  }, []);
+
   const [savingSettings, setSavingSettings] = useState(false);
+  const [dataBankLoading, setDataBankLoading] = useState(true);
   const [editingProductId, setEditingProductId] = useState<number | null>(null);
   const [draftProduct, setDraftProduct] = useState({ name: "", category: "تجهیزات سفر", price: "0", tag: "جدید", image: "" });
   const [editingDestinationId, setEditingDestinationId] = useState<number | null>(null);
@@ -110,14 +124,21 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   };
   const saveCurrentSection = async () => {
     if (savingSettings) return;
+    if (["ideas","sellers","data"].includes(section) && dataBankLoading) { setNotice("بانک اطلاعات خصوصی هنوز بارگذاری نشده است؛ کمی صبر کن و دوباره تلاش کن."); return; }
     setSavingSettings(true); setNotice("");
     try {
       const keys = SETTINGS_GROUPS[section] || [];
-      const latestRemote = await getPublicSiteSettings();
-      const mergedSettings = { ...defaultSettings, ...(latestRemote || {}), ...pickSettings(settings, keys) } as SiteSettings;
-      const savedSettings = await savePublicSiteSettings(mergedSettings);
-      onChange({ ...settings, ...pickSettings(savedSettings, keys) } as SiteSettings);
-      setNotice("فقط تنظیمات بخش «" + ({brand:"هویت برند",appearance:"رنگ و ظاهر",design:"طراحی اجزا",motion:"موشن‌گرافی",home:"صفحه اصلی",seo:"سئو و اطلاعات",operations:"عملیات و محتوا"}[section] || section) + "» در پایگاه داده مرکزی ذخیره شد؛ تغییرات ذخیره‌نشده سایر بخش‌ها باقی ماند.");
+      if (["ideas","sellers","data"].includes(section)) {
+        const savedBank = await saveAdminDataBank(settings.dataBankCategories || [], settings.dataBankEntries || []);
+        onChange({ ...settings, dataBankCategories: savedBank.categories, dataBankEntries: savedBank.entries });
+        setNotice("بانک اطلاعات خصوصی با مجوز مدیر ذخیره شد؛ اطلاعات تماس و یادداشت‌ها در تنظیمات عمومی سایت قرار نمی‌گیرند.");
+      } else {
+        const latestRemote = await getPublicSiteSettings();
+        const mergedSettings = { ...defaultSettings, ...(latestRemote || {}), ...pickSettings(settings, keys) } as SiteSettings;
+        const savedSettings = await savePublicSiteSettings(mergedSettings);
+        onChange({ ...settings, ...pickSettings(savedSettings, keys) } as SiteSettings);
+        setNotice("فقط تنظیمات بخش «" + ({brand:"هویت برند",appearance:"رنگ و ظاهر",design:"طراحی اجزا",motion:"موشن‌گرافی",home:"صفحه اصلی",seo:"سئو و اطلاعات",operations:"عملیات و محتوا"}[section] || section) + "» در پایگاه داده مرکزی ذخیره شد؛ تغییرات ذخیره‌نشده سایر بخش‌ها باقی ماند.");
+      }
     } catch (error) {
       setNotice("ذخیره این بخش انجام نشد: " + (error instanceof Error ? error.message : "خطای نامشخص"));
     } finally { setSavingSettings(false); }
