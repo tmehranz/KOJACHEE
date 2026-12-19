@@ -75,7 +75,7 @@ export default function AdminResearchBank({initialTab="suppliers"}:{initialTab?:
  };
  const changeIdeaStatus=async(idea:Idea,status:string)=>{
   if(!supabase||saving)return;
-  if(status!=="draft"){
+  if(status==="approved_for_mvp"||status==="approved_for_roadmap"){
    const sources=idea.source_urls||[];
    if(!sources.length||!idea.report_date||!idea.problem.trim()||!idea.pilot_plan.trim()||!idea.target_customers.trim()||!Array.isArray(idea.risks)||!idea.risks.length||!idea.scores||!Object.keys(idea.scores).length||!idea.next_step.trim()){
     setNotice("برای تغییر وضعیت ایده، ابتدا منبع، تاریخ تحقیق، مسئله، پایلوت، مشتری هدف، ریسک، امتیاز و گام بعدی را تکمیل کن.");return;
