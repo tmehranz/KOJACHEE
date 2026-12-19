@@ -269,7 +269,7 @@ export default function AdminOperations({settings,onSettingsChange}:{settings:Si
   tab==="media"?filteredMedia.length:
   tab==="orders"?orders.length:
   tab==="inventory"?Math.max(inventoryProducts.length,filteredInventoryMovements.length,reorderRows.length,inventoryCostRows.length):
-  tab==="purchasing"?Math.max(purchaseOrders.length,suppliers.length,inventoryProducts.length,supplierPurchaseBalances.length):
+  tab==="purchasing"?Math.max(purchaseOrders.length,suppliers.length,inventoryProducts.length,supplierPurchaseBalances.length,financialAccounts.length):
   tab==="finance"?Math.max(financialAccounts.length,financialTransactions.length,expenses.length):
   tab==="reports"?Math.max(inventoryCostRows.length,financialTransactions.length,expenses.length,orders.length):0;
  const activeTabHasMore=tab==="orders"?Boolean(hasMoreByKey.orders):
