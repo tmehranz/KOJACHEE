@@ -224,6 +224,7 @@ const mapReportTypes=[
   {id:"new_road",label:"راه یا مسیر جدید",icon:"🆕",hours:24*30}
 ] as const;
 const defaultMapPalette={background:"#fffdf8",water:"#e8efed",green:"#eef1e8",road:"#d8d2c7",majorRoad:"#b9ad98",building:"#f0eee8",text:"#667268",halo:"#fffdf8"} as const;
+const darkMapPalette={background:"#111b18",water:"#17313a",green:"#183b2c",road:"#43534b",majorRoad:"#b18b5d",building:"#25342e",text:"#e5ece6",halo:"#111b18"} as const;
 let neshanSdkPromise:Promise<any>|null=null;
 function withMapLoadTimeout<T>(promise:Promise<T>,milliseconds:number,message:string,onTimeout?:()=>void):Promise<T>{
   return new Promise((resolve,reject)=>{
@@ -369,7 +370,7 @@ function applyMapVisualLayer(map:any,layer:string){
   for(const item of layers){const id=String(item.id).toLowerCase();const type=item.type;try{
     if(type==="line"&&/(transportation|road|street|highway)/.test(id)){
       const major=/(motorway|trunk|primary)/.test(id);
-      map.setPaintProperty(item.id,"line-color",streetMode?(major?"#d97732":"#f4b65d"):(major?"#d6a36a":"#e6cda7"));
+      map.setPaintProperty(item.id,"line-color",streetMode?(major?"#d97732":"#f4b65d"):layer==="dark"?(major?"#b18b5d":"#53665c"):(major?"#d6a36a":"#e6cda7"));
       map.setPaintProperty(item.id,"line-width",streetMode?["interpolate",["linear"],["zoom"],8,1.8,13,3.8,17,7.5]:["interpolate",["linear"],["zoom"],8,0.7,13,1.5,17,3.2]);
       map.setPaintProperty(item.id,"line-opacity",streetMode?1:0.88);
     }
@@ -587,10 +588,10 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
   const [appliedNeshanWebKey,setAppliedNeshanWebKey]=useState("");
   const useNeshanMap=mapSettings.mapProvider==="neshan"&&Boolean(appliedNeshanWebKey)&&!world&&navigator.onLine;
   const resolvedNeshanStyle="light";
-  const resolvedBaseStyle=baseStyle==="dark"?"positron":baseStyle;
+  const resolvedBaseStyle=baseStyle;
   const activeMapStyle=useNeshanMap?"neshan:"+resolvedNeshanStyle:"openfreemap:"+resolvedBaseStyle;
   const mapStyleUrl=useNeshanMap?"https://static.neshan.org/sdk/maplibre/styles/"+resolvedNeshanStyle+".json":"https://tiles.openfreemap.org/styles/"+resolvedBaseStyle;
-  const mapPalette=defaultMapPalette;
+  const mapPalette=mapVisualLayer==="dark"?darkMapPalette:defaultMapPalette;
   const [mapDataUpdatedAt,setMapDataUpdatedAt]=useState<string>("");
   const [refreshingMap,setRefreshingMap]=useState(false);
   const [reportOpen,setReportOpen]=useState(false);
@@ -906,7 +907,7 @@ export default function MapExplorer({ adminMode = false, onExit }: { adminMode?:
       if(!alive||!data?.config)return;
       setMapSettings((current:any)=>({...current,...data.config,categories:categories.map(([id,label,icon])=>({...({id,label,icon,enabled:true}),...(data.config.categories||[]).find((item:any)=>item.id===id)}))}));
       setAppliedNeshanWebKey(String(data.config.neshanWebKey||"").trim());
-      if(data.config.defaultStyle)setBaseStyle(data.config.defaultStyle==="dark"?"positron":data.config.defaultStyle);
+      if(data.config.defaultStyle)setBaseStyle(data.config.defaultStyle);
     }catch(error){if(alive)setNotice("تنظیمات نقشه با موفقیت دریافت نشد؛ تنظیمات پیش‌فرض فعال‌اند. "+(error instanceof Error?error.message:""));}
   })();return()=>{alive=false;};},[]);
 
