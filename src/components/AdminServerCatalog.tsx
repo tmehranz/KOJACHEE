@@ -313,6 +313,11 @@ export default function AdminServerCatalog() {
           if (!isHttpUrl(source) || !isHttpUrl(values.image_url || "")) errors.push("نشانی منبع یا تصویر باید HTTP یا HTTPS باشد.");
           if (verification === "verified" && !source) errors.push("برای مقصد تأییدشده، منبع رسمی الزامی است.");
           if (status === "published" && (verification !== "verified" || !source)) errors.push("انتشار مقصد فقط با منبع رسمی تأییدشده مجاز است.");
+          if (status === "published" && (latitude === null || longitude === null)) errors.push("انتشار مقصد به مختصات دقیق نیاز دارد.");
+          if (status === "published" && !isHttpUrl(values.image_url || "")) errors.push("انتشار مقصد به تصویر معتبر نیاز دارد.");
+          if (status === "published" && !(values.best_seasons || "").split(/[|،;]/).some(item => item.trim())) errors.push("فصل‌های مناسب بازدید برای انتشار الزامی است.");
+          if (status === "published" && duration === null) errors.push("مدت زمان پیشنهادی بازدید برای انتشار الزامی است.");
+          if (status === "published" && (!values.access_notes?.trim() || !values.safety_notes?.trim())) errors.push("راهنمای دسترسی و نکات ایمنی برای انتشار الزامی است.");
           if (destinations.some(item => item.slug === key)) errors.push("مقصدی با این نام/نشانی قبلاً ثبت شده است.");
         }
         return { line: index + 2, name, valid: errors.length === 0, error: errors.join(" "), values };
@@ -435,6 +440,15 @@ export default function AdminServerCatalog() {
     }
     if (destination.status === "published" && destination.verificationStatus !== "verified") {
       setNotice("برای انتشار عمومی، ابتدا منبع مقصد را بررسی و وضعیت بررسی را روی «تأییدشده» قرار بده."); return;
+    }
+    if (destination.status === "published") {
+      const seasons = destination.seasons.split(/[،,]/).map(value => value.trim()).filter(Boolean);
+      if (latitude === null || longitude === null) { setNotice("انتشار مقصد بدون مختصات دقیق جغرافیایی مجاز نیست."); return; }
+      if (!destination.image.trim() || !isHttpUrl(destination.image.trim())) { setNotice("برای انتشار عمومی، تصویر معتبر مقصد الزامی است."); return; }
+      if (!seasons.length) { setNotice("برای انتشار مقصد، فصل‌های مناسب بازدید را مشخص کن."); return; }
+      if (visitDuration === null) { setNotice("مدت زمان پیشنهادی بازدید را پیش از انتشار وارد کن."); return; }
+      if (!destination.accessNotes.trim() || !destination.safetyNotes.trim()) { setNotice("راهنمای دسترسی و نکات ایمنی باید پیش از انتشار تکمیل شوند."); return; }
+      if (!officialSourceUrl) { setNotice("منبع رسمی مقصد برای انتشار الزامی است."); return; }
     }
     if (destination.verificationStatus === "verified" && !officialSourceUrl) {
       setNotice("برای ثبت مقصد به‌عنوان تأییدشده، نشانی منبع رسمی الزامی است."); return;
