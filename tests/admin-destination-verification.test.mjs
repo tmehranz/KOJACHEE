@@ -35,3 +35,26 @@ test("RLS permits only verified public destinations while editors retain full re
   assert.ok(migration.includes("to authenticated"));
   assert.ok(migration.includes("private.can_edit_content()"));
 });
+
+
+test("public destination publication requires a complete visitor and safety record", () => {
+  for (const token of [
+    'destination.status === "published"',
+    "latitude === null || longitude === null",
+    "!destination.image.trim() || !isHttpUrl(destination.image.trim())",
+    "!seasons.length",
+    "visitDuration === null",
+    "!destination.accessNotes.trim() || !destination.safetyNotes.trim()",
+    'if (!officialSourceUrl)'
+  ]) assert.ok(admin.includes(token), "missing publication guard: " + token);
+});
+
+test("CSV import cannot publish destinations with missing coordinates, image, season, duration, access, or safety", () => {
+  for (const token of [
+    "status === \"published\" && (latitude === null || longitude === null)",
+    "status === \"published\" && !isHttpUrl(values.image_url || \"\")",
+    "status === \"published\" && !(values.best_seasons || \"\").split",
+    "status === \"published\" && duration === null",
+    "status === \"published\" && (!values.access_notes?.trim() || !values.safety_notes?.trim())"
+  ]) assert.ok(admin.includes(token), "missing CSV publication guard: " + token);
+});
