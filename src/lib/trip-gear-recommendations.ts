@@ -2,6 +2,7 @@ export type TripGearProduct = {
   id: number;
   name: string;
   category: string;
+  image?: string;
   description?: string;
   stockQuantity?: number;
   isDemo?: boolean;
