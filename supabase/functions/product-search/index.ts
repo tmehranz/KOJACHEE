@@ -30,7 +30,7 @@ function normalizeQuery(value: unknown): string {
   return String(value ?? "")
     .normalize("NFKC")
     .replace(/[\u200c\u200e\u200f]/g, " ")
-    .replace(/[%,()]/g, " ")
+    .replace(/[%,()*"\\]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 100);
