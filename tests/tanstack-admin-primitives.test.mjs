@@ -45,3 +45,11 @@ test("shadcn-compatible primitives retain KOJACHEE's CSS token system without Ta
   assert.match(styles, /--ui-primary:\s*#285b43/);
   assert.doesNotMatch(styles, /@tailwind\s+base|@import\s+["']tailwindcss/);
 });
+
+test("marketplace destructive seller actions require an accessible confirmation dialog", () => {
+  assert.match(marketplace, /<Dialog open=\{Boolean\(sellerAction\)\}/);
+  assert.match(marketplace, /DialogTitle/);
+  assert.match(marketplace, /DialogDescription/);
+  assert.match(marketplace, /setSellerAction\(\{id:seller\.id,status:"rejected"/);
+  assert.match(marketplace, /setSellerAction\(\{id:seller\.id,status:"suspended"/);
+});
