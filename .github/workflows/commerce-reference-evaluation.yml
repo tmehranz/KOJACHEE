@@ -1,0 +1,74 @@
+name: Commerce reference evaluation
+on:
+  push:
+    branches:
+      - test/commerce-reference-evaluation-2026-12-21
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sellbase:
+    name: Evaluate Sellbase (Supabase-first commerce)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout Sellbase
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: jlgavel011/sellbase
+          ref: main
+          path: reference/sellbase
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Activate pnpm
+        working-directory: reference/sellbase
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.34.5 --activate
+          pnpm --version
+      - name: Install Sellbase dependencies
+        working-directory: reference/sellbase
+        run: pnpm install --frozen-lockfile
+      - name: Lint Sellbase
+        working-directory: reference/sellbase
+        run: pnpm lint
+      - name: Typecheck Sellbase
+        working-directory: reference/sellbase
+        run: pnpm typecheck
+      - name: Run Sellbase tests
+        working-directory: reference/sellbase
+        run: pnpm test
+  mercur:
+    name: Evaluate Mercur (marketplace engine)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout Mercur
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mercurjs/mercur
+          ref: main
+          path: reference/mercur
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Install Bun
+        run: npm install --global bun@1.3.8
+      - name: Verify Bun
+        run: bun --version
+      - name: Install Mercur dependencies
+        working-directory: reference/mercur
+        run: bun install --frozen-lockfile
+      - name: Lint Mercur
+        working-directory: reference/mercur
+        run: bun run lint
+      - name: Run Mercur unit tests
+        working-directory: reference/mercur
+        run: bun run test:unit
