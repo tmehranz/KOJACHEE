@@ -1,5 +1,8 @@
-import React from "react"; import { createRoot } from "react-dom/client"; import App from "./App"; import { startRuntimeMonitor } from "./lib/runtime-monitor"; import "./styles.css"; import "./styles-accessibility.css"; import "./styles-motion.css"; import "./styles-visual-qa.css"; import "./styles-contrast.css";
+import React from "react"; import { createRoot } from "react-dom/client"; import App from "./App";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "./lib/query-client"; import { startRuntimeMonitor } from "./lib/runtime-monitor"; import "./styles.css"; import "./styles-accessibility.css"; import "./styles-motion.css"; import "./styles-visual-qa.css"; import "./styles-contrast.css";
 import "./styles-trip-gear.css";
+import "./styles-ui-primitives.css";
 startRuntimeMonitor();
 
 // Select a conservative motion profile before React mounts. This keeps the
@@ -18,7 +21,7 @@ const updateMotionTier = () => {
 updateMotionTier();
 window.addEventListener("resize", updateMotionTier, { passive: true });
 
-createRoot(document.getElementById("root")!).render(<React.StrictMode><App/></React.StrictMode>);
+createRoot(document.getElementById("root")!).render(<React.StrictMode><QueryClientProvider client={queryClient}><App/></QueryClientProvider></React.StrictMode>);
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch(() => {

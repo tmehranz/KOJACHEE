@@ -1,6 +1,13 @@
 import { useCallback,useEffect,useRef,useState,type FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "./ui/DataTable";
+import { Button } from "./ui/Button";
+import { Badge } from "./ui/Badge";
+import { Dialog,DialogClose,DialogContent,DialogDescription,DialogTitle } from "./ui/Dialog";
 import { Check,ImagePlus,MessageCircle,PackagePlus,RefreshCw,Store,Star,Video,XCircle } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import { adminQueryKeys } from "../lib/query-keys";
 import { toman } from "../data";
 
 type Seller={id:string;store_name:string;brand_name:string;slug:string;description:string;status:string;created_at:string;owner_user_id:string};
@@ -16,7 +23,17 @@ function withTimeout<T>(task: PromiseLike<T>, milliseconds: number, label: strin
 const slugFor=(value:string)=>{const latin=value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(latin)return latin;return "fa-"+Array.from(value.trim()).map(c=>(c.codePointAt(0)||0).toString(16)).join("-").slice(0,170);};
 const empty={name:"",category:"تجهیزات سفر",price:"0",compareAt:"",stock:"0",brand:"کجاچی",sku:"",description:"",shipping:"0",shippingAdditional:"0",status:"draft"};
 export default function AdminMarketplace(){
- const [sellers,setSellers]=useState<Seller[]>([]);
+ const sellersQuery=useQuery({
+  queryKey:adminQueryKeys.marketplace.sellers(),
+  queryFn:async()=>{
+   if(!supabase)throw new Error("اتصال پایگاه داده در دسترس نیست.");
+   const {data,error}=await supabase.from("seller_stores").select("id,store_name,brand_name,slug,description,status,created_at,owner_user_id").order("created_at",{ascending:false}).limit(200);
+   if(error)throw error;
+   return (data||[]) as Seller[];
+  },
+  staleTime:30_000,
+ });
+ const sellers=sellersQuery.data||[];
  const [pendingProducts,setPendingProducts]=useState<PendingProduct[]>([]);
  const [reviews,setReviews]=useState<Review[]>([]);
  const [questions,setQuestions]=useState<Question[]>([]);
@@ -26,6 +43,7 @@ export default function AdminMarketplace(){
  const [couponUsageCounts,setCouponUsageCounts]=useState<Record<string,number>>({});
  const [couponDraft,setCouponDraft]=useState({code:"",type:"percent" as "percent"|"fixed",value:"10",minimum:"0",maximum:"",usageLimit:"",perCustomer:"1",startsAt:"",expiresAt:""});
  const [commissionBps,setCommissionBps]=useState("1000");
+ const [sellerAction,setSellerAction]=useState<{id:string;status:"rejected"|"suspended";label:string}|null>(null);
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
  const [product,setProduct]=useState(empty),[specText,setSpecText]=useState(""),[files,setFiles]=useState<File[]>([]),[primaryIndex,setPrimaryIndex]=useState(0);
  const fileRef=useRef<HTMLInputElement|null>(null);
@@ -33,8 +51,7 @@ export default function AdminMarketplace(){
   if(!supabase){setLoading(false);setNotice("اتصال پایگاه داده در دسترس نیست.");return;}
   setLoading(true);
   try{
-   const [s,p,r,q,c,b,rr,cp,cu]=await withTimeout(Promise.all([
-    supabase.from("seller_stores").select("id,store_name,brand_name,slug,description,status,created_at,owner_user_id").order("created_at",{ascending:false}).limit(200),
+   const [p,r,q,c,b,rr,cp,cu]=await withTimeout(Promise.all([
     supabase.from("products").select("id,name,brand,price_toman,status,review_status,seller_store_id,seller_stores(store_name,brand_name)").not("seller_store_id","is",null).order("created_at",{ascending:false}).limit(200),
     supabase.from("product_reviews").select("id,product_id,rating,title,body,status,created_at,products(name)").eq("status","pending").order("created_at",{ascending:false}).limit(50),
     supabase.from("product_questions").select("id,product_id,question,created_at,products(name)").eq("status","pending").order("created_at",{ascending:false}).limit(50),
@@ -44,15 +61,15 @@ export default function AdminMarketplace(){
     supabase.from("discount_coupons").select("id,code,discount_type,discount_value,min_subtotal_toman,max_discount_toman,usage_limit,per_customer_limit,is_active,starts_at,expires_at,created_at").order("created_at",{ascending:false}).limit(100),
     supabase.from("discount_coupon_usages").select("coupon_id").limit(5000)
    ]),12000,"بارگذاری پنل بازارگاه بیش از ۱۲ ثانیه طول کشید.");
-   if(s.error||p.error||r.error||q.error||c.error||b.error||rr.error||cp.error||cu.error)throw s.error||p.error||r.error||q.error||c.error||b.error||rr.error||cp.error||cu.error;
-   setSellers((s.data||[]) as Seller[]);setPendingProducts((p.data||[]) as unknown as PendingProduct[]);setReviews((r.data||[]) as unknown as Review[]);setQuestions((q.data||[]) as unknown as Question[]);setCommissionBps(String(c.data.commission_bps));setSettlements((b.data||[]) as unknown as Settlement[]);setReturnRequests((rr.data||[]) as unknown as ReturnRequest[]);setCoupons((cp.data||[]) as Coupon[]);setCouponUsageCounts((cu.data||[]).reduce((acc:Record<string,number>,row:{coupon_id:string})=>{acc[row.coupon_id]=(acc[row.coupon_id]||0)+1;return acc;},{}));setNotice("");
+   if(p.error||r.error||q.error||c.error||b.error||rr.error||cp.error||cu.error)throw p.error||r.error||q.error||c.error||b.error||rr.error||cp.error||cu.error;
+   setPendingProducts((p.data||[]) as unknown as PendingProduct[]);setReviews((r.data||[]) as unknown as Review[]);setQuestions((q.data||[]) as unknown as Question[]);setCommissionBps(String(c.data.commission_bps));setSettlements((b.data||[]) as unknown as Settlement[]);setReturnRequests((rr.data||[]) as unknown as ReturnRequest[]);setCoupons((cp.data||[]) as Coupon[]);setCouponUsageCounts((cu.data||[]).reduce((acc:Record<string,number>,row:{coupon_id:string})=>{acc[row.coupon_id]=(acc[row.coupon_id]||0)+1;return acc;},{}));setNotice("");
   }catch(error){setNotice("دریافت اطلاعات بازارگاه ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}
   finally{setLoading(false);}
  },[]);
  useEffect(()=>{void load();},[load]);
  const updateSeller=async(id:string,status:"approved"|"rejected"|"suspended")=>{
   if(!supabase||busy)return;setBusy(true);setNotice("");
-  try{const {error}=await supabase.from("seller_stores").update({status}).eq("id",id);if(error)throw error;setNotice(status==="approved"?"فروشگاه فروشنده تأیید و فعال شد.":"وضعیت فروشگاه به‌روزرسانی شد.");await load();}
+  try{const {error}=await supabase.from("seller_stores").update({status}).eq("id",id);if(error)throw error;setNotice(status==="approved"?"فروشگاه فروشنده تأیید و فعال شد.":"وضعیت فروشگاه به‌روزرسانی شد.");await sellersQuery.refetch();}
   catch(error){setNotice("تغییر وضعیت فروشنده انجام نشد: "+(error instanceof Error?error.message:"خطای نامشخص"));}
   finally{setBusy(false);}
  };
@@ -136,9 +153,33 @@ export default function AdminMarketplace(){
  const openReturnCount=returnRequests.filter(item=>!["closed","refund_recorded","rejected"].includes(item.status)).length;
  const attentionCount=pendingSellerCount+pendingProductCount+reviews.length+questions.length+openReturnCount;
  const jumpLinks=[["#marketplace-sellers","فروشندگان"],["#marketplace-products","بررسی کالا"],["#marketplace-returns","مرجوعی‌ها"],["#marketplace-coupons","تخفیف‌ها"],["#marketplace-settlements","تسویه‌ها"],["#marketplace-feedback","بازخوردها"],["#marketplace-create-product","ثبت محصول"]];
+ const sellerColumns:ColumnDef<Seller,unknown>[]=[
+  {accessorKey:"store_name",header:"فروشگاه",cell:({row})=><div><b>{row.original.store_name}</b><small>{row.original.brand_name}</small></div>},
+  {accessorKey:"slug",header:"شناسه فروشگاه"},
+  {accessorKey:"created_at",header:"تاریخ درخواست",cell:({getValue})=>new Date(String(getValue())).toLocaleDateString("fa-IR")},
+  {accessorKey:"status",header:"وضعیت",cell:({getValue})=>{const status=String(getValue());const label:Record<string,string>={pending:"در انتظار بررسی",approved:"تأییدشده",rejected:"ردشده",suspended:"تعلیق‌شده"};return <Badge variant={status==="approved"?"success":status==="pending"?"warning":status==="rejected"?"destructive":"secondary"}>{label[status]||status}</Badge>;}},
+  {id:"actions",header:"اقدامات",enableSorting:false,cell:({row})=>{const seller=row.original;return <div className="ui-data-table-actions">{seller.status==="pending"&&<><Button size="sm" onClick={()=>void updateSeller(seller.id,"approved")} disabled={busy}><Check size={14}/> تأیید</Button><Button size="sm" variant="destructive" onClick={()=>setSellerAction({id:seller.id,status:"rejected",label:"رد درخواست فروشگاه"})} disabled={busy}><XCircle size={14}/> رد</Button></>}{seller.status==="approved"&&<Button size="sm" variant="destructive" onClick={()=>setSellerAction({id:seller.id,status:"suspended",label:"تعلیق فروشگاه"})} disabled={busy}>تعلیق</Button>}</div>;}}
+ ];
+ const pendingRows=pendingProducts.filter(product=>product.review_status==="pending");
+ const productColumns:ColumnDef<PendingProduct,unknown>[]=[
+  {accessorKey:"name",header:"محصول",cell:({row})=><div><b>{row.original.name}</b><small>{row.original.brand||"بدون برند"}</small></div>},
+  {id:"seller",header:"فروشنده",accessorFn:row=>row.seller_stores?.store_name||"فروشنده"},
+  {accessorKey:"price_toman",header:"قیمت",cell:({getValue})=>toman(Number(getValue()))},
+  {id:"actions",header:"اقدامات",enableSorting:false,cell:({row})=><div className="ui-data-table-actions"><Button size="sm" onClick={()=>void moderateProduct(row.original.id,true)} disabled={busy}><Check size={14}/> تأیید</Button><Button size="sm" variant="destructive" onClick={()=>void moderateProduct(row.original.id,false)} disabled={busy}><XCircle size={14}/> رد</Button></div>}
+ ];
  return <section className="admin-marketplace">
   <div className="admin-marketplace-head"><div><h3><Store size={18}/> مدیریت بازارگاه چندفروشندگی</h3><p>مدیریت فروشگاه‌های مستقل، تأیید محصولات و نظرات کاربران؛ محصولات اصلی کجاچی نیز از همین بخش با گالری و مشخصات کامل ثبت می‌شوند.</p></div><button className="admin-secondary" type="button" onClick={()=>void load()} disabled={loading||busy}><RefreshCw size={14}/> بازخوانی</button></div>
   {notice&&<p className="admin-marketplace-notice" role="status">{notice}</p>}
+  <Dialog open={Boolean(sellerAction)} onOpenChange={open=>{if(!open)setSellerAction(null);}}>
+   <DialogContent aria-describedby="seller-action-description">
+    <DialogTitle>{sellerAction?.label||"تأیید عملیات فروشنده"}</DialogTitle>
+    <DialogDescription id="seller-action-description">این تغییر وضعیت در پرونده فروشگاه ثبت می‌شود. در صورت اطمینان، عملیات را تأیید کن.</DialogDescription>
+    <div className="ui-dialog-actions">
+     <DialogClose asChild><Button variant="outline">بازگشت</Button></DialogClose>
+     <Button variant="destructive" disabled={busy||!sellerAction} onClick={()=>{if(sellerAction){const action=sellerAction;setSellerAction(null);void updateSeller(action.id,action.status);}}}>تأیید عملیات</Button>
+    </div>
+   </DialogContent>
+  </Dialog>
   <section className="admin-marketplace-dashboard" aria-label="نمای کلی بازارگاه">
    <div className="admin-marketplace-dashboard-title"><div><b>مرکز عملیات بازارگاه</b><small>نمای لحظه‌ای صف‌ها و دسترسی سریع به عملیات پرتکرار</small></div><span className={attentionCount?"has-work":""}>{attentionCount.toLocaleString("fa-IR")} مورد نیازمند رسیدگی</span></div>
    <div className="admin-marketplace-kpis">
@@ -155,13 +196,10 @@ export default function AdminMarketplace(){
   <section id="marketplace-coupons" className="admin-marketplace-panel admin-coupon-panel"><h4>کدهای تخفیف و کمپین فروش</h4><form className="admin-product-form" onSubmit={createCoupon}><div className="admin-marketplace-form-grid"><label className="admin-field"><span>کد تخفیف</span><input value={couponDraft.code} onChange={e=>setCouponDraft(v=>({...v,code:e.target.value.toUpperCase()}))} maxLength={40} required placeholder="KOJACHEE10"/></label><label className="admin-field"><span>نوع تخفیف</span><select value={couponDraft.type} onChange={e=>setCouponDraft(v=>({...v,type:e.target.value as "percent"|"fixed"}))}><option value="percent">درصدی</option><option value="fixed">مبلغ ثابت (تومان)</option></select></label><label className="admin-field"><span>{couponDraft.type==="percent"?"درصد تخفیف":"مبلغ تخفیف (تومان)"}</span><input type="number" min="1" max={couponDraft.type==="percent"?100:undefined} value={couponDraft.value} onChange={e=>setCouponDraft(v=>({...v,value:e.target.value}))} required/></label><label className="admin-field"><span>حداقل مبلغ سبد (تومان)</span><input type="number" min="0" value={couponDraft.minimum} onChange={e=>setCouponDraft(v=>({...v,minimum:e.target.value}))}/></label><label className="admin-field"><span>سقف تخفیف (تومان، اختیاری)</span><input type="number" min="1" value={couponDraft.maximum} onChange={e=>setCouponDraft(v=>({...v,maximum:e.target.value}))}/></label><label className="admin-field"><span>کل دفعات استفاده (خالی = نامحدود)</span><input type="number" min="1" value={couponDraft.usageLimit} onChange={e=>setCouponDraft(v=>({...v,usageLimit:e.target.value}))}/></label><label className="admin-field"><span>سهمیه هر مشتری</span><input type="number" min="1" value={couponDraft.perCustomer} onChange={e=>setCouponDraft(v=>({...v,perCustomer:e.target.value}))}/></label><label className="admin-field"><span>شروع اعتبار (اختیاری)</span><input type="date" value={couponDraft.startsAt} onChange={e=>setCouponDraft(v=>({...v,startsAt:e.target.value}))}/></label><label className="admin-field"><span>آخرین روز اعتبار (اختیاری)</span><input type="date" value={couponDraft.expiresAt} onChange={e=>setCouponDraft(v=>({...v,expiresAt:e.target.value}))}/></label></div><button className="admin-action" type="submit" disabled={busy}>ساخت کد تخفیف</button></form>{coupons.length===0?<p>هنوز کد تخفیفی تعریف نشده است.</p>:coupons.map(item=><article className="admin-marketplace-row" key={item.id}><div><b>{item.code} · {item.discount_type==="percent"?(item.discount_value/100).toLocaleString("fa-IR")+"٪":toman(item.discount_value)}</b><small>حداقل سبد: {toman(Number(item.min_subtotal_toman))} · {(item.usage_limit?("سقف کل "+item.usage_limit):"استفاده نامحدود")} · استفاده: {(couponUsageCounts[item.id]||0).toLocaleString("fa-IR")}{item.usage_limit?"/"+item.usage_limit.toLocaleString("fa-IR"):"/∞"} · {item.is_active?"فعال":"غیرفعال"}{item.starts_at&&new Date(item.starts_at)>new Date()?" · زمان‌بندی‌شده":""}{item.expires_at?" · پایان "+new Date(item.expires_at).toLocaleDateString("fa-IR"):""}</small></div><button type="button" onClick={()=>void toggleCoupon(item)} disabled={busy}>{item.is_active?"غیرفعال‌سازی":"فعال‌سازی"}</button></article>)}</section>
   <div className="admin-marketplace-columns">
    <section id="marketplace-sellers" className="admin-marketplace-panel"><h4>درخواست فروشندگان <span>{sellers.filter(s=>s.status==="pending").length.toLocaleString("fa-IR")}</span></h4>
-    {sellers.length===0?<p>درخواستی ثبت نشده است.</p>:sellers.map(s=><article className="admin-marketplace-row" key={s.id}><div><b>{s.store_name}</b><small>{s.brand_name} · {new Date(s.created_at).toLocaleDateString("fa-IR")} · {s.status}</small></div>
-      {s.status==="pending"&&<><button type="button" onClick={()=>void updateSeller(s.id,"approved")} disabled={busy} aria-label="تأیید فروشنده"><Check size={16}/></button><button type="button" className="danger" onClick={()=>void updateSeller(s.id,"rejected")} disabled={busy} aria-label="رد فروشنده"><XCircle size={16}/></button></>}
-      {s.status==="approved"&&<button type="button" className="danger" onClick={()=>void updateSeller(s.id,"suspended")} disabled={busy}>تعلیق</button>}
-    </article>)}
+    {sellersQuery.isLoading?<p>در حال دریافت فهرست فروشندگان…</p>:sellersQuery.isError?<p role="alert">دریافت فروشندگان ناموفق بود: {sellersQuery.error instanceof Error?sellersQuery.error.message:"خطای نامشخص"}</p>:<DataTable columns={sellerColumns} data={sellers} getRowId={row=>row.id} pageSize={8} searchPlaceholder="جست‌وجوی فروشگاه، برند یا شناسه…" emptyLabel="درخواستی ثبت نشده است."/>}
    </section>
-   <section id="marketplace-products" className="admin-marketplace-panel"><h4>محصولات در انتظار بررسی <span>{pendingProducts.filter(p=>p.review_status==="pending").length.toLocaleString("fa-IR")}</span></h4>
-    {pendingProducts.filter(p=>p.review_status==="pending").length===0?<p>محصولی در صف بررسی نیست.</p>:pendingProducts.filter(p=>p.review_status==="pending").map(p=><article className="admin-marketplace-row" key={p.id}><div><b>{p.name}</b><small>{p.seller_stores?.store_name||"فروشنده"} · {toman(Number(p.price_toman))}</small></div><button type="button" onClick={()=>void moderateProduct(p.id,true)} disabled={busy} aria-label="تأیید محصول"><Check size={16}/></button><button type="button" className="danger" onClick={()=>void moderateProduct(p.id,false)} disabled={busy} aria-label="رد محصول"><XCircle size={16}/></button></article>)}
+   <section id="marketplace-products" className="admin-marketplace-panel"><h4>محصولات در انتظار بررسی <span>{pendingRows.length.toLocaleString("fa-IR")}</span></h4>
+    {pendingRows.length===0?<p>محصولی در صف بررسی نیست.</p>:<DataTable columns={productColumns} data={pendingRows} getRowId={row=>row.id} pageSize={8} searchPlaceholder="جست‌وجوی نام کالا یا فروشنده…" emptyLabel="محصولی در صف بررسی نیست."/>}
    </section>
   </div>
   <section id="marketplace-feedback" className="admin-marketplace-panel admin-marketplace-reviews"><h4><Star size={16}/> نظرات در انتظار تأیید <span>{reviews.length.toLocaleString("fa-IR")}</span></h4>
