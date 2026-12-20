@@ -312,12 +312,10 @@ export default function App() {
   const [selectedProduct, setSelectedProduct] = useState<number | null>(null);
   const [productQuery, setProductQuery] = useState("");
   const [remoteProductIds, setRemoteProductIds] = useState<string[] | null>(null);
-  const [productSearchProvider, setProductSearchProvider] = useState<"meilisearch" | "postgres" | null>(null);
   useEffect(() => {
     const query = productQuery.trim();
     if (query.length < 2) {
       setRemoteProductIds(null);
-      setProductSearchProvider(null);
       return;
     }
     let active = true;
@@ -330,12 +328,10 @@ export default function App() {
         if (error) throw error;
         if (active && Array.isArray(data?.ids)) {
           setRemoteProductIds(data.ids.map((id: unknown) => String(id)));
-          setProductSearchProvider(data.provider === "meilisearch" ? "meilisearch" : "postgres");
         }
       } catch {
         if (active) {
           setRemoteProductIds(null);
-          setProductSearchProvider(null);
         }
       }
     }, 280);
