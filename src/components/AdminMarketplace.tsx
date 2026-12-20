@@ -5,7 +5,7 @@ import { DataTable } from "./ui/DataTable";
 import { Button } from "./ui/Button";
 import { Badge } from "./ui/Badge";
 import { Dialog,DialogClose,DialogContent,DialogDescription,DialogTitle } from "./ui/Dialog";
-import { Check,ImagePlus,MessageCircle,PackagePlus,RefreshCw,Store,Star,Video,XCircle } from "lucide-react";
+import { Check,ImagePlus,MessageCircle,PackagePlus,RefreshCw,Search,Store,Star,Video,XCircle } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { adminQueryKeys } from "../lib/query-keys";
 import { toman } from "../data";
@@ -71,6 +71,18 @@ export default function AdminMarketplace(){
   if(!supabase||busy)return;setBusy(true);setNotice("");
   try{const {error}=await supabase.from("seller_stores").update({status}).eq("id",id);if(error)throw error;setNotice(status==="approved"?"فروشگاه فروشنده تأیید و فعال شد.":"وضعیت فروشگاه به‌روزرسانی شد.");await sellersQuery.refetch();}
   catch(error){setNotice("تغییر وضعیت فروشنده انجام نشد: "+(error instanceof Error?error.message:"خطای نامشخص"));}
+  finally{setBusy(false);}
+ };
+ const reindexProductSearch=async()=>{
+  if(!supabase||busy)return;
+  setBusy(true);setNotice("");
+  try{
+   const {data,error}=await supabase.functions.invoke("meilisearch-sync",{body:{action:"reindex"}});
+   if(error)throw error;
+   if(data?.code==="MEILISEARCH_NOT_CONFIGURED")throw new Error("Meilisearch هنوز پیکربندی نشده است؛ جست‌وجوی PostgreSQL فعال می‌ماند.");
+   if(data?.ok)setNotice("درخواست بازسازی شاخص جست‌وجو ثبت شد؛ "+Number(data.indexed||0).toLocaleString("fa-IR")+" محصول برای ایندکس ارسال شد.");
+   else setNotice(data?.error||"پاسخ نامعتبر از سرویس جست‌وجو.");
+  }catch(error){setNotice("بازسازی جست‌وجو انجام نشد: "+(error instanceof Error?error.message:"خطای نامشخص"));}
   finally{setBusy(false);}
  };
  const moderateProduct=async(id:string,approved:boolean)=>{
@@ -168,7 +180,7 @@ export default function AdminMarketplace(){
   {id:"actions",header:"اقدامات",enableSorting:false,cell:({row})=><div className="ui-data-table-actions"><Button size="sm" onClick={()=>void moderateProduct(row.original.id,true)} disabled={busy}><Check size={14}/> تأیید</Button><Button size="sm" variant="destructive" onClick={()=>void moderateProduct(row.original.id,false)} disabled={busy}><XCircle size={14}/> رد</Button></div>}
  ];
  return <section className="admin-marketplace">
-  <div className="admin-marketplace-head"><div><h3><Store size={18}/> مدیریت بازارگاه چندفروشندگی</h3><p>مدیریت فروشگاه‌های مستقل، تأیید محصولات و نظرات کاربران؛ محصولات اصلی کجاچی نیز از همین بخش با گالری و مشخصات کامل ثبت می‌شوند.</p></div><button className="admin-secondary" type="button" onClick={()=>void load()} disabled={loading||busy}><RefreshCw size={14}/> بازخوانی</button></div>
+  <div className="admin-marketplace-head"><div><h3><Store size={18}/> مدیریت بازارگاه چندفروشندگی</h3><p>مدیریت فروشگاه‌های مستقل، تأیید محصولات و نظرات کاربران؛ محصولات اصلی کجاچی نیز از همین بخش با گالری و مشخصات کامل ثبت می‌شوند.</p></div><div className="admin-marketplace-head-actions"><Button variant="outline" size="sm" type="button" onClick={()=>void reindexProductSearch()} disabled={busy}><Search size={14}/> بازسازی شاخص جست‌وجو</Button><button className="admin-secondary" type="button" onClick={()=>void load()} disabled={loading||busy}><RefreshCw size={14}/> بازخوانی</button></div></div>
   {notice&&<p className="admin-marketplace-notice" role="status">{notice}</p>}
   <Dialog open={Boolean(sellerAction)} onOpenChange={open=>{if(!open)setSellerAction(null);}}>
    <DialogContent aria-describedby="seller-action-description">

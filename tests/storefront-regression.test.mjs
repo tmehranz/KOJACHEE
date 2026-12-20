@@ -59,7 +59,7 @@ test("store and tourism memoized listings refresh when the server catalog change
   assert.ok(app.includes("useMemo(() => publicDestinations.filter(d =>"));
   assert.ok(app.includes("}), [publicDestinations, query, provinceFilter, tagFilter, regionFilter, seasonFilter]);"));
   assert.ok(app.includes("publicProducts.filter(product =>"));
-  assert.ok(app.includes("}, [publicProducts, productCategory, productQuery, sortProducts, storeInStockOnly]);"));
+  assert.ok(app.includes("}, [publicProducts, productCategory, productQuery, remoteProductIds, sortProducts, storeInStockOnly]);"));
 });
 
 

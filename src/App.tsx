@@ -311,6 +311,36 @@ export default function App() {
   useEffect(() => { if (selectedDestination !== null) recordDestinationView(selectedDestination); }, [selectedDestination]);
   const [selectedProduct, setSelectedProduct] = useState<number | null>(null);
   const [productQuery, setProductQuery] = useState("");
+  const [remoteProductIds, setRemoteProductIds] = useState<string[] | null>(null);
+  useEffect(() => {
+    const query = productQuery.trim();
+    if (query.length < 2) {
+      setRemoteProductIds(null);
+      return;
+    }
+    setRemoteProductIds(null);
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      if (!supabase) return;
+      try {
+        const { data, error } = await supabase.functions.invoke("product-search", {
+          body: { query, limit: 100 },
+        });
+        if (error) throw error;
+        if (active && Array.isArray(data?.ids)) {
+          setRemoteProductIds(data.ids.map((id: unknown) => String(id)));
+        }
+      } catch {
+        if (active) {
+          setRemoteProductIds(null);
+        }
+      }
+    }, 280);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [productQuery]);
   const [productCategory, setProductCategory] = useState("همه");
   const [storeInStockOnly, setStoreInStockOnly] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
@@ -669,15 +699,18 @@ export default function App() {
   const shippingTotal = cartSummary.shipping;
   const productCategories = ["همه", ...Array.from(new Set(publicProducts.map(product => product.category)))];
   const filteredProducts = useMemo(() => {
+    const useRemoteIds = productQuery.trim().length >= 2 && remoteProductIds !== null;
     const result = publicProducts.filter(product =>
       (productCategory === "همه" || product.category === productCategory) &&
       (!storeInStockOnly || (product.stockQuantity ?? 0) > 0) &&
-      matchesSearch(productQuery, [product.name, product.category, product.tag, product.brand, product.sku, product.barcode, product.description])
+      (useRemoteIds
+        ? Boolean(product.dbId && remoteProductIds.includes(product.dbId))
+        : matchesSearch(productQuery, [product.name, product.category, product.tag, product.brand, product.sku, product.barcode, product.description]))
     );
     if (sortProducts === "price-low") return [...result].sort((a, b) => a.price - b.price);
     if (sortProducts === "price-high") return [...result].sort((a, b) => b.price - a.price);
     return result;
-  }, [publicProducts, productCategory, productQuery, sortProducts, storeInStockOnly]);
+  }, [publicProducts, productCategory, productQuery, remoteProductIds, sortProducts, storeInStockOnly]);
 
   const navLabels: Record<string, string> = {
     home: siteSettings.navHomeLabel, tourism: siteSettings.navTourismLabel,
