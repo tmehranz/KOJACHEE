@@ -92,6 +92,8 @@ Deno.serve(async (req: Request) => {
         requiredSecrets: ["MEILISEARCH_HOST", "MEILISEARCH_ADMIN_KEY"],
       }, 503, origin);
     }
+    const parsedHost = new URL(meiliHost);
+    if (parsedHost.protocol !== "https:") return json({ error: "Meilisearch must use HTTPS.", code: "MEILI_HTTPS_REQUIRED" }, 400, origin);
 
     const base = meiliHost.replace(/\/$/, "");
     const headers = { Authorization: `Bearer ${meiliAdminKey}`, "Content-Type": "application/json" };
