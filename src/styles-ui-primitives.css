@@ -60,3 +60,6 @@
   .ui-dialog-content { padding: 22px 16px; border-radius: 18px; }
   .ui-data-table-footer { align-items: flex-start; flex-direction: column; }
 }
+
+.ui-data-table-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ui-data-table-actions .ui-button { white-space: nowrap; }
