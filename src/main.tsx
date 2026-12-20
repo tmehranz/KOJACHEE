@@ -1,4 +1,5 @@
 import React from "react"; import { createRoot } from "react-dom/client"; import App from "./App"; import { startRuntimeMonitor } from "./lib/runtime-monitor"; import "./styles.css"; import "./styles-accessibility.css"; import "./styles-motion.css"; import "./styles-visual-qa.css"; import "./styles-contrast.css";
+import "./styles-trip-gear.css";
 startRuntimeMonitor();
 
 // Select a conservative motion profile before React mounts. This keeps the
