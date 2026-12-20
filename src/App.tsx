@@ -966,6 +966,7 @@ export default function App() {
       /></Suspense>}
 
       {tab === "trips" && <Suspense fallback={<MotionLoading label="در حال بارگذاری برنامه‌ریز سفر…"/>}><TripPlannerPage
+        publicProducts={publicProducts}
         plannerCloudUserId={plannerCloudUserId} plannerCloudReady={plannerCloudReady}
         plannerSyncBusy={plannerSyncBusy} plannerSyncNotice={plannerSyncNotice}
         openAccount={() => setAccountOpen(true)} retrySync={() => setPlannerSyncAttempt(value => value + 1)}
