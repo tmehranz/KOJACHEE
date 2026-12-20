@@ -38,12 +38,12 @@ test("public view exposes aggregates only and has explicit read grants", () => {
   assert.doesNotMatch(sql, /customer_phone|shipping_address|user_id/i);
 });
 
-test("vendor portal displays reputation metrics from the aggregate view", async () => {
+test("vendor portal displays reputation metrics from the owner-scoped aggregate RPC", async () => {
   const ui = await readFile(
     new URL("../src/components/VendorPortal.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(ui, /seller_reputation_summary/);
+  assert.match(ui, /get_my_seller_reputation/);
   assert.match(ui, /اعتبار و کیفیت فروشگاه/);
   assert.match(ui, /امتیاز عمومی پس از ثبت حداقل ۵ قلم سفارش پرداخت‌شده/);
   assert.match(ui, /verified_average_rating/);
