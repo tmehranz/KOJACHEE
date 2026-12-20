@@ -106,7 +106,7 @@ declare
   v_order public.orders%rowtype;
   v_account_id uuid;
 begin
-  if auth.role() is distinct from 'service_role' and session_user <> 'postgres' then
+  if auth.role() is distinct from 'service_role' then
     raise exception 'Service role required';
   end if;
   if nullif(btrim(p_authority),'') is null or nullif(btrim(p_ref_id),'') is null then
@@ -198,7 +198,7 @@ declare
   v_order public.orders%rowtype;
   v_item record;
 begin
-  if auth.role() is distinct from 'service_role' then
+  if auth.role() is distinct from 'service_role' and session_user <> 'postgres' then
     raise exception 'Service role required';
   end if;
 
