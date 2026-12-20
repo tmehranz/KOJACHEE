@@ -9,6 +9,7 @@ This branch is a staged, reviewable implementation track. It does not replace th
 - Reuse the current product specifications, seller stores, supplier-product relations, supplier price history, purchase orders, stock movement ledger, orders, seller order events, settlements, returns, and review tables.
 - Add trip-context product recommendations as a pure deterministic domain module. It must never mark demo or zero-stock products as purchasable.
 - Keep checkout pricing, stock locking, coupon use, and idempotency in Postgres/RPC. The browser cart is a convenience cache, never an authority.
+- Verified-purchase reviews now store an optional order-item reference. A database trigger recomputes the verified flag and accepts it only for the same customer/product on a paid, delivered order; seller items must also be delivered. Client-supplied booleans are ignored.
 - Add Playwright smoke coverage in CI before expanding to checkout and seller workflows.
 - TanStack Query/Table and shadcn/ui are candidates only after package-lock changes can be generated and CI-verified. Do not add floating/unlocked dependencies.
 - Meilisearch requires a separately provisioned service and a server-side indexing key. Keep it optional and fall back to Postgres search.

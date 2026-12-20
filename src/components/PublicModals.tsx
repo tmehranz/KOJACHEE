@@ -25,7 +25,9 @@ export function DestinationModal({ destination, live, close, save, saved, plan }
 export function ProductModal({ product, live, available, canAdd, close, add }: { product: typeof products[number] & {isDemo?:boolean}; live: boolean; available: boolean; canAdd: boolean; close: () => void; add: () => void }) {
   const media=product.media?.length?product.media:product.image?[{id:"cover",mediaType:"image" as const,url:product.image,altText:product.name,isPrimary:true,sortOrder:0}]:[];
   const [activeMedia,setActiveMedia]=useState(Math.max(0,media.findIndex(item=>item.isPrimary)));
-  const [reviews,setReviews]=useState<Array<{id:string;rating:number;title:string;body:string;created_at:string}>>([]);
+  const [reviews,setReviews]=useState<Array<{id:string;rating:number;title:string;body:string;created_at:string;verified_purchase:boolean}>>([]);
+  const [eligibleOrderItems,setEligibleOrderItems]=useState<Array<{id:string;order_number:number}>>([]);
+  const [reviewOrderItemId,setReviewOrderItemId]=useState("");
   const [rating,setRating]=useState(5),[reviewTitle,setReviewTitle]=useState(""),[reviewBody,setReviewBody]=useState("");
   const [reviewBusy,setReviewBusy]=useState(false),[reviewMessage,setReviewMessage]=useState(""),[reviewsLoading,setReviewsLoading]=useState(false);
   const [questions,setQuestions]=useState<Array<{id:string;question:string;answer:string|null;created_at:string;answered_at:string|null}>>([]);
@@ -38,8 +40,28 @@ export function ProductModal({ product, live, available, canAdd, close, add }: {
     setActiveMedia(Math.max(0,media.findIndex(item=>item.isPrimary)));
     if(!live||!product.dbId||!supabase){setReviews([]);return;}
     let active=true;setReviewsLoading(true);
-    void supabase.from("product_reviews").select("id,rating,title,body,created_at").eq("product_id",product.dbId).eq("status","approved").order("created_at",{ascending:false}).limit(30)
+    void supabase.from("product_reviews").select("id,rating,title,body,created_at,verified_purchase").eq("product_id",product.dbId).eq("status","approved").order("created_at",{ascending:false}).limit(30)
       .then(({data,error})=>{if(active){if(error)setReviewMessage("دریافت نظرات ناموفق بود.");else setReviews((data||[]) as typeof reviews);setReviewsLoading(false);}},()=>{if(active)setReviewsLoading(false);});
+    return()=>{active=false;};
+  },[product.dbId,live]);
+  useEffect(()=>{
+    if(!live||!product.dbId||!supabase){setEligibleOrderItems([]);setReviewOrderItemId("");return;}
+    let active=true;
+    void (async()=>{
+      const {data:userData,error:userError}=await supabase.auth.getUser();
+      if(userError)throw userError;
+      if(!userData.user){if(active)setEligibleOrderItems([]);return;}
+      const {data,error}=await supabase.from("order_items")
+        .select("id,orders!inner(order_number,status,payment_status,user_id)")
+        .eq("product_id",product.dbId)
+        .eq("orders.user_id",userData.user.id)
+        .eq("orders.status","delivered")
+        .eq("orders.payment_status","paid")
+        .or("seller_store_id.is.null,seller_status.eq.delivered");
+      if(error)throw error;
+      const rows=(data||[]) as Array<{id:string;orders:Array<{order_number:number}>|null}>;
+      if(active)setEligibleOrderItems(rows.map(item=>({id:item.id,order_number:Number(item.orders?.[0]?.order_number||0)})).filter(item=>item.order_number>0));
+    })().catch(()=>{if(active)setEligibleOrderItems([]);});
     return()=>{active=false;};
   },[product.dbId,live]);
   useEffect(()=>{
@@ -69,9 +91,9 @@ export function ProductModal({ product, live, available, canAdd, close, add }: {
     try{
       const {data:userData,error:userError}=await supabase.auth.getUser();if(userError)throw userError;
       if(!userData.user){setReviewMessage("برای ثبت نظر ابتدا از بخش «حساب من» وارد شو.");return;}
-      const {error}=await supabase.from("product_reviews").insert({product_id:product.dbId,user_id:userData.user.id,rating,title:reviewTitle.trim(),body:reviewBody.trim(),status:"pending"});
+      const {error}=await supabase.from("product_reviews").insert({product_id:product.dbId,user_id:userData.user.id,rating,title:reviewTitle.trim(),body:reviewBody.trim(),status:"pending",order_item_id:reviewOrderItemId||null});
       if(error)throw error;
-      setReviewTitle("");setReviewBody("");setRating(5);setReviewMessage("نظر ثبت شد و پس از بررسی منتشر می‌شود.");
+      setReviewTitle("");setReviewBody("");setRating(5);setReviewOrderItemId("");setReviewMessage(reviewOrderItemId?"نظر با مدرک سفارش تحویل‌شده ثبت شد و پس از بررسی منتشر می‌شود.":"نظر ثبت شد و پس از بررسی منتشر می‌شود.");
     }catch(error){setReviewMessage(error instanceof Error&&error.message.includes("duplicate")?"برای این محصول قبلاً نظر ثبت کرده‌ای.":"ثبت نظر ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}
     finally{setReviewBusy(false);}
   };
@@ -129,8 +151,9 @@ export function ProductModal({ product, live, available, canAdd, close, add }: {
       <button className="primary" onClick={add} disabled={Boolean(product.isDemo) || !live || !available || !canAdd}>{product.isDemo?"محصول آزمایشی · غیرقابل سفارش":!live?"نمونه · غیرقابل سفارش":!available?"ناموجود":canAdd?"افزودن به سبد":"سقف خرید تکمیل شده"} <ShoppingBag size={16}/></button>
       <small className="notice">{product.isDemo?"این رکورد برای نمایش و بررسی کاتالوگ است؛ قیمت، تصویر و موجودی آن تأیید تجاری نشده و امکان سفارش ندارد.":!live?"قیمت و تصویر این محصول نمونه‌اند و به معنی موجودی یا امکان ثبت سفارش واقعی نیستند.":available?"ثبت سفارش به‌صورت پرداخت در محل انجام می‌شود؛ پرداخت آنلاین هنوز متصل نیست.":"موجودی این محصول در حال حاضر صفر است."}</small>
       <section className="product-reviews"><div className="product-reviews-heading"><h3>نظر خریداران</h3><span>{reviews.length.toLocaleString("fa-IR")} نظر تأییدشده</span></div>
-        {reviewsLoading?<small>در حال دریافت نظرات…</small>:reviews.length===0?<p className="product-reviews-empty">هنوز نظری برای این محصول منتشر نشده است. اولین نفری باش که تجربه‌اش را ثبت می‌کند.</p>:<div className="product-review-list">{reviews.map(item=><article key={item.id}><div className="product-review-line"><b>{item.title||"نظر کاربر"}</b><span className="review-stars">{Array.from({length:5},(_,i)=><Star key={i} size={12} fill={i<item.rating?"currentColor":"none"}/>)}</span></div><p>{item.body}</p><small>{new Date(item.created_at).toLocaleDateString("fa-IR")}</small></article>)}</div>}
-        {live&&product.dbId&&!product.isDemo&&<form className="product-review-form" onSubmit={submitReview}><b>تجربه‌ات را ثبت کن</b><label>امتیاز شما<div className="review-rating-picker">{[1,2,3,4,5].map(value=><button type="button" key={value} onClick={()=>setRating(value)} aria-label={value+" ستاره"} className={value<=rating?"selected":""}><Star size={21} fill={value<=rating?"currentColor":"none"}/></button>)}</div></label><label>عنوان نظر<input value={reviewTitle} onChange={e=>setReviewTitle(e.target.value)} maxLength={120} placeholder="خلاصه تجربه شما"/></label><label>متن نظر<textarea rows={3} value={reviewBody} onChange={e=>setReviewBody(e.target.value)} minLength={5} maxLength={2000} required placeholder="کیفیت، کاربرد و تجربه استفاده از محصول…"/></label><button className="secondary-action" type="submit" disabled={reviewBusy}>{reviewBusy?"در حال ثبت…":"ارسال نظر برای بررسی"}</button>{reviewMessage&&<small role="status">{reviewMessage}</small>}</form>}
+        {reviewsLoading?<small>در حال دریافت نظرات…</small>:reviews.length===0?<p className="product-reviews-empty">هنوز نظری برای این محصول منتشر نشده است. اولین نفری باش که تجربه‌اش را ثبت می‌کند.</p>:<div className="product-review-list">{reviews.map(item=><article key={item.id}><div className="product-review-line"><b>{item.title||"نظر کاربر"}</b>{item.verified_purchase&&<small className="review-verified-purchase"><ShieldCheck size={12}/> خرید تأییدشده</small>}<span className="review-stars">{Array.from({length:5},(_,i)=><Star key={i} size={12} fill={i<item.rating?"currentColor":"none"}/>)}</span></div><p>{item.body}</p><small>{new Date(item.created_at).toLocaleDateString("fa-IR")}</small></article>)}</div>}
+        {live&&product.dbId&&!product.isDemo&&<form className="product-review-form" onSubmit={submitReview}><b>تجربه‌ات را ثبت کن</b>{eligibleOrderItems.length>0&&<label>سفارش تحویل‌شده برای تأیید خرید<select value={reviewOrderItemId} onChange={event=>setReviewOrderItemId(event.target.value)}><option value="">بدون اتصال سفارش</option>{eligibleOrderItems.map(item=><option key={item.id} value={item.id}>سفارش #{item.order_number.toLocaleString("fa-IR")}</option>)}</select></label>}
+          <label>امتیاز شما<div className="review-rating-picker">{[1,2,3,4,5].map(value=><button type="button" key={value} onClick={()=>setRating(value)} aria-label={value+" ستاره"} className={value<=rating?"selected":""}><Star size={21} fill={value<=rating?"currentColor":"none"}/></button>)}</div></label><label>عنوان نظر<input value={reviewTitle} onChange={e=>setReviewTitle(e.target.value)} maxLength={120} placeholder="خلاصه تجربه شما"/></label><label>متن نظر<textarea rows={3} value={reviewBody} onChange={e=>setReviewBody(e.target.value)} minLength={5} maxLength={2000} required placeholder="کیفیت، کاربرد و تجربه استفاده از محصول…"/></label><button className="secondary-action" type="submit" disabled={reviewBusy}>{reviewBusy?"در حال ثبت…":"ارسال نظر برای بررسی"}</button>{reviewMessage&&<small role="status">{reviewMessage}</small>}</form>}
       </section>
       {live&&product.dbId&&!product.isDemo&&<section className="product-price-alert"><div><b>پیگیری قیمت هدف</b><small>اگر قیمت ثبت‌شده محصول به قیمت هدف برسد، وضعیت هشدار در حساب شما ثبت می‌شود.</small></div>{priceAlert?.triggered_at&&<p className="price-alert-triggered">قیمت به هدف رسید · {toman(Number(priceAlert.triggered_price_toman||0))}</p>}<form onSubmit={savePriceAlert}><label>قیمت هدف (تومان)<input type="number" min="1" step="1" value={targetPrice} onChange={e=>setTargetPrice(e.target.value)} placeholder="مثلاً ۱۵۰۰۰۰۰" required/></label><button className="secondary-action" type="submit" disabled={priceAlertBusy}>{priceAlertBusy?"در حال ذخیره…":priceAlert?"به‌روزرسانی قیمت هدف":"فعال‌کردن پیگیری قیمت"}</button>{priceAlert&&<button type="button" className="price-alert-remove" onClick={()=>void removePriceAlert()} disabled={priceAlertBusy}>حذف پیگیری</button>}</form>{priceAlertMessage&&<small role="status">{priceAlertMessage}</small>}</section>}
       <section className="product-questions"><div className="product-reviews-heading"><h3><MessageCircle size={17}/> پرسش و پاسخ</h3><span>{questions.length.toLocaleString("fa-IR")} پرسش منتشرشده</span></div>
