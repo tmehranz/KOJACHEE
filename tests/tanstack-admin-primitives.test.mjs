@@ -20,7 +20,7 @@ test("TanStack Query and Table are explicit runtime dependencies", () => {
 
 test("marketplace seller and product review grids use TanStack Query and Table", () => {
   assert.match(marketplace, /useQuery/);
-  assert.match(marketplace, /queryKey:\s*\["admin","marketplace","sellers"\]/);
+  assert.match(marketplace, /adminQueryKeys\.marketplace\.sellers/);
   assert.match(marketplace, /<DataTable columns=\{sellerColumns\} data=\{sellers\}/);
   assert.match(marketplace, /<DataTable columns=\{productColumns\} data=\{pendingRows\}/);
   assert.match(dataTable, /useReactTable/);
