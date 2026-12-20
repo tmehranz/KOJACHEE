@@ -68,3 +68,10 @@
 
 .admin-marketplace-head-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 640px) { .admin-marketplace-head-actions { width: 100%; } .admin-marketplace-head-actions > * { flex: 1 1 auto; } }
+
+.checkout-payment-method { display: grid; gap: 10px; margin: 14px 0; padding: 14px; border: 1px solid var(--ui-border); border-radius: 14px; background: var(--ui-surface-soft); }
+.checkout-payment-method legend { padding: 0 6px; color: var(--ui-ink); font-weight: 800; }
+.checkout-payment-method label { display: flex; align-items: flex-start; gap: 10px; padding: 10px; border: 1px solid var(--ui-border); border-radius: 12px; background: var(--ui-surface); cursor: pointer; }
+.checkout-payment-method input { margin-top: 4px; accent-color: var(--ui-primary); }
+.checkout-payment-method span { display: grid; gap: 3px; }
+.checkout-payment-method small { color: var(--ui-muted); line-height: 1.6; }

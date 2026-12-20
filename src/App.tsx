@@ -352,6 +352,24 @@ export default function App() {
   const [seasonFilter, setSeasonFilter] = useState("همه فصل‌ها");
   const [sortProducts, setSortProducts] = useState("recommended");
   const [toast, setToast] = useState("");
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const payment = params.get("payment");
+    if (!payment) return;
+    const orderNumber = params.get("order");
+    if (payment === "success") {
+      setToast(`پرداخت سفارش ${orderNumber || ""} با موفقیت تأیید شد.`);
+      setCart({});
+    } else if (payment === "failed") {
+      setToast(`پرداخت سفارش ${orderNumber || ""} ناموفق بود؛ موجودی سفارش آزاد شد.`);
+    } else {
+      setToast(`وضعیت پرداخت سفارش ${orderNumber || ""} در حال بررسی است؛ از پرداخت مجدد خودداری کن.`);
+    }
+    params.delete("payment");
+    params.delete("order");
+    const query = params.toString();
+    window.history.replaceState({}, "", window.location.pathname + (query ? `?${query}` : "") + window.location.hash);
+  }, []);
   const [online, setOnline] = useState(navigator.onLine);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [selectedModule, setSelectedModule] = useState<string | null>(null);

@@ -1,0 +1,5 @@
+{
+  "imports": {
+    "zarinpal-node-sdk": "npm:zarinpal-node-sdk@2.2.0"
+  }
+}
