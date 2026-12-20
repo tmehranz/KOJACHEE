@@ -250,6 +250,43 @@ $function$;
 revoke all on function public.cancel_zarinpal_order(uuid,text) from public, anon, authenticated;
 grant execute on function public.cancel_zarinpal_order(uuid,text) to service_role;
 
+create or replace function private.cancel_pending_order(p_order_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_order public.orders%rowtype;
+  v_item record;
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  select * into v_order from public.orders where id = p_order_id for update;
+  if not found then raise exception 'Order not found'; end if;
+  if v_order.user_id <> auth.uid() and not public.can_manage_orders() then
+    raise exception 'Not authorized to cancel this order';
+  end if;
+  if v_order.status <> 'pending' then
+    raise exception 'Only pending orders can be cancelled';
+  end if;
+  if v_order.payment_method = 'zarinpal' and v_order.payment_status = 'pending' then
+    raise exception 'Online payment is in progress; wait for the gateway result before cancelling';
+  end if;
+  perform set_config('kojachee.cancel_rpc', 'on', true);
+  update public.orders set status = 'cancelled', updated_at = now() where id = p_order_id;
+  for v_item in
+    select product_id, quantity from public.order_items
+     where order_id = p_order_id and product_id is not null
+  loop
+    insert into public.inventory_movements(product_id,movement_type,quantity_delta,reference_type,reference_id,note,created_by)
+    values(v_item.product_id,'return',v_item.quantity,'order',p_order_id,'بازگشت موجودی سفارش لغوشده',auth.uid());
+  end loop;
+  return true;
+end;
+$function$;
+
+revoke all on function private.cancel_pending_order(uuid) from public, anon, authenticated;
+grant execute on function private.cancel_pending_order(uuid) to authenticated;
 create or replace function public.expire_zarinpal_payment_attempts()
 returns integer
 language plpgsql
@@ -266,7 +303,7 @@ begin
   for v_attempt in
     select order_id
     from public.payment_attempts
-    where status in ('requested','redirected')
+    where status = 'requested'
       and expires_at <= now()
     order by expires_at
     for update skip locked
