@@ -10,6 +10,7 @@ type MediaRow = { id:string; media_type:"image"|"video"; media_url:string; stora
 type SpecRow = { id:string; label:string; value:string; sort_order:number };
 type SellerOrder = {order_item_id:string;order_id:string;order_number:number;order_created_at:string;order_status:string;payment_status:string;payment_method:string|null;recipient_name:string;recipient_phone:string;shipping_address:string;shipping_city:string;shipping_province:string;customer_note:string|null;product_id:string|null;product_name:string;sku:string|null;quantity:number;unit_price_toman:number;line_total_toman:number;shipping_toman:number;seller_status:string;tracking_number:string|null;seller_note:string|null;seller_updated_at:string|null};
 type SellerSummary = {products_total:number;products_published:number;products_pending:number;products_low_stock:number;orders_total_30d:number;orders_open:number;units_sold_30d:number;gross_sales_30d_toman:number};
+type SellerReputation = {paid_items:number;delivered_items:number;rejected_or_cancelled_items:number;fulfillment_rate_pct:number|null;cancellation_rate_pct:number|null;verified_review_count:number;verified_average_rating:number|null;question_count:number;answered_question_count:number;response_rate_pct:number|null;average_response_hours:number|null;reputation_score:number|null;reputation_status:"rated"|"insufficient_data"};
 type SellerQuestion = {id:string;product_id:string;question:string;answer:string|null;created_at:string;products?:{name:string;seller_store_id:string}|null};
 type SellerSettlement = {id:string;gross_toman:number;commission_toman:number;net_toman:number;status:"pending"|"paid";created_at:string;payment_reference:string|null;paid_at:string|null};
 type SellerReturn = {id:string;order_item_id:string;reason:string;details:string;status:string;created_at:string;seller_note:string|null;order_items?:{product_name_snapshot:string;quantity:number;line_total_toman:number}|null};
@@ -47,6 +48,7 @@ export default function VendorPortal({close}:{close:()=>void}) {
   const [primaryIndex,setPrimaryIndex]=useState(0);
   const [sellerOrders,setSellerOrders]=useState<SellerOrder[]>([]);
   const [sellerSummary,setSellerSummary]=useState<SellerSummary|null>(null);
+  const [sellerReputation,setSellerReputation]=useState<SellerReputation|null>(null);
   const [sellerQuestions,setSellerQuestions]=useState<SellerQuestion[]>([]);
   const [sellerSettlements,setSellerSettlements]=useState<SellerSettlement[]>([]);
   const [sellerReturns,setSellerReturns]=useState<SellerReturn[]>([]);
@@ -95,7 +97,10 @@ export default function VendorPortal({close}:{close:()=>void}) {
         setSellerReturns((returnsResult.data||[]) as unknown as SellerReturn[]);
         setSellerOrders((ordersResult.data||[]) as SellerOrder[]);
         setSellerSummary((summaryResult.data||{}) as SellerSummary);
-      }else {setProducts([]);setSellerOrders([]);setSellerSummary(null);setSellerQuestions([]);setSellerSettlements([]);setSellerReturns([]);}
+        const {data:reputationData,error:reputationError}=await supabase.from("seller_reputation_summary").select("paid_items,delivered_items,rejected_or_cancelled_items,fulfillment_rate_pct,cancellation_rate_pct,verified_review_count,verified_average_rating,question_count,answered_question_count,response_rate_pct,average_response_hours,reputation_score,reputation_status").eq("seller_store_id",next.id).maybeSingle();
+        if(reputationError)throw reputationError;
+        setSellerReputation(reputationData as SellerReputation|null);
+      }else {setProducts([]);setSellerOrders([]);setSellerSummary(null);setSellerReputation(null);setSellerQuestions([]);setSellerSettlements([]);setSellerReturns([]);}
     }catch(error){setMessage("دریافت اطلاعات فروشگاه ناموفق بود: "+errorText(error));}
     finally{setStoreLoading(false);}
   },[session?.user.id]);
@@ -335,6 +340,21 @@ export default function VendorPortal({close}:{close:()=>void}) {
             <div><b>{toman(Number(sellerSummary?.gross_sales_30d_toman||0))}</b><small>فروش ناخالص ۳۰ روز</small></div>
             <div><b>{(sellerSummary?.units_sold_30d||0).toLocaleString("fa-IR")}</b><small>تعداد کالای فروخته‌شده</small></div>
           </div>
+          <section className="vendor-reputation-panel">
+            <div className="vendor-section-title"><div><small>شاخص‌های عملکرد واقعی</small><b>اعتبار و کیفیت فروشگاه</b></div><span>{sellerReputation?.reputation_status==="rated"?"امتیاز معتبر":"داده ناکافی"}</span></div>
+            <div className="vendor-metrics">
+              <div><b>{sellerReputation?.reputation_score==null?"—":Number(sellerReputation.reputation_score).toLocaleString("fa-IR",{maximumFractionDigits:1})+" از ۱۰۰"}</b><small>امتیاز اعتبار فروشگاه</small></div>
+              <div><b>{sellerReputation?.fulfillment_rate_pct==null?"—":Number(sellerReputation.fulfillment_rate_pct).toLocaleString("fa-IR")+"٪"}</b><small>نرخ تحویل موفق</small></div>
+              <div><b>{sellerReputation?.response_rate_pct==null?"—":Number(sellerReputation.response_rate_pct).toLocaleString("fa-IR")+"٪"}</b><small>نرخ پاسخ‌گویی</small></div>
+            </div>
+            <div className="vendor-quickstats">
+              <span>سفارش‌های پرداخت‌شده: <b>{Number(sellerReputation?.paid_items||0).toLocaleString("fa-IR")}</b></span>
+              <span>نظرهای خرید تأییدشده: <b>{Number(sellerReputation?.verified_review_count||0).toLocaleString("fa-IR")}</b></span>
+              <span>میانگین امتیاز خریداران: <b>{sellerReputation?.verified_average_rating==null?"—":Number(sellerReputation.verified_average_rating).toLocaleString("fa-IR")}</b></span>
+              <span>میانگین زمان پاسخ: <b>{sellerReputation?.average_response_hours==null?"—":Number(sellerReputation.average_response_hours).toLocaleString("fa-IR")+" ساعت"}</b></span>
+            </div>
+            {sellerReputation?.reputation_status!=="rated"&&<small>امتیاز عمومی پس از ثبت حداقل ۵ قلم سفارش پرداخت‌شده محاسبه می‌شود؛ تا آن زمان شاخص‌ها صرفاً برای شفافیت نمایش داده می‌شوند.</small>}
+          </section>
           <div className="vendor-quickstats">
             <span>کل کالاها: <b>{(sellerSummary?.products_total??products.length).toLocaleString("fa-IR")}</b></span>
             <span>منتشرشده: <b>{(sellerSummary?.products_published??approvedCount).toLocaleString("fa-IR")}</b></span>
