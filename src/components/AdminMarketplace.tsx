@@ -6,6 +6,7 @@ import { Button } from "./ui/Button";
 import { Badge } from "./ui/Badge";
 import { Check,ImagePlus,MessageCircle,PackagePlus,RefreshCw,Store,Star,Video,XCircle } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import { adminQueryKeys } from "../lib/query-keys";
 import { toman } from "../data";
 
 type Seller={id:string;store_name:string;brand_name:string;slug:string;description:string;status:string;created_at:string;owner_user_id:string};
@@ -22,7 +23,7 @@ const slugFor=(value:string)=>{const latin=value.normalize("NFKD").toLowerCase()
 const empty={name:"",category:"تجهیزات سفر",price:"0",compareAt:"",stock:"0",brand:"کجاچی",sku:"",description:"",shipping:"0",shippingAdditional:"0",status:"draft"};
 export default function AdminMarketplace(){
  const sellersQuery=useQuery({
-  queryKey:["admin","marketplace","sellers"],
+  queryKey:adminQueryKeys.marketplace.sellers(),
   queryFn:async()=>{
    if(!supabase)throw new Error("اتصال پایگاه داده در دسترس نیست.");
    const {data,error}=await supabase.from("seller_stores").select("id,store_name,brand_name,slug,description,status,created_at,owner_user_id").order("created_at",{ascending:false}).limit(200);
