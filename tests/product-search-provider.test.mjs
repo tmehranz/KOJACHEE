@@ -16,6 +16,7 @@ test("product search validates origin, API key, method and query length", () => 
 test("Meilisearch uses a server-side search-only key and published-only filter", () => {
   assert.match(edge, /MEILISEARCH_HOST/);
   assert.match(edge, /MEILISEARCH_SEARCH_KEY/);
+  assert.match(edge, /meiliHost\.startsWith\("https:\/\/"\)/);
   assert.match(edge, /filter: 'status = "published"'/);
   assert.match(edge, /attributesToRetrieve: \["id"\]/);
   assert.doesNotMatch(edge, /MEILISEARCH_MASTER_KEY/);
