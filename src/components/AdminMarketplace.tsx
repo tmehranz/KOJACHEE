@@ -4,6 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "./ui/DataTable";
 import { Button } from "./ui/Button";
 import { Badge } from "./ui/Badge";
+import { Dialog,DialogClose,DialogContent,DialogDescription,DialogTitle } from "./ui/Dialog";
 import { Check,ImagePlus,MessageCircle,PackagePlus,RefreshCw,Store,Star,Video,XCircle } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { adminQueryKeys } from "../lib/query-keys";
@@ -42,6 +43,7 @@ export default function AdminMarketplace(){
  const [couponUsageCounts,setCouponUsageCounts]=useState<Record<string,number>>({});
  const [couponDraft,setCouponDraft]=useState({code:"",type:"percent" as "percent"|"fixed",value:"10",minimum:"0",maximum:"",usageLimit:"",perCustomer:"1",startsAt:"",expiresAt:""});
  const [commissionBps,setCommissionBps]=useState("1000");
+ const [sellerAction,setSellerAction]=useState<{id:string;status:"rejected"|"suspended";label:string}|null>(null);
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
  const [product,setProduct]=useState(empty),[specText,setSpecText]=useState(""),[files,setFiles]=useState<File[]>([]),[primaryIndex,setPrimaryIndex]=useState(0);
  const fileRef=useRef<HTMLInputElement|null>(null);
@@ -156,7 +158,7 @@ export default function AdminMarketplace(){
   {accessorKey:"slug",header:"شناسه فروشگاه"},
   {accessorKey:"created_at",header:"تاریخ درخواست",cell:({getValue})=>new Date(String(getValue())).toLocaleDateString("fa-IR")},
   {accessorKey:"status",header:"وضعیت",cell:({getValue})=>{const status=String(getValue());const label:Record<string,string>={pending:"در انتظار بررسی",approved:"تأییدشده",rejected:"ردشده",suspended:"تعلیق‌شده"};return <Badge variant={status==="approved"?"success":status==="pending"?"warning":status==="rejected"?"destructive":"secondary"}>{label[status]||status}</Badge>;}},
-  {id:"actions",header:"اقدامات",enableSorting:false,cell:({row})=>{const seller=row.original;return <div className="ui-data-table-actions">{seller.status==="pending"&&<><Button size="sm" onClick={()=>void updateSeller(seller.id,"approved")} disabled={busy}><Check size={14}/> تأیید</Button><Button size="sm" variant="destructive" onClick={()=>void updateSeller(seller.id,"rejected")} disabled={busy}><XCircle size={14}/> رد</Button></>}{seller.status==="approved"&&<Button size="sm" variant="destructive" onClick={()=>void updateSeller(seller.id,"suspended")} disabled={busy}>تعلیق</Button>}</div>;}}
+  {id:"actions",header:"اقدامات",enableSorting:false,cell:({row})=>{const seller=row.original;return <div className="ui-data-table-actions">{seller.status==="pending"&&<><Button size="sm" onClick={()=>void updateSeller(seller.id,"approved")} disabled={busy}><Check size={14}/> تأیید</Button><Button size="sm" variant="destructive" onClick={()=>setSellerAction({id:seller.id,status:"rejected",label:"رد درخواست فروشگاه"})} disabled={busy}><XCircle size={14}/> رد</Button></>}{seller.status==="approved"&&<Button size="sm" variant="destructive" onClick={()=>setSellerAction({id:seller.id,status:"suspended",label:"تعلیق فروشگاه"})} disabled={busy}>تعلیق</Button>}</div>;}}
  ];
  const pendingRows=pendingProducts.filter(product=>product.review_status==="pending");
  const productColumns:ColumnDef<PendingProduct,unknown>[]=[
@@ -168,6 +170,16 @@ export default function AdminMarketplace(){
  return <section className="admin-marketplace">
   <div className="admin-marketplace-head"><div><h3><Store size={18}/> مدیریت بازارگاه چندفروشندگی</h3><p>مدیریت فروشگاه‌های مستقل، تأیید محصولات و نظرات کاربران؛ محصولات اصلی کجاچی نیز از همین بخش با گالری و مشخصات کامل ثبت می‌شوند.</p></div><button className="admin-secondary" type="button" onClick={()=>void load()} disabled={loading||busy}><RefreshCw size={14}/> بازخوانی</button></div>
   {notice&&<p className="admin-marketplace-notice" role="status">{notice}</p>}
+  <Dialog open={Boolean(sellerAction)} onOpenChange={open=>{if(!open)setSellerAction(null);}}>
+   <DialogContent aria-describedby="seller-action-description">
+    <DialogTitle>{sellerAction?.label||"تأیید عملیات فروشنده"}</DialogTitle>
+    <DialogDescription id="seller-action-description">این تغییر وضعیت در پرونده فروشگاه ثبت می‌شود. در صورت اطمینان، عملیات را تأیید کن.</DialogDescription>
+    <div className="ui-dialog-actions">
+     <DialogClose asChild><Button variant="outline">بازگشت</Button></DialogClose>
+     <Button variant="destructive" disabled={busy||!sellerAction} onClick={()=>{if(sellerAction){const action=sellerAction;setSellerAction(null);void updateSeller(action.id,action.status);}}}>تأیید عملیات</Button>
+    </div>
+   </DialogContent>
+  </Dialog>
   <section className="admin-marketplace-dashboard" aria-label="نمای کلی بازارگاه">
    <div className="admin-marketplace-dashboard-title"><div><b>مرکز عملیات بازارگاه</b><small>نمای لحظه‌ای صف‌ها و دسترسی سریع به عملیات پرتکرار</small></div><span className={attentionCount?"has-work":""}>{attentionCount.toLocaleString("fa-IR")} مورد نیازمند رسیدگی</span></div>
    <div className="admin-marketplace-kpis">
