@@ -50,7 +50,7 @@ Deno.serve(async (req: Request) => {
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
     const publishableKey = Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
     const requestApiKey = req.headers.get("apikey") || "";
-    const authorization = req.headers.get("authorization") || (anonKey ? `Bearer ${anonKey}` : "");
+    const suppliedAuthorization = req.headers.get("authorization") || "";\n    const suppliedToken = suppliedAuthorization.startsWith("Bearer ") ? suppliedAuthorization.slice(7) : "";\n    const authorization = suppliedToken && !suppliedToken.startsWith("sb_publishable_") ? suppliedAuthorization : (anonKey ? `Bearer ${anonKey}` : "");
 
     if (!supabaseUrl || !anonKey) {
       return json({ error: "Supabase server configuration is incomplete.", code: "SUPABASE_CONFIG_MISSING" }, 503, origin);
