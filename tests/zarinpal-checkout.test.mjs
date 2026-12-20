@@ -72,3 +72,10 @@ test("checkout preserves COD and adds the optional online payment route", () => 
   assert.match(config, /\[functions\.zarinpal-payment\]\s+verify_jwt = false/);
   assert.match(config, /\[functions\.zarinpal-callback\]\s+verify_jwt = false/);
 });
+
+test("concurrent payment retries do not cancel another request's active attempt", () => {
+  assert.match(payment, /attemptCreated/);
+  assert.match(payment, /PAYMENT_ATTEMPT_EXISTS/);
+  assert.match(payment, /existingAttempts\.length===0/);
+  assert.match(payment, /duplicateGateway\.payments\.getRedirectUrl/);
+});
