@@ -13,6 +13,7 @@ test("Meilisearch reindex requires a verified user and admin profile role", () =
 
 test("reindex secrets remain server-side and are never accepted from the request body", () => {
   assert.match(sync, /MEILISEARCH_ADMIN_KEY/);
+  assert.match(sync, /parsedHost\.protocol !== "https:"/);
   assert.match(sync, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.doesNotMatch(sync, /body\?\.adminKey|body\?\.serviceRoleKey|body\?\.masterKey/);
 });
