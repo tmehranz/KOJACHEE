@@ -16,3 +16,10 @@ test("store navigation exposes the catalog search when available", async ({ page
   await storeNav.click();
   await expect(page.getByRole("textbox", { name: "جست‌وجوی محصولات" })).toBeVisible();
 });
+
+test("trip planner equipment workspace shows the destination-aware gear advisor", async ({ page }) => {
+  await page.goto("/KOJACHEE/", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: /سفر من/ }).first().click();
+  await page.getByRole("button", { name: /وسایل و تجهیزات/ }).click();
+  await expect(page.getByRole("heading", { name: "تجهیزات مناسب مقصدت" })).toBeVisible();
+});
