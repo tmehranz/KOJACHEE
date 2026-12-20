@@ -103,13 +103,8 @@ Deno.serve(async (req: Request) => {
     });
     if (!settings.ok) return json({ error: "Could not configure the product index.", code: "MEILI_SETTINGS_FAILED" }, 502, origin);
 
-    const deleteExisting = await fetch(`${base}/indexes/kojachee_products/documents`, {
-      method: "DELETE",
-      headers,
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!deleteExisting.ok) return json({ error: "Could not clear the old product index.", code: "MEILI_CLEAR_FAILED" }, 502, origin);
-
+    // Upsert current published catalog rows. Stale IDs are harmless because the storefront
+    // intersects search IDs with the current public catalog before rendering.
     let offset = 0;
     let indexed = 0;
     const batchSize = 500;
