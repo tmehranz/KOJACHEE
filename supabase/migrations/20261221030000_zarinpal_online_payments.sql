@@ -61,8 +61,12 @@ begin
   loop
     select * into v_order from public.orders where id = v_created.order_id for update;
     if not found then raise exception 'Order not found after checkout'; end if;
+    if v_order.payment_method = 'zarinpal' and v_order.payment_status = 'paid' then
+      return query select v_created.order_id, v_created.order_number, v_created.total_toman, v_created.discount_toman;
+      return;
+    end if;
     if v_order.status <> 'pending' then raise exception 'Only pending orders can start online payment'; end if;
-    if v_order.payment_method not in ('zarinpal') and v_order.payment_status = 'paid' then
+    if v_order.payment_status = 'paid' then
       raise exception 'Order is already paid by another method';
     end if;
     if v_order.payment_status not in ('unpaid','pending') then
@@ -179,7 +183,7 @@ revoke all on function public.record_zarinpal_payment(text,text,bigint) from pub
 grant execute on function public.record_zarinpal_payment(text,text,bigint) to service_role;
 
 create or replace function public.cancel_zarinpal_order(
-  p_authority text,
+  p_order_id uuid,
   p_reason text default 'پرداخت زرین‌پال ناموفق یا منقضی شد'
 )
 returns boolean
@@ -189,6 +193,7 @@ set search_path = ''
 as $function$
 declare
   v_attempt public.payment_attempts%rowtype;
+  v_has_attempt boolean := false;
   v_order public.orders%rowtype;
   v_item record;
 begin
@@ -198,14 +203,14 @@ begin
 
   select * into v_attempt
   from public.payment_attempts
-  where authority = p_authority
+  where order_id = p_order_id
   for update;
-  if not found then return false; end if;
-  if v_attempt.status = 'verified' then return false; end if;
+  v_has_attempt := found;
+  if v_has_attempt and v_attempt.status = 'verified' then return false; end if;
 
   select * into v_order
   from public.orders
-  where id = v_attempt.order_id
+  where id = p_order_id
   for update;
   if not found then raise exception 'Order not found'; end if;
 
@@ -232,12 +237,14 @@ begin
     end loop;
   end if;
 
-  update public.payment_attempts
-     set status = 'failed', updated_at = now()
-   where id = v_attempt.id and status <> 'verified';
+  if v_has_attempt then
+    update public.payment_attempts
+       set status = 'failed', updated_at = now()
+     where id = v_attempt.id and status <> 'verified';
+  end if;
   return true;
 end;
 $function$;
 
-revoke all on function public.cancel_zarinpal_order(text,text) from public, anon, authenticated;
-grant execute on function public.cancel_zarinpal_order(text,text) to service_role;
+revoke all on function public.cancel_zarinpal_order(uuid,text) from public, anon, authenticated;
+grant execute on function public.cancel_zarinpal_order(uuid,text) to service_role;
