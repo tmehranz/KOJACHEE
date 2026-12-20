@@ -35,3 +35,12 @@ test("storefront debounces server search and falls back to local search on error
   assert.match(app, /matchesSearch\(productQuery/);
   assert.match(app, /remoteProductIds\.includes\(product\.dbId\)/);
 });
+
+test("admin can request a protected reindex operation from the marketplace panel", async () => {
+  const ui = await readFile(new URL("../src/components/AdminMarketplace.tsx", import.meta.url), "utf8");
+  const config = await readFile(new URL("../supabase/config.toml", import.meta.url), "utf8");
+  assert.match(ui, /functions\.invoke\("meilisearch-sync"/);
+  assert.match(ui, /بازسازی شاخص جست‌وجو/);
+  assert.match(config, /\[functions\.product-search\]\s+verify_jwt = false/);
+  assert.match(config, /\[functions\.meilisearch-sync\]\s+verify_jwt = false/);
+});
