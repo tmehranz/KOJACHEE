@@ -22,6 +22,21 @@ function json(data: unknown, status: number, origin: string | null): Response {
   });
 }
 
+async function waitForMeiliTask(base: string, taskUid: number, headers: Record<string, string>): Promise<boolean> {
+  for (let attempt = 0; attempt < 24; attempt += 1) {
+    const response = await fetch(`${base}/tasks/${taskUid}`, {
+      headers,
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!response.ok) return false;
+    const task = await response.json();
+    if (task.status === "succeeded") return true;
+    if (task.status === "failed" || task.status === "canceled") return false;
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  return false;
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") {
@@ -89,6 +104,12 @@ Deno.serve(async (req: Request) => {
     if (!createIndex.ok && createIndex.status !== 409) {
       return json({ error: "Could not create or access the product index.", code: "MEILI_INDEX_CREATE_FAILED" }, 502, origin);
     }
+    if (createIndex.ok) {
+      const created = await createIndex.json();
+      if (Number.isFinite(Number(created?.taskUid)) && !await waitForMeiliTask(base, Number(created.taskUid), headers)) {
+        return json({ error: "Meilisearch index creation did not complete.", code: "MEILI_INDEX_TASK_FAILED" }, 502, origin);
+      }
+    }
 
     const settings = await fetch(`${base}/indexes/kojachee_products/settings`, {
       method: "PATCH",
@@ -102,6 +123,10 @@ Deno.serve(async (req: Request) => {
       signal: AbortSignal.timeout(8000),
     });
     if (!settings.ok) return json({ error: "Could not configure the product index.", code: "MEILI_SETTINGS_FAILED" }, 502, origin);
+    const settingsTask = await settings.json();
+    if (Number.isFinite(Number(settingsTask?.taskUid)) && !await waitForMeiliTask(base, Number(settingsTask.taskUid), headers)) {
+      return json({ error: "Meilisearch index settings did not complete.", code: "MEILI_SETTINGS_TASK_FAILED" }, 502, origin);
+    }
 
     // Upsert current published catalog rows. Stale IDs are harmless because the storefront
     // intersects search IDs with the current public catalog before rendering.
