@@ -97,7 +97,7 @@ export default function VendorPortal({close}:{close:()=>void}) {
         setSellerReturns((returnsResult.data||[]) as unknown as SellerReturn[]);
         setSellerOrders((ordersResult.data||[]) as SellerOrder[]);
         setSellerSummary((summaryResult.data||{}) as SellerSummary);
-        const {data:reputationData,error:reputationError}=await supabase.from("seller_reputation_summary").select("paid_items,delivered_items,rejected_or_cancelled_items,fulfillment_rate_pct,cancellation_rate_pct,verified_review_count,verified_average_rating,question_count,answered_question_count,response_rate_pct,average_response_hours,reputation_score,reputation_status").eq("seller_store_id",next.id).maybeSingle();
+        const {data:reputationData,error:reputationError}=await supabase.rpc("get_my_seller_reputation").maybeSingle();
         if(reputationError)throw reputationError;
         setSellerReputation(reputationData as SellerReputation|null);
       }else {setProducts([]);setSellerOrders([]);setSellerSummary(null);setSellerReputation(null);setSellerQuestions([]);setSellerSettlements([]);setSellerReturns([]);}
