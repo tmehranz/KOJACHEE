@@ -6,3 +6,9 @@ verify_jwt = false
 
 [functions.meilisearch-sync]
 verify_jwt = false
+
+[functions.zarinpal-payment]
+verify_jwt = false
+
+[functions.zarinpal-callback]
+verify_jwt = false
