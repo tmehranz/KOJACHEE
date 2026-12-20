@@ -169,7 +169,7 @@ export function CartModal({ items, cart, live, shippingFee, change, total, check
     <div className="cartmodalhead"><div><span className="eyebrow">مرور انتخاب‌ها</span><h2>سبد خرید شما</h2></div><button className="modalclose" onClick={close} aria-label="بستن"><X/></button></div>
     {items.length ? <>{items.map(product => <article className="cartline" key={product.id}><div className="cartlineinfo"><b>{product.name}</b><small>{toman(product.price)} برای هر عدد</small><small>ارسال این کالا: {toman((product.shippingFeeToman ?? 0) + Math.max(0, (cart[product.id] || 0) - 1) * (product.shippingAdditionalUnitToman ?? 0))}</small></div><div className="qty"><button aria-label={"کاهش " + product.name} onClick={() => change(product.id, -1)}><Minus/></button><strong>{cart[product.id] || 0}</strong><button aria-label={"افزایش " + product.name} disabled={(cart[product.id] || 0) >= Math.min(product.stockQuantity ?? 0, 20)} onClick={() => change(product.id, 1)}><Plus/></button></div><b className="cartlinetotal">{toman(product.price * (cart[product.id] || 0))}</b></article>)}
       <div className="cartmodalfoot"><div><small>جمع کالاها</small><strong>{toman(total)}</strong></div><button className="secondary-action" onClick={clear}><Trash2 size={16}/>پاک‌کردن سبد</button></div><div className="checkout-summary"><div><span>هزینه ارسال محاسبه‌شده</span><b>{toman(shippingFee)}</b></div><div className="checkout-total"><span>جمع کل با ارسال</span><b>{toman(total+shippingFee)}</b></div></div>
-      {live && items.length > 0 && <button className="primary checkout-start" type="button" onClick={checkout} >ادامه و ثبت سفارش پرداخت در محل <ArrowLeft size={16}/></button>}
+      {live && items.length > 0 && <button className="primary checkout-start" type="button" onClick={checkout} >ادامه و انتخاب روش پرداخت <ArrowLeft size={16}/></button>}
     </> : <div className="empty">سبد خرید خالی است.</div>}
     <p className="notice">{!live ? "این سبد فقط برای مرور انتخاب‌هاست و امکان ثبت سفارش ندارد." : "هزینه ارسال بر اساس تعرفه هر محصول و تعداد آن محاسبه شده است. مبلغ نهایی در سرور دوباره بررسی می‌شود."}</p>
   </section></div>;
@@ -189,6 +189,7 @@ export function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { 
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
   const [couponCode,setCouponCode]=useState("");
+  const [paymentMethod,setPaymentMethod]=useState<"cod"|"zarinpal">("cod");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   useEffect(() => {
@@ -232,13 +233,22 @@ export function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { 
     if (orderItems.some(item => !item.product_id || item.quantity < 1)) { setMessage("اطلاعات یکی از کالاها برای ثبت سفارش کامل نیست؛ سبد را تازه‌سازی کن."); return; }
     setBusy(true); setMessage("");
     try {
-      const {data,error} = await supabase.rpc("create_cod_order_with_coupon",{
+      const checkoutPayload={
         p_items:orderItems,
         p_shipping_address:{recipient_name:recipientName.trim(),phone:phone.trim(),address:address.trim()},
         p_customer_note:note.trim() || null,
         p_coupon_code:couponCode.trim() || null,
         p_idempotency_key:checkoutRequestKey.current
-      });
+      };
+      if(paymentMethod==="zarinpal"){
+        const {data,error}=await supabase.functions.invoke("zarinpal-payment",{body:checkoutPayload});
+        if(error){setMessage("اتصال به درگاه پرداخت انجام نشد: "+error.message+"؛ در صورت تکرار، وضعیت سفارش را بررسی کن.");return;}
+        if(data?.paid){onSuccess(String(data.order_number??"پرداخت‌شده"));return;}
+        if(!data?.payment_url){setMessage(data?.error||"درخواست پرداخت پاسخ معتبر نداشت.");return;}
+        window.location.assign(String(data.payment_url));
+        return;
+      }
+      const {data,error} = await supabase.rpc("create_cod_order_with_coupon",checkoutPayload);
       if (error) { setMessage("ثبت سفارش انجام نشد: "+error.message); return; }
       const first = Array.isArray(data) ? data[0] : data;
       onSuccess(String(first?.order_number ?? "ثبت‌شده"),Number(first?.discount_toman||0));
@@ -251,7 +261,7 @@ export function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { 
   const fee = shippingFee;
   const goodsTotal = items.reduce((sum,p)=>sum+p.price*(cart[p.id]||0),0);
   return <div className="modalback" role="presentation" onClick={close}>
-    <section className="cartmodal checkoutmodal" role="dialog" aria-modal="true" aria-label="ثبت سفارش پرداخت در محل" onClick={event => event.stopPropagation()}>
+    <section className="cartmodal checkoutmodal" role="dialog" aria-modal="true" aria-label="ثبت سفارش و انتخاب روش پرداخت" onClick={event => event.stopPropagation()}>
       <div className="cartmodalhead"><div><span className="eyebrow">تکمیل سفارش</span><h2>نشانی و اطلاعات تحویل</h2></div><button className="modalclose" onClick={close} aria-label="بستن"><X/></button></div>
       <form className="checkout-form" onSubmit={placeOrder}>
         {!session && <div className="checkout-auth">
@@ -267,6 +277,11 @@ export function CheckoutModal({ items, cart, shippingFee, close, onSuccess }: { 
         <label>کد تخفیف (اختیاری)<input value={couponCode} onChange={event=>setCouponCode(event.target.value.toUpperCase())} maxLength={40} placeholder="کد تخفیف را وارد کن"/></label>
         <small className="notice">اعتبار، سقف مصرف و مبلغ تخفیف هنگام ثبت سفارش در سرور بررسی می‌شود.</small>
         <label>توضیحات سفارش (اختیاری)<textarea value={note} onChange={event=>setNote(event.target.value)} maxLength={1000} rows={2}/></label>
+        <fieldset className="checkout-payment-method">
+          <legend>روش پرداخت</legend>
+          <label><input type="radio" name="checkout-payment-method" value="cod" checked={paymentMethod==="cod"} onChange={()=>setPaymentMethod("cod")}/><span><b>پرداخت در محل</b><small>پس از تحویل کالا پرداخت می‌کنی.</small></span></label>
+          <label><input type="radio" name="checkout-payment-method" value="zarinpal" checked={paymentMethod==="zarinpal"} onChange={()=>setPaymentMethod("zarinpal")}/><span><b>پرداخت آنلاین زرین‌پال</b><small>پرداخت امن با کارت بانکی؛ درگاه پس از پیکربندی فعال می‌شود.</small></span></label>
+        </fieldset>
         <div className="checkout-summary"><div><span>جمع کالاها</span><b>{toman(goodsTotal)}</b></div><div><span>هزینه ارسال (محاسبه‌شده از تعرفه کالاها)</span><b>{toman(fee)}</b></div><div className="checkout-total"><span>مبلغ قابل پرداخت در محل</span><b>{toman(goodsTotal+fee)}</b></div></div>
         {message && <p className="auth-message" role="alert">{message}</p>}
         <button className="primary" type="submit" disabled={busy || !session || !items.length}>{busy?"در حال ثبت سفارش…":"ثبت سفارش و پرداخت در محل"}</button>
