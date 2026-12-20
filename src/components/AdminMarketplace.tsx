@@ -1,4 +1,9 @@
 import { useCallback,useEffect,useRef,useState,type FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "./ui/DataTable";
+import { Button } from "./ui/Button";
+import { Badge } from "./ui/Badge";
 import { Check,ImagePlus,MessageCircle,PackagePlus,RefreshCw,Store,Star,Video,XCircle } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { toman } from "../data";
@@ -16,7 +21,17 @@ function withTimeout<T>(task: PromiseLike<T>, milliseconds: number, label: strin
 const slugFor=(value:string)=>{const latin=value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(latin)return latin;return "fa-"+Array.from(value.trim()).map(c=>(c.codePointAt(0)||0).toString(16)).join("-").slice(0,170);};
 const empty={name:"",category:"تجهیزات سفر",price:"0",compareAt:"",stock:"0",brand:"کجاچی",sku:"",description:"",shipping:"0",shippingAdditional:"0",status:"draft"};
 export default function AdminMarketplace(){
- const [sellers,setSellers]=useState<Seller[]>([]);
+ const sellersQuery=useQuery({
+  queryKey:["admin","marketplace","sellers"],
+  queryFn:async()=>{
+   if(!supabase)throw new Error("اتصال پایگاه داده در دسترس نیست.");
+   const {data,error}=await supabase.from("seller_stores").select("id,store_name,brand_name,slug,description,status,created_at,owner_user_id").order("created_at",{ascending:false}).limit(200);
+   if(error)throw error;
+   return (data||[]) as Seller[];
+  },
+  staleTime:30_000,
+ });
+ const sellers=sellersQuery.data||[];
  const [pendingProducts,setPendingProducts]=useState<PendingProduct[]>([]);
  const [reviews,setReviews]=useState<Review[]>([]);
  const [questions,setQuestions]=useState<Question[]>([]);
@@ -33,8 +48,7 @@ export default function AdminMarketplace(){
   if(!supabase){setLoading(false);setNotice("اتصال پایگاه داده در دسترس نیست.");return;}
   setLoading(true);
   try{
-   const [s,p,r,q,c,b,rr,cp,cu]=await withTimeout(Promise.all([
-    supabase.from("seller_stores").select("id,store_name,brand_name,slug,description,status,created_at,owner_user_id").order("created_at",{ascending:false}).limit(200),
+   const [p,r,q,c,b,rr,cp,cu]=await withTimeout(Promise.all([
     supabase.from("products").select("id,name,brand,price_toman,status,review_status,seller_store_id,seller_stores(store_name,brand_name)").not("seller_store_id","is",null).order("created_at",{ascending:false}).limit(200),
     supabase.from("product_reviews").select("id,product_id,rating,title,body,status,created_at,products(name)").eq("status","pending").order("created_at",{ascending:false}).limit(50),
     supabase.from("product_questions").select("id,product_id,question,created_at,products(name)").eq("status","pending").order("created_at",{ascending:false}).limit(50),
@@ -44,15 +58,15 @@ export default function AdminMarketplace(){
     supabase.from("discount_coupons").select("id,code,discount_type,discount_value,min_subtotal_toman,max_discount_toman,usage_limit,per_customer_limit,is_active,starts_at,expires_at,created_at").order("created_at",{ascending:false}).limit(100),
     supabase.from("discount_coupon_usages").select("coupon_id").limit(5000)
    ]),12000,"بارگذاری پنل بازارگاه بیش از ۱۲ ثانیه طول کشید.");
-   if(s.error||p.error||r.error||q.error||c.error||b.error||rr.error||cp.error||cu.error)throw s.error||p.error||r.error||q.error||c.error||b.error||rr.error||cp.error||cu.error;
-   setSellers((s.data||[]) as Seller[]);setPendingProducts((p.data||[]) as unknown as PendingProduct[]);setReviews((r.data||[]) as unknown as Review[]);setQuestions((q.data||[]) as unknown as Question[]);setCommissionBps(String(c.data.commission_bps));setSettlements((b.data||[]) as unknown as Settlement[]);setReturnRequests((rr.data||[]) as unknown as ReturnRequest[]);setCoupons((cp.data||[]) as Coupon[]);setCouponUsageCounts((cu.data||[]).reduce((acc:Record<string,number>,row:{coupon_id:string})=>{acc[row.coupon_id]=(acc[row.coupon_id]||0)+1;return acc;},{}));setNotice("");
+   if(p.error||r.error||q.error||c.error||b.error||rr.error||cp.error||cu.error)throw p.error||r.error||q.error||c.error||b.error||rr.error||cp.error||cu.error;
+   setPendingProducts((p.data||[]) as unknown as PendingProduct[]);setReviews((r.data||[]) as unknown as Review[]);setQuestions((q.data||[]) as unknown as Question[]);setCommissionBps(String(c.data.commission_bps));setSettlements((b.data||[]) as unknown as Settlement[]);setReturnRequests((rr.data||[]) as unknown as ReturnRequest[]);setCoupons((cp.data||[]) as Coupon[]);setCouponUsageCounts((cu.data||[]).reduce((acc:Record<string,number>,row:{coupon_id:string})=>{acc[row.coupon_id]=(acc[row.coupon_id]||0)+1;return acc;},{}));setNotice("");
   }catch(error){setNotice("دریافت اطلاعات بازارگاه ناموفق بود: "+(error instanceof Error?error.message:"خطای نامشخص"));}
   finally{setLoading(false);}
  },[]);
  useEffect(()=>{void load();},[load]);
  const updateSeller=async(id:string,status:"approved"|"rejected"|"suspended")=>{
   if(!supabase||busy)return;setBusy(true);setNotice("");
-  try{const {error}=await supabase.from("seller_stores").update({status}).eq("id",id);if(error)throw error;setNotice(status==="approved"?"فروشگاه فروشنده تأیید و فعال شد.":"وضعیت فروشگاه به‌روزرسانی شد.");await load();}
+  try{const {error}=await supabase.from("seller_stores").update({status}).eq("id",id);if(error)throw error;setNotice(status==="approved"?"فروشگاه فروشنده تأیید و فعال شد.":"وضعیت فروشگاه به‌روزرسانی شد.");await sellersQuery.refetch();}
   catch(error){setNotice("تغییر وضعیت فروشنده انجام نشد: "+(error instanceof Error?error.message:"خطای نامشخص"));}
   finally{setBusy(false);}
  };
