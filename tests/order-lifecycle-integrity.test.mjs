@@ -59,6 +59,6 @@ test("returns require the customer's delivered and paid order item and enforce s
   assert.match(returns, /v_order\.payment_status<>'paid'/i);
   assert.match(returns, /order_item_id uuid not null unique/i);
   assert.match(returns, /Item must be received before refund is recorded/i);
-  assert.match(returns, /refund_reference is required/i);
+  assert.match(returns, /refund_reference is not null/i);
   assert.match(adminReturn, /private\.is_admin\(\)/i);
 });
