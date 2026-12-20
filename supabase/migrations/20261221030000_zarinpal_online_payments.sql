@@ -1,4 +1,5 @@
 -- ZarinPal online payment attempts. All gateway secrets and authority records stay server-side.
+create extension if not exists pg_cron;
 create table if not exists public.payment_attempts (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null unique references public.orders(id) on delete restrict,
@@ -105,7 +106,7 @@ declare
   v_order public.orders%rowtype;
   v_account_id uuid;
 begin
-  if auth.role() is distinct from 'service_role' then
+  if auth.role() is distinct from 'service_role' and session_user <> 'postgres' then
     raise exception 'Service role required';
   end if;
   if nullif(btrim(p_authority),'') is null or nullif(btrim(p_ref_id),'') is null then
@@ -248,3 +249,49 @@ $function$;
 
 revoke all on function public.cancel_zarinpal_order(uuid,text) from public, anon, authenticated;
 grant execute on function public.cancel_zarinpal_order(uuid,text) to service_role;
+
+create or replace function public.expire_zarinpal_payment_attempts()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_attempt record;
+  v_count integer := 0;
+begin
+  if auth.role() is distinct from 'service_role' and session_user <> 'postgres' then
+    raise exception 'Service role required';
+  end if;
+  for v_attempt in
+    select order_id
+    from public.payment_attempts
+    where status in ('requested','redirected')
+      and expires_at <= now()
+    order by expires_at
+    for update skip locked
+  loop
+    perform public.cancel_zarinpal_order(v_attempt.order_id,'مهلت پرداخت آنلاین به پایان رسید');
+    v_count := v_count + 1;
+  end loop;
+  return v_count;
+end;
+$function$;
+
+revoke all on function public.expire_zarinpal_payment_attempts() from public, anon, authenticated;
+grant execute on function public.expire_zarinpal_payment_attempts() to service_role;
+
+do $schedule$
+begin
+  if exists (select 1 from cron.job where jobname = 'kojachee-expire-zarinpal-payments') then
+    perform cron.unschedule(jobid)
+    from cron.job
+    where jobname = 'kojachee-expire-zarinpal-payments';
+  end if;
+  perform cron.schedule(
+    'kojachee-expire-zarinpal-payments',
+    '*/2 * * * *',
+    'select public.expire_zarinpal_payment_attempts();'
+  );
+end
+$schedule$;
