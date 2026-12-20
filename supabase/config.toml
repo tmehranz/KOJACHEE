@@ -1,2 +1,8 @@
 [functions.kojachee-neshan-services]
 verify_jwt = false
+
+[functions.product-search]
+verify_jwt = false
+
+[functions.meilisearch-sync]
+verify_jwt = false
