@@ -26,7 +26,7 @@ Do not put any of these in `VITE_*` variables, source files, GitHub Pages assets
 - If Meilisearch is not configured or unavailable, the Edge Function falls back to a public PostgreSQL search query.
 - If the Edge Function itself is unavailable, the storefront falls back to its existing local catalog search.
 - Experimental/demo products remain discoverable if published, but existing cart/checkout rules continue to prevent demo products from being purchased.
-- Reindex is an explicit administrator action. Automatic incremental indexing/webhooks are a later step and must be added before treating Meilisearch as continuously synchronized.
+- Reindex is an explicit administrator action. It upserts current published products without deleting the live index, so a failed batch cannot empty search. The storefront intersects returned IDs with its current published catalog, hiding stale IDs. Automatic incremental indexing/webhooks are a later step and must be added before treating Meilisearch as continuously synchronized.
 
 ## Security
 
