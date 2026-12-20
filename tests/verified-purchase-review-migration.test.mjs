@@ -27,3 +27,15 @@ test("unmatched or undelivered order items cannot verify a review", () => {
   assert.match(migration, /oi\.seller_status = 'delivered'/i);
   assert.match(migration, /Verified purchase requires a matching delivered and paid order item/i);
 });
+
+test("product review UI offers eligible delivered orders and labels verified reviews", async () => {
+  const ui = await readFile(
+    new URL("../src/components/PublicModals.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(ui, /order_item_id:reviewOrderItemId\|\|null/);
+  assert.match(ui, /orders\.status","delivered"/);
+  assert.match(ui, /orders\.payment_status","paid"/);
+  assert.match(ui, /verified_purchase/);
+  assert.match(ui, /خرید تأییدشده/);
+});
