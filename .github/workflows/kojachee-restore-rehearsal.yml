@@ -30,7 +30,7 @@ jobs:
       BACKUP_RUN_ID: ${{ github.event.inputs.backup_run_id }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node
         uses: actions/setup-node@v4
