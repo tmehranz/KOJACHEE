@@ -58,7 +58,7 @@ test("callback verifies authority with ZarinPal before recording a paid order", 
   assert.match(callback, /code!==100&&code!==101/);
   assert.match(callback, /record_zarinpal_payment/);
   assert.match(callback, /cancel_zarinpal_order/);
-  assert.match(callback, /payment","success"/);
+  assert.match(callback, /redirect\("success"/);
 });
 
 test("checkout preserves COD and adds the optional online payment route", () => {
