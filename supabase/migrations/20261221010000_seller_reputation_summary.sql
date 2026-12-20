@@ -88,7 +88,7 @@ select
     else round((
       (coalesce(fulfillment_rate_pct, 0) * 40.0)
       + ((100.0 - coalesce(cancellation_rate_pct, 0)) * 20.0)
-      + (coalesce(verified_average_rating, 0) * 20.0 * case when verified_review_count > 0 then 1 else 0 end)
+      + (coalesce(verified_average_rating, 0) * 20.0 * 25.0 * case when verified_review_count > 0 then 1 else 0 end)
       + (coalesce(response_rate_pct, 0) * 15.0 * case when question_count > 0 then 1 else 0 end)
     ) / (
       60.0
