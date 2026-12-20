@@ -61,4 +61,5 @@ test("returns require the customer's delivered and paid order item and enforce s
   assert.match(returns, /Item must be received before refund is recorded/i);
   assert.match(returns, /refund_reference is not null/i);
   assert.match(adminReturn, /private\.is_admin\(\)/i);
+  assert.match(returns, /manual refund recording; no payment transfer/i);
 });
