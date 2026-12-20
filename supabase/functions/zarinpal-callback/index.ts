@@ -32,10 +32,16 @@ Deno.serve(async(req:Request)=>{
     if(!attemptResponse.ok) return redirect("processing");
     const attempt=(await attemptResponse.json())?.[0];
     if(!attempt) return redirect("failed");
-    if(attempt.status==="verified") return redirect("success",attempt.order_id);
+    const orderUrl=new URL("/rest/v1/orders",supabaseUrl);
+    orderUrl.searchParams.set("select","order_number");
+    orderUrl.searchParams.set("id",`eq.${attempt.order_id}`);
+    orderUrl.searchParams.set("limit","1");
+    const orderResponse=await rest(orderUrl.toString(),serviceRole);
+    const orderNumber=(await orderResponse.json())?.[0]?.order_number||attempt.order_id;
+    if(attempt.status==="verified") return redirect("success",orderNumber);
     if(status!=="OK") {
       await rest(`${supabaseUrl}/rest/v1/rpc/cancel_zarinpal_order`,serviceRole,"POST",{p_order_id:attempt.order_id,p_reason:"کاربر پرداخت را تکمیل نکرد"});
-      return redirect("failed",attempt.order_id);
+      return redirect("failed",orderNumber);
     }
 
     const gateway=new ZarinPal({merchantId,sandbox});
@@ -44,20 +50,20 @@ Deno.serve(async(req:Request)=>{
       verification=await gateway.verifications.verify({amount:Number(attempt.amount_irr),authority});
     } catch {
       // A gateway/network timeout is not proof of failure; keep the order pending for reconciliation.
-      return redirect("processing",attempt.order_id);
+      return redirect("processing",orderNumber);
     }
     const code=Number(verification?.data?.code);
     const refId=String(verification?.data?.ref_id||attempt.gateway_ref_id||"");
     if((code!==100&&code!==101)||!refId) {
       await rest(`${supabaseUrl}/rest/v1/rpc/cancel_zarinpal_order`,serviceRole,"POST",{p_order_id:attempt.order_id,p_reason:"تأیید پرداخت از سوی زرین‌پال انجام نشد"});
-      return redirect("failed",attempt.order_id);
+      return redirect("failed",orderNumber);
     }
 
     const recordResponse=await rest(`${supabaseUrl}/rest/v1/rpc/record_zarinpal_payment`,serviceRole,"POST",{
       p_authority:authority,p_ref_id:refId,p_amount_irr:Number(attempt.amount_irr),
     });
     if(!recordResponse.ok) return redirect("processing",attempt.order_id);
-    return redirect("success",attempt.order_id);
+    return redirect("success",orderNumber);
   } catch {
     return redirect("processing");
   }
