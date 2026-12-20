@@ -18,7 +18,8 @@
     "test:visual-qa": "node --test tests/global-motion-visual-qa.test.mjs",
     "test:color": "node --experimental-strip-types --test tests/color-contrast.test.mjs",
     "test:diagnostic": "node --test --test-reporter=dot tests/*.test.mjs",
-    "test:bulk": "node --experimental-strip-types --test tests/bulk-product-specifications.test.mjs"
+    "test:bulk": "node --experimental-strip-types --test tests/bulk-product-specifications.test.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@lottiefiles/dotlottie-react": "^0.22.3",
