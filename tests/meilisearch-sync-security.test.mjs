@@ -22,6 +22,7 @@ test("reindex configures searchable and filterable catalog fields and reads publ
   assert.match(sync, /filterableAttributes: \["status", "is_demo", "category_label", "brand"\]/);
   assert.match(sync, /productsUrl\.searchParams\.set\("status", "eq\.published"\)/);
   assert.match(sync, /batchSize = 500/);
+  assert.doesNotMatch(sync, /method: "DELETE"/);
 });
 
 test("index payload contains catalog fields only and does not include customer data", () => {
