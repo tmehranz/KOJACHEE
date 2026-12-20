@@ -1,13 +1,14 @@
 import { useEffect, useState, type ReactNode, type FormEvent } from "react";
 import { ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Download, MapPin, Plus, Route, Trash2, Upload, X, Wallet, Clock3, Users, CarFront, Tent, ChevronDown, ListChecks, BedDouble, PieChart, RotateCcw } from "lucide-react";
-import { toman } from "../data";
+import { toman, type Product } from "../data";
+import { recommendTripGear } from "../lib/trip-gear-recommendations";
 import { calculateTripMemberBalances, calculateTripSettlements, splitTripExpense } from "../lib/planner-sync";
 import type { PlannerTrip, PlannerPackingItem, TripActivity, TripExpense, TripChecklistItem, TripTask, TripStay } from "../lib/planner-sync";
 import { MotionFeedback } from "./motion/MotionFeedback";
 export type { TripActivity } from "../lib/planner-sync";
 export type TripPlan = PlannerTrip;
 export type PackingItem = PlannerPackingItem;
-type Destination = { id: number; name: string; province: string };
+type Destination = { id: number; name: string; province: string; difficulty?: string; bestSeason?: string };
 
 function localDate(): string {
   const d = new Date();
@@ -684,6 +685,7 @@ function PackingCategoryGroup({ category, items, onToggle, onDelete, onAdd }: {
 }
 
 export function TripPlannerPage(props: {
+  publicProducts: Array<Product & { isDemo?: boolean }>;
   plannerCloudUserId: string | null; plannerCloudReady: boolean; plannerSyncBusy: boolean; plannerSyncNotice: string;
   openAccount: () => void; retrySync: () => void; exportBackup: () => void; importBackup: () => void;
   plannerHistory: Array<{version:number;createdAt:string;state:{trips:TripPlan[];packingItems:PackingItem[]}}>;
@@ -705,10 +707,17 @@ export function TripPlannerPage(props: {
   savedCount: number; savedContent: ReactNode; goTourism: () => void;
 }) {
   const p = props;
+  const selectedGearDestination = p.publicDestinations.find(destination => String(destination.id) === gearDestinationId) || p.publicDestinations[0] || null;
+  const gearRecommendations = recommendTripGear(p.publicProducts, {
+    tripType: p.tripType,
+    difficulty: selectedGearDestination?.difficulty,
+    season: selectedGearDestination?.bestSeason
+  }, 8);
   const [activePlannerTab, setActivePlannerTab] = useState<"home" | "trips" | "members" | "finance" | "schedule" | "route" | "equipment" | "tasks" | "stays" | "reports" | "backup">("home");
   const [financeView, setFinanceView] = useState<"deng" | "expenses">("deng");
   const [showTripCreate, setShowTripCreate] = useState(false);
   const [showPackingAdd, setShowPackingAdd] = useState(false);
+  const [gearDestinationId, setGearDestinationId] = useState("");
   const moduleTitles: Record<typeof activePlannerTab, string> = {home:"سفر من",trips:"پرونده‌ها",members:"اعضا و گروه‌ها",finance:"دفتر مالی",schedule:"برنامه و زمان‌بندی",route:"مسیر و توقف‌ها",equipment:"وسایل و تجهیزات",tasks:"کارها و یادآورها",stays:"رزروها و اقامت",reports:"گزارش‌ها",backup:"ذخیره و پشتیبان"};
   const workspaceTab = activePlannerTab === "finance" ? financeView : ({trips:"overview",members:"members",schedule:"itinerary",route:"route",equipment:"checklist",tasks:"tasks",stays:"stays",reports:"reports"} as const)[activePlannerTab as Exclude<typeof activePlannerTab,"finance"|"backup"|"home">] || "overview";
   const handleWorkspaceTabChange = (tab: "overview" | "members" | "deng" | "expenses" | "itinerary" | "route" | "checklist" | "tasks" | "stays" | "reports") => {
@@ -770,6 +779,15 @@ export function TripPlannerPage(props: {
       {showPackingAdd && <form className="packing-add" onSubmit={event=>{p.addPackingItem(event);setShowPackingAdd(false);}}><input aria-label="مورد جدید چک‌لیست" value={p.packingTitle} onChange={event => p.setPackingTitle(event.target.value)} maxLength={80} placeholder="نام دقیق وسیله یا محصول را خودت وارد کن..." required/><select aria-label="دسته‌بندی چک‌لیست" value={p.packingCategory} onChange={event => p.setPackingCategory(event.target.value)}>{p.packingCategories.map(category => <option key={category}>{category}</option>)}</select><button type="submit" className="primary"><Plus size={16}/>افزودن</button></form>}
       <div className="packing-groups">{Array.from(new Set(p.packingItems.map(item=>item.category))).map(category => <PackingCategoryGroup key={category} category={category} items={p.packingItems.filter(item => item.category === category)} onToggle={p.togglePackingItem} onDelete={p.deletePackingItem} onAdd={p.addPackingItemToCategory}/> )}</div>
       <div className="packing-footer"><small>این فهرست در همین مرورگر ذخیره می‌شود و در فایل پشتیبان سفر هم قرار می‌گیرد.</small><button type="button" onClick={p.resetPackingChecks}>پاک‌کردن همه تیک‌ها</button></div>
+    </section>
+    <section className="trip-gear-advisor" aria-label="پیشنهاد تجهیزات بر اساس مقصد سفر">
+      <div className="trip-gear-heading"><div><span className="eyebrow">پیشنهاد هوشمند کجاچی</span><h2>تجهیزات مناسب مقصدت</h2><p>پیشنهادها بر اساس نوع سفر، فصل و دشواری مقصد مرتب می‌شوند. کالاهای آزمایشی یا ناموجود قابل خرید نیستند.</p></div><Backpack size={25}/></div>
+      <label className="trip-gear-destination"><span>مقصد مبنای پیشنهاد</span><select value={selectedGearDestination ? String(selectedGearDestination.id) : ""} onChange={event => setGearDestinationId(event.target.value)}><option value="">انتخاب مقصد</option>{p.publicDestinations.map(destination => <option key={destination.id} value={destination.id}>{destination.name} · {destination.province}</option>)}</select></label>
+      {gearRecommendations.length ? <div className="trip-gear-grid">{gearRecommendations.map(({ product, reason, purchasable }) => <article className="trip-gear-card" key={product.id}>
+        {product.image ? <img src={product.image} alt={product.name} loading="lazy" decoding="async"/> : <div className="trip-gear-image-placeholder"><Backpack/></div>}
+        <div className="trip-gear-card-copy"><b>{product.name}</b><small>{product.category}</small><p>{reason}</p><span className={purchasable ? "trip-gear-availability available" : "trip-gear-availability unavailable"}>{product.isDemo ? "آزمایشی · غیرقابل سفارش" : purchasable ? "موجود در کاتالوگ" : "فعلاً ناموجود"}</span>
+        <button type="button" onClick={() => p.addPackingItemToCategory(product.name, product.category || "تجهیزات پیشنهادی")}>افزودن به چک‌لیست <Plus size={14}/></button></div>
+      </article>)}</div> : <div className="empty"><Backpack/><b>هنوز پیشنهاد دقیقی در کاتالوگ نداریم</b><span>با تکمیل دسته‌بندی و مشخصات محصولات، پیشنهادهای مقصد دقیق‌تر می‌شوند.</span></div>}
     </section>
 </div>}
     {activePlannerTab === "trips" && <><div className="planner-create-action"><button type="button" className="primary" onClick={()=>setShowTripCreate(value=>!value)} aria-expanded={showTripCreate}><Plus size={17}/>{showTripCreate ? "بستن فرم ساخت سفر" : "ساخت سفر جدید"}</button></div>{showTripCreate && <form className="tripform tripform-advanced" onSubmit={event=>{p.createTrip(event);setShowTripCreate(false);}}>
