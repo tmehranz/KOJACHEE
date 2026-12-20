@@ -65,3 +65,6 @@
 .ui-data-table-actions .ui-button { white-space: nowrap; }
 
 .ui-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+
+.admin-marketplace-head-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 640px) { .admin-marketplace-head-actions { width: 100%; } .admin-marketplace-head-actions > * { flex: 1 1 auto; } }
