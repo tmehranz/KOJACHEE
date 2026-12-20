@@ -63,3 +63,5 @@
 
 .ui-data-table-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ui-data-table-actions .ui-button { white-space: nowrap; }
+
+.ui-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
