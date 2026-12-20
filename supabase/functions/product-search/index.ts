@@ -69,7 +69,7 @@ Deno.serve(async (req: Request) => {
 
     const meiliHost = Deno.env.get("MEILISEARCH_HOST");
     const meiliSearchKey = Deno.env.get("MEILISEARCH_SEARCH_KEY");
-    if (meiliHost && meiliSearchKey) {
+    if (meiliHost && meiliSearchKey && meiliHost.startsWith("https://")) {
       try {
         const endpoint = new URL("/indexes/kojachee_products/search", meiliHost);
         const response = await fetch(endpoint, {
