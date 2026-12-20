@@ -50,6 +50,8 @@ Deno.serve(async (req: Request) => {
   if(!merchantId) return json({error:"درگاه زرین‌پال هنوز پیکربندی نشده است؛ پرداخت در محل همچنان فعال است.",code:"ZARINPAL_NOT_CONFIGURED"},503,origin);
 
   let orderId="";
+  let attemptId="";
+  let attemptCreated=false;
   try {
     const userResponse=await rest(`${supabaseUrl}/auth/v1/user`,anonKey,"GET",undefined,authorization);
     if(!userResponse.ok) return json({error:"نشست کاربری معتبر نیست."},401,origin);
@@ -100,7 +102,22 @@ Deno.serve(async (req: Request) => {
       order_id:orderId,user_id:user.id,provider:"zarinpal",amount_toman:amountToman,amount_irr:amountIrr,status:"requested",
       expires_at:new Date(Date.now()+20*60*1000).toISOString(),
     });
-    if(!attemptResponse.ok) throw new Error("Could not create secure payment attempt.");
+    if(!attemptResponse.ok) {
+      if(attemptResponse.status===409) {
+        const duplicateResponse=await rest(existingUrl.toString(),serviceRole);
+        const duplicate=(await duplicateResponse.json())?.[0];
+        if(duplicate?.status==="verified") return json({paid:true,order_number:order.order_number},200,origin);
+        if(duplicate?.status==="redirected"&&duplicate?.authority) {
+          const duplicateGateway=new ZarinPal({merchantId,sandbox});
+          return json({payment_url:duplicateGateway.payments.getRedirectUrl(duplicate.authority),order_number:order.order_number,amount_toman:amountToman,reused:true},200,origin);
+        }
+        return json({error:"درخواست پرداخت این سفارش هم‌اکنون در حال پردازش است.",code:"PAYMENT_ATTEMPT_EXISTS"},409,origin);
+      }
+      throw new Error("Could not create secure payment attempt.");
+    }
+    const createdAttempt=(await attemptResponse.json())?.[0];
+    attemptId=String(createdAttempt?.id||"");
+    attemptCreated=Boolean(attemptId);
 
     const gateway=new ZarinPal({merchantId,sandbox});
     const result=await gateway.payments.create({
@@ -129,8 +146,19 @@ Deno.serve(async (req: Request) => {
       sandbox,
     },200,origin);
   } catch(error) {
-    if(orderId) {
+    if(orderId&&attemptCreated&&attemptId) {
+      await rest(`${supabaseUrl}/rest/v1/payment_attempts?id=eq.${attemptId}`,serviceRole,"PATCH",{status:"failed",updated_at:new Date().toISOString()});
       await rest(`${supabaseUrl}/rest/v1/rpc/cancel_zarinpal_order`,serviceRole,"POST",{p_order_id:orderId,p_reason:"خطا در ایجاد درخواست پرداخت"});
+    } else if(orderId) {
+      const checkUrl=new URL("/rest/v1/payment_attempts",supabaseUrl);
+      checkUrl.searchParams.set("select","id,status");
+      checkUrl.searchParams.set("order_id",`eq.${orderId}`);
+      checkUrl.searchParams.set("limit","1");
+      const checkResponse=await rest(checkUrl.toString(),serviceRole);
+      const existingAttempts=checkResponse.ok?await checkResponse.json():null;
+      if(Array.isArray(existingAttempts)&&existingAttempts.length===0) {
+        await rest(`${supabaseUrl}/rest/v1/rpc/cancel_zarinpal_order`,serviceRole,"POST",{p_order_id:orderId,p_reason:"خطا در ایجاد درخواست پرداخت"});
+      }
     }
     return json({error:error instanceof Error?error.message:"درخواست پرداخت ناموفق بود."},502,origin);
   }
