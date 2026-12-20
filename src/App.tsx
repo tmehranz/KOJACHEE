@@ -318,6 +318,7 @@ export default function App() {
       setRemoteProductIds(null);
       return;
     }
+    setRemoteProductIds(null);
     let active = true;
     const timer = window.setTimeout(async () => {
       if (!supabase) return;
