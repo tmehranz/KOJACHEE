@@ -90,7 +90,7 @@ jobs:
           sha256sum kojachee-backup.tar.gz.enc > kojachee-backup.tar.gz.enc.sha256
 
       - name: Upload encrypted offsite artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: kojachee-backup-${{ github.run_id }}
           path: |
