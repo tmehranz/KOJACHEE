@@ -59,8 +59,8 @@ export function ProductModal({ product, live, available, canAdd, close, add }: {
         .eq("orders.payment_status","paid")
         .or("seller_store_id.is.null,seller_status.eq.delivered");
       if(error)throw error;
-      const rows=(data||[]) as Array<{id:string;orders:{order_number:number}|null}>;
-      if(active)setEligibleOrderItems(rows.map(item=>({id:item.id,order_number:Number(item.orders?.order_number||0)})).filter(item=>item.order_number>0));
+      const rows=(data||[]) as Array<{id:string;orders:Array<{order_number:number}>|null}>;
+      if(active)setEligibleOrderItems(rows.map(item=>({id:item.id,order_number:Number(item.orders?.[0]?.order_number||0)})).filter(item=>item.order_number>0));
     })().catch(()=>{if(active)setEligibleOrderItems([]);});
     return()=>{active=false;};
   },[product.dbId,live]);
