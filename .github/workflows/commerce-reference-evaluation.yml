@@ -69,6 +69,9 @@ jobs:
       - name: Lint Mercur
         working-directory: reference/mercur
         run: bun run lint
+      - name: Build Mercur core package (generates Jest patch transformer)
+        working-directory: reference/mercur/packages/core
+        run: bun run build
       - name: Run Mercur unit tests
         working-directory: reference/mercur
         run: bun run test:unit
