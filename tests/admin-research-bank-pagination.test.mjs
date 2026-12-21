@@ -14,10 +14,12 @@ test("supplier and idea banks fetch bounded pages with request timeouts", () => 
 
 test("supplier and idea banks expose explicit load-more controls and deduplicate page overlaps", () => {
   assert.match(source, /loadMoreSuppliers=async/);
-  assert.match(source, /loadMoreIdeas=async/);\n  assert.match(source, /loadMoreProducts=async/);
+  assert.match(source, /loadMoreIdeas=async/);
+  assert.match(source, /loadMoreProducts=async/);
   assert.match(source, /seen=new Set\(current\.map\(item=>item\.id\)\)/);
   assert.match(source, /بارگذاری ۱۰۰ تأمین‌کننده بعدی/);
-  assert.match(source, /بارگذاری ۱۰۰ ایده بعدی/);\n  assert.match(source, /بارگذاری ۱۰۰ محصول بعدی/);
+  assert.match(source, /بارگذاری ۱۰۰ ایده بعدی/);
+  assert.match(source, /بارگذاری ۱۰۰ محصول بعدی/);
 });
 
 test("research bank exposes categorized product, supplier and idea accordions", () => {
