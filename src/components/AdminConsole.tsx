@@ -147,7 +147,13 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   useEffect(() => {
     const onAdminNavigate = (event: Event) => {
       const detail = (event as CustomEvent<{section?:string}>).detail;
-      if (detail?.section) navigateSection(detail.section);
+      if (detail?.section) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("tab", "management");
+        url.searchParams.set("adminSection", detail.section);
+        window.history.pushState({ ...(window.history.state || {}), tab:"management", adminSection:detail.section, kojacheeInternal:true }, "", url.pathname + url.search + url.hash);
+        setSection(detail.section);
+      }
     };
     window.addEventListener("kojachee:admin-navigate", onAdminNavigate);
     return () => window.removeEventListener("kojachee:admin-navigate", onAdminNavigate);
