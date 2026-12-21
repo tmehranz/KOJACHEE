@@ -145,6 +145,15 @@ export default function AdminConsole({ settings, onChange, products: catalog, on
   };
 
   useEffect(() => {
+    const onAdminNavigate = (event: Event) => {
+      const detail = (event as CustomEvent<{section?:string}>).detail;
+      if (detail?.section) navigateSection(detail.section);
+    };
+    window.addEventListener("kojachee:admin-navigate", onAdminNavigate);
+    return () => window.removeEventListener("kojachee:admin-navigate", onAdminNavigate);
+  }, [section]);
+
+  useEffect(() => {
     const onAdminPopState = () => {
       const requested = new URLSearchParams(window.location.search).get("adminSection");
       const allowed = ["overview","visual","brand","appearance","design","motion","home","server","ideas","sellers","data","map","operations","seo","backup"];
