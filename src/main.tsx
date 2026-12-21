@@ -3,6 +3,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./lib/query-client"; import { startRuntimeMonitor } from "./lib/runtime-monitor"; import "./styles.css"; import "./styles-accessibility.css"; import "./styles-motion.css"; import "./styles-visual-qa.css"; import "./styles-contrast.css";
 import "./styles-trip-gear.css";
 import "./styles-ui-primitives.css";
+import "./styles-admin-fixes.css";
 startRuntimeMonitor();
 
 // Select a conservative motion profile before React mounts. This keeps the
