@@ -265,7 +265,7 @@
 }
 .app .admin-admin-text-preview b,.app .admin-admin-text-preview span { color:inherit; }
 .app .admin-admin-text-preview p { margin:0; line-height:1.8; }
-.app .admin-console :where(h2,h3,h4,label,span,b,strong,li,dt,dd,summary,th,td) { color:var(--kojachee-admin-text,#202b23); }
+.app .admin-console :where(h2,h3,h4,label,span,b,strong,li,dt,dd,summary,th,td) { color:var(--kojachee-admin-text,#202b23) !important; }
 .app .admin-console :where(p,small,.admin-save-note,.admin-settings-intro p,.admin-field small,.admin-history-status small,.admin-visual-editor small) {
   color:var(--kojachee-admin-muted-text,#526055) !important;
 }
