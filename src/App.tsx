@@ -63,7 +63,7 @@ const defaultSiteSettings: SiteSettings = {
   tourismIntro: "از روستاهای آرام تا طبیعت بکر؛ مقصد بعدی‌ات را با جست‌وجو و فیلترهای کجاچی پیدا کن.",
   mapIntro: "نقشه تعاملی ایران، جست‌وجوی مکان، لایه‌های خدمات سفر و مسیریابی جاده‌ای کجاچی.",
   storeIntro: "تجهیزات کاربردی سفر و طبیعت‌گردی را در یک‌جا ببین.", heroImageUrl: "", homeShopImageUrl: "",
-  luxuryBackground: "#f4efe3", luxuryPanel: "#fffaf1", luxuryText: "#293b31", searchSurface: "#fff8e9", goldTone: "#a9875a", borderTone: "#b9a17c", headerTone: "#f8f3e8", heroTone: "#173b2c", heroTextColor: "#fffaf1", heroBackgroundImageUrl: "", buttonTone: "#285b43", cardTone: "#fffaf1", radiusScale: 1, glowIntensity: 0.28, backgroundTexture: true,
+  luxuryBackground: "#f4efe3", luxuryPanel: "#fffaf1", luxuryText: "#293b31", adminTextColor: "#202b23", adminMutedTextColor: "#526055", searchSurface: "#fff8e9", goldTone: "#a9875a", borderTone: "#b9a17c", headerTone: "#f8f3e8", heroTone: "#173b2c", heroTextColor: "#fffaf1", heroBackgroundImageUrl: "", buttonTone: "#285b43", cardTone: "#fffaf1", radiusScale: 1, glowIntensity: 0.28, backgroundTexture: true,
   forestTabTone: "#285b43", turquoiseTabTone: "#285b43", cherryTabTone: "#285b43", carbonTabTone: "#285b43", jadeTabTone: "#285b43", roseTabTone: "#285b43", goldTabTone: "#285b43",
   motionEnabled: true, motionPage: true, motionScroll: true, motionHover: true, motionButtons: true, motionModals: true, motionSpeed: 1,
   riveHeroAnimationUrl: ""
@@ -494,6 +494,8 @@ export default function App() {
       "--kojachee-bg": siteSettings.luxuryBackground || "#082b23",
       "--kojachee-panel": siteSettings.luxuryPanel || "#123a2c",
       "--kojachee-text": siteSettings.luxuryText || "#f5ecd8",
+      "--kojachee-admin-text": siteSettings.adminTextColor || "#202b23",
+      "--kojachee-admin-muted-text": siteSettings.adminMutedTextColor || "#526055",
       "--kojachee-search": siteSettings.searchSurface || "#f4ead5",
       "--kojachee-gold": siteSettings.goldTone || "#d8b56e",
       "--kojachee-border": siteSettings.borderTone || "#d8b56e",
