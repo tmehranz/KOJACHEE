@@ -16,12 +16,12 @@
 }
 .app .admin-research-bank .admin-data-bank-tabs button.active {
   color: #fffdf4 !important;
-  background: #254d39 !important;
-  border-color: #254d39 !important;
+  background: #76552d !important;
+  border-color: #76552d !important;
 }
 .app .admin-research-bank .admin-data-bank-tabs button.active small {
-  color: #203328 !important;
-  background: #e7d8b8 !important;
+  color: #4a351b !important;
+  background: #f0dfbd !important;
 }
 .app .admin-research-bank .admin-data-bank-search,
 .app .admin-research-bank .admin-data-bank-search input {
