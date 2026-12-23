@@ -82,7 +82,8 @@ export default function AdminResearchBank({initialTab="suppliers"}:{initialTab?:
  useEffect(()=>{void load();},[]);
  useEffect(()=>{
   const term=search.trim().replace(/[^a-zA-Z0-9\u0600-\u06FF\s_-]/g," ").replace(/\s+/g," ").trim();
-  if(!supabase||term.length<2){setGlobalSuppliers(null);setGlobalIdeas(null);setGlobalProducts(null);setSearchingAll(false);setSearchError("");return;}
+  const db=supabase;
+  if(!db||term.length<2){setGlobalSuppliers(null);setGlobalIdeas(null);setGlobalProducts(null);setSearchingAll(false);setSearchError("");return;}
   let active=true;
   const timer=window.setTimeout(async()=>{
    setSearchingAll(true);setSearchError("");
@@ -90,13 +91,13 @@ export default function AdminResearchBank({initialTab="suppliers"}:{initialTab?:
    const pattern=`%${term}%`;
    try{
     if(tab==="suppliers"){
-     const {data,error}=await supabase.from("suppliers").select("id,name,phone,email,website,address,verification_status,notes,city,supplier_type,priority_rank,source_url,instagram_url,telegram_url,whatsapp,products_summary,contact_verification_status,last_verified_at").or(`name.ilike.${pattern},city.ilike.${pattern},phone.ilike.${pattern},email.ilike.${pattern},products_summary.ilike.${pattern},address.ilike.${pattern}`).order("priority_rank",{ascending:true,nullsFirst:false}).order("name").range(0,999).abortSignal(AbortSignal.timeout(15000));
+     const {data,error}=await db.from("suppliers").select("id,name,phone,email,website,address,verification_status,notes,city,supplier_type,priority_rank,source_url,instagram_url,telegram_url,whatsapp,products_summary,contact_verification_status,last_verified_at").or(`name.ilike.${pattern},city.ilike.${pattern},phone.ilike.${pattern},email.ilike.${pattern},products_summary.ilike.${pattern},address.ilike.${pattern}`).order("priority_rank",{ascending:true,nullsFirst:false}).order("name").range(0,999).abortSignal(AbortSignal.timeout(15000));
      if(error)throw error;if(active)setGlobalSuppliers((data||[]) as Supplier[]);
     }else if(tab==="ideas"){
-     const {data,error}=await supabase.from("product_ideas").select("*").or(`title.ilike.${pattern},summary.ilike.${pattern},problem.ilike.${pattern},target_customers.ilike.${pattern},use_cases.ilike.${pattern},operation.ilike.${pattern}`).order("created_at",{ascending:false}).range(0,999).abortSignal(AbortSignal.timeout(15000));
+     const {data,error}=await db.from("product_ideas").select("*").or(`title.ilike.${pattern},summary.ilike.${pattern},problem.ilike.${pattern},target_customers.ilike.${pattern},use_cases.ilike.${pattern},operation.ilike.${pattern}`).order("created_at",{ascending:false}).range(0,999).abortSignal(AbortSignal.timeout(15000));
      if(error)throw error;if(active)setGlobalIdeas((data||[]) as Idea[]);
     }else{
-     const {data,error}=await supabase.from("products").select("id,name,brand,sku,status,is_demo,price_toman,categories(name)").or(`name.ilike.${pattern},brand.ilike.${pattern},sku.ilike.${pattern}`).order("updated_at",{ascending:false}).range(0,999).abortSignal(AbortSignal.timeout(15000));
+     const {data,error}=await db.from("products").select("id,name,brand,sku,status,is_demo,price_toman,categories(name)").or(`name.ilike.${pattern},brand.ilike.${pattern},sku.ilike.${pattern}`).order("updated_at",{ascending:false}).range(0,999).abortSignal(AbortSignal.timeout(15000));
      if(error)throw error;if(active)setGlobalProducts((data||[]).map((row:any)=>({...row,category_name:row.categories?.name||"بدون دسته‌بندی"})) as Product[]);
     }
    }catch(err){if(active){setSearchError(err instanceof Error?err.message:"جست‌وجوی سراسری ناموفق بود.");setGlobalSuppliers(null);setGlobalIdeas(null);setGlobalProducts(null);}}
