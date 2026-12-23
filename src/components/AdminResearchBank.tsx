@@ -81,11 +81,13 @@ export default function AdminResearchBank({initialTab="suppliers"}:{initialTab?:
  };
  useEffect(()=>{void load();},[]);
  useEffect(()=>{
-  const term=search.trim().replace(/[(),.%]/g," ").replace(/\\s+/g," ").trim();
+  const term=search.trim().replace(/[(),.%]/g," ").replace(/\s+/g," ").trim();
   if(!supabase||term.length<2){setGlobalSuppliers(null);setGlobalIdeas(null);setGlobalProducts(null);setSearchingAll(false);setSearchError("");return;}
   let active=true;
   const timer=window.setTimeout(async()=>{
-   setSearchingAll(true);setSearchError("");const pattern=`%${term}%`;
+   setSearchingAll(true);setSearchError("");
+   if(tab==="suppliers")setGlobalSuppliers(null);else if(tab==="ideas")setGlobalIdeas(null);else setGlobalProducts(null);
+   const pattern=`%${term}%`;
    try{
     if(tab==="suppliers"){
      const {data,error}=await supabase.from("suppliers").select("id,name,phone,email,website,address,verification_status,notes,city,supplier_type,priority_rank,source_url,instagram_url,telegram_url,whatsapp,products_summary,contact_verification_status,last_verified_at").or(`name.ilike.${pattern},city.ilike.${pattern},phone.ilike.${pattern},email.ilike.${pattern},products_summary.ilike.${pattern},address.ilike.${pattern}`).order("priority_rank",{ascending:true,nullsFirst:false}).order("name").range(0,999).abortSignal(AbortSignal.timeout(15000));
