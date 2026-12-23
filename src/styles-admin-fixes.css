@@ -157,3 +157,51 @@
   .admin-bank-group > summary > svg,
   .admin-bank-record-collapsible > summary > svg { transition:none; }
 }
+
+
+/* Global research search and responsive filters */
+.admin-bank-search-state {
+  margin: 8px 0;
+  padding: 8px 11px;
+  border: 1px solid #d9c9a9;
+  border-radius: 9px;
+  background: #f7f0e2;
+  color: #39483d;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.admin-bank-filterbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 9px 0 13px;
+}
+.admin-bank-filterbar select {
+  min-width: 135px;
+  max-width: 100%;
+  min-height: 38px;
+  padding: 7px 30px 7px 10px;
+  border: 1px solid #cbbd9f;
+  border-radius: 9px;
+  background: #fffdf7;
+  color: #26372b !important;
+  font: inherit;
+  font-size: 12px;
+}
+.admin-bank-filterbar select:focus-visible {
+  outline: 3px solid #8a672f;
+  outline-offset: 2px;
+}
+@media(max-width:640px) {
+  .admin-bank-filterbar {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 7px;
+  }
+  .admin-bank-filterbar select {
+    width: 100%;
+    min-width: 0;
+    font-size: 11px;
+  }
+}
