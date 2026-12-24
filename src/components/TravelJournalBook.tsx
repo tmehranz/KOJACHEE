@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { BookOpen, CalendarDays, Check, ClipboardList, Download, Plus, Printer, Receipt, Save, Trash2 } from "lucide-react";
+import { BookOpen, CalendarDays, ClipboardList, Download, Plus, Printer, Receipt, Save, Trash2 } from "lucide-react";
 
 type DayPlan = { id: string; date: string; title: string; notes: string };
 type Expense = { id: string; title: string; amount: number; payer: string; category: string };
@@ -75,9 +75,9 @@ export default function TravelJournalBook() {
       .kj-book-item p{margin:5px 0 0;color:#657267;line-height:1.8;white-space:pre-wrap}.kj-book-delete{border:0;background:#f8e9e4;color:#8e3828;border-radius:9px;padding:8px}
       .kj-book-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}.kj-book-stat{padding:16px;border:1px solid #e1d6c3;background:#fff;border-radius:14px}.kj-book-stat small{display:block;color:#69756b}.kj-book-stat b{display:block;font-size:20px;margin-top:5px}
       .kj-book-empty{padding:22px;border:1px dashed #cbbd9f;border-radius:14px;text-align:center;color:#69756b;line-height:2}.kj-book-check{display:flex;align-items:center;gap:10px;flex:1}.kj-book-check input{width:18px;height:18px;accent-color:#315d45}
-      .kj-book-print-cover{display:none}
+      .kj-book-print-cover{display:none}.kj-book-print-document{display:none}.kj-book-print-section{padding:10mm 0;break-before:page}.kj-book-print-section h2{border-bottom:1px solid #a9875a;padding-bottom:8px}.kj-book-print-line{padding:9px 0;border-bottom:1px solid #e8dfd1;line-height:1.9}.kj-book-print-line small{display:block;color:#657267}
       @media(max-width:700px){.kj-book{padding:14px 12px 100px}.kj-book-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.kj-book-tab:last-child{grid-column:1/-1}.kj-book-grid,.kj-book-form{grid-template-columns:1fr}.kj-book-form .wide{grid-column:auto}.kj-book-stats{grid-template-columns:1fr}.kj-book-toolbar .kj-book-action{flex:1;justify-content:center}}
-      @media print{body{background:#fff!important}.kj-book{max-width:none;padding:0;color:#202820}.kj-book-hero{background:#fff!important;color:#202820!important;border:2px solid #a9875a;min-height:180mm;display:flex;flex-direction:column;justify-content:center;break-after:page}.kj-book-hero p,.kj-book-kicker{color:#425348!important}.kj-book-toolbar,.kj-book-tabs,.kj-book-form,.kj-book-delete,.kj-book-action{display:none!important}.kj-book-panel{box-shadow:none;border:0;padding:0}.kj-book-panel h2{break-after:avoid}.kj-book-item,.kj-book-stat{break-inside:avoid}.kj-book-print-cover{display:block}.kj-book section{break-inside:avoid}.kj-book input,.kj-book textarea{border:0!important;padding:2px!important}.kj-book .kj-book-panel{background:#fff!important}}
+      @media print{body{background:#fff!important}.kj-book{max-width:none;padding:0;color:#202820}.kj-book-hero{background:#fff!important;color:#202820!important;border:2px solid #a9875a;min-height:180mm;display:flex;flex-direction:column;justify-content:center;break-after:page}.kj-book-hero p,.kj-book-kicker{color:#425348!important}.kj-book-toolbar,.kj-book-tabs,.kj-book-form,.kj-book-delete,.kj-book-action,.kj-book-panel{display:none!important}.kj-book-print-document{display:block!important}.kj-book-print-section{break-inside:auto}.kj-book-print-line{break-inside:avoid}.kj-book-panel h2{break-after:avoid}.kj-book-item,.kj-book-stat{break-inside:avoid}.kj-book-print-cover{display:block}.kj-book section{break-inside:avoid}.kj-book input,.kj-book textarea{border:0!important;padding:2px!important}.kj-book .kj-book-panel{background:#fff!important}}
     `}</style>
     <header className="kj-book-hero">
       <span className="kj-book-kicker">KOJACHEE · TRAVEL JOURNAL</span>
@@ -129,6 +129,24 @@ export default function TravelJournalBook() {
       <form className="kj-book-form" onSubmit={addMemory}><Field label="تاریخ"><input type="date" value={memoryForm.date} onChange={e=>setMemoryForm({...memoryForm,date:e.target.value})}/></Field><Field label="عنوان خاطره"><input value={memoryForm.title} onChange={e=>setMemoryForm({...memoryForm,title:e.target.value})}/></Field><Field label="متن خاطره" wide><textarea value={memoryForm.body} onChange={e=>setMemoryForm({...memoryForm,body:e.target.value})} placeholder="چه دیدی؟ چه حسی داشتی؟ چه چیزی آموختی؟"/></Field><button className="kj-book-action primary wide" type="submit"><Plus size={16}/> ثبت خاطره</button></form>
       <div className="kj-book-list">{book.memories.length?book.memories.map(item=><article className="kj-book-item" key={item.id}><div><b>{item.title||"یادداشت سفر"}</b><p>{dateLabel(item.date)}<br/>{item.body}</p></div><button className="kj-book-delete" onClick={()=>patch({memories:book.memories.filter(x=>x.id!==item.id)})} aria-label="حذف خاطره"><Trash2 size={16}/></button></article>):<div className="kj-book-empty">هنوز خاطره‌ای ثبت نشده است.</div>}</div>
     </section>}
+    <div className="kj-book-print-document">
+      <section className="kj-book-print-section"><h2>شناسنامه سفر</h2>
+        {[["عنوان سفر",book.title],["مقصد",book.destination],["استان",book.province],["تاریخ شروع",dateLabel(book.startDate)],["تاریخ پایان",dateLabel(book.endDate)],["وسیله نقلیه",book.transport],["هم‌سفران",book.companions],["تماس اضطراری",book.emergencyContact],["مسیر کلی",book.route]].map(([label,value])=><div className="kj-book-print-line" key={label}><small>{label}</small>{value||"ثبت نشده"}</div>)}
+      </section>
+      <section className="kj-book-print-section"><h2>برنامه روزانه و توقفگاه‌ها</h2>
+        {book.days.length?book.days.map((item,index)=><div className="kj-book-print-line" key={item.id}><b>روز {(index+1).toLocaleString("fa-IR")} · {item.title}</b><small>{dateLabel(item.date)}</small>{item.notes||"یادداشتی ثبت نشده است."}</div>):<p>هنوز برنامه‌ای ثبت نشده است.</p>}
+      </section>
+      <section className="kj-book-print-section"><h2>هزینه‌ها و مخارج سفر</h2>
+        <div className="kj-book-print-line"><b>مجموع هزینه ثبت‌شده: {money(total)}</b></div>
+        {book.expenses.length?book.expenses.map(item=><div className="kj-book-print-line" key={item.id}>{item.title}<small>{item.category} · پرداخت‌کننده: {item.payer}</small><b>{money(item.amount)}</b></div>):<p>هنوز هزینه‌ای ثبت نشده است.</p>}
+      </section>
+      <section className="kj-book-print-section"><h2>چک‌لیست تجهیزات</h2>
+        {book.packing.length?book.packing.map(item=><div className="kj-book-print-line" key={item.id}>{item.checked?"☑":"□"} {item.title}</div>):<p>هنوز وسیله‌ای ثبت نشده است.</p>}
+      </section>
+      <section className="kj-book-print-section"><h2>خاطرات و یادداشت‌ها</h2>
+        {book.memories.length?book.memories.map(item=><div className="kj-book-print-line" key={item.id}><b>{item.title||"یادداشت سفر"}</b><small>{dateLabel(item.date)}</small>{item.body||"—"}</div>):<p>هنوز خاطره‌ای ثبت نشده است.</p>}
+      </section>
+    </div>
     <footer className="kj-book-muted" style={{textAlign:"center",padding:22,fontSize:12}}>دفتر سفر کجاچی · اطلاعات این نسخه در مرورگر همین دستگاه ذخیره می‌شود.</footer>
   </main>;
 }
