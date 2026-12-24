@@ -138,8 +138,7 @@ export const researchedProvinceGuides: ProvinceGuide[] = [
       { label: "Visit Iran – استان مازندران", url: "https://visitiran.ir/index.php/province/mazandaran-province" }
     ]
   }
-,
-  {
+  ,{
     province: "یزد",
     theme: "معماری خشتی، قنات و سازگاری تاریخی با اقلیم کویری",
     bestFor: "شهرگردی میراثی و شناخت معماری کویر؛ برای پیاده‌روی طولانی، فصل‌های معتدل و ساعات خنک روز را ترجیح بده.",
