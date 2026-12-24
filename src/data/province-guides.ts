@@ -137,8 +137,8 @@ export const researchedProvinceGuides: ProvinceGuide[] = [
       { label: "یونسکو – جنگل‌های هیرکانی و نقشه اجزای ثبت‌شده", url: "https://whc.unesco.org/en/list/1584/" },
       { label: "Visit Iran – استان مازندران", url: "https://visitiran.ir/index.php/province/mazandaran-province" }
     ]
-  }
-  ,{
+  },
+  {
     province: "یزد",
     theme: "معماری خشتی، قنات و سازگاری تاریخی با اقلیم کویری",
     bestFor: "شهرگردی میراثی و شناخت معماری کویر؛ برای پیاده‌روی طولانی، فصل‌های معتدل و ساعات خنک روز را ترجیح بده.",
