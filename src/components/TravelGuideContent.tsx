@@ -34,6 +34,21 @@ const chapters = [
   ], checklist:["یادداشت روزانه ثبت شده","عکس‌ها و فایل‌ها پشتیبان دارند","نکات قابل بهبود برای سفر بعدی ثبت شده"]}
 ] as const;
 
+const monthlyGuide = [
+["فروردین","سفر فرهنگی، شهرگردی و طبیعت‌گردی کم‌ارتفاع","تعطیلات پرتردد، ترافیک و ظرفیت اقامتگاه‌ها را از قبل بررسی کن.","رزرو قطعی، پوشاک لایه‌ای، بارانی سبک و کفش راحت."],
+["اردیبهشت","طبیعت‌گردی بهاری، روستاگردی و مسیرهای پیاده‌روی مجاز","بارش‌های بهاری و خطر سیلاب ناگهانی در دره‌ها و حاشیه رودخانه‌ها را جدی بگیر.","پوشاک ضدباران، کفش مناسب، آب و نقشه آفلاین."],
+["خرداد","سفرهای ارتفاعات و مناطق خنک‌تر با بررسی شرایط محلی","در ارتفاعات تغییر دما و شرایط مسیر می‌تواند سریع باشد؛ محدودیت‌های فصلی را بررسی کن.","لباس گرم سبک، محافظ آفتاب و تجهیزات متناسب با مسیر."],
+["تیر","مقاصد مرتفع و مناطق خنک، با برنامه‌ریزی ساعات فعالیت","گرما در مناطق کم‌ارتفاع و بیابانی می‌تواند خطرناک باشد؛ فعالیت سنگین را به ساعات خنک منتقل کن.","آب کافی، کلاه، عینک، ضدآفتاب و برنامه استراحت."],
+["مرداد","سفرهای ارتفاعات و مقصدهای دارای دسترسی ایمن به آب","از شنا در نقاط ناشناخته، جریان‌های تند و حاشیه سدها و رودخانه‌ها پرهیز کن.","آب، محافظ آفتاب، کفش مناسب آب در صورت نیاز و کمک‌های اولیه."],
+["شهریور","روستاگردی، سفر جاده‌ای و طبیعت‌گردی با توجه به گرما","پایان تابستان همچنان می‌تواند گرم باشد؛ ظرفیت خدمات و شلوغی تعطیلات را بسنج.","آب، خنک‌کننده خودرو، پوشاک تنفس‌پذیر و ذخیره اضطراری."],
+["مهر","شهرگردی، میراث فرهنگی و طبیعت‌گردی پاییزی","بارندگی، مه و کوتاه‌تر شدن روزها را در زمان‌بندی مسیر لحاظ کن.","لباس لایه‌ای، چراغ، بارانی و زمان بازگشت پیش از تاریکی."],
+["آبان","کویرگردی مجاز، شهرگردی و سفرهای فرهنگی","اختلاف دمای شب و روز در مناطق خشک محسوس است؛ پیش‌بینی هوا و وضعیت جاده را بررسی کن.","لباس گرم شبانه، آب کافی، نقشه و هماهنگی مسیر."],
+["آذر","مقاصد جنوبی و سفرهای شهری با توجه به شرایط جوی","در ارتفاعات احتمال سرما، یخ‌زدگی و محدودیت جاده وجود دارد.","پوشاک گرم، زنجیرچرخ در صورت الزام مسیر و تجهیزات اضطراری خودرو."],
+["دی","مقاصد جنوبی، فرهنگی و برنامه‌های زمستانی مجاز","سرما، یخ‌زدگی و کولاک می‌تواند مسیر را ناایمن کند؛ هشدارهای رسمی را ملاک قرار بده.","لباس چندلایه، کفش زمستانی و تجهیزات خودرو متناسب با مسیر."],
+["بهمن","سفرهای کم‌ارتفاع و برنامه‌های زمستانی فقط با آمادگی کافی","از ورود بدون دانش و تجهیزات تخصصی به مسیرهای برفی و کوهستانی خودداری کن.","پوشاک زمستانی، چراغ، باتری، خوراک اضافه و برنامه جایگزین."],
+["اسفند","شهرگردی، میراث فرهنگی و طبیعت‌گردی با بررسی بارش","بارندگی و روان‌آب می‌تواند مسیرهای طبیعت‌گردی را تغییر دهد؛ پیش از حرکت وضعیت راه را بررسی کن.","بارانی، کفش ضدلغزش، رزرو و بررسی هشدارهای هواشناسی."]
+] as const;
+
 const provinces = [
 ["آذربایجان شرقی","بهار و اوایل پاییز","تبریز، روستاهای تاریخی و مسیرهای کوهستانی؛ برای ارتفاعات لباس گرم همراه داشته باش."],
 ["آذربایجان غربی","اواخر بهار و تابستان","دریاچه ارومیه و چشم‌اندازهای کوهستانی؛ وضعیت آب‌وهوا و دسترسی مسیرها را بررسی کن."],
@@ -71,6 +86,7 @@ const provinces = [
 export default function TravelGuideContent({ printOnly = false }: { printOnly?: boolean }) {
   const [chapter, setChapter] = useState(0);
   const [query, setQuery] = useState("");
+  const [month, setMonth] = useState(0);
   const filtered = provinces.filter(([name]) => name.includes(query.trim()));
   if (printOnly) return <section className="kj-book-print-section">
     <h2>راهنمای سفر و طبیعت‌گردی ایران</h2>
@@ -79,6 +95,13 @@ export default function TravelGuideContent({ printOnly = false }: { printOnly?: 
       {item.paragraphs.map((paragraph,i)=><p className="kj-book-print-line" key={i}>{paragraph}</p>)}
       <b>چک‌لیست فصل</b>
       {item.checklist.map((line,i)=><p className="kj-book-print-line" key={i}>□ {line}</p>)}
+    </div>)}
+    <h3>تقویم ۱۲ ماه سفر ایران</h3>
+    {monthlyGuide.map(([name,idea,caution,gear])=><div key={name}>
+      <h3>{name}</h3>
+      <p className="kj-book-print-line"><b>پیشنهاد:</b> {idea}</p>
+      <p className="kj-book-print-line"><b>ملاحظات:</b> {caution}</p>
+      <p className="kj-book-print-line"><b>تجهیزات:</b> {gear}</p>
     </div>)}
     <h3>نمایه ۳۱ استان</h3>
     {provinces.map(([name,season,summary])=><p className="kj-book-print-line" key={name}><b>{name}</b><small>زمان پیشنهادی عمومی: {season}</small>{summary}</p>)}
@@ -102,6 +125,15 @@ export default function TravelGuideContent({ printOnly = false }: { printOnly?: 
         {item.checklist.map((line,i)=><div className="kj-book-print-line" key={i}>□ {line}</div>)}
       </div>}
     </article>)}</div>
+    <h3 style={{marginTop:28}}>تقویم ۱۲ ماه سفر ایران</h3>
+    <div className="kj-book-field"><label>ماه موردنظر</label><select value={month} onChange={event=>setMonth(Number(event.target.value))}>{monthlyGuide.map(([name],index)=><option value={index} key={name}>{name}</option>)}</select></div>
+    <article className="kj-book-item" style={{display:"block"}}>
+      <h4>{monthlyGuide[month][0]}</h4>
+      <p><b>پیشنهاد سفر:</b> {monthlyGuide[month][1]}</p>
+      <p><b>ملاحظات:</b> {monthlyGuide[month][2]}</p>
+      <p><b>تجهیزات پیشنهادی:</b> {monthlyGuide[month][3]}</p>
+    </article>
+    <p className="kj-book-muted" style={{fontSize:12}}>این تقویم راهنمای عمومی است؛ شرایط همان هفته، هشدارهای رسمی و وضعیت دسترسی مقصد بر توصیه‌های فصلی مقدم‌اند.</p>
     <h3 style={{marginTop:28}}>نمایه راهنمای ۳۱ استان</h3>
     <div className="kj-book-field"><label>جست‌وجوی استان</label><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="نام استان را وارد کن…"/></div>
     <div className="kj-book-list">{filtered.map(([name,season,summary])=><article className="kj-book-item" key={name}><div><b>{name}</b><p><strong>زمان پیشنهادی عمومی:</strong> {season}<br/>{summary}</p></div></article>)}</div>
