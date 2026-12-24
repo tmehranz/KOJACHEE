@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { BookOpen, CalendarDays, ClipboardList, Download, Plus, Printer, Receipt, Save, Trash2 } from "lucide-react";
+import TravelGuideContent from "./TravelGuideContent";
+import { BookOpen, CalendarDays, ClipboardList, Compass, Download, Plus, Printer, Receipt, Save, Trash2 } from "lucide-react";
 
 type DayPlan = { id: string; date: string; title: string; notes: string };
 type Expense = { id: string; title: string; amount: number; payer: string; category: string };
@@ -25,7 +26,7 @@ export default function TravelJournalBook() {
     try { const saved = localStorage.getItem(KEY); return saved ? { ...blank, ...JSON.parse(saved) } : blank; }
     catch { return blank; }
   });
-  const [section, setSection] = useState<"overview" | "plan" | "budget" | "packing" | "memories">("overview");
+  const [section, setSection] = useState<"guide" | "overview" | "plan" | "budget" | "packing" | "memories">("guide");
   const [paper, setPaper] = useState<"A4" | "A5">("A4");
   const [dayForm, setDayForm] = useState({ date: "", title: "", notes: "" });
   const [expenseForm, setExpenseForm] = useState({ title: "", amount: "", payer: "", category: "خوراک" });
@@ -92,7 +93,7 @@ export default function TravelJournalBook() {
       <span className="kj-book-muted" style={{alignSelf:"center",fontSize:12}}>ذخیره خودکار روی همین دستگاه</span>
     </div>
     <nav className="kj-book-tabs" aria-label="بخش‌های دفتر سفر">{tabs.map(item => <button key={item.id} className="kj-book-tab" aria-pressed={section===item.id} onClick={() => setSection(item.id)}><item.icon size={17}/>{item.label}</button>)}</nav>
-    {section==="overview" && <section className="kj-book-panel">
+    {section==="guide" && <TravelGuideContent/>}\n    {section==="overview" && <section className="kj-book-panel">
       <h2>شناسنامه و مشخصات سفر</h2><p className="kj-book-muted">اطلاعات پایه را ثبت کن؛ در نسخه چاپی به‌عنوان صفحه آغاز دفتر نمایش داده می‌شوند.</p>
       <div className="kj-book-form">
         <Field label="عنوان سفر"><input value={book.title} onChange={e=>patch({title:e.target.value})}/></Field>
