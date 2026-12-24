@@ -147,6 +147,7 @@ export default function TravelJournalBook() {
       <section className="kj-book-print-section"><h2>خاطرات و یادداشت‌ها</h2>
         {book.memories.length?book.memories.map(item=><div className="kj-book-print-line" key={item.id}><b>{item.title||"یادداشت سفر"}</b><small>{dateLabel(item.date)}</small>{item.body||"—"}</div>):<p>هنوز خاطره‌ای ثبت نشده است.</p>}
       </section>
+      <TravelGuideContent printOnly/>
     </div>
     <footer className="kj-book-muted" style={{textAlign:"center",padding:22,fontSize:12}}>دفتر سفر کجاچی · اطلاعات این نسخه در مرورگر همین دستگاه ذخیره می‌شود.</footer>
   </main>;
