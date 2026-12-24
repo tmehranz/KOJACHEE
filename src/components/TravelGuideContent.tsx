@@ -68,10 +68,22 @@ const provinces = [
 ["یزد","پاییز، زمستان و اوایل بهار","بافت خشتی و کویر؛ در گرما فعالیت را به ساعات خنک محدود و آب کافی حمل کن."]
 ] as const;
 
-export default function TravelGuideContent() {
+export default function TravelGuideContent({ printOnly = false }: { printOnly?: boolean }) {
   const [chapter, setChapter] = useState(0);
   const [query, setQuery] = useState("");
   const filtered = provinces.filter(([name]) => name.includes(query.trim()));
+  if (printOnly) return <section className="kj-book-print-section">
+    <h2>راهنمای سفر و طبیعت‌گردی ایران</h2>
+    {chapters.map((item,index)=><div key={item.title}>
+      <h3>{(index+1).toLocaleString("fa-IR")}. {item.title}</h3>
+      {item.paragraphs.map((paragraph,i)=><p className="kj-book-print-line" key={i}>{paragraph}</p>)}
+      <b>چک‌لیست فصل</b>
+      {item.checklist.map((line,i)=><p className="kj-book-print-line" key={i}>□ {line}</p>)}
+    </div>)}
+    <h3>نمایه ۳۱ استان</h3>
+    {provinces.map(([name,season,summary])=><p className="kj-book-print-line" key={name}><b>{name}</b><small>زمان پیشنهادی عمومی: {season}</small>{summary}</p>)}
+    <p>این نمایه راهنمای شروع برنامه‌ریزی است؛ وضعیت مسیر، آب‌وهوا، مجوز و دسترسی را پیش از سفر از مراجع رسمی و محلی بررسی کن.</p>
+  </section>;
   return <section className="kj-book-panel">
     <h2>راهنمای سفر و طبیعت‌گردی ایران</h2>
     <p className="kj-book-muted">فصل‌های آموزشی و نمایه ۳۱ استان؛ راهنمای عمومی برای برنامه‌ریزی مسئولانه. اطلاعات مسیر، مجوز، آب‌وهوا و دسترسی را پیش از سفر از مراجع محلی و رسمی به‌روز بررسی کن.</p>
