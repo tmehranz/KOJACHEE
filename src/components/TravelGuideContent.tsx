@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { BookOpen, Compass, MapPin, ShieldCheck, Backpack, Receipt } from "lucide-react";
+import { researchedProvinceGuides } from "../data/province-guides";
 
 const chapters = [
   { title:"پیش از حرکت؛ طراحی یک سفر واقع‌بینانه", icon:Compass, paragraphs:[
@@ -106,6 +107,19 @@ export default function TravelGuideContent({ printOnly = false }: { printOnly?: 
     <h3>نمایه ۳۱ استان</h3>
     {provinces.map(([name,season,summary])=><p className="kj-book-print-line" key={name}><b>{name}</b><small>زمان پیشنهادی عمومی: {season}</small>{summary}</p>)}
     <p>این نمایه راهنمای شروع برنامه‌ریزی است؛ وضعیت مسیر، آب‌وهوا، مجوز و دسترسی را پیش از سفر از مراجع رسمی و محلی بررسی کن.</p>
+    <h3>راهنمای پژوهش‌شده پنج استان</h3>
+    {researchedProvinceGuides.map(province=><div key={province.province}>
+      <h3>{province.province}؛ {province.theme}</h3>
+      <p className="kj-book-print-line"><b>مناسب برای:</b> {province.bestFor}</p>
+      <h4>جاذبه‌ها و تجربه‌ها</h4>
+      {province.highlights.map(item=><p className="kj-book-print-line" key={item.name}><b>{item.name} — {item.kind}</b><br/>{item.note}</p>)}
+      <h4>طرح پیشنهادی بازدید</h4>
+      {province.suggestedPlan.map((item,index)=><p className="kj-book-print-line" key={index}>{item}</p>)}
+      <h4>نکات میدانی</h4>
+      {province.fieldNotes.map((item,index)=><p className="kj-book-print-line" key={index}>□ {item}</p>)}
+      <h4>منابع</h4>
+      {province.sources.map(source=><p className="kj-book-print-line" key={source.url}>{source.label}: {source.url}</p>)}
+    </div>)}
   </section>;
   return <section className="kj-book-panel">
     <h2>راهنمای سفر و طبیعت‌گردی ایران</h2>
@@ -139,5 +153,20 @@ export default function TravelGuideContent({ printOnly = false }: { printOnly?: 
     <div className="kj-book-list">{filtered.map(([name,season,summary])=><article className="kj-book-item" key={name}><div><b>{name}</b><p><strong>زمان پیشنهادی عمومی:</strong> {season}<br/>{summary}</p></div></article>)}</div>
     {filtered.length===0 && <div className="kj-book-empty">استانی با این نام پیدا نشد.</div>}
     <p className="kj-book-muted" style={{marginTop:16,fontSize:12}}>این نمایه، راهنمای شروع برنامه‌ریزی است و جایگزین بررسی هشدارهای هواشناسی، وضعیت راه، مجوزهای ورود و اطلاعیه‌های رسمی مقصد نیست.</p>
+    <h3 style={{marginTop:30}}>راهنمای مستند پنج استان</h3>
+    <p className="kj-book-muted">این بخش با تکیه بر پرونده‌های یونسکو و درگاه گردشگری Visit Iran تهیه شده است. پیشنهادهای برنامه‌ریزی، مسیر اجرایی قطعی یا تأییدکننده بازبودن جاذبه‌ها نیستند.</p>
+    <div className="kj-book-list">{researchedProvinceGuides.map(province=><article className="kj-book-item" key={province.province} style={{display:"block"}}>
+      <h4 style={{margin:"0 0 6px"}}>{province.province}</h4>
+      <p><b>{province.theme}</b></p>
+      <p><b>مناسب برای:</b> {province.bestFor}</p>
+      <h4>جاذبه‌ها و تجربه‌ها</h4>
+      {province.highlights.map(item=><div className="kj-book-print-line" key={item.name}><b>{item.name}</b> <small>{item.kind}</small><p>{item.note}</p></div>)}
+      <h4>طرح پیشنهادی بازدید</h4>
+      {province.suggestedPlan.map((item,index)=><p className="kj-book-print-line" key={index}>{item}</p>)}
+      <h4>نکات میدانی</h4>
+      {province.fieldNotes.map((item,index)=><p className="kj-book-print-line" key={index}>• {item}</p>)}
+      <h4>منابع قابل پیگیری</h4>
+      <div style={{display:"flex",flexWrap:"wrap",gap:10}}>{province.sources.map(source=><a key={source.url} href={source.url} target="_blank" rel="noreferrer" style={{color:"#72542f",fontWeight:700}}>{source.label}</a>)}</div>
+    </article>)}</div>
   </section>;
 }
