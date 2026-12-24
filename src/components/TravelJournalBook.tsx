@@ -36,6 +36,7 @@ export default function TravelJournalBook() {
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(book)); } catch { /* storage may be full */ } }, [book]);
   const total = useMemo(() => book.expenses.reduce((sum, item) => sum + item.amount, 0), [book.expenses]);
   const tabs = [
+    { id: "guide" as const, label: "راهنمای کتاب", icon: Compass },
     { id: "overview" as const, label: "شناسنامه سفر", icon: BookOpen },
     { id: "plan" as const, label: "برنامه روزانه", icon: CalendarDays },
     { id: "budget" as const, label: "هزینه‌ها", icon: Receipt },
