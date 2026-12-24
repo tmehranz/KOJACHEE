@@ -241,7 +241,8 @@ const nav: { id: Tab; label: string; icon: typeof Mountain }[] = [
   { id: "tourism", label: "گردشگری", icon: Compass },
   { id: "map", label: "نقشه ایران", icon: Map },
   { id: "store", label: "فروشگاه", icon: ShoppingBag },
-  { id: "trips", label: "سفر من", icon: Backpack }
+  { id: "trips", label: "سفر من", icon: Backpack },
+  { id: "journal", label: "دفتر سفر", icon: BookOpen }
 ];
 const regions = [
   { name: "شمال", provinces: "گیلان، مازندران، گلستان", image: "https://images.unsplash.com/photo-1448375240586-882707db888b?w=900" },
@@ -735,11 +736,11 @@ export default function App() {
 
   const navLabels: Record<string, string> = {
     home: siteSettings.navHomeLabel, tourism: siteSettings.navTourismLabel,
-    map: siteSettings.navMapLabel, store: siteSettings.navStoreLabel, trips: siteSettings.navTripsLabel
+    map: siteSettings.navMapLabel, store: siteSettings.navStoreLabel, trips: siteSettings.navTripsLabel, journal: "دفتر سفر"
   };
-  const orderedNav = Array.isArray(siteSettings.navOrder) ? siteSettings.navOrder : ["home", "tourism", "map", "store", "trips"];
+  const orderedNav = [...(Array.isArray(siteSettings.navOrder) ? siteSettings.navOrder : ["home", "tourism", "map", "store", "trips"]), "journal"];
   const visibleNav = nav.map(item => ({ ...item, label: navLabels[item.id] || item.label }))
-    .filter(item => item.id === "home" || (item.id === "tourism" && siteSettings.enableTourism) || (item.id === "map" && siteSettings.enableMap) || (item.id === "store" && siteSettings.enableStore) || (item.id === "trips" && siteSettings.enableTrips))
+    .filter(item => item.id === "home" || (item.id === "tourism" && siteSettings.enableTourism) || (item.id === "map" && siteSettings.enableMap) || (item.id === "store" && siteSettings.enableStore) || (item.id === "trips" && siteSettings.enableTrips) || item.id === "journal")
     .sort((a, b) => orderedNav.indexOf(a.id as NavItemKey) - orderedNav.indexOf(b.id as NavItemKey));
   const activeCustomNavLinks=(siteSettings.customNavLinks||[]).filter(link=>link.enabled&&link.label?.trim()&&safePageUrl(link.url));
   const customNavGroups=Array.from(new Set(activeCustomNavLinks.filter(link=>!link.parentId).map(link=>link.group?.trim()).filter((group):group is string=>Boolean(group))));
