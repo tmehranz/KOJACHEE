@@ -2,7 +2,7 @@ import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type Fo
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import {
-  ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Compass,
+  ArrowLeft, Backpack, BookmarkCheck, BookOpen, CalendarDays, CheckCircle2, Compass,
   Download, Heart, Map, MapPin, Menu, Minus, Mountain, Package, Plus, Search,
   ShieldCheck, ShoppingBag, SlidersHorizontal, Trash2, Users, Wifi, WifiOff,
   X, Tent, Route, Upload, ChartNoAxesCombined, ClipboardList, Store
