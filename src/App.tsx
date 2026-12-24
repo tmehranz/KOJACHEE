@@ -2,7 +2,7 @@ import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type Fo
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import {
-  ArrowLeft, Backpack, BookmarkCheck, CalendarDays, CheckCircle2, Compass,
+  ArrowLeft, Backpack, BookmarkCheck, BookOpen, CalendarDays, CheckCircle2, Compass,
   Download, Heart, Map, MapPin, Menu, Minus, Mountain, Package, Plus, Search,
   ShieldCheck, ShoppingBag, SlidersHorizontal, Trash2, Users, Wifi, WifiOff,
   X, Tent, Route, Upload, ChartNoAxesCombined, ClipboardList, Store
@@ -15,6 +15,7 @@ const MapExplorer = lazy(() => import("./components/MapExplorer"));
 const TourismPage = lazy(() => import("./components/PublicCatalogPages").then(module => ({ default: module.TourismPage })));
 const StorePage = lazy(() => import("./components/PublicCatalogPages").then(module => ({ default: module.StorePage })));
 const TripPlannerPage = lazy(() => import("./components/TripPlannerPage").then(module => ({ default: module.TripPlannerPage })));
+const TravelJournalBook = lazy(() => import("./components/TravelJournalBook"));
 const DestinationModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.DestinationModal })));
 const ProductModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.ProductModal })));
 const CartModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.CartModal })));
@@ -35,7 +36,7 @@ import { MotionLoading } from "./components/motion/MotionLoading";
 import { AnimatedAsset } from "./components/motion/AnimatedAsset";
 import brandMotionSrc from "./assets/kojachee-brand.json?url";
 
-type Tab = "home" | "tourism" | "map" | "store" | "trips" | "content" | "management";
+type Tab = "home" | "tourism" | "map" | "store" | "trips" | "journal" | "content" | "management";
 import type { TripPlan, PackingItem } from "./components/TripPlannerPage";
 type PublicContentPage = { title: string; slug: string; summary: string | null; content: unknown; seo_title: string | null; seo_description: string | null };
 const defaultSiteSettings: SiteSettings = {
@@ -240,7 +241,8 @@ const nav: { id: Tab; label: string; icon: typeof Mountain }[] = [
   { id: "tourism", label: "گردشگری", icon: Compass },
   { id: "map", label: "نقشه ایران", icon: Map },
   { id: "store", label: "فروشگاه", icon: ShoppingBag },
-  { id: "trips", label: "سفر من", icon: Backpack }
+  { id: "trips", label: "سفر من", icon: Backpack },
+  { id: "journal", label: "دفتر سفر", icon: BookOpen }
 ];
 const regions = [
   { name: "شمال", provinces: "گیلان، مازندران، گلستان", image: "https://images.unsplash.com/photo-1448375240586-882707db888b?w=900" },
@@ -266,7 +268,7 @@ export default function App() {
   const navigationHistory = useRef<Tab[]>((() => {
     const current = resolveMainAppTab(window.location.href);
     const saved = readStore<Tab[]>("navigationStack", []);
-    const valid = Array.isArray(saved) ? saved.filter(item => ["home","tourism","map","store","trips","content","management"].includes(item)) : [];
+    const valid = Array.isArray(saved) ? saved.filter(item => ["home","tourism","map","store","trips","journal","content","management"].includes(item)) : [];
     return valid.length && valid[valid.length - 1] === current ? valid : [...valid, current].slice(-30);
   })());
   const persistNavigationHistory = (stack: Tab[]) => {
@@ -734,11 +736,11 @@ export default function App() {
 
   const navLabels: Record<string, string> = {
     home: siteSettings.navHomeLabel, tourism: siteSettings.navTourismLabel,
-    map: siteSettings.navMapLabel, store: siteSettings.navStoreLabel, trips: siteSettings.navTripsLabel
+    map: siteSettings.navMapLabel, store: siteSettings.navStoreLabel, trips: siteSettings.navTripsLabel, journal: "دفتر سفر"
   };
-  const orderedNav = Array.isArray(siteSettings.navOrder) ? siteSettings.navOrder : ["home", "tourism", "map", "store", "trips"];
+  const orderedNav = [...(Array.isArray(siteSettings.navOrder) ? siteSettings.navOrder : ["home", "tourism", "map", "store", "trips"]), "journal"];
   const visibleNav = nav.map(item => ({ ...item, label: navLabels[item.id] || item.label }))
-    .filter(item => item.id === "home" || (item.id === "tourism" && siteSettings.enableTourism) || (item.id === "map" && siteSettings.enableMap) || (item.id === "store" && siteSettings.enableStore) || (item.id === "trips" && siteSettings.enableTrips))
+    .filter(item => item.id === "home" || (item.id === "tourism" && siteSettings.enableTourism) || (item.id === "map" && siteSettings.enableMap) || (item.id === "store" && siteSettings.enableStore) || (item.id === "trips" && siteSettings.enableTrips) || item.id === "journal")
     .sort((a, b) => orderedNav.indexOf(a.id as NavItemKey) - orderedNav.indexOf(b.id as NavItemKey));
   const activeCustomNavLinks=(siteSettings.customNavLinks||[]).filter(link=>link.enabled&&link.label?.trim()&&safePageUrl(link.url));
   const customNavGroups=Array.from(new Set(activeCustomNavLinks.filter(link=>!link.parentId).map(link=>link.group?.trim()).filter((group):group is string=>Boolean(group))));
@@ -746,7 +748,7 @@ export default function App() {
   const ungroupedCustomNavLinks=rootCustomNavLinks.filter(link=>!link.group?.trim());
   const customNavChildren=(parentId:string)=>activeCustomNavLinks.filter(link=>link.parentId===parentId);
   const go = (next: Tab) => {
-    const enabled = next === "management" || (!siteSettings.maintenanceMode && (
+    const enabled = next === "management" || next === "journal" || (!siteSettings.maintenanceMode && (
       next === "home" ||
       (next === "tourism" && siteSettings.enableTourism) ||
       (next === "map" && siteSettings.enableMap) ||
@@ -978,6 +980,7 @@ export default function App() {
       {siteSettings.maintenanceMode && tab !== "management" ? <section className="empty maintenance-screen" role="status"><Mountain/><b>کجاچی موقتاً در حال به‌روزرسانی است</b><span>{siteSettings.maintenanceMessage}</span><button className="primary" onClick={() => go("management")}>ورود مدیر <ShieldCheck size={16}/></button></section> : <>
       {tab === "home" && <>
         {orderedHomeSections.map(section => <Fragment key={section}>{homeSectionNodes[section]}</Fragment>)}
+        <section className="home-planner"><div><span className="eyebrow">یادگار مسیرهای تو</span><h2>دفتر سفر کجاچی</h2><p>برنامه روزانه، هزینه‌ها، چک‌لیست تجهیزات و خاطرات سفرت را در یک دفتر نگه دار.</p></div><button className="primary" onClick={() => go("journal")}>باز کردن دفتر سفر <BookOpen size={17}/></button></section>
       </>}
 
       {tab === "tourism" && <Suspense fallback={<MotionLoading label="در حال بارگذاری مقصدهای گردشگری…"/>}><TourismPage
@@ -1042,6 +1045,8 @@ export default function App() {
         savedContent={saved.length > 0 ? <DestinationGrid items={publicDestinations.filter(destination => saved.includes(destination.id))} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/> : null}
         goTourism={() => go("tourism")}
       /></Suspense>}
+
+      {tab === "journal" && <Suspense fallback={<MotionLoading label="در حال آماده‌سازی دفتر سفر کجاچی…"/>}><TravelJournalBook/></Suspense>}
 
       {tab === "content" && <section className="public-content-page">
         {publicPageLoading && <div className="empty" role="status">در حال بارگذاری صفحه…</div>}

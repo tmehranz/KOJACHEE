@@ -342,9 +342,9 @@ footer{width:min(1320px,calc(100% - 56px));display:flex;align-items:center;justi
 .footbrand{display:grid;gap:4px;color:var(--green);font-size:18px;font-weight:900}
 .footbrand small,footer>small,footer p{color:#89958b;font-size:10px;font-weight:500}
 footer p{margin:0}
-.bottomnav{position:fixed;z-index:50;bottom:15px;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 36px));display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:8px;border:1px solid rgba(227,232,222,.92);border-radius:21px;background:rgba(255,254,250,.94);box-shadow:0 12px 40px rgba(20,48,31,.18);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-.bottomnav button{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 5px;border-radius:14px;background:transparent;color:#8a958c;transition:background .2s,color .2s}
-.bottomnav button span{font-size:10px;font-weight:700}
+.bottomnav{position:fixed;z-index:50;bottom:15px;left:50%;transform:translateX(-50%);width:min(760px,calc(100% - 16px));display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:7px;border:1px solid rgba(227,232,222,.92);border-radius:21px;background:rgba(255,254,250,.94);box-shadow:0 12px 40px rgba(20,48,31,.18);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.bottomnav button{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 2px;border-radius:14px;background:transparent;color:#8a958c;transition:background .2s,color .2s}
+.bottomnav button span{font-size:clamp(8px,2.4vw,10px);font-weight:700;white-space:nowrap}
 .bottomnav button.active{background:#eaf0e7;color:#2e5b3b}
 .bottomnav button.active svg{stroke-width:2.5}
 @media(max-width:1050px){

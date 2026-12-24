@@ -41,8 +41,8 @@ export function matchesSearch(query: unknown, fields: unknown[]): boolean {
   return needle.split(" ").filter(Boolean).every((word) => haystack.includes(word));
 }
 
-export type MainAppTab = "home" | "tourism" | "map" | "store" | "trips" | "content" | "management";
-const mainAppTabs = new Set<MainAppTab>(["home","tourism","map","store","trips","content","management"]);
+export type MainAppTab = "home" | "tourism" | "map" | "store" | "trips" | "journal" | "content" | "management";
+const mainAppTabs = new Set<MainAppTab>(["home","tourism","map","store","trips","journal","content","management"]);
 
 export function resolveMainAppTab(href: string): MainAppTab {
   try {
