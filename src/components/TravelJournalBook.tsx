@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { BookOpen, CalendarDays, Check, ClipboardList, Download, Plus, Printer, Receipt, Save, Trash2 } from "lucide-react";
 
 type DayPlan = { id: string; date: string; title: string; notes: string };
@@ -16,6 +16,7 @@ const blank: JournalState = {
   companions: "", transport: "خودرو شخصی", emergencyContact: "", route: "",
   days: [], expenses: [], packing: [], memories: []
 };
+const normalizeDigits = (value: string) => value.replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
 const money = (value: number) => new Intl.NumberFormat("fa-IR").format(value) + " تومان";
 const dateLabel = (value: string) => value ? new Date(value + "T12:00:00").toLocaleDateString("fa-IR") : "ثبت نشده";
 
@@ -42,7 +43,7 @@ export default function TravelJournalBook() {
   ];
   const patch = (values: Partial<JournalState>) => setBook(current => ({ ...current, ...values }));
   const addDay = (event: FormEvent) => { event.preventDefault(); if (!dayForm.title.trim()) return; patch({ days: [...book.days, { id: makeId(), ...dayForm, title: dayForm.title.trim() }] }); setDayForm({ date: "", title: "", notes: "" }); };
-  const addExpense = (event: FormEvent) => { event.preventDefault(); const amount = Number(expenseForm.amount.replace(/[^0-9]/g, "")); if (!expenseForm.title.trim() || !Number.isSafeInteger(amount) || amount <= 0) return; patch({ expenses: [...book.expenses, { id: makeId(), title: expenseForm.title.trim(), amount, payer: expenseForm.payer.trim() || "ثبت نشده", category: expenseForm.category }] }); setExpenseForm({ title: "", amount: "", payer: "", category: "خوراک" }); };
+  const addExpense = (event: FormEvent) => { event.preventDefault(); const amount = Number(normalizeDigits(expenseForm.amount).replace(/[^0-9]/g, "")); if (!expenseForm.title.trim() || !Number.isSafeInteger(amount) || amount <= 0) return; patch({ expenses: [...book.expenses, { id: makeId(), title: expenseForm.title.trim(), amount, payer: expenseForm.payer.trim() || "ثبت نشده", category: expenseForm.category }] }); setExpenseForm({ title: "", amount: "", payer: "", category: "خوراک" }); };
   const addPacking = (event: FormEvent) => { event.preventDefault(); if (!packingTitle.trim()) return; patch({ packing: [...book.packing, { id: makeId(), title: packingTitle.trim(), checked: false, category: "شخصی" }] }); setPackingTitle(""); };
   const addMemory = (event: FormEvent) => { event.preventDefault(); if (!memoryForm.title.trim() && !memoryForm.body.trim()) return; patch({ memories: [...book.memories, { id: makeId(), ...memoryForm }] }); setMemoryForm({ date: new Date().toISOString().slice(0, 10), title: "", body: "" }); };
   const printBook = () => {
@@ -131,6 +132,6 @@ export default function TravelJournalBook() {
     <footer className="kj-book-muted" style={{textAlign:"center",padding:22,fontSize:12}}>دفتر سفر کجاچی · اطلاعات این نسخه در مرورگر همین دستگاه ذخیره می‌شود.</footer>
   </main>;
 }
-function Field({ label, wide, children }: { label: string; wide?: boolean; children: React.ReactNode }) {
+function Field({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return <div className={"kj-book-field"+(wide?" wide":"")}><label>{label}</label>{children}</div>;
 }
