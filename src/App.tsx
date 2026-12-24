@@ -15,6 +15,7 @@ const MapExplorer = lazy(() => import("./components/MapExplorer"));
 const TourismPage = lazy(() => import("./components/PublicCatalogPages").then(module => ({ default: module.TourismPage })));
 const StorePage = lazy(() => import("./components/PublicCatalogPages").then(module => ({ default: module.StorePage })));
 const TripPlannerPage = lazy(() => import("./components/TripPlannerPage").then(module => ({ default: module.TripPlannerPage })));
+const TravelJournalBook = lazy(() => import("./components/TravelJournalBook"));
 const DestinationModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.DestinationModal })));
 const ProductModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.ProductModal })));
 const CartModal = lazy(() => import("./components/PublicModals").then(module => ({ default: module.CartModal })));
@@ -35,7 +36,7 @@ import { MotionLoading } from "./components/motion/MotionLoading";
 import { AnimatedAsset } from "./components/motion/AnimatedAsset";
 import brandMotionSrc from "./assets/kojachee-brand.json?url";
 
-type Tab = "home" | "tourism" | "map" | "store" | "trips" | "content" | "management";
+type Tab = "home" | "tourism" | "map" | "store" | "trips" | "journal" | "content" | "management";
 import type { TripPlan, PackingItem } from "./components/TripPlannerPage";
 type PublicContentPage = { title: string; slug: string; summary: string | null; content: unknown; seo_title: string | null; seo_description: string | null };
 const defaultSiteSettings: SiteSettings = {
@@ -266,7 +267,7 @@ export default function App() {
   const navigationHistory = useRef<Tab[]>((() => {
     const current = resolveMainAppTab(window.location.href);
     const saved = readStore<Tab[]>("navigationStack", []);
-    const valid = Array.isArray(saved) ? saved.filter(item => ["home","tourism","map","store","trips","content","management"].includes(item)) : [];
+    const valid = Array.isArray(saved) ? saved.filter(item => ["home","tourism","map","store","trips","journal","content","management"].includes(item)) : [];
     return valid.length && valid[valid.length - 1] === current ? valid : [...valid, current].slice(-30);
   })());
   const persistNavigationHistory = (stack: Tab[]) => {
@@ -746,7 +747,7 @@ export default function App() {
   const ungroupedCustomNavLinks=rootCustomNavLinks.filter(link=>!link.group?.trim());
   const customNavChildren=(parentId:string)=>activeCustomNavLinks.filter(link=>link.parentId===parentId);
   const go = (next: Tab) => {
-    const enabled = next === "management" || (!siteSettings.maintenanceMode && (
+    const enabled = next === "management" || next === "journal" || (!siteSettings.maintenanceMode && (
       next === "home" ||
       (next === "tourism" && siteSettings.enableTourism) ||
       (next === "map" && siteSettings.enableMap) ||
@@ -978,6 +979,7 @@ export default function App() {
       {siteSettings.maintenanceMode && tab !== "management" ? <section className="empty maintenance-screen" role="status"><Mountain/><b>کجاچی موقتاً در حال به‌روزرسانی است</b><span>{siteSettings.maintenanceMessage}</span><button className="primary" onClick={() => go("management")}>ورود مدیر <ShieldCheck size={16}/></button></section> : <>
       {tab === "home" && <>
         {orderedHomeSections.map(section => <Fragment key={section}>{homeSectionNodes[section]}</Fragment>)}
+        <section className="home-planner"><div><span className="eyebrow">یادگار مسیرهای تو</span><h2>دفتر سفر کجاچی</h2><p>برنامه روزانه، هزینه‌ها، چک‌لیست تجهیزات و خاطرات سفرت را در یک دفتر نگه دار.</p></div><button className="primary" onClick={() => go("journal")}>باز کردن دفتر سفر <BookOpen size={17}/></button></section>
       </>}
 
       {tab === "tourism" && <Suspense fallback={<MotionLoading label="در حال بارگذاری مقصدهای گردشگری…"/>}><TourismPage
@@ -1042,6 +1044,8 @@ export default function App() {
         savedContent={saved.length > 0 ? <DestinationGrid items={publicDestinations.filter(destination => saved.includes(destination.id))} saved={saved} toggle={toggleSaved} open={setSelectedDestination}/> : null}
         goTourism={() => go("tourism")}
       /></Suspense>}
+
+      {tab === "journal" && <Suspense fallback={<MotionLoading label="در حال آماده‌سازی دفتر سفر کجاچی…"/>}><TravelJournalBook/></Suspense>}
 
       {tab === "content" && <section className="public-content-page">
         {publicPageLoading && <div className="empty" role="status">در حال بارگذاری صفحه…</div>}
