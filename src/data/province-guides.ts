@@ -251,7 +251,7 @@ export const researchedProvinceGuides: ProvinceGuide[] = [
     sources: [
       { label: "یونسکو – تخت سلیمان", url: "https://whc.unesco.org/en/list/1077/" }
     ]
-  }
+  },
   {
     province: "لرستان",
     theme: "زاگرس، آبشارها، دریاچه‌های کوهستانی و دژهای تاریخی",
